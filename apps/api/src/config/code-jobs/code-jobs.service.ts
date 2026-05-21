@@ -185,9 +185,12 @@ export class CodeJobsService implements OnApplicationBootstrap {
       );
     }
 
-    await this.parameters.patchValue(CodeJobsService.PARAM_GDRIVE_REFRESH_TOKEN, {
-      value: refreshToken,
-    });
+    await this.parameters.patchValue(
+      CodeJobsService.PARAM_GDRIVE_REFRESH_TOKEN,
+      {
+        value: refreshToken,
+      },
+    );
 
     return this.getGoogleDriveBackupConfig();
   }
@@ -311,7 +314,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
     });
 
     const items = (res.data.files ?? [])
-      .filter((file) => file.id && this.isGoogleDriveBackupFile(file.name, database))
+      .filter(
+        (file) => file.id && this.isGoogleDriveBackupFile(file.name, database),
+      )
       .map((file) => ({
         id: file.id as string,
         name: file.name ?? "(sem nome)",
@@ -356,7 +361,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
     }
 
     if (!metadata.id) {
-      throw new BadRequestException(`Arquivo de backup nao encontrado (${fileId}).`);
+      throw new BadRequestException(
+        `Arquivo de backup nao encontrado (${fileId}).`,
+      );
     }
     if (
       Array.isArray(metadata.parents) &&
@@ -373,7 +380,12 @@ export class CodeJobsService implements OnApplicationBootstrap {
       );
     }
 
-    const restoreDir = path.join(process.cwd(), "uploads", "backups", "restore");
+    const restoreDir = path.join(
+      process.cwd(),
+      "uploads",
+      "backups",
+      "restore",
+    );
     await fs.promises.mkdir(restoreDir, { recursive: true });
 
     const safeFileName = this.sanitizeLocalFileName(
@@ -397,10 +409,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
         this.throwGoogleDriveFileError(error, fileId);
       }
 
-      await pipeline(
-        downloadStream,
-        fs.createWriteStream(localPath),
-      );
+      await pipeline(downloadStream, fs.createWriteStream(localPath));
 
       const args = [
         "-h",
@@ -434,7 +443,10 @@ export class CodeJobsService implements OnApplicationBootstrap {
       }
 
       const details = String(
-        error?.stderr || error?.stdout || error?.message || "erro nao identificado",
+        error?.stderr ||
+          error?.stdout ||
+          error?.message ||
+          "erro nao identificado",
       )
         .replace(/\s+/g, " ")
         .trim();
@@ -631,11 +643,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
       );
     }
 
-    return new google.auth.OAuth2(
-      raw.clientId,
-      raw.clientSecret,
-      redirectUri,
-    );
+    return new google.auth.OAuth2(raw.clientId, raw.clientSecret, redirectUri);
   }
 
   private async buildDriveApiClient(): Promise<drive_v3.Drive> {
@@ -687,8 +695,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
         fields: "nextPageToken, files(id,name,createdTime)",
       });
 
-      const filtered = (res.data.files ?? []).filter((file) =>
-        file.id && this.isGoogleDriveBackupFile(file.name, database),
+      const filtered = (res.data.files ?? []).filter(
+        (file) => file.id && this.isGoogleDriveBackupFile(file.name, database),
       );
       backups.push(...filtered);
 
@@ -766,7 +774,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
     const job = await this.prisma.codeJob.findUnique({ where: { id } });
     if (!job) throw new NotFoundException("Job nÃƒÂ£o encontrado.");
     if (!this.validHandlers.has(job.handler)) {
-      throw new ForbiddenException("Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.");
+      throw new ForbiddenException(
+        "Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.",
+      );
     }
 
     const data: Prisma.CodeJobUpdateInput = {};
@@ -913,7 +923,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
     const job = await this.prisma.codeJob.findUnique({ where: { id } });
     if (!job) throw new NotFoundException("Job nÃƒÂ£o encontrado.");
     if (!this.validHandlers.has(job.handler)) {
-      throw new ForbiddenException("Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.");
+      throw new ForbiddenException(
+        "Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.",
+      );
     }
     const normalizedParams = this.validateManualParams(job.handler, params);
     return this.executeJob(job.id, "MANUAL", reason, normalizedParams);
@@ -992,31 +1004,49 @@ export class CodeJobsService implements OnApplicationBootstrap {
     return this.decorated.find((d) => d.handler === handler);
   }
 
-  private validateManualParams(handler: string, rawParams?: Record<string, unknown>) {
+  private validateManualParams(
+    handler: string,
+    rawParams?: Record<string, unknown>,
+  ) {
     const def = this.getDecoratedJob(handler);
     const parameters = def?.parameters ?? [];
     const parameterRules = def?.parameterRules;
 
-    if (rawParams !== undefined && (rawParams === null || typeof rawParams !== "object" || Array.isArray(rawParams))) {
-      throw new BadRequestException("Os parametros da execucao manual devem ser enviados como objeto.");
+    if (
+      rawParams !== undefined &&
+      (rawParams === null ||
+        typeof rawParams !== "object" ||
+        Array.isArray(rawParams))
+    ) {
+      throw new BadRequestException(
+        "Os parametros da execucao manual devem ser enviados como objeto.",
+      );
     }
 
     const input = rawParams ?? {};
     const meaningfulInput = Object.fromEntries(
-      Object.entries(input).filter(([, value]) => !this.isEmptyParamValue(value)),
+      Object.entries(input).filter(
+        ([, value]) => !this.isEmptyParamValue(value),
+      ),
     );
 
     if (!parameters.length) {
       if (Object.keys(meaningfulInput).length > 0) {
-        throw new BadRequestException("Este job nao aceita parametros de execucao manual.");
+        throw new BadRequestException(
+          "Este job nao aceita parametros de execucao manual.",
+        );
       }
       return undefined;
     }
 
     const allowed = new Set(parameters.map((param) => param.name));
-    const unknown = Object.keys(meaningfulInput).filter((name) => !allowed.has(name));
+    const unknown = Object.keys(meaningfulInput).filter(
+      (name) => !allowed.has(name),
+    );
     if (unknown.length > 0) {
-      throw new BadRequestException(`Parametro(s) nao suportado(s): ${unknown.join(", ")}.`);
+      throw new BadRequestException(
+        `Parametro(s) nao suportado(s): ${unknown.join(", ")}.`,
+      );
     }
 
     const normalized: Record<string, unknown> = {};
@@ -1024,7 +1054,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
       const value = meaningfulInput[parameter.name];
       if (this.isEmptyParamValue(value)) {
         if (parameter.required) {
-          throw new BadRequestException(`Parametro obrigatorio nao informado: ${this.getParameterLabel(parameter)}.`);
+          throw new BadRequestException(
+            `Parametro obrigatorio nao informado: ${this.getParameterLabel(parameter)}.`,
+          );
         }
         continue;
       }
@@ -1043,17 +1075,24 @@ export class CodeJobsService implements OnApplicationBootstrap {
     values: Record<string, unknown>,
   ) {
     for (const group of rules?.allOrNone ?? []) {
-      const filled = group.filter((name) => !this.isEmptyParamValue(values[name]));
+      const filled = group.filter(
+        (name) => !this.isEmptyParamValue(values[name]),
+      );
       if (filled.length > 0 && filled.length < group.length) {
-        const labels = group.map((name) => this.getParameterLabelByName(parameters, name)).join(" e ");
-        throw new BadRequestException(`Informe ${labels} juntos, ou deixe todos em branco.`);
+        const labels = group
+          .map((name) => this.getParameterLabelByName(parameters, name))
+          .join(" e ");
+        throw new BadRequestException(
+          `Informe ${labels} juntos, ou deixe todos em branco.`,
+        );
       }
     }
 
     for (const range of rules?.dateRanges ?? []) {
       const start = values[range.start];
       const end = values[range.end];
-      if (this.isEmptyParamValue(start) || this.isEmptyParamValue(end)) continue;
+      if (this.isEmptyParamValue(start) || this.isEmptyParamValue(end))
+        continue;
       if (String(start) > String(end)) {
         throw new BadRequestException(
           `${this.getParameterLabelByName(parameters, range.start)} deve ser menor ou igual a ${this.getParameterLabelByName(parameters, range.end)}.`,
@@ -1062,18 +1101,25 @@ export class CodeJobsService implements OnApplicationBootstrap {
     }
   }
 
-  private normalizeManualParam(parameter: CodeJobParameterDefinition, value: unknown) {
+  private normalizeManualParam(
+    parameter: CodeJobParameterDefinition,
+    value: unknown,
+  ) {
     switch (parameter.type) {
       case "date": {
         if (typeof value !== "string" || !this.isValidYmdDate(value)) {
-          throw new BadRequestException(`${this.getParameterLabel(parameter)} deve ser uma data valida no formato YYYY-MM-DD.`);
+          throw new BadRequestException(
+            `${this.getParameterLabel(parameter)} deve ser uma data valida no formato YYYY-MM-DD.`,
+          );
         }
         return value;
       }
       case "number": {
         const parsed = typeof value === "number" ? value : Number(value);
         if (!Number.isFinite(parsed)) {
-          throw new BadRequestException(`${this.getParameterLabel(parameter)} deve ser numerico.`);
+          throw new BadRequestException(
+            `${this.getParameterLabel(parameter)} deve ser numerico.`,
+          );
         }
         return parsed;
       }
@@ -1081,7 +1127,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
         if (typeof value === "boolean") return value;
         if (value === "true" || value === "1") return true;
         if (value === "false" || value === "0") return false;
-        throw new BadRequestException(`${this.getParameterLabel(parameter)} deve ser booleano.`);
+        throw new BadRequestException(
+          `${this.getParameterLabel(parameter)} deve ser booleano.`,
+        );
       }
       case "multi-select": {
         const rawItems = Array.isArray(value)
@@ -1090,9 +1138,16 @@ export class CodeJobsService implements OnApplicationBootstrap {
               .split(",")
               .map((item) => item.trim())
               .filter(Boolean);
-        const items = Array.from(new Set(rawItems.map((item) => String(item).trim()).filter(Boolean)));
-        const allowedValues = new Set((parameter.options ?? []).map((option) => option.value));
-        const invalidItems = allowedValues.size > 0 ? items.filter((item) => !allowedValues.has(item)) : [];
+        const items = Array.from(
+          new Set(rawItems.map((item) => String(item).trim()).filter(Boolean)),
+        );
+        const allowedValues = new Set(
+          (parameter.options ?? []).map((option) => option.value),
+        );
+        const invalidItems =
+          allowedValues.size > 0
+            ? items.filter((item) => !allowedValues.has(item))
+            : [];
         if (invalidItems.length > 0) {
           throw new BadRequestException(
             `${this.getParameterLabel(parameter)} possui valor(es) invalido(s): ${invalidItems.join(", ")}.`,
@@ -1107,7 +1162,12 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   private isEmptyParamValue(value: unknown) {
-    return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+    return (
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && value.length === 0)
+    );
   }
 
   private isValidYmdDate(value: string) {
@@ -1130,7 +1190,10 @@ export class CodeJobsService implements OnApplicationBootstrap {
     return parameter.label ?? parameter.name;
   }
 
-  private getParameterLabelByName(parameters: CodeJobParameterDefinition[], name: string) {
+  private getParameterLabelByName(
+    parameters: CodeJobParameterDefinition[],
+    name: string,
+  ) {
     const parameter = parameters.find((item) => item.name === name);
     return parameter ? this.getParameterLabel(parameter) : name;
   }
@@ -1200,7 +1263,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
     try {
       await this.executeJob(jobId, "SCHEDULE");
     } catch (e: any) {
-      this.logger.error(`Erro nÃƒÂ£o tratado no job ${jobId}: ${e?.message ?? e}`);
+      this.logger.error(
+        `Erro nÃƒÂ£o tratado no job ${jobId}: ${e?.message ?? e}`,
+      );
     }
   }
 
@@ -1272,7 +1337,10 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   // ===== Dispatch dinÃƒÂ¢mico para mÃƒÂ©todo decorado =====
-  private async dispatch(handler: string, context?: CodeJobExecutionContext): Promise<any> {
+  private async dispatch(
+    handler: string,
+    context?: CodeJobExecutionContext,
+  ): Promise<any> {
     const def = this.decorated.find((d) => d.handler === handler);
     if (!def) throw new Error(`Handler nÃƒÂ£o encontrado: ${handler}`);
 
@@ -1370,7 +1438,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
       if (process.platform === "darwin") {
         addCandidate("/opt/homebrew/bin/pg_dump");
-        addCandidate("/Applications/Postgres.app/Contents/Versions/latest/bin/pg_dump");
+        addCandidate(
+          "/Applications/Postgres.app/Contents/Versions/latest/bin/pg_dump",
+        );
       }
     }
 
@@ -1418,7 +1488,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
       if (process.platform === "darwin") {
         addCandidate("/opt/homebrew/bin/pg_restore");
-        addCandidate("/Applications/Postgres.app/Contents/Versions/latest/bin/pg_restore");
+        addCandidate(
+          "/Applications/Postgres.app/Contents/Versions/latest/bin/pg_restore",
+        );
       }
     }
 
@@ -1863,7 +1935,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
           )
           SELECT
             t.new_id, '', '', '', '','','', '', '', '', '','', '', '', '', '', '', '', '', '',
-            t.nome, 1, '', '', 35, 3537800, 18187000, '', '', '', '', '', CAST(t.cpf AS numeric(14,0)), 0,
+            LEFT(COALESCE(t.nome, ''), 40), 1, '', '', 35, 3537800, 18187000, '', '', '', '', '', CAST(t.cpf AS numeric(14,0)), 0,
             DATE '2000-01-01', DATE '2000-01-01', NOW(), 5, 1, '', 0, 0.00, 0.00, 0.00, 0, 0, 0.00, 0.00, 1,
             0, 'f', 'f', 'f', 'f', '', 0, NOW(), '', 'f', 'f', 1, 3, 't', 1, -1, 't', 'f', '', 'f', '', NULL, 'f'
           FROM todo t
@@ -1997,4 +2069,3 @@ export class CodeJobsService implements OnApplicationBootstrap {
     }
   }
 }
-
