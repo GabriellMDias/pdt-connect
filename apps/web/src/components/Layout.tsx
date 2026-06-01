@@ -278,7 +278,7 @@ export default function Layout({ children, title = 'Pagina' }: LayoutProps) {
           </div>
         </div>
 
-        <div className="relative z-0 flex-1 overflow-auto bg-gradient-to-b from-neutral-100 to-neutral-50 p-2 dark:from-[#22221f] dark:to-[#1c1c19]">
+        <div className="relative z-0 min-h-0 flex-1 overflow-auto bg-gradient-to-b from-neutral-100 to-neutral-50 p-2 dark:from-[#22221f] dark:to-[#1c1c19]">
           {children}
         </div>
       </div>

@@ -102,6 +102,11 @@
     "useStorePermission": true
   },
   {
+    "code": "controle-quebras:consultar",
+    "label": "Consultar Relatorio Controle de Quebras",
+    "useStorePermission": true
+  },
+  {
     "code": "mobile-sync-logs:consultar",
     "label": "Consultar logs de transmissao mobile",
     "useStorePermission": true

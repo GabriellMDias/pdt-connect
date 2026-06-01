@@ -465,6 +465,22 @@ export default function CurvaAbcPage() {
       ),
     [abcColumnFilters, rows],
   );
+  const totals = useMemo(
+    () =>
+      filteredRows.reduce(
+        (acc, row) => ({
+          quantidade: acc.quantidade + Number(row.quantidade ?? 0),
+          venda: acc.venda + Number(row.venda ?? 0),
+          lucro: acc.lucro + Number(row.lucro ?? 0),
+        }),
+        {
+          quantidade: 0,
+          venda: 0,
+          lucro: 0,
+        },
+      ),
+    [filteredRows],
+  );
   const visibleRowsLabel = useMemo(
     () => buildVisibleRowsLabel(filteredRows.length, rows.length),
     [filteredRows.length, rows.length],
@@ -772,147 +788,164 @@ export default function CurvaAbcPage() {
     <Layout title="Curva ABC">
       <ContentLoader open={showFullScreenLoading} label="Consultando..." />
 
-      <div className="mb-4 rounded-2xl border border-neutral-300 bg-neutral-50/95 p-4 shadow-sm shadow-neutral-200/60 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:shadow-none">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
-          <div className="md:col-span-1">
-            <label className="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Lojas
-            </label>
-            <StoreMultiSelect
-              permissionCode="curva-abc:consultar"
-              value={selectedStores}
-              onChange={(ids) => setSelectedStores(ids.map(String))}
-              placeholder="Selecione as lojas..."
-              autoSelectIfSingle
-              onlyActive
-              className="w-full"
-              syncUrl
-              urlParamKey="storeId"
-              legacyUrlKeys={["storeIds", "lojas"]}
-              replaceHistory
-            />
-          </div>
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="mb-4 flex-none rounded-2xl border border-neutral-300 bg-neutral-50/95 p-4 shadow-sm shadow-neutral-200/60 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:shadow-none">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+            <div className="md:col-span-1">
+              <label className="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                Lojas
+              </label>
+              <StoreMultiSelect
+                permissionCode="curva-abc:consultar"
+                value={selectedStores}
+                onChange={(ids) => setSelectedStores(ids.map(String))}
+                placeholder="Selecione as lojas..."
+                autoSelectIfSingle
+                onlyActive
+                className="w-full"
+                syncUrl
+                urlParamKey="storeId"
+                legacyUrlKeys={["storeIds", "lojas"]}
+                replaceHistory
+              />
+            </div>
 
-          <div className="md:col-span-2">
-            <DateRange
-              start={initialDate}
-              end={finalDate}
-              onChange={({ start, end }) => {
-                setInitialDate(start);
-                setFinalDate(end);
-              }}
-              syncUrl
-              startKey="initialDate"
-              endKey="finalDate"
-              startLegacyKeys={["dataInicial", "start"]}
-              endLegacyKeys={["dataFinal", "end"]}
-              replaceHistory
-              autoOrder={false}
-            />
-          </div>
+            <div className="md:col-span-2">
+              <DateRange
+                start={initialDate}
+                end={finalDate}
+                onChange={({ start, end }) => {
+                  setInitialDate(start);
+                  setFinalDate(end);
+                }}
+                syncUrl
+                startKey="initialDate"
+                endKey="finalDate"
+                startLegacyKeys={["dataInicial", "start"]}
+                endLegacyKeys={["dataFinal", "end"]}
+                replaceHistory
+                autoOrder={false}
+              />
+            </div>
 
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Mercadologicos
-            </label>
-            <MercadologicoHierarchyMultiSelect
-              value={mercadologicos}
-              onChange={setMercadologicos}
-              className="w-full"
-              syncUrl
-              urlParamKey="mercadologicoPair"
-              clearUrlKeys={["mercadologico1", "mercadologico2"]}
-              replaceHistory
-            />
-          </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                Mercadologicos
+              </label>
+              <MercadologicoHierarchyMultiSelect
+                value={mercadologicos}
+                onChange={setMercadologicos}
+                className="w-full"
+                syncUrl
+                urlParamKey="mercadologicoPair"
+                clearUrlKeys={["mercadologico1", "mercadologico2"]}
+                replaceHistory
+              />
+            </div>
 
-          <div className="flex items-end md:col-span-1">
-            <DefaultButton
-              type="submit"
-              className="w-full md:w-auto"
-              onClick={onClickConsultar}
-              disabled={loading}
-            >
-              {loading ? "Consultando..." : "Consultar"}
-            </DefaultButton>
+            <div className="flex items-end md:col-span-1">
+              <DefaultButton
+                type="submit"
+                className="w-full md:w-auto"
+                onClick={onClickConsultar}
+                disabled={loading}
+              >
+                {loading ? "Consultando..." : "Consultar"}
+              </DefaultButton>
+            </div>
           </div>
         </div>
-      </div>
 
-      {hasSearched &&
-        (rows.length > 0 ? (
-          <div className="rounded-lg border border-neutral-300 bg-neutral-50/85 text-neutral-900 shadow-sm shadow-neutral-300/50 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100 dark:shadow-none">
-            <div className="border-b border-neutral-300 bg-neutral-100/90 px-4 py-3 dark:border-neutral-700 dark:bg-transparent">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100">
-                    Relatorio Curva ABC
-                  </h3>
-                  <InfoHint
-                    ariaLabel="Entenda como a curva ABC e calculada"
-                    title={CURVA_ABC_INFO_TEXT.title}
-                    content={CURVA_ABC_INFO_TEXT.paragraphs.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                    placement="bottom-start"
+        <div className="flex min-h-0 flex-1 flex-col">
+          {hasSearched &&
+            (rows.length > 0 ? (
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-neutral-300 bg-neutral-50/85 text-neutral-900 shadow-sm shadow-neutral-300/50 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100 dark:shadow-none">
+                <div className="border-b border-neutral-300 bg-neutral-100/90 px-4 py-3 dark:border-neutral-700 dark:bg-transparent">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100">
+                        Relatorio Curva ABC
+                      </h3>
+                      <InfoHint
+                        ariaLabel="Entenda como a curva ABC e calculada"
+                        title={CURVA_ABC_INFO_TEXT.title}
+                        content={CURVA_ABC_INFO_TEXT.paragraphs.map(
+                          (paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                          ),
+                        )}
+                        placement="bottom-start"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <span className="rounded-full border border-neutral-300 bg-neutral-200/80 px-3 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200">
+                        {visibleRowsLabel}
+                      </span>
+                      {showTableProcessingOverlay && (
+                        <span className="rounded-full border border-neutral-300 bg-white/90 px-3 py-1 text-xs font-medium text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                          {tableProcessingLabel}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative min-h-0 flex-1">
+                  <SimpleTable<CurvaAbcRow>
+                    columns={columns}
+                    data={filteredRows}
+                    loading={loading && rows.length === 0}
+                    emptyMessage="Nenhum registro encontrado."
+                    stickyHeader
+                    sortState={sortState}
+                    onSortChange={handleSortChange}
+                    wrapperClassName="h-full min-h-0 overflow-auto bg-white dark:bg-pilar-default-bg-dark"
+                    tableClassName="min-w-[2100px] w-full border-collapse bg-white text-left text-sm dark:bg-transparent"
+                    headerWrapperClassName="bg-neutral-200/95 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
+                    headerCellClassName="border border-neutral-300 text-[11px] font-semibold uppercase tracking-wide dark:border-neutral-700"
+                    cellBaseClassName="border border-neutral-300/80 dark:border-neutral-700"
+                    footerRow={{
+                      sticky: true,
+                      cellClassName:
+                        "border-t-2 border-neutral-400 bg-neutral-200 font-semibold text-neutral-900 shadow-[0_-2px_8px_rgba(15,23,42,0.14)] dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100",
+                      cells: {
+                        mercadologico1_descricao: "TOTAL",
+                        quantidade: formatQuantity(totals.quantidade),
+                        venda: formatCurrency(totals.venda),
+                        lucro: formatCurrency(totals.lucro),
+                      },
+                    }}
+                    rowClassName={(_row, index) =>
+                      `${index % 2 === 0 ? "bg-white dark:bg-transparent" : "bg-neutral-100/75 dark:bg-neutral-900/20"} hover:bg-neutral-200/70 dark:hover:bg-neutral-800/60`
+                    }
+                    exportOptions={{
+                      enabled: true,
+                      excel: true,
+                      pdf: true,
+                      filename: exportFilename,
+                      sheetName: "Curva ABC",
+                      headersOverride: exportHeaders,
+                      mapCell: (_value, row, col) =>
+                        getCurvaAbcExportValue(row, col.key),
+                      pdfOptions: {
+                        orientation: "landscape",
+                        title: "Curva ABC",
+                      },
+                    }}
+                  />
+                  <ContentLoader
+                    open={showTableProcessingOverlay}
+                    label={tableProcessingLabel}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <span className="rounded-full border border-neutral-300 bg-neutral-200/80 px-3 py-1 text-xs font-medium text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200">
-                    {visibleRowsLabel}
-                  </span>
-                  {showTableProcessingOverlay && (
-                    <span className="rounded-full border border-neutral-300 bg-white/90 px-3 py-1 text-xs font-medium text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                      {tableProcessingLabel}
-                    </span>
-                  )}
-                </div>
               </div>
-            </div>
-
-            <div className="relative">
-              <SimpleTable<CurvaAbcRow>
-                columns={columns}
-                data={filteredRows}
-                loading={loading && rows.length === 0}
-                emptyMessage="Nenhum registro encontrado."
-                stickyHeader
-                sortState={sortState}
-                onSortChange={handleSortChange}
-                wrapperClassName="max-h-[calc(100vh-300px)] overflow-auto bg-white/95 dark:bg-transparent"
-                tableClassName="min-w-[2100px] w-full border-collapse bg-white text-left text-sm dark:bg-transparent"
-                headerWrapperClassName="bg-neutral-200/95 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
-                headerCellClassName="border border-neutral-300 text-[11px] font-semibold uppercase tracking-wide dark:border-neutral-700"
-                cellBaseClassName="border border-neutral-300/80 dark:border-neutral-700"
-                rowClassName={(_row, index) =>
-                  `${index % 2 === 0 ? "bg-white dark:bg-transparent" : "bg-neutral-100/75 dark:bg-neutral-900/20"} hover:bg-neutral-200/70 dark:hover:bg-neutral-800/60`
-                }
-                exportOptions={{
-                  enabled: true,
-                  excel: true,
-                  pdf: true,
-                  filename: exportFilename,
-                  sheetName: "Curva ABC",
-                  headersOverride: exportHeaders,
-                  mapCell: (_value, row, col) =>
-                    getCurvaAbcExportValue(row, col.key),
-                  pdfOptions: {
-                    orientation: "landscape",
-                    title: "Curva ABC",
-                  },
-                }}
-              />
-              <ContentLoader
-                open={showTableProcessingOverlay}
-                label={tableProcessingLabel}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-lg border border-dashed border-neutral-400 bg-neutral-100/80 p-8 text-center text-neutral-800 shadow-sm shadow-neutral-200/50 dark:border-neutral-600 dark:bg-neutral-900/40 dark:text-neutral-300 dark:shadow-none">
-            <p className="text-sm">Nenhum resultado encontrado.</p>
-          </div>
-        ))}
+            ) : (
+              <div className="rounded-lg border border-dashed border-neutral-400 bg-neutral-100/80 p-8 text-center text-neutral-800 shadow-sm shadow-neutral-200/50 dark:border-neutral-600 dark:bg-neutral-900/40 dark:text-neutral-300 dark:shadow-none">
+                <p className="text-sm">Nenhum resultado encontrado.</p>
+              </div>
+            ))}
+        </div>
+      </div>
     </Layout>
   );
 }

@@ -77,6 +77,13 @@ export type TableExportOptions<T> = {
   }) => React.ReactNode;
 };
 
+export type TableFooterRow = {
+  cells: Record<string, React.ReactNode>;
+  sticky?: boolean;
+  rowClassName?: string;
+  cellClassName?: string;
+};
+
 type Props<T> = {
   columns: Column<T>[];
   data: T[];
@@ -106,6 +113,8 @@ type Props<T> = {
   disableLocalSort?: boolean;
 
   onColumnResize?: (key: string, widthPx: number) => void;
+
+  footerRow?: TableFooterRow;
 
   /** ===== Export integrado ===== */
   exportOptions?: TableExportOptions<T>;
@@ -141,6 +150,8 @@ export default function SimpleTable<T>({
 
   // resize
   onColumnResize,
+
+  footerRow,
 
   // export
   exportOptions,
@@ -574,6 +585,29 @@ export default function SimpleTable<T>({
               );
             })}
         </tbody>
+
+        {footerRow && hasData && (
+          <tfoot>
+            <tr className={footerRow.rowClassName}>
+              {columns.map((c) => {
+                const content = toRenderable(footerRow.cells[c.key] ?? "");
+                const footerStickyClass = footerRow.sticky
+                  ? "sticky bottom-0 z-20"
+                  : "";
+
+                return (
+                  <td
+                    key={c.key}
+                    className={`px-4 py-2 ${cellBaseClassName || ""} ${c.tdClassName || ""} ${alignToClass(c.align)} ${footerStickyClass} ${footerRow.cellClassName || ""}`}
+                    title={titleForContent(content)}
+                  >
+                    <div className="block max-w-full truncate">{content}</div>
+                  </td>
+                );
+              })}
+            </tr>
+          </tfoot>
+        )}
       </table>
 
       {stickyHeader && (

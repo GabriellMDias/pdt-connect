@@ -8,6 +8,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "cost-center-comparative": "administrativo/gestao-a-vista",
   "curva-abc": "administrativo/curva-abc",
   "venda-diaria-centro-custo": "administrativo/venda-diaria-centro-custo",
+  "controle-quebras": "administrativo/controle-quebras",
   ruptura: "administrativo/ruptura-interna",
   expense: "administrativo/despesas",
   "stock-analysis": "estoque/analises",

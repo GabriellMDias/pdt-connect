@@ -6,6 +6,10 @@ import {
 } from "@nestjs/common";
 import { PgService } from "src/db/pg/pg.service";
 import { PrismaService } from "src/db/prisma/prisma.service";
+import {
+  classificarCurvaAbc,
+  type ClasseCurvaAbc,
+} from "../shared/abc-classification";
 import { CurvaAbcQueryDto } from "./dto/curva-abc.query.dto";
 
 type LinhaCurvaAbc = {
@@ -19,8 +23,6 @@ type LinhaCurvaAbc = {
   mercadologico2: number | null;
   mercadologico2_descricao: string | null;
 };
-
-type ClasseCurvaAbc = "A" | "B" | "C";
 
 type CampoCurvaAbc = "quantidade" | "venda" | "lucro";
 
@@ -349,58 +351,15 @@ export class CurvaAbcService {
     campo: CampoCurvaAbc,
   ): Map<LinhaCurvaAbc, ClasseCurvaAbc> {
     const classificacoesPorLinha = new Map<LinhaCurvaAbc, ClasseCurvaAbc>();
-    const totalGrupo = linhasGrupo.reduce(
-      (total, linha) => total + linha[campo],
-      0,
-    );
 
-    const linhasOrdenadas = [...linhasGrupo].sort(
-      (linhaAtual, proximaLinha) => proximaLinha[campo] - linhaAtual[campo],
-    );
-
-    let indiceAtual = 0;
-    let acumuladoGrupo = 0;
-
-    while (indiceAtual < linhasOrdenadas.length) {
-      const valorAtual = linhasOrdenadas[indiceAtual][campo];
-      let indiceFinalFaixa = indiceAtual;
-      let somaFaixa = 0;
-
-      while (
-        indiceFinalFaixa < linhasOrdenadas.length &&
-        linhasOrdenadas[indiceFinalFaixa][campo] === valorAtual
-      ) {
-        somaFaixa += linhasOrdenadas[indiceFinalFaixa][campo];
-        indiceFinalFaixa += 1;
-      }
-
-      acumuladoGrupo += somaFaixa;
-      const classe = this.classificarRazaoAbc(acumuladoGrupo / totalGrupo);
-
-      for (
-        let indiceFaixa = indiceAtual;
-        indiceFaixa < indiceFinalFaixa;
-        indiceFaixa += 1
-      ) {
-        classificacoesPorLinha.set(linhasOrdenadas[indiceFaixa], classe);
-      }
-
-      indiceAtual = indiceFinalFaixa;
+    for (const resultado of classificarCurvaAbc(
+      linhasGrupo,
+      (linha) => linha[campo],
+    )) {
+      classificacoesPorLinha.set(resultado.linha, resultado.classe);
     }
 
     return classificacoesPorLinha;
-  }
-
-  private classificarRazaoAbc(razaoAcumulada: number): ClasseCurvaAbc {
-    if (razaoAcumulada <= 0.5) {
-      return "A";
-    }
-
-    if (razaoAcumulada <= 0.75) {
-      return "B";
-    }
-
-    return "C";
   }
 
   private agruparLinhas(
