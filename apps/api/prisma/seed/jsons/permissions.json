@@ -97,6 +97,11 @@
     "useStorePermission": true
   },
   {
+    "code": "venda-diaria-centro-custo:consultar",
+    "label": "Consultar Relatorio Venda diaria por centro de custo",
+    "useStorePermission": true
+  },
+  {
     "code": "mobile-sync-logs:consultar",
     "label": "Consultar logs de transmissao mobile",
     "useStorePermission": true

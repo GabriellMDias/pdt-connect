@@ -24,6 +24,8 @@ type Props = {
 
   /** Filtrar somente centro custo ativos */
   onlyActive?: boolean;
+  /** Inclui a opção sintética usada pelos relatórios para registros sem centro de custo */
+  includeNoCostCenterOption?: boolean;
   className?: string;
 
   /** ---- URL Sync (opcional) ---- */
@@ -57,6 +59,7 @@ export default function ConstCenterMultiSelect({
   autoSelectIfSingle = true,
   autoSelectAll = false,
   onlyActive = false,
+  includeNoCostCenterOption = false,
   className,
 
   // URL sync (opcional)
@@ -129,8 +132,15 @@ export default function ConstCenterMultiSelect({
   // ===== 4) Aplica filtros (status e permissão) =====
   const filteredCostCenters = useMemo(() => {
     const base = onlyActive ? costCenters.filter((s) => s.activeStatus) : costCenters;
-    return base;
-  }, [costCenters, onlyActive]);
+    if (!includeNoCostCenterOption || base.some((costCenter) => costCenter.id === 0)) {
+      return base;
+    }
+
+    return [
+      { id: 0, description: 'SEM CENTRO CUSTO', activeStatus: true },
+      ...base,
+    ];
+  }, [costCenters, includeNoCostCenterOption, onlyActive]);
 
   // ===== 5) Normaliza seleção após dados prontos (mantém apenas válidos) =====
   useEffect(() => {

@@ -43,6 +43,7 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import NotificationsPage from "../pages/configuracoes/notifications/NotificationsPage";
 import VendaDiaDPage from "../pages/administrativo/venda-dia-d/VendaDiaDPage";
 import CurvaAbcPage from "../pages/administrativo/curva-abc/CurvaAbcPage";
+import VendaDiariaCentroCustoPage from "../pages/administrativo/venda-diaria-centro-custo/VendaDiariaCentroCustoPage";
 import AndroidIcon from "@mui/icons-material/Android";
 import MobileReleasesPage from "../pages/configuracoes/mobile-releases/MobileReleasesPage";
 import MobileSyncLogsPage from "../pages/configuracoes/mobile-sync-logs/MobileSyncLogsPage";
@@ -102,6 +103,14 @@ export const protectedRoutes: ProtectedRoute[] = [
         element: <CurvaAbcPage />,
         showInSidebar: true,
         requiredPermissions: ["curva-abc:consultar"],
+      },
+      {
+        path: "/adm/venda-diaria-centro-custo",
+        label: "Venda diária por centro de custo",
+        icon: <BackupTableIcon />,
+        element: <VendaDiariaCentroCustoPage />,
+        showInSidebar: true,
+        requiredPermissions: ["venda-diaria-centro-custo:consultar"],
       },
       {
         label: "Ruptura Interna",
