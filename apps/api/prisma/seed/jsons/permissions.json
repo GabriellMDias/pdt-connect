@@ -36,6 +36,16 @@
     "label": "Consultar Análise de Estoque",
     "useStorePermission": true
   },
+  {
+    "code": "stock-consumption:consultar",
+    "label": "Consultar Consumo de Estoque",
+    "useStorePermission": true
+  },
+  {
+    "code": "stock-consumption:estornar",
+    "label": "Estornar Consumo de Estoque",
+    "useStorePermission": true
+  },
   { "code": "dbScripts:consultar", "label": "Consultar Ações Agendadas" },
   { "code": "dbScripts:incluir", "label": "Incluir Ações Agendadas" },
   { "code": "dbScripts:editar", "label": "Editar Ações Agendadas" },

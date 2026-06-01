@@ -1,8 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { LogTransactionInput, QueryExecutor } from "./stock-movement.types";
+import { TerminalIpResolverService } from "./terminal-ip-resolver.service";
 
 @Injectable()
 export class TransactionLogService {
+  constructor(
+    private readonly terminalIpResolver: TerminalIpResolverService = new TerminalIpResolverService(),
+  ) {}
+
   async register(
     input: LogTransactionInput,
     client: QueryExecutor,
@@ -56,7 +61,11 @@ export class TransactionLogService {
   }
 
   private normalizeIpTerminal(value?: string | null): string {
-    const terminal = (value ?? "MOBILE-SYNC").trim().replace(/^\/+/, "");
-    return `/${terminal || "MOBILE-SYNC"}`;
+    const terminal = value?.trim();
+    if (terminal) {
+      return this.terminalIpResolver.formatIpTerminal(terminal);
+    }
+
+    return this.terminalIpResolver.resolve();
   }
 }

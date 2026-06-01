@@ -7,9 +7,27 @@ type Props = {
   onPageChange: (nextPage: number) => void;
   onPageSizeChange?: (nextSize: number) => void;
 
-  pageSizeOptions?: number[];
+  pageSizeOptions?: PageSizeOption[];
   className?: string;
 };
+
+type PageSizeOption =
+  | number
+  | {
+      value: number;
+      label: string;
+    };
+
+function normalizePageSizeOption(option: PageSizeOption) {
+  if (typeof option === "number") {
+    return {
+      value: option,
+      label: option === 0 ? "Tudo" : String(option),
+    };
+  }
+
+  return option;
+}
 
 export default function PaginationBar({
   total,
@@ -21,9 +39,13 @@ export default function PaginationBar({
   pageSizeOptions = [10, 20, 50, 100],
   className,
 }: Props) {
-  const totalPages = Math.max(1, Math.ceil((total || 0) / (pageSize || 1)));
-  const showingStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const showingEnd = Math.min(page * pageSize, total);
+  const showAll = pageSize === 0;
+  const totalPages = showAll
+    ? 1
+    : Math.max(1, Math.ceil((total || 0) / (pageSize || 1)));
+  const showingStart =
+    total === 0 ? 0 : showAll ? 1 : (page - 1) * pageSize + 1;
+  const showingEnd = showAll ? total : Math.min(page * pageSize, total);
 
   return (
     <div
@@ -47,9 +69,14 @@ export default function PaginationBar({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
             >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
+              {pageSizeOptions.map((option) => {
+                const normalized = normalizePageSizeOption(option);
+                return (
+                  <option key={normalized.value} value={normalized.value}>
+                    {normalized.label}
+                  </option>
+                );
+              })}
             </select>
           </>
         )}
@@ -58,7 +85,7 @@ export default function PaginationBar({
           <button
             className="cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700"
             onClick={() => onPageChange(page - 1)}
-            disabled={page <= 1 || loading}
+            disabled={showAll || page <= 1 || loading}
           >
             Anterior
           </button>
@@ -68,7 +95,7 @@ export default function PaginationBar({
           <button
             className="cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700"
             onClick={() => onPageChange(page + 1)}
-            disabled={page >= totalPages || loading}
+            disabled={showAll || page >= totalPages || loading}
           >
             Próxima
           </button>

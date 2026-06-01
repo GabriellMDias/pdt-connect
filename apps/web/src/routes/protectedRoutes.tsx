@@ -5,6 +5,7 @@ import SummarizeIcon from "@mui/icons-material/Summarize";
 import HomeIcon from "@mui/icons-material/Home";
 import KeyIcon from "@mui/icons-material/Key";
 import InventoryIcon from "@mui/icons-material/Inventory";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
 import SsidChartIcon from "@mui/icons-material/SsidChart";
 import ManageHistoryIcon from "@mui/icons-material/ManageHistory";
 import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
@@ -24,6 +25,7 @@ import AnaliseEstoquePage from "../pages/estoque/analise/AnaliseEstoquePage";
 import AnaliseEstoqueDiaPage from "../pages/estoque/analise/AnaliseEstoqueDiaPage";
 import AnaliseEstoqueCustoMedioPage from "../pages/estoque/analise/AnaliseEstoqueCustoMedioPage";
 import AnaliseEstoqueCustoMedioDiaPage from "../pages/estoque/analise/AnaliseEstoqueCustoMedioDiaPage";
+import ConsumoPage from "../pages/estoque/consumo/ConsumoPage";
 import DbScriptsPage from "../pages/configuracoes/acoes-agendadas/db-scripts/DbScriptsPage";
 import DbScriptRunsPage from "../pages/configuracoes/acoes-agendadas/db-scripts/DbScriptRunsPage";
 import ParametersPage from "../pages/configuracoes/parameters/ParametersPage";
@@ -142,6 +144,14 @@ export const protectedRoutes: ProtectedRoute[] = [
     icon: <InventoryIcon />,
     showInSidebar: true,
     children: [
+      {
+        path: "/estoque/consumo",
+        label: "Consumo",
+        icon: <RestaurantIcon />,
+        showInSidebar: true,
+        requiredPermissions: ["stock-consumption:consultar"],
+        element: <ConsumoPage />,
+      },
       {
         path: "/estoque/analises/mes",
         label: "Análises",

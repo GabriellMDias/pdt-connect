@@ -7,6 +7,10 @@ import {
 } from '@prisma/client';
 import { PgService } from 'src/db/pg/pg.service';
 import { PrismaService } from 'src/db/prisma/prisma.service';
+import {
+  FiscalIntegrationRangeValidation,
+  FiscalIntegrationStatusService,
+} from 'src/fiscal/integration/fiscal-integration-status.service';
 import { DreService } from '../dre.service';
 import { DailyResultConsolidationConfirmDto } from './dto/daily-result-consolidation-confirm.dto';
 import { DailyResultConsolidationDryRunDto } from './dto/daily-result-consolidation-dry-run.dto';
@@ -23,11 +27,7 @@ type VrDreTerm = {
   multiplier: 1 | -1;
 };
 
-type FiscalIntegrationStatus = {
-  status: 'OK' | 'ERROR';
-  missingDates: string[];
-  notFinalizedDates: string[];
-};
+type FiscalIntegrationStatus = FiscalIntegrationRangeValidation;
 
 type DistributionStrategy =
   | 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT'
@@ -164,6 +164,7 @@ export class DailyResultConsolidationService {
     private readonly dreService: DreService,
     private readonly pg: PgService,
     private readonly prisma: PrismaService,
+    private readonly fiscalIntegrationStatusService: FiscalIntegrationStatusService,
   ) {}
 
   async dryRun(dto: DailyResultConsolidationDryRunDto) {
@@ -382,36 +383,12 @@ export class DailyResultConsolidationService {
   private async validateFiscalIntegration(
     monthRange: MonthRange,
   ): Promise<FiscalIntegrationStatus> {
-    const result = await this.pg.query<{
-      date: string;
-      fiscal: boolean;
-    }>(
-      `
-        SELECT
-          to_char(data::date, 'YYYY-MM-DD') AS "date",
-          bool_and(COALESCE(fiscal, false)) AS "fiscal"
-        FROM contabilidade.integracao
-        WHERE data::date BETWEEN $1::date AND $2::date
-        GROUP BY data::date
-        ORDER BY data::date;
-      `,
-      [monthRange.initialDate, monthRange.finalDate],
-    );
-
-    const byDate = new Map(result.rows.map((row) => [row.date, row.fiscal]));
-    const missingDates = monthRange.expectedDates.filter((date) => !byDate.has(date));
-    const notFinalizedDates = monthRange.expectedDates.filter(
-      (date) => byDate.has(date) && byDate.get(date) !== true,
-    );
-
-    const status: FiscalIntegrationStatus = {
-      status:
-        missingDates.length === 0 && notFinalizedDates.length === 0
-          ? 'OK'
-          : 'ERROR',
-      missingDates,
-      notFinalizedDates,
-    };
+    const status =
+      await this.fiscalIntegrationStatusService.validateFiscalIntegrationFinalizedForDateRange(
+        monthRange.initialDate,
+        monthRange.finalDate,
+        monthRange.expectedDates,
+      );
 
     if (status.status === 'ERROR') {
       throw new BadRequestException({
