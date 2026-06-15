@@ -30,6 +30,7 @@ import { GoogleDriveBackupRestoreDto } from "./dto/google-drive-backup-restore.d
 import { StoresService } from "src/config/stores/stores.service";
 import { CostCentersService } from "src/adm/cost-centers/cost-centers.service";
 import { DepartmentsService } from "src/adm/departments/departments.service";
+import { NotificationsService } from "src/notifications/notifications.service";
 
 import { execFile } from "child_process";
 import { pipeline } from "stream/promises";
@@ -91,6 +92,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
     private readonly stores: StoresService,
     private readonly costCenters: CostCentersService,
     private readonly departments: DepartmentsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getGoogleDriveBackupConfig() {
@@ -788,6 +790,14 @@ export class CodeJobsService implements OnApplicationBootstrap {
       data.enabled = enabled;
     }
 
+    if (dto.notificarSucesso !== undefined) {
+      data.notificarSucesso = dto.notificarSucesso === true;
+    }
+
+    if (dto.notificarFalha !== undefined) {
+      data.notificarFalha = dto.notificarFalha === true;
+    }
+
     // --- detecÃƒÂ§ÃƒÂ£o de intenÃƒÂ§ÃƒÂ£o de mudar schedule (dois formatos)
     const hasNewShape =
       dto.scheduleType !== undefined ||
@@ -1324,6 +1334,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
           where: { id: job.id },
           data: { lastStatus: status, latestRunAt: new Date() },
         });
+        this.notifyJobResult(job, status, new Date(started), error);
         try {
           await client.query("SELECT pg_advisory_unlock($1, $2)", [
             LOCK_NS,
@@ -1337,6 +1348,40 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   // ===== Dispatch dinÃƒÂ¢mico para mÃƒÂ©todo decorado =====
+  private notifyJobResult(
+    job: {
+      id: number;
+      name: string;
+      description: string | null;
+      notificarSucesso: boolean;
+      notificarFalha: boolean;
+    },
+    status: ScriptRunStatus,
+    executedAt: Date,
+    error?: string | null,
+  ) {
+    if (status !== "SUCCESS" && status !== "FAILED") return;
+
+    const shouldNotify = status === "SUCCESS"
+      ? job.notificarSucesso
+      : job.notificarFalha;
+
+    if (!shouldNotify) return;
+
+    void this.notifications.notifyScheduledActionResult({
+      actionType: "code-job",
+      actionName: job.name,
+      actionDescription: job.description,
+      status,
+      executedAt,
+      error,
+    }).catch((notificationError) => {
+      this.logger.warn(
+        `Falha ao criar notificacao do code-job ${job.id}: ${notificationError?.message ?? notificationError}`,
+      );
+    });
+  }
+
   private async dispatch(
     handler: string,
     context?: CodeJobExecutionContext,

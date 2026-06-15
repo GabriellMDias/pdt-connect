@@ -12,6 +12,7 @@ type UserFormProps = {
     name?: string;
     email?: string;
     notifyCostCenterType?: boolean;
+    recebeNotificacaoAcoesAgendadas?: boolean;
     activeStatus?: boolean;
     codigoUsuarioVrMaster?: number | null;
   };
@@ -38,6 +39,10 @@ export default function UserForm({
   const [notifyCostCenterType, setNotifyCostCenterType] = React.useState(
     initial?.notifyCostCenterType ?? false,
   );
+  const [
+    recebeNotificacaoAcoesAgendadas,
+    setRecebeNotificacaoAcoesAgendadas,
+  ] = React.useState(initial?.recebeNotificacaoAcoesAgendadas ?? false);
   const [activeStatus, setActiveStatus] = React.useState(
     initial?.activeStatus ?? true,
   );
@@ -107,6 +112,7 @@ export default function UserForm({
         if (disabled) return;
         const payload: ApiUserPayload = { name: name.trim(), email: email.trim() };
         payload.notifyCostCenterType = notifyCostCenterType;
+        payload.recebeNotificacaoAcoesAgendadas = recebeNotificacaoAcoesAgendadas;
         payload.activeStatus = activeStatus;
         payload.codigoUsuarioVrMaster = codigoUsuarioVrMaster;
         if (password.trim()) payload.password = password.trim();
@@ -227,6 +233,13 @@ export default function UserForm({
           checked={notifyCostCenterType}
           onChange={(e) => setNotifyCostCenterType(e.target.checked)}
           label="Receber notificacoes de novos tipos de centro de custo"
+        />
+
+        <DefaultCheckbox
+          className="lg:col-span-6"
+          checked={recebeNotificacaoAcoesAgendadas}
+          onChange={(e) => setRecebeNotificacaoAcoesAgendadas(e.target.checked)}
+          label="Recebe notificacao de acoes agendadas"
         />
 
         <DefaultCheckbox

@@ -1,15 +1,15 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   DailyResultLineConfig,
   DailyResultLineSourceType,
   MonthlyResultConsolidationStatus,
-} from '@prisma/client';
-import { PgService } from 'src/db/pg/pg.service';
-import { PrismaService } from 'src/db/prisma/prisma.service';
-import { DreService } from '../dre.service';
-import { GetRecBrutaDetailsQueryDto } from './dto/get-rec-bruta-details.query.dto';
+} from "@prisma/client";
+import { PgService } from "src/db/pg/pg.service";
+import { PrismaService } from "src/db/prisma/prisma.service";
+import { DreService } from "../dre.service";
+import { GetRecBrutaDetailsQueryDto } from "./dto/get-rec-bruta-details.query.dto";
 
-type DetailSource = 'CONSOLIDATED' | 'NOT_CONSOLIDATED';
+type DetailSource = "CONSOLIDATED" | "NOT_CONSOLIDATED";
 
 type ResultLineDetailItem = {
   date: string;
@@ -61,16 +61,16 @@ type AccountingDetailRow = {
 type JsonRecord = Record<string, unknown>;
 
 const SUPPORTED_DETAIL_LINE_IDS = new Set([
-  'recBruta',
-  'devolucao',
-  'imposto',
-  'custo',
-  'embalagem',
-  'quebra',
-  'recCom',
-  'despesaPessoal',
-  'despesaPessoalRat',
-  'despesaOperacional',
+  "recBruta",
+  "devolucao",
+  "imposto",
+  "custo",
+  "embalagem",
+  "quebra",
+  "recCom",
+  "despesaPessoal",
+  "despesaPessoalRat",
+  "despesaOperacional",
 ]);
 
 @Injectable()
@@ -82,7 +82,7 @@ export class ResultLinesService {
   ) {}
 
   getRecBrutaDetails(dto: GetRecBrutaDetailsQueryDto) {
-    return this.getLineDetails('recBruta', dto);
+    return this.getLineDetails("recBruta", dto);
   }
 
   async getLineDetails(lineId: string, dto: GetRecBrutaDetailsQueryDto) {
@@ -96,7 +96,9 @@ export class ResultLinesService {
     const lineConfig = await this.getSupportedLineConfig(normalizedLineId);
     const sourceConfig = this.asRecord(lineConfig.sourceConfig);
     const sourceField =
-      typeof sourceConfig?.sourceField === 'string' ? sourceConfig.sourceField : null;
+      typeof sourceConfig?.sourceField === "string"
+        ? sourceConfig.sourceField
+        : null;
 
     if (!sourceField) {
       throw new BadRequestException(
@@ -110,20 +112,25 @@ export class ResultLinesService {
       );
     }
 
-    const storeIds = this.uniqueNumbers([...(dto.storeIds ?? []), ...(dto.storeId ?? [])]);
+    const storeIds = this.uniqueNumbers([
+      ...(dto.storeIds ?? []),
+      ...(dto.storeId ?? []),
+    ]);
     const costCenterIds = this.uniqueNumbers([
       ...(dto.costCenterIds ?? []),
       ...(dto.costCenterId ?? []),
     ]);
 
     if (storeIds.length === 0) {
-      throw new BadRequestException('Informe ao menos uma loja.');
+      throw new BadRequestException("Informe ao menos uma loja.");
     }
 
     const initialDate = this.parseDate(dto.initialDate);
     const finalDate = this.parseDate(dto.finalDate);
     if (initialDate.getTime() > finalDate.getTime()) {
-      throw new BadRequestException('A data inicial deve ser menor ou igual a data final.');
+      throw new BadRequestException(
+        "A data inicial deve ser menor ou igual a data final.",
+      );
     }
 
     const items: ResultLineDetailItem[] = [];
@@ -177,14 +184,15 @@ export class ResultLinesService {
       }
     }
 
-    items.sort((a, b) =>
-      [
-        a.date.localeCompare(b.date),
-        a.storeId - b.storeId,
-        (a.costCenterId ?? 0) - (b.costCenterId ?? 0),
-        a.origin.localeCompare(b.origin),
-        a.description.localeCompare(b.description),
-      ].find((result) => result !== 0) ?? 0,
+    items.sort(
+      (a, b) =>
+        [
+          a.date.localeCompare(b.date),
+          a.storeId - b.storeId,
+          (a.costCenterId ?? 0) - (b.costCenterId ?? 0),
+          a.origin.localeCompare(b.origin),
+          a.description.localeCompare(b.description),
+        ].find((result) => result !== 0) ?? 0,
     );
 
     const totals = items.reduce(
@@ -213,7 +221,9 @@ export class ResultLinesService {
     });
 
     if (!lineConfig || !lineConfig.active) {
-      throw new BadRequestException(`Linha ${lineId} nao esta configurada ou ativa.`);
+      throw new BadRequestException(
+        `Linha ${lineId} nao esta configurada ou ativa.`,
+      );
     }
 
     if (lineConfig.sourceType !== DailyResultLineSourceType.DIRECT_FIELD) {
@@ -271,7 +281,8 @@ export class ResultLinesService {
         JOIN contabilidade.dre dre ON dre.id = drei.id_dre
         LEFT JOIN contabilidadelancamentocentrocusto clcc
           ON clcc.id_contabilidadelancamento = cl.id
-        WHERE c."data"::date BETWEEN $1::date AND $2::date
+        WHERE c.id_tipoorigemcontabilidade <> 16
+          AND c."data"::date BETWEEN $1::date AND $2::date
           AND COALESCE(NULLIF(clcc.id_loja, 0), c.id_loja) = ANY($3::int[])
           AND dre.id = ANY($4::int[])
           AND (
@@ -316,8 +327,8 @@ export class ResultLinesService {
         accountId: row.idContaContabilFiscal,
         accountDescription: row.contaContabil,
         dreLineDescription: row.linhaDre,
-        source: 'CONSOLIDATED',
-        origin: row.origem || 'VRMaster',
+        source: "CONSOLIDATED",
+        origin: row.origem || "VRMaster",
         description:
           row.historico?.trim() ||
           row.contaContabil?.trim() ||
@@ -341,7 +352,8 @@ export class ResultLinesService {
     for (const storeId of input.storeIds) {
       const rows = await this.dreService.getNotConsolidatedDre({
         storeId: [storeId],
-        costCenterId: input.costCenterIds.length > 0 ? input.costCenterIds : undefined,
+        costCenterId:
+          input.costCenterIds.length > 0 ? input.costCenterIds : undefined,
         initialDate: input.initialDate,
         finalDate: input.finalDate,
       });
@@ -354,8 +366,8 @@ export class ResultLinesService {
           date: input.initialDate,
           storeId,
           costCenterId: row.costCenterId,
-          source: 'NOT_CONSOLIDATED',
-          origin: 'PDT Connect',
+          source: "NOT_CONSOLIDATED",
+          origin: "PDT Connect",
           description:
             input.initialDate === input.finalDate
               ? `${input.lineConfig.label} calculado pelo Resultado Diario`
@@ -373,21 +385,24 @@ export class ResultLinesService {
   private isDetailEnabled(lineConfig: DailyResultLineConfig) {
     const detailConfig = this.asRecord(lineConfig.detailConfig);
     if (!detailConfig) return SUPPORTED_DETAIL_LINE_IDS.has(lineConfig.lineId);
-    if (detailConfig.enabled === false || detailConfig.detailEnabled === false) {
+    if (
+      detailConfig.enabled === false ||
+      detailConfig.detailEnabled === false
+    ) {
       return false;
     }
 
     const detailSourceType =
-      typeof detailConfig.detailSourceType === 'string'
+      typeof detailConfig.detailSourceType === "string"
         ? detailConfig.detailSourceType
-        : 'CUSTOM_SOURCE';
+        : "CUSTOM_SOURCE";
     const detailSourceKey =
-      typeof detailConfig.detailSourceKey === 'string'
+      typeof detailConfig.detailSourceKey === "string"
         ? detailConfig.detailSourceKey
         : lineConfig.lineId;
 
     return (
-      detailSourceType === 'CUSTOM_SOURCE' &&
+      detailSourceType === "CUSTOM_SOURCE" &&
       detailSourceKey === lineConfig.lineId &&
       SUPPORTED_DETAIL_LINE_IDS.has(lineConfig.lineId)
     );
@@ -395,9 +410,9 @@ export class ResultLinesService {
 
   private shouldUseVrMasterOnlyDetails(lineId: string) {
     return [
-      'despesaOperacional',
-      'despesaPessoal',
-      'despesaPessoalRat',
+      "despesaOperacional",
+      "despesaPessoal",
+      "despesaPessoalRat",
     ].includes(lineId);
   }
 
@@ -451,12 +466,11 @@ export class ResultLinesService {
     lineConfig: DailyResultLineConfig,
     sourceConfig: JsonRecord | null,
   ): VrDreTerm[] {
-    const rawGroups =
-      Array.isArray(sourceConfig?.dreReconciliationGroups)
-        ? sourceConfig.dreReconciliationGroups
-        : sourceConfig?.dreReconciliationGroup
-          ? [sourceConfig.dreReconciliationGroup]
-          : [];
+    const rawGroups = Array.isArray(sourceConfig?.dreReconciliationGroups)
+      ? sourceConfig.dreReconciliationGroups
+      : sourceConfig?.dreReconciliationGroup
+        ? [sourceConfig.dreReconciliationGroup]
+        : [];
 
     const terms: VrDreTerm[] = [];
     for (const [groupIndex, group] of rawGroups.entries()) {
@@ -525,7 +539,7 @@ export class ResultLinesService {
         select: { storeId: true, month: true, status: true },
       }),
       this.prisma.monthlyResult.groupBy({
-        by: ['storeId', 'date'],
+        by: ["storeId", "date"],
         where: {
           storeId: { in: storeIds },
           date: { gte: initialMonth, lt: finalExclusive },
@@ -540,7 +554,9 @@ export class ResultLinesService {
       ]),
     );
     const monthlyResultByStoreMonth = new Set(
-      monthlyResultMonths.map((row) => this.storeMonthKey(row.storeId, row.date)),
+      monthlyResultMonths.map((row) =>
+        this.storeMonthKey(row.storeId, row.date),
+      ),
     );
 
     return (storeId: number, month: Date) => {
@@ -562,7 +578,9 @@ export class ResultLinesService {
     while (cursor.getTime() <= finalDate.getTime()) {
       const monthStart = this.startOfMonth(cursor);
       const monthEnd = this.endOfMonth(cursor);
-      const start = new Date(Math.max(monthStart.getTime(), initialDate.getTime()));
+      const start = new Date(
+        Math.max(monthStart.getTime(), initialDate.getTime()),
+      );
       const end = new Date(Math.min(monthEnd.getTime(), finalDate.getTime()));
 
       slices.push({
@@ -578,11 +596,13 @@ export class ResultLinesService {
   }
 
   private uniqueNumbers(values: number[]) {
-    return [...new Set(values)].filter((value) => Number.isInteger(value) && value > 0);
+    return [...new Set(values)].filter(
+      (value) => Number.isInteger(value) && value > 0,
+    );
   }
 
   private parseDate(value: string) {
-    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
     return new Date(Date.UTC(year, month - 1, day));
   }
 
@@ -591,23 +611,27 @@ export class ResultLinesService {
   }
 
   private endOfMonth(value: Date) {
-    return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0));
+    return new Date(
+      Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0),
+    );
   }
 
   private addMonths(value: Date, amount: number) {
-    return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + amount, 1));
+    return new Date(
+      Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + amount, 1),
+    );
   }
 
   private toYmd(value: Date) {
-    return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
+    return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(value.getUTCDate()).padStart(2, "0")}`;
   }
 
   private storeMonthKey(storeId: number, month: Date) {
-    return `${storeId}:${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, '0')}`;
+    return `${storeId}:${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
   }
 
   private asRecord(value: unknown): JsonRecord | null {
-    return value && typeof value === 'object' && !Array.isArray(value)
+    return value && typeof value === "object" && !Array.isArray(value)
       ? (value as JsonRecord)
       : null;
   }

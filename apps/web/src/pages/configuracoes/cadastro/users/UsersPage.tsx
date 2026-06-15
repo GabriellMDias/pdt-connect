@@ -34,6 +34,11 @@ export default function UsersPage() {
       header: "Notif. Centro Custo",
       render: (row) => (row.notifyCostCenterType ? "Sim" : "Não"),
     },
+    {
+      key: "recebeNotificacaoAcoesAgendadas",
+      header: "Notif. Acoes Agendadas",
+      render: (row) => (row.recebeNotificacaoAcoesAgendadas ? "Sim" : "NÃ£o"),
+    },
   ];
 
   // Gates considerando admin (userId === 0) e permissões estruturadas

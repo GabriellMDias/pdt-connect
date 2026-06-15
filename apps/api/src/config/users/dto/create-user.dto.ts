@@ -36,6 +36,11 @@ export class CreateUserDto {
 
     @IsOptional()
     @IsBoolean()
+    @ApiProperty({ required: false, default: false })
+    recebeNotificacaoAcoesAgendadas?: boolean
+
+    @IsOptional()
+    @IsBoolean()
     @ApiProperty({ required: false, default: true })
     activeStatus?: boolean
 

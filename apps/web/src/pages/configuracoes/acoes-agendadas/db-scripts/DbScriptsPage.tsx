@@ -26,6 +26,8 @@ export default function DbScriptsPage() {
     { key: "id", header: "ID", width: "80px" },
     { key: "name", header: "Nome", width: "320px" },
     { key: "enabled", header: "Ativo", width: "80px", render: (r) => r.enabled ? "Sim" : "Não" },
+    { key: "notificarSucesso", header: "Notif. Sucesso", width: "120px", render: (r) => r.notificarSucesso ? "Sim" : "Nao" },
+    { key: "notificarFalha", header: "Notif. Falha", width: "120px", render: (r) => r.notificarFalha ? "Sim" : "Nao" },
     { key: "schedule", header: "Agendamento", render: (r) => scheduleToText(r) },
   ], []);
 

@@ -20,6 +20,12 @@ export class DbScriptEntity {
   @ApiProperty({ example: true })
   enabled!: boolean;
 
+  @ApiProperty({ example: false })
+  notificarSucesso!: boolean;
+
+  @ApiProperty({ example: false })
+  notificarFalha!: boolean;
+
   @ApiProperty({ enum: ScriptScheduleType, example: ScriptScheduleType.CRON })
   scheduleType!: ScriptScheduleType;
 

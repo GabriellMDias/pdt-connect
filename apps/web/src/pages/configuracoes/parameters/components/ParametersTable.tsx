@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DefaultButton from "../../../../components/inputs/DefaultButton";
 import StoreSelect from "../../../../components/inputs/StoreSelect";
 import Tag from "../../../../components/Tag";
@@ -12,6 +12,8 @@ type RowState = {
   saving: boolean;
   error: string | null;
 };
+
+const SECRET_PARAMETER_CODES = new Set(["SMTP_PASSWORD"]);
 
 function normalizeForEditor(type: ParameterListItem["type"], value: unknown) {
   switch (type) {
@@ -30,6 +32,12 @@ function normalizeForEditor(type: ParameterListItem["type"], value: unknown) {
       if (typeof value === "number" && Number.isInteger(value)) return value;
       const s = String(value).trim();
       return /^-?\d+$/.test(s) ? Number(s) : null;
+    }
+    case "DECIMAL": {
+      if (value === null || value === undefined || value === "") return null;
+      if (typeof value === "number" && Number.isFinite(value)) return String(value);
+      const s = String(value).trim().replace(",", ".");
+      return /^-?\d+(\.\d+)?$/.test(s) ? s : null;
     }
     case "JSON": {
       if (value == null || value === "") return null;
@@ -61,6 +69,12 @@ function toWireString(value: unknown, type: ParameterListItem["type"]): string {
     }
     case "BOOL":
       return value ? "true" : "false";
+    case "DECIMAL": {
+      if (value == null || value === "") return "";
+      const s = String(value).trim().replace(",", ".");
+      if (/^-?\d+(\.\d+)?$/.test(s)) return s;
+      throw new Error("Valor invalido: esperado numero decimal.");
+    }
     case "JSON": {
       if (value == null || value === "") return "";
       try {
@@ -105,7 +119,7 @@ export default function ParameterTable({
     });
   }, [items]);
 
-  function updateRow(code: string, patch: Partial<RowState>) {
+  const updateRow = useCallback((code: string, patch: Partial<RowState>) => {
     setRowState((prev) => ({
       ...prev,
       [code]: {
@@ -113,15 +127,15 @@ export default function ParameterTable({
         ...patch,
       },
     }));
-  }
+  }, []);
 
-  function isDisabled(it: ParameterListItem): boolean {
+  const isDisabled = useCallback((it: ParameterListItem): boolean => {
     if (it.scope === "GLOBAL") return false;
     if (it.scope === "STORE") return !selectedStoreId;
     return false;
-  }
+  }, [selectedStoreId]);
 
-  function helperText(it: ParameterListItem): string | undefined {
+  const helperText = useCallback((it: ParameterListItem): string | undefined => {
     if (it.scope === "STORE" && !selectedStoreId) {
       return "Selecione uma loja para salvar (escopo STORE).";
     }
@@ -132,9 +146,9 @@ export default function ParameterTable({
       return `Sera salvo override para a loja #${selectedStoreId}.`;
     }
     return undefined;
-  }
+  }, [selectedStoreId]);
 
-  async function handleSave(it: ParameterListItem) {
+  const handleSave = useCallback(async (it: ParameterListItem) => {
     const st = rowState[it.code] || { value: it.value, saving: false, error: null };
     const mustStore = it.scope === "STORE";
     const useStore = it.scope === "STORE" || (it.scope === "BOTH" && selectedStoreId != null);
@@ -167,7 +181,7 @@ export default function ParameterTable({
       return;
     }
     updateRow(it.code, { saving: false });
-  }
+  }, [onOneSaved, rowState, selectedStoreId, token, updateRow]);
 
   const columns: Column<ParameterListItem>[] = useMemo(
     () => [
@@ -238,6 +252,7 @@ export default function ParameterTable({
                 value={st.value}
                 onChange={(v) => updateRow(row.code, { value: v })}
                 disabled={disabled}
+                secret={SECRET_PARAMETER_CODES.has(row.code)}
               />
               {hint && <p className="text-xs text-neutral-500 dark:text-neutral-400">{hint}</p>}
               {st.error && <p className="text-xs text-red-600 dark:text-red-300">{st.error}</p>}
@@ -268,7 +283,7 @@ export default function ParameterTable({
         align: "left",
       },
     ],
-    [rowState, selectedStoreId],
+    [handleSave, helperText, isDisabled, rowState, updateRow],
   );
 
   return (

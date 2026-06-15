@@ -16,6 +16,7 @@ model User {
   activeStatus Boolean @default(true)
   createdAt DateTime @default(now())
   notifyCostCenterType Boolean @default(false)
+  recebeNotificacaoAcoesAgendadas Boolean @default(false)
 
   UserPermission UserPermission[]
   ArquivoAnalise ArquivoAnalise[]
@@ -360,6 +361,8 @@ model DbScript {
   description       String?
   sqlText           String
   enabled           Boolean            @default(true)
+  notificarSucesso  Boolean            @default(false)
+  notificarFalha    Boolean            @default(false)
   scheduleType      ScriptScheduleType @default(CRON)
   cronExpression    String?
   intervalSeconds   Int?
@@ -450,6 +453,8 @@ model CodeJob {
   description String?
   handler     String
   enabled     Boolean @default(true)
+  notificarSucesso Boolean @default(false)
+  notificarFalha   Boolean @default(false)
   timezone    String? @default("America/Sao_Paulo")
 
   scheduleType    ScriptScheduleType

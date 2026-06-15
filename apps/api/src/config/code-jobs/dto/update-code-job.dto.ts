@@ -62,6 +62,12 @@ export class UpdateCodeJobDto {
   @ApiPropertyOptional({ description: 'Ativar/Desativar job', example: true })
   @IsOptional() @IsBoolean() @ToBoolean() enabled?: boolean;
 
+  @ApiPropertyOptional({ description: 'Enviar notificacao quando o job executar com sucesso', example: false })
+  @IsOptional() @IsBoolean() @ToBoolean() notificarSucesso?: boolean;
+
+  @ApiPropertyOptional({ description: 'Enviar notificacao quando o job falhar', example: false })
+  @IsOptional() @IsBoolean() @ToBoolean() notificarFalha?: boolean;
+
   // ——— Forma "amigável" de agendamento ———
   @ApiPropertyOptional({ enum: ScriptScheduleType, example: ScriptScheduleType.CRON })
   @IsOptional() @IsEnum(ScriptScheduleType) scheduleType?: ScriptScheduleType;

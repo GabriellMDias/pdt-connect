@@ -17,6 +17,8 @@ export class CodeJobEntity {
 
   @ApiPropertyOptional() timezone?: string | null;
   @ApiProperty() enabled!: boolean;
+  @ApiProperty() notificarSucesso!: boolean;
+  @ApiProperty() notificarFalha!: boolean;
 
   @ApiPropertyOptional({ enum: ScriptRunStatus }) lastStatus?: ScriptRunStatus | null;
   @ApiPropertyOptional() latestRunAt?: Date | null;

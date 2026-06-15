@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ParameterScope = 'GLOBAL' | 'STORE' | 'BOTH';
-export type ParameterType = 'STRING' | 'INT' | 'BOOL' | 'JSON';
+export type ParameterType = 'STRING' | 'INT' | 'BOOL' | 'DECIMAL' | 'JSON';
 
 export interface ParameterListItem {
   code: string;
   description: string;
   group: string | null;
+  groupName?: string | null;
   scope: ParameterScope;
   type: ParameterType;
   value: any; // AnyJson

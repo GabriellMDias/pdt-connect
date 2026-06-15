@@ -8,6 +8,7 @@ export type EditorProps = {
   type: ParameterType;
   value: any;
   disabled?: boolean;
+  secret?: boolean;
   onChange: (v: any) => void;
 };
 
@@ -22,7 +23,7 @@ function coerceBool(v: any): boolean {
   return !!v;
 }
 
-export function ValueEditor({ type, value, disabled, onChange }: EditorProps) {
+export function ValueEditor({ type, value, disabled, secret, onChange }: EditorProps) {
   if (type === "BOOL") {
     const checked = coerceBool(value);
     return (
@@ -46,6 +47,19 @@ export function ValueEditor({ type, value, disabled, onChange }: EditorProps) {
         className={fieldControlBaseClass}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        disabled={disabled}
+      />
+    );
+  }
+
+  if (type === "DECIMAL") {
+    return (
+      <input
+        type="number"
+        step="any"
+        className={fieldControlBaseClass}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
         disabled={disabled}
       />
     );
@@ -81,11 +95,12 @@ export function ValueEditor({ type, value, disabled, onChange }: EditorProps) {
 
   return (
     <input
-      type="text"
+      type={secret ? "password" : "text"}
       className={fieldControlBaseClass}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       disabled={disabled}
+      autoComplete={secret ? "new-password" : undefined}
     />
   );
 }

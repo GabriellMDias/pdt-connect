@@ -23,6 +23,9 @@ export class UserEntity implements User{
     notifyCostCenterType: boolean;
 
     @ApiProperty()
+    recebeNotificacaoAcoesAgendadas: boolean;
+
+    @ApiProperty()
     activeStatus: boolean;
 
     @ApiProperty({ required: false, nullable: true })

@@ -229,7 +229,7 @@ export default function JobRunsPage() {
       {isAdmin ? (
         PageInner
       ) : (
-        <PermissionGate required="code-jobs:consultar">{PageInner}</PermissionGate>
+        <PermissionGate required="codeJobs:consultar">{PageInner}</PermissionGate>
       )}
     </Layout>
   );

@@ -8,6 +8,7 @@ export const API = {
     return storeId ? `/api/parameters/${c}?storeId=${storeId}` : `/api/parameters/${c}`;
   },
   PATCH: (code: string) => `/api/parameters/${encodeURIComponent(code)}`,
+  TEST_EMAIL: "/api/parameters/testar-email",
 };
 
 export async function listParameters(token: string | null | undefined, storeId?: number) {
@@ -28,5 +29,13 @@ export async function patchParameter(
     method: "PATCH",
     headers: authHeaders(token),
     body: JSON.stringify(storeId ? { value, storeId } : { value }),
+  });
+}
+
+export async function testEmailSmtp(token: string | null | undefined, to: string) {
+  return api<{ ok: true }>(API.TEST_EMAIL, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ to }),
   });
 }

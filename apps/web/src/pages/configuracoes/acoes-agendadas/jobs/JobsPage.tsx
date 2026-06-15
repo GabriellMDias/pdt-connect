@@ -34,12 +34,14 @@ export default function JobsPage() {
     { key: "id", header: "ID", width: "80px" },
     { key: "name", header: "Nome", width: "320px" },
     { key: "enabled", header: "Ativo", width: "80px", render: (r) => r.enabled ? "Sim" : "Nao" },
+    { key: "notificarSucesso", header: "Notif. Sucesso", width: "120px", render: (r) => r.notificarSucesso ? "Sim" : "Nao" },
+    { key: "notificarFalha", header: "Notif. Falha", width: "120px", render: (r) => r.notificarFalha ? "Sim" : "Nao" },
     { key: "schedule", header: "Agendamento", render: (r) => scheduleToText(r) },
   ], []);
 
-  const canEdit = isAdmin ? (() => true) : (() => hasPermission(perms, "dbScripts:editar"));
-  const canViewLogs = isAdmin || hasPermission(perms, "code-jobs:consultar");
-  const canRunNow = isAdmin || hasPermission(perms, "code-jobs:executar");
+  const canEdit = isAdmin ? (() => true) : (() => hasPermission(perms, "codeJobs:editar"));
+  const canViewLogs = isAdmin || hasPermission(perms, "codeJobs:consultar");
+  const canRunNow = isAdmin || hasPermission(perms, "codeJobs:executar");
 
   const runJob = async (job: Job, params?: Record<string, unknown>) => {
     if (runningJobId === job.id) return;
@@ -140,7 +142,7 @@ export default function JobsPage() {
       {isAdmin ? (
         Grid
       ) : (
-        <PermissionGate required="jobss:consultar">
+        <PermissionGate required="codeJobs:consultar">
           {Grid}
         </PermissionGate>
       )}

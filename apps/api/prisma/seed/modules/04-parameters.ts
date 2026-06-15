@@ -149,4 +149,27 @@ export default async function seedParameters() {
     groupBackup.id,
     '**preencher**',
   );
+
+  const groupEmailSmtp = await prisma.parameterGroup.upsert({
+    where: { code: 'email_smtp' },
+    update: {
+      name: 'E-mail / SMTP',
+      description: 'Parametros para envio de e-mails via SMTP',
+    },
+    create: {
+      code: 'email_smtp',
+      name: 'E-mail / SMTP',
+      description: 'Parametros para envio de e-mails via SMTP',
+    },
+  });
+
+  // Parametros E-mail / SMTP
+  await defParameter('SMTP_HOST', 'Servidor SMTP', ParameterType.STRING, ParameterScope.GLOBAL, groupEmailSmtp.id, '');
+  await defParameter('SMTP_PORT', 'Porta SMTP', ParameterType.INT, ParameterScope.GLOBAL, groupEmailSmtp.id, '587');
+  await defParameter('SMTP_SECURE', 'Usar conexao segura SSL/TLS', ParameterType.BOOL, ParameterScope.GLOBAL, groupEmailSmtp.id, 'false');
+  await defParameter('SMTP_USER', 'Usuario SMTP', ParameterType.STRING, ParameterScope.GLOBAL, groupEmailSmtp.id, '');
+  await defParameter('SMTP_PASSWORD', 'Senha SMTP', ParameterType.STRING, ParameterScope.GLOBAL, groupEmailSmtp.id, '');
+  await defParameter('SMTP_FROM_EMAIL', 'E-mail remetente', ParameterType.STRING, ParameterScope.GLOBAL, groupEmailSmtp.id, '');
+  await defParameter('SMTP_FROM_NAME', 'Nome do remetente', ParameterType.STRING, ParameterScope.GLOBAL, groupEmailSmtp.id, 'PDT Connect');
+  await defParameter('NOTIFICACOES_EMAIL_ATIVADO', 'Enviar notificacoes por e-mail', ParameterType.BOOL, ParameterScope.GLOBAL, groupEmailSmtp.id, 'false');
 }

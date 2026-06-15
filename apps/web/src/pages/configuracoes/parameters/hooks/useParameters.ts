@@ -49,6 +49,16 @@ export function useParameters(token: string | null | undefined, storeId: number 
   }, [items]);
 
   const groupKeys = useMemo(() => Array.from(groups.keys()).sort(), [groups]);
+  const groupLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const it of items) {
+      const key = it.group ?? 'sem_grupo';
+      if (!labels.has(key)) {
+        labels.set(key, it.groupName || (key === 'sem_grupo' ? 'Sem grupo' : key));
+      }
+    }
+    return labels;
+  }, [items]);
 
-  return { state, items, groups, groupKeys, error };
+  return { state, items, groups, groupKeys, groupLabels, error };
 }

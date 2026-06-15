@@ -124,6 +124,8 @@ export class DbScriptsController {
       description: dto.description,
       sqlText: dto.sqlText,
       enabled: dto.enabled ?? true,
+      notificarSucesso: dto.notificarSucesso ?? false,
+      notificarFalha: dto.notificarFalha ?? false,
       wrapInTransaction: dto.wrapInTransaction ?? false,
       searchPath: dto.searchPath,
       timeoutSec: dto.timeoutSec ?? 600,
@@ -149,6 +151,8 @@ export class DbScriptsController {
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.sqlText !== undefined) data.sqlText = dto.sqlText;
     if (dto.enabled !== undefined) data.enabled = dto.enabled;
+    if (dto.notificarSucesso !== undefined) data.notificarSucesso = dto.notificarSucesso;
+    if (dto.notificarFalha !== undefined) data.notificarFalha = dto.notificarFalha;
     if (dto.wrapInTransaction !== undefined) data.wrapInTransaction = dto.wrapInTransaction;
     if (dto.searchPath !== undefined) data.searchPath = dto.searchPath;
     if (dto.timeoutSec !== undefined) data.timeoutSec = dto.timeoutSec;

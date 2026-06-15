@@ -4,6 +4,7 @@ import { CronJob } from 'cron'; // OK usar este, mas veremos o cast ao adicionar
 import { Prisma, DbScript, ScriptRunStatus, ScriptScheduleType } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { PgService } from 'src/db/pg/pg.service';
+import { NotificationsService } from 'src/notifications/notifications.service';
 
 type RunFilters = {
   initialDate?: string; // "YYYY-MM-DD"
@@ -23,6 +24,7 @@ export class DbScriptsService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly scheduler: SchedulerRegistry,
     private readonly pg: PgService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -341,6 +343,8 @@ export class DbScriptsService implements OnApplicationBootstrap {
             data: { lastStatus: status, latestRunAt: new Date() },
           });
 
+          this.notifyScriptResult(script, 'SUCCESS', startedAt);
+
           // unlock
           try { await client.query('SELECT pg_advisory_unlock($1, $2)', [LOCK_NS, script.id]); } catch {}
         } finally {
@@ -367,9 +371,36 @@ export class DbScriptsService implements OnApplicationBootstrap {
         where: { id: scriptId },
         data: { lastStatus: 'FAILED', latestRunAt: new Date() },
       });
+      this.notifyScriptResult(script, 'FAILED', startedAt, error);
     } finally {
       this.runningLocal.delete(scriptId);
     }
+  }
+
+  private notifyScriptResult(
+    script: DbScript,
+    status: 'SUCCESS' | 'FAILED',
+    executedAt: Date,
+    error?: string | null,
+  ) {
+    const shouldNotify = status === 'SUCCESS'
+      ? script.notificarSucesso
+      : script.notificarFalha;
+
+    if (!shouldNotify) return;
+
+    void this.notifications.notifyScheduledActionResult({
+      actionType: 'db-script',
+      actionName: script.name,
+      actionDescription: script.description,
+      status,
+      executedAt,
+      error,
+    }).catch((notificationError) => {
+      this.logger.warn(
+        `Falha ao criar notificacao do db-script ${script.id}: ${notificationError?.message ?? notificationError}`,
+      );
+    });
   }
 
   async delete(id: number) {

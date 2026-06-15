@@ -34,6 +34,7 @@ import { VendaDiariaCentroCustoModule } from "./adm/venda-diaria-centro-custo/ve
 import { ControleQuebrasModule } from "./adm/controle-quebras/controle-quebras.module";
 import { MobileSyncModule } from "./mobile-sync/mobile-sync.module";
 import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
+import { EmailModule } from "./email/email.module";
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
     VendaDiariaCentroCustoModule,
     ControleQuebrasModule,
     NotificationsModule,
+    EmailModule,
     MobileSyncModule,
     MobileUpdatesModule,
   ],

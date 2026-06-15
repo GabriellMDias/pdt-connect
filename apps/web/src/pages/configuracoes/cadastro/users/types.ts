@@ -5,6 +5,7 @@ export interface User {
   email: string;
   codigoUsuarioVrMaster?: number | null;
   notifyCostCenterType?: boolean;
+  recebeNotificacaoAcoesAgendadas?: boolean;
   activeStatus?: boolean;
 }
 
@@ -14,6 +15,7 @@ export interface ApiUserPayload {
   password?: string;
   codigoUsuarioVrMaster?: number | null;
   notifyCostCenterType?: boolean;
+  recebeNotificacaoAcoesAgendadas?: boolean;
   activeStatus?: boolean;
 }
 

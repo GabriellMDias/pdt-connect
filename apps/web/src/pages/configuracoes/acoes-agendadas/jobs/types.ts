@@ -18,6 +18,8 @@ export type Job = {
   description?: string | null;
   handler?: string | null;
   enabled: boolean;
+  notificarSucesso?: boolean;
+  notificarFalha?: boolean;
   timezone?: string | null;         // when CRON/DAILY/WEEKLY
   scheduleType: JobScheduleType;
   cronExpression?: string | null;   // when CRON (always 6 fields on server)
@@ -50,21 +52,29 @@ export type JobRun = {
 export type CreateJobDto =
   | {
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       scheduleType: 'CRON';
       cron: { cron: string; timezone?: string };
     }
   | {
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       scheduleType: 'INTERVAL';
       interval: { everySeconds: number };
     }
   | {
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       scheduleType: 'DAILY_AT';
       dailyAt: { time: string; timezone?: string };
     }
   | {
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       scheduleType: 'WEEKLY_AT';
       weeklyAt: { weekday: number; time: string; timezone?: string };
     };

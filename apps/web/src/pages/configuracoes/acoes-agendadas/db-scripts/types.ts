@@ -9,6 +9,8 @@ export type DbScript = {
   sqlText: string;
 
   enabled: boolean;
+  notificarSucesso?: boolean;
+  notificarFalha?: boolean;
 
   scheduleType: ScriptScheduleType;
   cronExpression?: string | null;   // when CRON (always 6 fields on server)
@@ -48,6 +50,8 @@ export type CreateDbScriptDto =
       description?: string;
       sqlText: string;
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       wrapInTransaction?: boolean;
       searchPath?: string;
       timeoutSec?: number;
@@ -59,6 +63,8 @@ export type CreateDbScriptDto =
       description?: string;
       sqlText: string;
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       wrapInTransaction?: boolean;
       searchPath?: string;
       timeoutSec?: number;
@@ -70,6 +76,8 @@ export type CreateDbScriptDto =
       description?: string;
       sqlText: string;
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       wrapInTransaction?: boolean;
       searchPath?: string;
       timeoutSec?: number;
@@ -81,6 +89,8 @@ export type CreateDbScriptDto =
       description?: string;
       sqlText: string;
       enabled?: boolean;
+      notificarSucesso?: boolean;
+      notificarFalha?: boolean;
       wrapInTransaction?: boolean;
       searchPath?: string;
       timeoutSec?: number;

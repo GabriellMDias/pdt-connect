@@ -309,7 +309,7 @@ export const protectedRoutes: ProtectedRoute[] = [
             showInSidebar: true,
             icon: <WorkHistoryIcon />,
             element: <JobsPage />,
-            requiredPermissions: ["dbScripts:consultar"],
+            requiredPermissions: ["codeJobs:consultar"],
           },
           {
             path: "/configuracoes/acoesagendadas/backup-google-drive",
@@ -324,7 +324,7 @@ export const protectedRoutes: ProtectedRoute[] = [
             label: "Log de Execuções Jobs",
             showInSidebar: false,
             element: <JobRunsPage />,
-            requiredPermissions: ["dbScripts:consultar"],
+            requiredPermissions: ["codeJobs:consultar"],
           },
         ],
       },

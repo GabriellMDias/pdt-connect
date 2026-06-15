@@ -15,6 +15,8 @@ type Initial = {
   name?: string;
   description?: string;
   enabled?: boolean;
+  notificarSucesso?: boolean;
+  notificarFalha?: boolean;
 
   scheduleType?: ScheduleType;
   cronExpression?: string;
@@ -44,6 +46,8 @@ export default function JobsForm({
   maySubmit = true,
 }: Props) {
   const [enabled, setEnabled] = React.useState<boolean>(initial?.enabled ?? true);
+  const [notificarSucesso, setNotificarSucesso] = React.useState<boolean>(initial?.notificarSucesso ?? false);
+  const [notificarFalha, setNotificarFalha] = React.useState<boolean>(initial?.notificarFalha ?? false);
 
   const [scheduleType, setScheduleType] = React.useState<ScheduleType>(initial?.scheduleType ?? "CRON");
   const [cron, setCron] = React.useState(initial?.cronExpression ?? "0 0 * * * *");
@@ -71,6 +75,8 @@ export default function JobsForm({
       name: initial?.name ?? "",
       description: initial?.description ?? "",
       enabled,
+      notificarSucesso,
+      notificarFalha,
       scheduleType,
     };
     switch (scheduleType) {
@@ -136,6 +142,18 @@ export default function JobsForm({
                 label="Habilitado"
                 checked={enabled}
                 onChange={(e) => setEnabled((e.target as HTMLInputElement).checked)}
+              />
+
+              <DefaultCheckbox
+                label="Envia notificacao se executado com sucesso"
+                checked={notificarSucesso}
+                onChange={(e) => setNotificarSucesso((e.target as HTMLInputElement).checked)}
+              />
+
+              <DefaultCheckbox
+                label="Envia notificacao se falha"
+                checked={notificarFalha}
+                onChange={(e) => setNotificarFalha((e.target as HTMLInputElement).checked)}
               />
 
               <DefaultSelect

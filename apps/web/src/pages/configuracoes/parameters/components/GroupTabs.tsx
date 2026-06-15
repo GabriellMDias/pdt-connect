@@ -1,10 +1,11 @@
 type Props = {
   tabs: string[];
+  labels?: Map<string, string>;
   active: string;
   onChange: (tab: string) => void;
 };
 
-export default function GroupTabs({ tabs, active, onChange }: Props) {
+export default function GroupTabs({ tabs, labels, active, onChange }: Props) {
   if (tabs.length === 0) return null;
 
   return (
@@ -26,7 +27,7 @@ export default function GroupTabs({ tabs, active, onChange }: Props) {
                   : "border-transparent text-neutral-600 hover:bg-white/70 hover:text-neutral-800 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-neutral-100"
               }`}
             >
-              {t === "sem_grupo" ? "Sem grupo" : t}
+              {labels?.get(t) ?? (t === "sem_grupo" ? "Sem grupo" : t)}
             </button>
           );
         })}

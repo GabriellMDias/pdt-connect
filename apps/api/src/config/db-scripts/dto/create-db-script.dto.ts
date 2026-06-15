@@ -52,6 +52,12 @@ export class CreateDbScriptDto {
   @IsOptional() @IsBoolean() enabled?: boolean = true;
 
   @ApiPropertyOptional({ example: false })
+  @IsOptional() @IsBoolean() notificarSucesso?: boolean = false;
+
+  @ApiPropertyOptional({ example: false })
+  @IsOptional() @IsBoolean() notificarFalha?: boolean = false;
+
+  @ApiPropertyOptional({ example: false })
   @IsOptional() @IsBoolean() wrapInTransaction?: boolean = false;
 
   @ApiPropertyOptional({ example: 'public' })

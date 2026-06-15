@@ -20,6 +20,8 @@ type Initial = {
   searchPath?: string;
   timeoutSec?: number;
   enabled?: boolean;
+  notificarSucesso?: boolean;
+  notificarFalha?: boolean;
 
   scheduleType?: ScheduleType;
   cronExpression?: string;
@@ -55,6 +57,8 @@ export default function DbScriptForm({
   const [searchPath, setSearchPath] = React.useState(initial?.searchPath ?? "");
   const [timeoutSec, setTimeoutSec] = React.useState<number>(initial?.timeoutSec ?? 600);
   const [enabled, setEnabled] = React.useState<boolean>(initial?.enabled ?? true);
+  const [notificarSucesso, setNotificarSucesso] = React.useState<boolean>(initial?.notificarSucesso ?? false);
+  const [notificarFalha, setNotificarFalha] = React.useState<boolean>(initial?.notificarFalha ?? false);
 
   const [scheduleType, setScheduleType] = React.useState<ScheduleType>(initial?.scheduleType ?? "CRON");
   const [cron, setCron] = React.useState(initial?.cronExpression ?? "0 0 * * * *");
@@ -84,6 +88,8 @@ export default function DbScriptForm({
       description,
       sqlText,
       enabled,
+      notificarSucesso,
+      notificarFalha,
       wrapInTransaction,
       searchPath: searchPath || undefined,
       timeoutSec,
@@ -184,6 +190,19 @@ export default function DbScriptForm({
                   { value: "DAILY_AT", label: "Diário às" },
                   { value: "WEEKLY_AT", label: "Semanal às" },
                 ]}
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DefaultCheckbox
+                label="Envia notificacao se executado com sucesso"
+                checked={notificarSucesso}
+                onChange={(e) => setNotificarSucesso((e.target as HTMLInputElement).checked)}
+              />
+              <DefaultCheckbox
+                label="Envia notificacao se falha"
+                checked={notificarFalha}
+                onChange={(e) => setNotificarFalha((e.target as HTMLInputElement).checked)}
               />
             </div>
           </section>
