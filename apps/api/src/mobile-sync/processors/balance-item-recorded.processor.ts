@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { BalancoService } from 'src/adm/balanco/balanco.service';
-import { MobileSyncPermanentError } from '../mobile-sync.errors';
-import { MobileSyncEventProcessor, MobileSyncProcessorContext } from '../mobile-sync.types';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { BalancoService } from "src/adm/balanco/balanco.service";
+import { MobileSyncPermanentError } from "../mobile-sync.errors";
+import {
+  MobileSyncEventProcessor,
+  MobileSyncProcessorContext,
+} from "../mobile-sync.types";
 
 type BalanceItemPayload = {
   balanceId?: unknown;
@@ -23,15 +30,15 @@ export class BalanceItemRecordedProcessor implements MobileSyncEventProcessor {
   constructor(private readonly balancoService: BalancoService) {}
 
   canHandle(eventType: string): boolean {
-    return eventType === 'balance.item.recorded';
+    return eventType === "balance.item.recorded";
   }
 
   async process(context: MobileSyncProcessorContext): Promise<unknown> {
     const storeId = Number(context.event.storeId);
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_store_required',
-        'Evento de balanco exige storeId valido no envelope.',
+        "balance_store_required",
+        "Evento de balanco exige storeId valido no envelope.",
       );
     }
 
@@ -45,43 +52,43 @@ export class BalanceItemRecordedProcessor implements MobileSyncEventProcessor {
 
     if (!Number.isInteger(balanceId) || balanceId <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_balance',
-        'BalanceId e obrigatorio para registrar balanco.',
+        "balance_invalid_balance",
+        "BalanceId e obrigatorio para registrar balanco.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_product',
-        'ProductId e obrigatorio para registrar balanco.',
+        "balance_invalid_product",
+        "ProductId e obrigatorio para registrar balanco.",
       );
     }
 
     if (!Number.isFinite(quantityInput) || quantityInput <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_quantity_input',
-        'Quantidade informada e obrigatoria para registrar balanco.',
+        "balance_invalid_quantity_input",
+        "Quantidade informada e obrigatória para registrar balanco.",
       );
     }
 
     if (!Number.isFinite(packageCount) || packageCount <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_package_count',
-        'Embalagem informada e obrigatoria para registrar balanco.',
+        "balance_invalid_package_count",
+        "Embalagem informada e obrigatória para registrar balanco.",
       );
     }
 
     if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_total_quantity',
-        'Quantidade total invalida para registrar balanco.',
+        "balance_invalid_total_quantity",
+        "Quantidade total invalida para registrar balanco.",
       );
     }
 
     if (!Number.isFinite(signedQuantity) || signedQuantity === 0) {
       throw new MobileSyncPermanentError(
-        'balance_invalid_signed_quantity',
-        'Quantidade assinada invalida para registrar balanco.',
+        "balance_invalid_signed_quantity",
+        "Quantidade assinada invalida para registrar balanco.",
       );
     }
 
@@ -102,22 +109,36 @@ export class BalanceItemRecordedProcessor implements MobileSyncEventProcessor {
 
       return {
         accepted: true,
-        domain: 'balance',
+        domain: "balance",
         storeId,
         balanceId,
         productId,
         signedQuantity: result.signedQuantity,
         balanceDescription:
-          typeof payload.balanceDescription === 'string' ? payload.balanceDescription : null,
-        stockLabel: typeof payload.stockLabel === 'string' ? payload.stockLabel : null,
+          typeof payload.balanceDescription === "string"
+            ? payload.balanceDescription
+            : null,
+        stockLabel:
+          typeof payload.stockLabel === "string" ? payload.stockLabel : null,
         productDescription:
-          typeof payload.productDescription === 'string' ? payload.productDescription : result.description,
-        barcode: typeof payload.barcode === 'string' ? payload.barcode : null,
-        movementType: typeof payload.movementType === 'string' ? payload.movementType : null,
+          typeof payload.productDescription === "string"
+            ? payload.productDescription
+            : result.description,
+        barcode: typeof payload.barcode === "string" ? payload.barcode : null,
+        movementType:
+          typeof payload.movementType === "string"
+            ? payload.movementType
+            : null,
       };
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) {
-        throw new MobileSyncPermanentError('balance_dependency_not_found', error.message);
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw new MobileSyncPermanentError(
+          "balance_dependency_not_found",
+          error.message,
+        );
       }
 
       throw error;

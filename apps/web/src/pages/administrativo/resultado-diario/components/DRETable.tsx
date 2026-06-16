@@ -237,8 +237,8 @@ export default function DRETable({
                 <tr
                   key={m.key}
                   className={rowClassName}
-                  onClick={hasDetail ? () => openLineDetails(m) : undefined}
-                  title={hasDetail ? "Abrir detalhamento" : undefined}
+                  onDoubleClick={hasDetail ? () => openLineDetails(m) : undefined}
+                  title={hasDetail ? "Duplo clique para abrir detalhamento" : undefined}
                 >
                   <td className={firstCellClassName}>
                     <span className={m.bold ? "font-bold" : ""}>{m.label}</span>

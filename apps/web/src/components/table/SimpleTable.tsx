@@ -6,8 +6,7 @@ import {
   type ExportPDFOptions,
   type ExportXLSXOptions,
 } from "../../services/tableExport"; // <-- ajuste o path se precisar
-import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
-import ExcelIcon from "../../assets/excel.png";
+import ExportButtons from "./ExportButtons";
 
 export type Align = "left" | "center" | "right";
 export type SortDirection = "asc" | "desc";
@@ -408,28 +407,11 @@ export default function SimpleTable<T>({
             })}
           </div>
         ) : (
-          <div className="flex gap-2 mb-2">
-            {expExcel && (
-              <button
-                type="button"
-                onClick={handleExcel}
-                className="px-3 py-1.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-                title="Exportar Excel (.xlsx)"
-              >
-                <img src={ExcelIcon} className="w-6" />
-              </button>
-            )}
-            {expPDF && (
-              <button
-                type="button"
-                onClick={handlePDF}
-                className="px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
-                title="Exportar PDF (.pdf)"
-              >
-                <PictureAsPdfIcon className="text-black" />
-              </button>
-            )}
-          </div>
+          <ExportButtons
+            onExcel={expExcel ? handleExcel : undefined}
+            onPDF={expPDF ? handlePDF : undefined}
+            className="mb-2"
+          />
         ))}
 
       <table className={tableClassName} style={{ tableLayout: "fixed" }}>

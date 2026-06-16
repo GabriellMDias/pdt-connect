@@ -1,25 +1,25 @@
-import { useFocusEffect } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, StyleSheet, Text, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
-import { Button, Card, Select, type SelectOption } from '@/src/components/ui';
-import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
+import { useFocusEffect } from "@react-navigation/native";
+import { useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { Alert, Modal, StyleSheet, Text, View } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import { Button, Card, Select, type SelectOption } from "@/src/components/ui";
+import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import {
   DEV_LOCAL_SEED_ENABLED,
   devSeedRoutineDefinitions,
   devSeedVolumeOptions,
-} from '@/src/features/dev-seed/config';
+} from "@/src/features/dev-seed/config";
 import {
   getAllDevPerformanceCounts,
   transmitDevPerformanceRoutine,
-} from '@/src/features/dev-seed/services/dev-performance.service';
+} from "@/src/features/dev-seed/services/dev-performance.service";
 import {
   clearAllLocalDevSeed,
   clearLocalDevSeed,
   generateAllLocalDevSeed,
   generateLocalDevSeed,
-} from '@/src/features/dev-seed/services/dev-seed.service';
+} from "@/src/features/dev-seed/services/dev-seed.service";
 import type {
   DevPerformanceRoutineCounts,
   DevPerformanceTransmitResult,
@@ -28,16 +28,16 @@ import type {
   DevSeedRoutineKey,
   DevSeedRoutineResult,
   DevSeedVolume,
-} from '@/src/features/dev-seed/types';
-import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
-import { spacing, typography } from '@/src/theme/tokens';
+} from "@/src/features/dev-seed/types";
+import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
+import { spacing, typography } from "@/src/theme/tokens";
 import {
   useAppTheme,
   useThemedStyles,
   type AppTheme,
-} from '@/src/theme/theme-provider';
+} from "@/src/theme/theme-provider";
 
-type ActionLogTone = 'info' | 'success' | 'error';
+type ActionLogTone = "info" | "success" | "error";
 
 type ActionLogEntry = {
   id: string;
@@ -49,7 +49,10 @@ type ActionLogEntry = {
 };
 
 const routineLabelByKey = Object.fromEntries(
-  devSeedRoutineDefinitions.map((definition) => [definition.key, definition.label]),
+  devSeedRoutineDefinitions.map((definition) => [
+    definition.key,
+    definition.label,
+  ]),
 ) as Record<DevSeedRoutineKey, string>;
 
 const emptyCountsByRoutine = Object.fromEntries(
@@ -67,15 +70,15 @@ const emptyCountsByRoutine = Object.fromEntries(
   ]),
 ) as Record<DevSeedRoutineKey, DevPerformanceRoutineCounts>;
 
-function buildBatchMessage<T extends DevSeedRoutineResult | DevSeedCleanupResult>(
-  payload: {
-    results: readonly T[];
-    errors: readonly DevSeedBatchSummary<T>['errors'][number][];
-    mode: 'generate' | 'clear';
-  },
-) {
+function buildBatchMessage<
+  T extends DevSeedRoutineResult | DevSeedCleanupResult,
+>(payload: {
+  results: readonly T[];
+  errors: readonly DevSeedBatchSummary<T>["errors"][number][];
+  mode: "generate" | "clear";
+}) {
   const successLines = payload.results.map((result) => {
-    if ('insertedEntries' in result) {
+    if ("insertedEntries" in result) {
       return `${routineLabelByKey[result.routineKey]}: ${result.insertedEntries} lancamento(s) gerado(s)`;
     }
 
@@ -87,18 +90,24 @@ function buildBatchMessage<T extends DevSeedRoutineResult | DevSeedCleanupResult
   );
 
   const emptyMessage =
-    payload.mode === 'generate'
-      ? 'Nenhum seed foi gerado.'
-      : 'Nenhum dado de seed foi encontrado para limpeza.';
+    payload.mode === "generate"
+      ? "Nenhum seed foi gerado."
+      : "Nenhum dado de seed foi encontrado para limpeza.";
 
-  return [...successLines, ...(successLines.length > 0 && errorLines.length > 0 ? [''] : []), ...errorLines]
-    .join('\n')
-    .trim() || emptyMessage;
+  return (
+    [
+      ...successLines,
+      ...(successLines.length > 0 && errorLines.length > 0 ? [""] : []),
+      ...errorLines,
+    ]
+      .join("\n")
+      .trim() || emptyMessage
+  );
 }
 
 function formatDuration(durationMs: number | null) {
   if (durationMs == null) {
-    return 'n/d';
+    return "n/d";
   }
 
   if (durationMs < 1000) {
@@ -109,7 +118,7 @@ function formatDuration(durationMs: number | null) {
 }
 
 function formatTimestamp(value: string) {
-  return new Date(value).toLocaleTimeString('pt-BR');
+  return new Date(value).toLocaleTimeString("pt-BR");
 }
 
 function buildTransmitMessage(result: DevPerformanceTransmitResult) {
@@ -121,23 +130,23 @@ function buildTransmitMessage(result: DevPerformanceTransmitResult) {
     `Temporarios: ${result.temporaryErrors}`,
     `Permanentes: ${result.permanentErrors}`,
     `Duracao: ${formatDuration(result.durationMs)}`,
-  ].join('\n');
+  ].join("\n");
 }
 
 function resolveRoutineRoute(routineKey: DevSeedRoutineKey): string {
   switch (routineKey) {
-    case 'rupture':
-      return '/rupture';
-    case 'troca':
-      return '/troca';
-    case 'consumo':
-      return '/consumo';
-    case 'producao':
-      return '/producao';
-    case 'balanco':
-      return '/balanco';
+    case "rupture":
+      return "/rupture";
+    case "troca":
+      return "/troca";
+    case "consumo":
+      return "/consumo";
+    case "producao":
+      return "/producao";
+    case "balanco":
+      return "/balanco";
     default:
-      return '/settings';
+      return "/settings";
   }
 }
 
@@ -152,9 +161,9 @@ export function DevSeedScreen() {
   const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const [selectedVolume, setSelectedVolume] = useState<DevSeedVolume>(100);
-  const [activeOperationLabel, setActiveOperationLabel] = useState<string | null>(
-    null,
-  );
+  const [activeOperationLabel, setActiveOperationLabel] = useState<
+    string | null
+  >(null);
   const [countsByRoutine, setCountsByRoutine] = useState(emptyCountsByRoutine);
   const [isRefreshingCounts, setIsRefreshingCounts] = useState(false);
   const [actionLogs, setActionLogs] = useState<ActionLogEntry[]>([]);
@@ -170,7 +179,8 @@ export function DevSeedScreen() {
     () => [...devSeedVolumeOptions],
     [],
   );
-  const canTransmit = sessionMode === 'online' && connectivityStatus === 'online';
+  const canTransmit =
+    sessionMode === "online" && connectivityStatus === "online";
   const totalEntriesAcrossRoutines = useMemo(
     () =>
       Object.values(countsByRoutine).reduce(
@@ -181,22 +191,27 @@ export function DevSeedScreen() {
   );
 
   const userLabel =
-    currentUserContext?.name ?? currentUser?.name ?? 'o usuario atual';
+    currentUserContext?.name ?? currentUser?.name ?? "o usuario atual";
   const storeLabel = currentStore
     ? `${currentStore.id} - ${currentStore.description}`
-    : 'nenhuma loja selecionada';
+    : "nenhuma loja selecionada";
 
-  const appendLog = useCallback((entry: Omit<ActionLogEntry, 'id' | 'timestamp'>) => {
-    const timestamp = new Date().toISOString();
-    setActionLogs((current) => [
-      {
-        id: `${timestamp}:${current.length}`,
-        timestamp,
-        ...entry,
-      },
-      ...current,
-    ].slice(0, 12));
-  }, []);
+  const appendLog = useCallback(
+    (entry: Omit<ActionLogEntry, "id" | "timestamp">) => {
+      const timestamp = new Date().toISOString();
+      setActionLogs((current) =>
+        [
+          {
+            id: `${timestamp}:${current.length}`,
+            timestamp,
+            ...entry,
+          },
+          ...current,
+        ].slice(0, 12),
+      );
+    },
+    [],
+  );
 
   const refreshCounts = useCallback(async () => {
     if (!DEV_LOCAL_SEED_ENABLED || !currentUser || !currentStoreId) {
@@ -235,16 +250,16 @@ export function DevSeedScreen() {
   function assertScopeReady() {
     if (!DEV_LOCAL_SEED_ENABLED) {
       Alert.alert(
-        'Indisponivel',
-        'O seed local de desenvolvimento nao esta habilitado nesta build.',
+        "Indisponivel",
+        "O seed local de desenvolvimento nao esta habilitado nesta build.",
       );
       return false;
     }
 
     if (!currentUser || !currentStoreId) {
       Alert.alert(
-        'Loja atual obrigatoria',
-        'Entre no app e selecione a loja atual antes de gerar ou limpar seeds.',
+        "Loja atual obrigatória",
+        "Entre no app e selecione a loja atual antes de gerar ou limpar seeds.",
       );
       return false;
     }
@@ -259,7 +274,9 @@ export function DevSeedScreen() {
 
     const routineLabel = routineLabelByKey[routineKey];
     const startedAt = Date.now();
-    setActiveOperationLabel(`Gerando ${routineLabel.toLowerCase()} (${selectedVolume})...`);
+    setActiveOperationLabel(
+      `Gerando ${routineLabel.toLowerCase()} (${selectedVolume})...`,
+    );
 
     try {
       const result = await generateLocalDevSeed({
@@ -275,25 +292,25 @@ export function DevSeedScreen() {
         title: `${routineLabel}: seed concluido`,
         detail: `${result.insertedEntries} lancamento(s) gerado(s)`,
         durationMs,
-        tone: 'success',
+        tone: "success",
       });
 
       Alert.alert(
-        'Seed concluido',
+        "Seed concluido",
         `${routineLabel}: ${result.insertedEntries} lancamento(s) local(is) gerado(s) em ${formatDuration(durationMs)}.`,
       );
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel gerar o seed local.';
+          : "Nao foi possivel gerar o seed local.";
       appendLog({
         title: `${routineLabel}: erro ao gerar seed`,
         detail: message,
         durationMs: Date.now() - startedAt,
-        tone: 'error',
+        tone: "error",
       });
-      Alert.alert('Erro ao gerar seed', message);
+      Alert.alert("Erro ao gerar seed", message);
     } finally {
       setActiveOperationLabel(null);
     }
@@ -305,7 +322,9 @@ export function DevSeedScreen() {
     }
 
     const startedAt = Date.now();
-    setActiveOperationLabel(`Gerando seeds de todas as rotinas (${selectedVolume})...`);
+    setActiveOperationLabel(
+      `Gerando seeds de todas as rotinas (${selectedVolume})...`,
+    );
 
     try {
       const summary = await generateAllLocalDevSeed({
@@ -317,32 +336,32 @@ export function DevSeedScreen() {
 
       await refreshCounts();
       appendLog({
-        title: 'Todas as rotinas: seed concluido',
+        title: "Todas as rotinas: seed concluido",
         detail: `${summary.results.length} rotina(s) processada(s), ${summary.errors.length} erro(s)`,
         durationMs,
-        tone: summary.errors.length > 0 ? 'info' : 'success',
+        tone: summary.errors.length > 0 ? "info" : "success",
       });
 
       Alert.alert(
-        'Seed concluido',
+        "Seed concluido",
         `${buildBatchMessage({
           results: summary.results,
           errors: summary.errors,
-          mode: 'generate',
+          mode: "generate",
         })}\n\nDuracao: ${formatDuration(durationMs)}`,
       );
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel gerar os dados locais de teste.';
+          : "Nao foi possivel gerar os dados locais de teste.";
       appendLog({
-        title: 'Todas as rotinas: erro ao gerar seed',
+        title: "Todas as rotinas: erro ao gerar seed",
         detail: message,
         durationMs: Date.now() - startedAt,
-        tone: 'error',
+        tone: "error",
       });
-      Alert.alert('Erro ao gerar seeds', message);
+      Alert.alert("Erro ao gerar seeds", message);
     } finally {
       setActiveOperationLabel(null);
     }
@@ -355,7 +374,9 @@ export function DevSeedScreen() {
 
     const routineLabel = routineLabelByKey[routineKey];
     const startedAt = Date.now();
-    setActiveOperationLabel(`Limpando seed de ${routineLabel.toLowerCase()}...`);
+    setActiveOperationLabel(
+      `Limpando seed de ${routineLabel.toLowerCase()}...`,
+    );
 
     try {
       const result = await clearLocalDevSeed({
@@ -370,25 +391,25 @@ export function DevSeedScreen() {
         title: `${routineLabel}: limpeza concluida`,
         detail: `${result.deletedEntries} lancamento(s), ${result.deletedOutboxEvents} evento(s)`,
         durationMs,
-        tone: 'success',
+        tone: "success",
       });
 
       Alert.alert(
-        'Limpeza concluida',
+        "Limpeza concluida",
         `${routineLabel}: ${result.deletedEntries} lancamento(s) e ${result.deletedOutboxEvents} evento(s) da fila removidos em ${formatDuration(durationMs)}.`,
       );
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel limpar os dados de teste.';
+          : "Nao foi possivel limpar os dados de teste.";
       appendLog({
         title: `${routineLabel}: erro ao limpar seed`,
         detail: message,
         durationMs: Date.now() - startedAt,
-        tone: 'error',
+        tone: "error",
       });
-      Alert.alert('Erro ao limpar seed', message);
+      Alert.alert("Erro ao limpar seed", message);
     } finally {
       setActiveOperationLabel(null);
     }
@@ -400,7 +421,7 @@ export function DevSeedScreen() {
     }
 
     const startedAt = Date.now();
-    setActiveOperationLabel('Limpando todos os seeds locais...');
+    setActiveOperationLabel("Limpando todos os seeds locais...");
 
     try {
       const summary = await clearAllLocalDevSeed({
@@ -411,32 +432,32 @@ export function DevSeedScreen() {
 
       await refreshCounts();
       appendLog({
-        title: 'Todas as rotinas: limpeza concluida',
+        title: "Todas as rotinas: limpeza concluida",
         detail: `${summary.results.length} rotina(s) processada(s), ${summary.errors.length} erro(s)`,
         durationMs,
-        tone: summary.errors.length > 0 ? 'info' : 'success',
+        tone: summary.errors.length > 0 ? "info" : "success",
       });
 
       Alert.alert(
-        'Limpeza concluida',
+        "Limpeza concluida",
         `${buildBatchMessage({
           results: summary.results,
           errors: summary.errors,
-          mode: 'clear',
+          mode: "clear",
         })}\n\nDuracao: ${formatDuration(durationMs)}`,
       );
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel limpar os dados de teste.';
+          : "Nao foi possivel limpar os dados de teste.";
       appendLog({
-        title: 'Todas as rotinas: erro ao limpar seed',
+        title: "Todas as rotinas: erro ao limpar seed",
         detail: message,
         durationMs: Date.now() - startedAt,
-        tone: 'error',
+        tone: "error",
       });
-      Alert.alert('Erro ao limpar seeds', message);
+      Alert.alert("Erro ao limpar seeds", message);
     } finally {
       setActiveOperationLabel(null);
     }
@@ -449,8 +470,8 @@ export function DevSeedScreen() {
 
     if (!canTransmit) {
       Alert.alert(
-        'Transmissao indisponivel',
-        'Entre online e mantenha internet disponivel para testar a transmissao pela tela de debug.',
+        "Transmissao indisponivel",
+        "Entre online e mantenha internet disponivel para testar a transmissao pela tela de debug.",
       );
       return;
     }
@@ -472,23 +493,23 @@ export function DevSeedScreen() {
         durationMs: result.durationMs,
         tone:
           result.temporaryErrors > 0 || result.permanentErrors > 0
-            ? 'info'
-            : 'success',
+            ? "info"
+            : "success",
       });
 
-      Alert.alert('Transmissao concluida', buildTransmitMessage(result));
+      Alert.alert("Transmissao concluida", buildTransmitMessage(result));
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel transmitir os eventos desta rotina.';
+          : "Nao foi possivel transmitir os eventos desta rotina.";
       appendLog({
         title: `${routineLabel}: erro na transmissao`,
         detail: message,
         durationMs: null,
-        tone: 'error',
+        tone: "error",
       });
-      Alert.alert('Erro na transmissao', message);
+      Alert.alert("Erro na transmissao", message);
     } finally {
       setActiveOperationLabel(null);
     }
@@ -498,9 +519,10 @@ export function DevSeedScreen() {
     const routineLabel = routineLabelByKey[routineKey];
     appendLog({
       title: `${routineLabel}: abertura manual`,
-      detail: 'Rota aberta a partir do painel de debug para teste visual e de scroll.',
+      detail:
+        "Rota aberta a partir do painel de debug para teste visual e de scroll.",
       durationMs: null,
-      tone: 'info',
+      tone: "info",
     });
     router.push(resolveRoutineRoute(routineKey) as never);
   }
@@ -532,7 +554,7 @@ export function DevSeedScreen() {
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Conectividade</Text>
             <Text style={styles.metaValue}>
-              {sessionMode === 'online' ? 'Sessao online' : 'Sessao offline'} /{' '}
+              {sessionMode === "online" ? "Sessao online" : "Sessao offline"} /{" "}
               {connectivityStatus}
             </Text>
           </View>
@@ -552,7 +574,9 @@ export function DevSeedScreen() {
           <Text style={styles.cardTitle}>Resumo geral</Text>
           <View style={styles.summaryGrid}>
             <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{totalEntriesAcrossRoutines}</Text>
+              <Text style={styles.metricValue}>
+                {totalEntriesAcrossRoutines}
+              </Text>
               <Text style={styles.metricLabel}>Total local</Text>
             </View>
             <View style={styles.metricCard}>
@@ -578,7 +602,11 @@ export function DevSeedScreen() {
           <View style={styles.footerActions}>
             <Button
               block
-              label={isRefreshingCounts ? 'Atualizando contagens...' : 'Atualizar contagens'}
+              label={
+                isRefreshingCounts
+                  ? "Atualizando contagens..."
+                  : "Atualizar contagens"
+              }
               loading={isRefreshingCounts}
               variant="secondary"
               onPress={() => {
@@ -636,7 +664,9 @@ export function DevSeedScreen() {
               </View>
 
               <View style={styles.statusRow}>
-                <Text style={styles.statusText}>Em envio: {counts.sending}</Text>
+                <Text style={styles.statusText}>
+                  Em envio: {counts.sending}
+                </Text>
                 <Text style={styles.statusText}>
                   Temp.: {counts.temporaryErrors}
                 </Text>
@@ -695,14 +725,15 @@ export function DevSeedScreen() {
                   key={log.id}
                   style={[
                     styles.logItem,
-                    log.tone === 'success' && styles.logItemSuccess,
-                    log.tone === 'error' && styles.logItemError,
+                    log.tone === "success" && styles.logItemSuccess,
+                    log.tone === "error" && styles.logItemError,
                   ]}
                 >
                   <Text style={styles.logTitle}>{log.title}</Text>
                   <Text style={styles.logDetail}>{log.detail}</Text>
                   <Text style={styles.logMeta}>
-                    {formatTimestamp(log.timestamp)} · {formatDuration(log.durationMs)}
+                    {formatTimestamp(log.timestamp)} ·{" "}
+                    {formatDuration(log.durationMs)}
                   </Text>
                 </View>
               ))}
@@ -711,7 +742,11 @@ export function DevSeedScreen() {
         </Card>
       </FeatureScreenLayout>
 
-      <Modal animationType="fade" transparent visible={activeOperationLabel != null}>
+      <Modal
+        animationType="fade"
+        transparent
+        visible={activeOperationLabel != null}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.progressCard}>
             <MaterialIcons
@@ -722,7 +757,7 @@ export function DevSeedScreen() {
             <Text style={styles.progressTitle}>Processando debug...</Text>
             <Text style={styles.progressText}>
               {activeOperationLabel ??
-                'Aguarde enquanto o SQLite local e a fila de transmissao sao preparados.'}
+                "Aguarde enquanto o SQLite local e a fila de transmissao sao preparados."}
             </Text>
           </View>
         </View>
@@ -757,7 +792,7 @@ const createStyles = (theme: AppTheme) =>
     metaLabel: {
       ...typography.textStyles.caption,
       color: theme.colors.text.muted,
-      textTransform: 'uppercase',
+      textTransform: "uppercase",
     },
     metaValue: {
       ...typography.textStyles.bodyStrong,
@@ -778,8 +813,8 @@ const createStyles = (theme: AppTheme) =>
       color: theme.colors.text.secondary,
     },
     summaryGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.sm,
     },
     metricCard: {
@@ -800,11 +835,11 @@ const createStyles = (theme: AppTheme) =>
     metricLabel: {
       ...typography.textStyles.caption,
       color: theme.colors.text.muted,
-      textTransform: 'uppercase',
+      textTransform: "uppercase",
     },
     statusRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.md,
     },
     statusText: {
@@ -812,9 +847,9 @@ const createStyles = (theme: AppTheme) =>
       color: theme.colors.text.secondary,
     },
     actionRow: {
-      flexDirection: 'row',
+      flexDirection: "row",
       gap: spacing.sm,
-      flexWrap: 'wrap',
+      flexWrap: "wrap",
     },
     footerCard: {
       gap: spacing.md,
@@ -861,18 +896,18 @@ const createStyles = (theme: AppTheme) =>
     modalOverlay: {
       flex: 1,
       backgroundColor: theme.colors.overlay.strong,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       paddingHorizontal: 24,
     },
     progressCard: {
-      width: '100%',
+      width: "100%",
       maxWidth: 320,
       backgroundColor: theme.colors.background.surfaceAlt,
       borderRadius: 24,
       paddingHorizontal: 24,
       paddingVertical: 28,
-      alignItems: 'center',
+      alignItems: "center",
       gap: 10,
       borderWidth: 1,
       borderColor: theme.colors.border.default,
@@ -881,12 +916,12 @@ const createStyles = (theme: AppTheme) =>
       color: theme.colors.text.primary,
       fontSize: 20,
       lineHeight: 24,
-      fontWeight: '700',
+      fontWeight: "700",
     },
     progressText: {
       color: theme.colors.text.secondary,
       fontSize: 14,
       lineHeight: 20,
-      textAlign: 'center',
+      textAlign: "center",
     },
   });

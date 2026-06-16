@@ -33,7 +33,7 @@ export type DbScriptRun = {
   scriptId: number;
   startedAt: string;
   finishedAt?: string | null;
-  status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
+  status: 'SUCCESS' | 'FAILED' | 'SKIPPED' | 'RUNNING';
   rowsAffected?: number | null;
   error?: string | null;
   durationMs?: number | null;

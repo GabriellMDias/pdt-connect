@@ -91,7 +91,7 @@ export function ClearDataScreen() {
   async function executeClearData() {
     if (!currentUser || !currentStoreId) {
       Alert.alert(
-        "Loja atual obrigatoria",
+        "Loja atual obrigatória",
         "Escolha a loja atual antes de limpar o historico local.",
       );
       return;
@@ -142,7 +142,7 @@ export function ClearDataScreen() {
   function handleConfirmClearData() {
     if (!currentStoreId) {
       Alert.alert(
-        "Loja atual obrigatoria",
+        "Loja atual obrigatória",
         "Escolha a loja atual antes de limpar o historico local.",
       );
       return;

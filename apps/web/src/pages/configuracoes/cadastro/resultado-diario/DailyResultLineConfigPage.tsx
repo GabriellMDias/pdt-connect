@@ -57,53 +57,67 @@ export default function DailyResultLineConfigPage() {
 
   const columns: Column<DailyResultLineConfig>[] = useMemo(
     () => [
-      { key: "order", header: "Ordem", width: "80px" },
-      { key: "lineId", header: "ID linha", width: "170px" },
-      { key: "label", header: "Descricao", width: "320px" },
+      { key: "order", header: "Ordem", width: "80px", align: "right", sortable: true },
+      { key: "lineId", header: "ID linha", width: "170px", sortable: true },
+      { key: "label", header: "Descricao", width: "320px", sortable: true },
       {
         key: "sourceType",
         header: "Tipo",
         width: "150px",
+        sortable: true,
+        sortAccessor: (row) => sourceTypeLabel(row.sourceType),
         render: (row) => sourceTypeLabel(row.sourceType),
       },
       {
         key: "format",
         header: "Formato",
         width: "120px",
+        sortable: true,
+        sortAccessor: (row) => formatLabel(row.format),
         render: (row) => formatLabel(row.format),
       },
       {
         key: "distributionStrategy",
         header: "Estrategia",
         width: "240px",
+        sortable: true,
+        sortAccessor: (row) => distributionStrategyLabel(row),
         render: (row) => distributionStrategyLabel(row),
       },
       {
         key: "visible",
         header: "Visivel",
         width: "90px",
+        align: "center",
+        sortable: true,
+        sortAccessor: (row) => (row.visible ? 1 : 0),
         render: (row) => statusBadge(row.visible),
       },
       {
         key: "active",
         header: "Ativa",
         width: "90px",
+        align: "center",
+        sortable: true,
+        sortAccessor: (row) => (row.active ? 1 : 0),
         render: (row) => statusBadge(row.active),
       },
       {
         key: "detail",
         header: "Detalhe",
         width: "160px",
+        align: "center",
+        sortable: true,
+        sortAccessor: (row) => detailText(row),
         render: (row) => detailLabel(row),
       },
       {
         key: "style",
         header: "Destaque",
         width: "140px",
-        render: (row) => [
-          row.bold ? "Negrito" : null,
-          row.shade ? "Fundo" : null,
-        ].filter(Boolean).join(" / ") || "-",
+        sortable: true,
+        sortAccessor: (row) => styleText(row),
+        render: (row) => styleText(row),
       },
     ],
     [],
@@ -127,6 +141,9 @@ export default function DailyResultLineConfigPage() {
           />
         )}
         searchPlaceholder="Buscar por ID, descricao, tipo ou origem..."
+        exportFileName="resultado-diario-configuracao"
+        exportTitle="Configurar Resultado Diario"
+        defaultSort={{ key: "order", direction: "asc" }}
         canCreate
         canEdit
         canDelete
@@ -217,6 +234,39 @@ function distributionStrategyLabel(row: DailyResultLineConfig) {
   }
 
   return "Nao definida";
+}
+
+function styleText(row: DailyResultLineConfig) {
+  return [
+    row.bold ? "Negrito" : null,
+    row.shade ? "Fundo" : null,
+  ].filter(Boolean).join(" / ") || "-";
+}
+
+function detailText(row: DailyResultLineConfig) {
+  const detailConfig = asRecord(row.detailConfig);
+  const defaultDetailSource = DETAIL_SOURCE_OPTIONS.find((option) =>
+    option.implementedLineIds.includes(row.lineId),
+  );
+  const hasDefaultDetail = Boolean(defaultDetailSource && !detailConfig);
+  const enabled =
+    hasDefaultDetail ||
+    (detailConfig?.enabled !== false &&
+      detailConfig?.detailEnabled !== false &&
+      (detailConfig?.enabled === true ||
+        detailConfig?.detailEnabled === true ||
+        Boolean(detailConfig?.detailSourceKey || detailConfig?.detailSourceType)));
+
+  if (!enabled) return "Nao";
+
+  const key =
+    typeof detailConfig?.detailSourceKey === "string"
+      ? detailConfig.detailSourceKey
+      : defaultDetailSource
+        ? defaultDetailSource.detailSourceKey
+        : "-";
+
+  return `Sim - ${key}`;
 }
 
 function statusBadge(enabled: boolean) {

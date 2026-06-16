@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconButton, ConfirmDialog, EmptyState } from "./primitives";
+import ContentLoader from "../loading/ContentLoader";
+import PaginationBar from "../table/PaginationBar";
+import ExportButtons from "../table/ExportButtons";
+import type { Column as ExportColumn } from "../table/SimpleTable";
+import { exportToPDF, exportToXLSX } from "../../services/tableExport";
 
 // Ícones
 import AddIcon from "@mui/icons-material/Add";
@@ -10,6 +15,9 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TableRowsIcon from "@mui/icons-material/TableRows";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import BoltIcon from "@mui/icons-material/Bolt";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import UnfoldMoreIcon from "@mui/icons-material/UnfoldMore";
 
 export type Id = string | number;
 
@@ -18,7 +26,17 @@ export type Column<T> = {
   header: string;
   width?: string;
   render?: (row: T, index: number) => React.ReactNode;
+  align?: "left" | "center" | "right";
+  thClassName?: string;
+  tdClassName?: string;
+  overflow?: "ellipsis" | "wrap";
+  sortable?: boolean;
+  sortAccessor?: (row: T) => unknown;
+  sortCompare?: (a: unknown, b: unknown, dir: SortDirection) => number;
 };
+
+export type SortDirection = "asc" | "desc";
+export type SortState = { key: string; direction: SortDirection };
 
 export type FetchParams = { search?: string };
 
@@ -48,11 +66,14 @@ export type GridFormProps<T, TCreate, TUpdate> = {
   }) => React.ReactNode;
   searchPlaceholder?: string;
   initialMode?: "grid" | "form";
+  exportFileName?: string;
+  exportTitle?: string;
   canCreate?: boolean;
   canEdit?: boolean | ((row: T | undefined) => boolean);
   canDelete?: boolean | ((row: T | undefined) => boolean);
   /** NOVO: ações de linha exibidas no botão “Ações”. Retorne vazio para ocultar o botão. */
   actionsForRow?: (row?: T) => RowAction<T>[];
+  defaultSort?: SortState | null;
 };
 
 export function GridForm<T, TCreate = any, TUpdate = any>({
@@ -66,26 +87,37 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   renderForm,
   searchPlaceholder = "Buscar...",
   initialMode = "grid",
+  exportFileName,
+  exportTitle,
   canCreate,
   canEdit,
   canDelete,
   actionsForRow,
+  defaultSort = null,
 }: GridFormProps<T, TCreate, TUpdate>) {
   const [mode, setMode] = useState<"grid" | "form">(initialMode);
   const [rows, setRows] = useState<T[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(initialMode === "grid");
+  const [hasInitialLoad, setHasInitialLoad] = useState(initialMode !== "grid");
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<T | undefined>(undefined);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMsg, setConfirmMsg] = useState("");
   const [confirmYes, setConfirmYes] = useState<() => void>(() => () => {});
+  const [sortState, setSortState] = useState<SortState | null>(defaultSort);
 
   // menu Ações
   const [actionsOpen, setActionsOpen] = useState(false);
-  const actionsWrapRef = useRef<HTMLDivElement | null>(null);
+  const actionsRootRef = useRef<HTMLDivElement | null>(null);
   const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+  const [actionsMenuPosition, setActionsMenuPosition] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
 
   // ====== RESOLUÇÃO DOS GATES ======
   const _canCreate = canCreate ?? true;
@@ -103,19 +135,76 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
     return rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
   }, [rows, search]);
 
+  const visibleRows = useMemo(() => {
+    if (!sortState) return filtered;
+
+    const col = columns.find((item) => String(item.key) === sortState.key);
+    if (!col) return filtered;
+
+    const direction = sortState.direction === "asc" ? 1 : -1;
+
+    return filtered
+      .map((row, index) => ({ row, index }))
+      .sort((current, next) => {
+        const currentValue = col.sortAccessor
+          ? col.sortAccessor(current.row)
+          : (current.row as any)[col.key as string];
+        const nextValue = col.sortAccessor
+          ? col.sortAccessor(next.row)
+          : (next.row as any)[col.key as string];
+
+        if (col.sortCompare) {
+          return (
+            col.sortCompare(currentValue, nextValue, sortState.direction) ||
+            current.index - next.index
+          );
+        }
+
+        return (
+          defaultCompare(currentValue, nextValue) * direction ||
+          current.index - next.index
+        );
+      })
+      .map((item) => item.row);
+  }, [columns, filtered, sortState]);
+
+  const pagedRows = useMemo(() => {
+    if (pageSize === 0) return visibleRows;
+    const start = (page - 1) * pageSize;
+    return visibleRows.slice(start, start + pageSize);
+  }, [page, pageSize, visibleRows]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, search, sortState]);
+
+  useEffect(() => {
+    if (pageSize === 0) {
+      if (page !== 1) setPage(1);
+      return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
+    if (page > totalPages) setPage(totalPages);
+  }, [page, pageSize, visibleRows.length]);
+
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+
     try {
       setLoading(true);
       setError(null);
-      abortRef.current?.abort();
-      const ctl = new AbortController();
-      abortRef.current = ctl;
       const data = await fetchAll({ search });
-      if (!ctl.signal.aborted) setRows(data);
+      if (!ctl.signal.aborted) {
+        setRows(data);
+        setHasInitialLoad(true);
+      }
     } catch (e: any) {
       if (e?.name !== "AbortError") setError(String(e?.message ?? e));
     } finally {
-      setLoading(false);
+      if (abortRef.current === ctl) setLoading(false);
     }
   }, [fetchAll, search]);
 
@@ -128,9 +217,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   useEffect(() => {
     if (selected) {
       const id = idOf(selected);
-      if (!filtered.some((r) => idOf(r) === id)) setSelected(filtered[0]);
+      if (!visibleRows.some((r) => idOf(r) === id)) setSelected(visibleRows[0]);
     }
-  }, [filtered, selected, idOf]);
+  }, [visibleRows, selected, idOf]);
 
   function toggleMode() {
     const mayToggle = _canCreate || (selected ? _canEdit(selected) : false);
@@ -192,15 +281,26 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   }
 
   function moveSelection(step: number) {
-    if (!selected || filtered.length === 0) return;
-    const idx = filtered.findIndex((r) => idOf(r) === idOf(selected));
-    const nextIdx = Math.min(Math.max(idx + step, 0), filtered.length - 1);
-    const next = filtered[nextIdx];
+    if (!selected || visibleRows.length === 0) return;
+    const idx = visibleRows.findIndex((r) => idOf(r) === idOf(selected));
+    const nextIdx = Math.min(Math.max(idx + step, 0), visibleRows.length - 1);
+    const next = visibleRows[nextIdx];
     if (next && idOf(next) !== idOf(selected)) {
       setSelected(next);
       const el = document.getElementById(`row-${String(idOf(next))}`);
       el?.scrollIntoView({ block: "nearest" });
     }
+  }
+
+  function toggleSort(col: Column<T>) {
+    if (!col.sortable) return;
+
+    const key = String(col.key);
+    setSortState((current) => {
+      if (current?.key !== key) return { key, direction: "asc" };
+      if (current.direction === "asc") return { key, direction: "desc" };
+      return null;
+    });
   }
 
   const mayToggleButton = _canCreate || (selected ? _canEdit(selected) : false);
@@ -211,6 +311,86 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
     [actionsForRow, selected]
   );
 
+  const screenTitle = exportTitle || title || "Cadastro";
+  const fileName = exportFileName || slugFileName(screenTitle);
+
+  const exportColumns = useMemo<ExportColumn<T>[]>(
+    () =>
+      columns.map((column) => ({
+        key: String(column.key),
+        header: column.header,
+        field: column.render ? undefined : (column.key as keyof T),
+        cell: column.render
+          ? (row: T, rowIndex: number) => column.render?.(row, rowIndex)
+          : undefined,
+        align: column.align,
+        thClassName: column.thClassName,
+        tdClassName: column.tdClassName,
+        width: column.width,
+        overflow: column.overflow,
+      })),
+    [columns],
+  );
+
+  const exportOptions = useMemo(
+    () => ({
+      filename: fileName,
+      mapCell: (value: unknown) => exportCellToText(value),
+    }),
+    [fileName],
+  );
+
+  const handleExportExcel = useCallback(() => {
+    exportToXLSX(exportColumns, visibleRows, {
+      ...exportOptions,
+      sheetName: screenTitle,
+    });
+  }, [exportColumns, exportOptions, screenTitle, visibleRows]);
+
+  const handleExportPdf = useCallback(() => {
+    exportToPDF(exportColumns, visibleRows, {
+      ...exportOptions,
+      pdf: {
+        title: screenTitle,
+        orientation: "landscape",
+        fontSize: 8,
+      },
+    });
+  }, [exportColumns, exportOptions, screenTitle, visibleRows]);
+
+  const updateActionsMenuPosition = useCallback(() => {
+    const anchor = actionsRootRef.current;
+    if (!anchor) return;
+
+    const rect = anchor.getBoundingClientRect();
+    const menuWidth = 224;
+    const margin = 8;
+    const estimatedHeight = Math.min(280, Math.max(44, actions.length * 40));
+    const topBelow = rect.bottom + margin;
+    const top =
+      topBelow + estimatedHeight > window.innerHeight - margin
+        ? Math.max(margin, rect.top - estimatedHeight - margin)
+        : topBelow;
+    const left = Math.max(
+      margin,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - margin),
+    );
+
+    setActionsMenuPosition({ left, top });
+  }, [actions.length]);
+
+  useEffect(() => {
+    if (!actionsOpen) return;
+    updateActionsMenuPosition();
+
+    window.addEventListener("resize", updateActionsMenuPosition);
+    window.addEventListener("scroll", updateActionsMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", updateActionsMenuPosition);
+      window.removeEventListener("scroll", updateActionsMenuPosition, true);
+    };
+  }, [actionsOpen, updateActionsMenuPosition]);
+
   // fecha menu ao clicar fora
   useEffect(() => {
     if (!actionsOpen) return;
@@ -218,7 +398,7 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       const el = ev.target as Node;
       if (
         actionsMenuRef.current?.contains(el) ||
-        actionsWrapRef.current?.contains(el)
+        actionsRootRef.current?.contains(el)
       ) return;
       setActionsOpen(false);
     };
@@ -227,35 +407,55 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   }, [actionsOpen]);
 
   return (
-    <div className="space-y-6 text-neutral-800 dark:text-neutral-100">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex h-full min-h-0 flex-col gap-3 text-neutral-800 dark:text-neutral-100">
+      {title && <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold">{title}</h1>
-      </header>
+      </header>}
 
-      {error && (
+      {error && hasInitialLoad && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/30 dark:text-red-200">
           {error}
         </div>
       )}
 
       {mode === "grid" && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+        <section className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden">
+          {!hasInitialLoad && loading ? (
+            <div className="relative min-h-[420px] flex-1 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
+              <ContentLoader open label={`Carregando ${screenTitle.toLowerCase()}...`} />
+            </div>
+          ) : !hasInitialLoad && error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 shadow-sm dark:border-red-900/50 dark:bg-red-900/30 dark:text-red-200">
+              <p className="font-semibold">Nao foi possivel carregar os dados.</p>
+              <p className="mt-1">{error}</p>
+              <button
+                type="button"
+                onClick={load}
+                className="mt-4 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 shadow-sm transition-colors hover:bg-red-100 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100 dark:hover:bg-red-900/40"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          ) : (
+            <>
+          <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/25 sm:flex-row sm:items-center sm:justify-between">
             <input
-              className="w-full max-w-md rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-900 shadow-sm outline-none transition-colors duration-150 placeholder:text-neutral-400 focus:border-pilar-green focus:ring-2 focus:ring-pilar-green/35 dark:border-neutral-600 dark:bg-pilar-default-bg-dark dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none transition-colors duration-150 placeholder:text-neutral-400 focus:border-pilar-green focus:ring-2 focus:ring-pilar-green/35 dark:border-neutral-600 dark:bg-pilar-default-bg-dark dark:text-neutral-100 dark:placeholder:text-neutral-500 sm:max-w-lg"
               placeholder={searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Buscar"
             />
             <div className="text-sm text-neutral-500 dark:text-neutral-400">
-              {loading ? "Carregando..." : `${filtered.length} registro(s)`}
+              {visibleRows.length} registro(s)
             </div>
           </div>
 
           {/* toolbar */}
-          <div className="relative flex justify-between" ref={actionsWrapRef}>
-            <div className="flex gap-2">
+          <div
+            className="relative flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/25 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex flex-wrap gap-2">
               {mayToggleButton && (
                 <IconButton onClick={toggleMode} title={mode === "grid" ? "Ir para formulário" : "Ir para grade"}>
                   {mode === "grid" ? <EditNoteIcon/> : <TableRowsIcon/>}
@@ -275,17 +475,22 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
                 <DeleteIcon/>
               </IconButton>
 
-              <IconButton onClick={() => moveSelection(-1)} disabled={!selected || filtered.length <= 1} title="Anterior">
+              <IconButton onClick={() => moveSelection(-1)} disabled={!selected || visibleRows.length <= 1} title="Anterior">
                 <ChevronLeftIcon/>
               </IconButton>
-              <IconButton onClick={() => moveSelection(1)} disabled={!selected || filtered.length <= 1} title="Próximo">
+              <IconButton onClick={() => moveSelection(1)} disabled={!selected || visibleRows.length <= 1} title="Próximo">
                 <ChevronRightIcon/>
               </IconButton>
             </div>
 
             {/* ===== Botão AÇÕES + dropdown ===== */}
+            {actions.length > 0 && (
+              <div ref={actionsRootRef} className="relative">
             <IconButton
-              onClick={() => setActionsOpen((v) => !v)}
+              onClick={() => {
+                updateActionsMenuPosition();
+                setActionsOpen((v) => !v);
+              }}
               variant="primary"
               title="Ações"
               disabled={
@@ -295,11 +500,23 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
             >
               <BoltIcon />
             </IconButton>
+              </div>
+            )}
 
-            {actionsOpen && (
+            <ExportButtons
+              onExcel={handleExportExcel}
+              onPDF={handleExportPdf}
+              disabled={visibleRows.length === 0 || loading}
+              className="sm:ml-auto"
+              excelTitle="Exportar Excel"
+              pdfTitle="Exportar PDF"
+            />
+
+            {actionsOpen && actions.length > 0 && (
               <div
                 ref={actionsMenuRef}
-                className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                className="fixed z-50 w-56 rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                style={actionsMenuPosition ?? undefined}
               >
                 {actions.map((a) => (
                   <button
@@ -323,20 +540,66 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
             )}
           </div>
 
-          {filtered.length === 0 ? (
-            <EmptyState action={<IconButton onClick={openCreate} variant="primary" disabled={!_canCreate}>Novo</IconButton>} />
+          <div className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/20">
+            <ContentLoader open={loading} label="Atualizando dados..." />
+          {visibleRows.length === 0 ? (
+            <div className="min-h-0 flex-1 overflow-auto p-4">
+              <EmptyState
+                action={
+                  _canCreate ? (
+                    <IconButton onClick={openCreate} variant="primary">
+                      Novo
+                    </IconButton>
+                  ) : undefined
+                }
+              />
+            </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/20">
+            <div className="min-h-0 flex-1 overflow-auto">
               <table className="min-w-full text-sm text-neutral-700 dark:text-neutral-200">
-                <thead className="bg-neutral-100 text-left text-neutral-700 dark:bg-neutral-800/70 dark:text-neutral-200">
+                <thead className="sticky top-0 z-10 bg-neutral-100 text-left text-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200">
                   <tr>
-                    {columns.map((c) => (
-                      <th key={String(c.key)} className="p-3 resize-x overflow-hidden" style={{ width: c.width }}>{c.header}</th>
-                    ))}
+                    {columns.map((c) => {
+                      const key = String(c.key);
+                      const active = sortState?.key === key;
+                      return (
+                        <th
+                          key={key}
+                          className={`resize-x overflow-hidden border-b border-neutral-200 p-3 dark:border-neutral-700 ${alignToClass(c.align)} ${c.thClassName ?? ""}`}
+                          style={{ width: c.width }}
+                        >
+                          <button
+                            type="button"
+                            disabled={!c.sortable}
+                            onClick={() => toggleSort(c)}
+                            className={`inline-flex min-w-0 items-center gap-1 text-left font-semibold ${
+                              c.sortable ? "cursor-pointer hover:text-pilar-green" : "cursor-default"
+                            } ${c.align === "right" ? "ml-auto" : c.align === "center" ? "mx-auto" : ""}`}
+                            title={c.sortable ? "Clique para ordenar" : undefined}
+                          >
+                            <span className="truncate">{c.header}</span>
+                            {c.sortable && (
+                              <span className="grid place-items-center text-neutral-500 dark:text-neutral-400">
+                                {active ? (
+                                  sortState.direction === "asc" ? (
+                                    <ArrowUpwardIcon sx={{ fontSize: 15 }} />
+                                  ) : (
+                                    <ArrowDownwardIcon sx={{ fontSize: 15 }} />
+                                  )
+                                ) : (
+                                  <UnfoldMoreIcon sx={{ fontSize: 16 }} />
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((row, idx) => {
+                  {pagedRows.map((row, idx) => {
+                    const rowIndex = pageSize === 0 ? idx : (page - 1) * pageSize + idx;
                     const id = idOf(row);
                     const isSelected = selected ? idOf(selected) === id : false;
                     return (
@@ -351,11 +614,21 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
                         onClick={() => setSelected(row)}
                         onDoubleClick={() => (_canEdit(row) ? openEdit(row) : undefined)}
                       >
-                        {columns.map((c) => (
-                          <td key={String(c.key)} className="p-3 align-middle">
-                            {c.render ? c.render(row, idx) : (row as any)[c.key]}
-                          </td>
-                        ))}
+                        {columns.map((c) => {
+                          const content = c.render ? c.render(row, rowIndex) : (row as any)[c.key];
+                          const overflowClass =
+                            c.overflow === "wrap" ? "whitespace-normal break-words" : "truncate";
+                          return (
+                            <td
+                              key={String(c.key)}
+                              className={`p-3 align-middle ${alignToClass(c.align)} ${c.tdClassName ?? ""}`}
+                            >
+                              <div className={`block max-w-full ${overflowClass}`}>
+                                {content}
+                              </div>
+                            </td>
+                          );
+                        })}
                       </tr>
                     );
                   })}
@@ -363,11 +636,24 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
               </table>
             </div>
           )}
+            <PaginationBar
+              total={visibleRows.length}
+              page={page}
+              pageSize={pageSize}
+              loading={loading}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[10, 20, 50, 100, { value: 0, label: "Tudo" }]}
+              className="border-t border-neutral-200 bg-neutral-50/90 dark:border-neutral-700 dark:bg-neutral-900/45"
+            />
+          </div>
+            </>
+          )}
         </section>
       )}
 
       {mode === "form" && (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
+        <section className="min-h-0 overflow-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
           <h2 className="mb-4 text-lg font-semibold">
             {selected ? `Editar: ${String(idOf(selected))}` : "Novo registro"}
           </h2>
@@ -393,4 +679,77 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       />
     </div>
   );
+}
+
+function alignToClass(align?: "left" | "center" | "right") {
+  switch (align) {
+    case "center":
+      return "text-center";
+    case "right":
+      return "text-right";
+    default:
+      return "text-left";
+  }
+}
+
+function defaultCompare(a: unknown, b: unknown) {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+
+  const aDate = toTime(a);
+  const bDate = toTime(b);
+  if (aDate != null && bDate != null) return aDate - bDate;
+
+  const aString = a == null ? "" : String(a);
+  const bString = b == null ? "" : String(b);
+  return aString.localeCompare(bString, "pt-BR", {
+    numeric: true,
+    sensitivity: "base",
+  });
+}
+
+function toTime(value: unknown): number | null {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.getTime();
+  }
+
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+
+  return null;
+}
+
+function slugFileName(value: string) {
+  return (
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "cadastro"
+  );
+}
+
+function exportCellToText(value: unknown): string | number | null | undefined {
+  if (value == null) return "";
+  if (typeof value === "string" || typeof value === "number") return value;
+  if (typeof value === "boolean") return value ? "Sim" : "Nao";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => exportCellToText(item))
+      .filter((item) => item !== null && item !== undefined && item !== "")
+      .join(" ");
+  }
+  if (React.isValidElement(value)) {
+    const element = value as React.ReactElement<{ children?: React.ReactNode }>;
+    return exportCellToText(element.props.children);
+  }
+
+  try {
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  } catch {
+    return String(value);
+  }
 }

@@ -107,8 +107,8 @@ export function usePermissionsData(token?: string | null) {
     fetchUserPerms(selectedUserId);
   }, [selectedUserId, fetchUserPerms]);
 
-  const save = useCallback(async () => {
-    if (selectedUserId === null || selectedUserId === undefined) return;
+  const save = useCallback(async (): Promise<boolean> => {
+    if (selectedUserId === null || selectedUserId === undefined) return false;
     setSaving(true);
     setError(null);
 
@@ -202,8 +202,10 @@ export function usePermissionsData(token?: string | null) {
 
       await Promise.all(reqs);
       await fetchUserPerms(selectedUserId);
+      return true;
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setSaving(false);
     }

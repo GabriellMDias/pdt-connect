@@ -6,7 +6,7 @@ const BASE = `${API_BASE}/api/db-scripts`;
 type RunFilters = {
   initialDate?: string; // "YYYY-MM-DD"
   finalDate?: string;   // "YYYY-MM-DD"
-  status?: "SUCCESS" | "ERROR" | "RUNNING" | "ALL";
+  status?: "SUCCESS" | "FAILED" | "RUNNING" | "SKIPPED" | "ALL";
 };
 
 export const dbScriptsApi = {

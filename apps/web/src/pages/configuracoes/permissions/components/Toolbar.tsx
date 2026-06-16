@@ -26,7 +26,7 @@ function ToolbarButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
       } ${toneClass}`}
     >
@@ -38,21 +38,28 @@ function ToolbarButton({
 
 type Props = {
   canSave: boolean;
+  canReset: boolean;
+  canReload: boolean;
   saving: boolean;
   onSave: () => void;
   onReset: () => void;
   onReload: () => void;
-  hasChanges: boolean;
 };
 
 export default function Toolbar({
-  canSave, saving, onSave, onReset, onReload, hasChanges
+  canSave, canReset, canReload, saving, onSave, onReset, onReload
 }: Props) {
   return (
     <>
-      <ToolbarButton icon={<SyncIcon />} label="Recarregar" onClick={onReload} />
-      <ToolbarButton icon={<RestartAltIcon />} label="Descartar" onClick={onReset} disabled={!hasChanges} />
-      <ToolbarButton icon={<SaveIcon />} label={saving ? "Salvando..." : "Salvar"} onClick={onSave} tone="primary" disabled={!canSave} />
+      <ToolbarButton icon={<SyncIcon fontSize="small" />} label="Recarregar" onClick={onReload} disabled={!canReload} />
+      <ToolbarButton icon={<RestartAltIcon fontSize="small" />} label="Descartar" onClick={onReset} disabled={!canReset} />
+      <ToolbarButton
+        icon={<SaveIcon fontSize="small" />}
+        label={saving ? "Salvando..." : "Salvar"}
+        onClick={onSave}
+        tone="primary"
+        disabled={!canSave}
+      />
     </>
   );
 }

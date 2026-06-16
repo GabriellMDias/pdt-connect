@@ -16,28 +16,44 @@ export default function UsersPage() {
   const { fetchAll, createItem, updateItem, deleteItem, fetchVrMasterUsers } = useUsersCrud(token);
 
   const columns: Column<User>[] = [
-    { key: "id", header: "ID" },
-    { key: "name", header: "Nome" },
-    { key: "email", header: "E-mail" },
+    { key: "id", header: "ID", width: "80px", align: "right", sortable: true },
+    { key: "name", header: "Nome", width: "240px", sortable: true },
+    { key: "email", header: "E-mail", width: "280px", sortable: true },
     {
       key: "codigoUsuarioVrMaster",
       header: "Codigo Usuario VRMaster",
+      width: "190px",
+      align: "right",
+      sortable: true,
+      sortAccessor: (row) => row.codigoUsuarioVrMaster ?? 0,
       render: (row) => row.codigoUsuarioVrMaster ?? "-",
     },
     {
       key: "activeStatus",
       header: "Status",
+      width: "110px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.activeStatus ?? true ? 1 : 0),
       render: (row) => ((row.activeStatus ?? true) ? "Ativo" : "Inativo"),
     },
     {
       key: "notifyCostCenterType",
       header: "Notif. Centro Custo",
+      width: "160px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.notifyCostCenterType ? 1 : 0),
       render: (row) => (row.notifyCostCenterType ? "Sim" : "Não"),
     },
     {
       key: "recebeNotificacaoAcoesAgendadas",
       header: "Notif. Acoes Agendadas",
-      render: (row) => (row.recebeNotificacaoAcoesAgendadas ? "Sim" : "NÃ£o"),
+      width: "190px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.recebeNotificacaoAcoesAgendadas ? 1 : 0),
+      render: (row) => (row.recebeNotificacaoAcoesAgendadas ? "Sim" : "Não"),
     },
   ];
 
@@ -62,6 +78,9 @@ export default function UsersPage() {
       deleteItem={(id: Id) => deleteItem(id)}
       renderForm={(p) => <UserForm {...p} fetchVrMasterUsers={fetchVrMasterUsers} />}
       searchPlaceholder="Buscar por nome ou e-mail..."
+      exportFileName="usuarios"
+      exportTitle="Usuarios"
+      defaultSort={{ key: "name", direction: "asc" }}
       canCreate={canCreate}
       canEdit={canEdit}
       canDelete={canDelete}

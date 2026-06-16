@@ -21,7 +21,7 @@ export default function GroupTabs({ tabs, labels, active, onChange }: Props) {
               key={t}
               type="button"
               onClick={() => onChange(t)}
-              className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              className={`cursor-pointer whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
                   ? "border-emerald-200 bg-white text-emerald-700 shadow-sm dark:border-emerald-500/35 dark:bg-pilar-default-bg2-dark dark:text-emerald-200"
                   : "border-transparent text-neutral-600 hover:bg-white/70 hover:text-neutral-800 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-neutral-100"

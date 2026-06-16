@@ -1,10 +1,8 @@
 import CloseIcon from "@mui/icons-material/Close";
-import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SearchIcon from "@mui/icons-material/Search";
 import UndoIcon from "@mui/icons-material/Undo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import ExcelIcon from "../../../assets/excel.png";
 import Layout from "../../../components/Layout";
 import { ConfirmDialog } from "../../../components/crud/primitives";
 import DateRange from "../../../components/inputs/DateRange";
@@ -15,6 +13,7 @@ import RemoteCodeDescriptionLookup, {
   type RemoteCodeDescriptionOption,
 } from "../../../components/lookup/RemoteCodeDescriptionLookup";
 import PaginationBar from "../../../components/table/PaginationBar";
+import ExportButtons from "../../../components/table/ExportButtons";
 import SimpleTable, {
   type Column,
   type SortState,
@@ -752,26 +751,7 @@ function ExportControls({
   onExcel: () => void;
   onPDF: () => void;
 }) {
-  return (
-    <div className="mb-2 flex gap-2">
-      <button
-        type="button"
-        onClick={onExcel}
-        className="cursor-pointer rounded bg-emerald-600 px-3 py-1.5 text-white hover:bg-emerald-700"
-        title="Exportar Excel (.xlsx)"
-      >
-        <img src={ExcelIcon} className="w-6" />
-      </button>
-      <button
-        type="button"
-        onClick={onPDF}
-        className="cursor-pointer rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
-        title="Exportar PDF (.pdf)"
-      >
-        <PictureAsPdfIcon className="text-black" />
-      </button>
-    </div>
-  );
+  return <ExportButtons onExcel={onExcel} onPDF={onPDF} className="mb-2" />;
 }
 
 function SelectionCheckbox({

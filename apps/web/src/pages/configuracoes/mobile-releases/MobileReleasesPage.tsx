@@ -5,8 +5,8 @@ import DownloadIcon from "@mui/icons-material/Download";
 import PublishedWithChangesIcon from "@mui/icons-material/PublishedWithChanges";
 import RadioButtonCheckedIcon from "@mui/icons-material/RadioButtonChecked";
 import Layout from "../../../components/Layout";
-import PermissionGate from "../../../components/PermissionGate";
 import { useAuth } from "../../../hooks/useAuth";
+import { hasPermission, type PermissionBag } from "../../../services/permission";
 import { toast } from "react-toastify";
 import {
   mobileReleasesApi,
@@ -38,9 +38,10 @@ const VIEW_PERMISSIONS = [
   "mobile-releases:publicar",
   "mobile-releases:baixar",
 ];
+const PUBLISH_PERMISSION = "mobile-releases:publicar";
 
 export default function MobileReleasesPage() {
-  const { token } = useAuth();
+  const { token, permissions, userId } = useAuth();
   const [releases, setReleases] = useState<MobileRelease[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +52,12 @@ export default function MobileReleasesPage() {
   const [changelog, setChangelog] = useState("");
   const [required, setRequired] = useState(false);
   const [publishNow, setPublishNow] = useState(true);
+  const perms = useMemo(() => (permissions ?? []) as PermissionBag, [permissions]);
+  const isAdmin = userId === 0;
+  const canPublish = isAdmin || hasPermission(perms, PUBLISH_PERMISSION);
+  const canDownload =
+    isAdmin || VIEW_PERMISSIONS.some((permission) => hasPermission(perms, permission));
+  const hasReleaseActions = canDownload || canPublish;
 
   const loadReleases = useCallback(async () => {
     setLoading(true);
@@ -189,8 +196,14 @@ export default function MobileReleasesPage() {
     <Layout title="Versoes Mobile">
       <div className="h-full p-4 md:p-6">
         <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/95 p-4 text-neutral-800 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100">
-          <section className="grid gap-4 xl:grid-cols-[minmax(320px,420px)_1fr]">
-            <PermissionGate required="mobile-releases:publicar">
+          <section
+            className={
+              canPublish
+                ? "grid gap-4 xl:grid-cols-[minmax(320px,420px)_1fr]"
+                : "grid gap-4"
+            }
+          >
+            {canPublish ? (
               <div className="rounded-2xl border border-neutral-200 bg-white/90 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30">
                 <div className="mb-4 flex items-center gap-2">
                   <CloudUploadIcon fontSize="small" />
@@ -285,7 +298,7 @@ export default function MobileReleasesPage() {
                   </button>
                 </div>
               </div>
-            </PermissionGate>
+            ) : null}
 
             <div className="rounded-2xl border border-neutral-200 bg-gradient-to-br from-neutral-100 to-white p-4 shadow-sm dark:border-neutral-700 dark:from-neutral-900/50 dark:to-neutral-950/30">
               <div className="flex items-center gap-2">
@@ -380,7 +393,11 @@ export default function MobileReleasesPage() {
                   return (
                     <div
                       key={release.id}
-                      className="grid gap-4 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_280px]"
+                      className={
+                        hasReleaseActions
+                          ? "grid gap-4 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_280px]"
+                          : "grid gap-4 px-4 py-4"
+                      }
                     >
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
@@ -444,47 +461,51 @@ export default function MobileReleasesPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-2 xl:items-end">
-                        <PermissionGate required={VIEW_PERMISSIONS}>
-                          <button
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-100 dark:hover:bg-neutral-900"
-                            disabled={isBusy}
-                            onClick={() => {
-                              void handleDownload(release);
-                            }}
-                            type="button"
-                          >
-                            <DownloadIcon fontSize="small" />
-                            Baixar APK
-                          </button>
-                        </PermissionGate>
+                      {hasReleaseActions ? (
+                        <div className="flex flex-col gap-2 xl:items-end">
+                          {canDownload ? (
+                            <button
+                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-100 dark:hover:bg-neutral-900"
+                              disabled={isBusy}
+                              onClick={() => {
+                                void handleDownload(release);
+                              }}
+                              type="button"
+                            >
+                              <DownloadIcon fontSize="small" />
+                              Baixar APK
+                            </button>
+                          ) : null}
 
-                        <PermissionGate required="mobile-releases:publicar">
-                          <button
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-700 bg-sky-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
-                            disabled={isBusy || release.isLatest}
-                            onClick={() => {
-                              void handlePromoteLatest(release);
-                            }}
-                            type="button"
-                          >
-                            <RadioButtonCheckedIcon fontSize="small" />
-                            {release.isLatest ? "Ja e latest" : "Marcar como latest"}
-                          </button>
+                          {canPublish ? (
+                            <>
+                              <button
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-700 bg-sky-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                disabled={isBusy || release.isLatest}
+                                onClick={() => {
+                                  void handlePromoteLatest(release);
+                                }}
+                                type="button"
+                              >
+                                <RadioButtonCheckedIcon fontSize="small" />
+                                {release.isLatest ? "Ja e latest" : "Marcar como latest"}
+                              </button>
 
-                          <button
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-emerald-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                            disabled={isBusy}
-                            onClick={() => {
-                              void handleTogglePublished(release);
-                            }}
-                            type="button"
-                          >
-                            <PublishedWithChangesIcon fontSize="small" />
-                            {release.isPublished ? "Despublicar" : "Publicar"}
-                          </button>
-                        </PermissionGate>
-                      </div>
+                              <button
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-emerald-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  void handleTogglePublished(release);
+                                }}
+                                type="button"
+                              >
+                                <PublishedWithChangesIcon fontSize="small" />
+                                {release.isPublished ? "Despublicar" : "Publicar"}
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}

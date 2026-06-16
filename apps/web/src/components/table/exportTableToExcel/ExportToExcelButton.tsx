@@ -1,6 +1,5 @@
 import { exportTableToExcel } from './exportTableToExcel'
-import DefaultButton from '../../inputs/DefaultButton'
-import excelImage from './excel.png'
+import ExportButtons from '../ExportButtons'
 
 export const ExportToExcelButton = ({
   tableId,
@@ -12,12 +11,10 @@ export const ExportToExcelButton = ({
   className?: string
 }) => {
   return (
-    <DefaultButton
-      onClick={() => exportTableToExcel(tableId, fileName)}
+    <ExportButtons
       className={className}
-      title="Exportar para Excel"
-    >
-        <img src={excelImage} alt="Export xls" className="h-5 w-5"/>
-    </DefaultButton>
+      onExcel={() => exportTableToExcel(tableId, fileName)}
+      excelTitle="Exportar para Excel"
+    />
   )
 }

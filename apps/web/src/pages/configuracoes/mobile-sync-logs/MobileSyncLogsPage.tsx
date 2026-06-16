@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import ManageHistoryIcon from "@mui/icons-material/ManageHistory";
+import { useCallback, useMemo, useState } from "react";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import SearchIcon from "@mui/icons-material/Search";
 import Layout from "../../../components/Layout";
 import PermissionGate from "../../../components/PermissionGate";
 import DateRange from "../../../components/inputs/DateRange";
 import DefaultButton from "../../../components/inputs/DefaultButton";
 import DefaultSelect from "../../../components/inputs/DefaultSelect";
 import StoreMultiSelect from "../../../components/inputs/StoreMultiSelect";
+import { fieldLabelClass } from "../../../components/inputs/styles";
+import RemoteCodeDescriptionLookup, {
+  type RemoteCodeDescriptionOption,
+} from "../../../components/lookup/RemoteCodeDescriptionLookup";
 import Tag from "../../../components/Tag";
-import TableCard from "../../../components/table/TableCard";
-import { type Column } from "../../../components/table/SimpleTable";
+import PaginationBar from "../../../components/table/PaginationBar";
+import ExportButtons from "../../../components/table/ExportButtons";
+import SimpleTable, { type Column } from "../../../components/table/SimpleTable";
 import { useAuth } from "../../../hooks/useAuth";
 import { useFilterDraft } from "../../../hooks/useFilterDraft";
+import { exportToPDF, exportToXLSX } from "../../../services/tableExport";
 import { toast } from "react-toastify";
 import TransmissionLogDetailsModal from "./TransmissionLogDetailsModal";
 import { mobileSyncLogsApi } from "./api";
@@ -26,7 +32,7 @@ const VIEW_PERMISSION = "mobile-sync-logs:consultar";
 type Filters = {
   initialDate: string;
   finalDate: string;
-  userId: string;
+  user: RemoteCodeDescriptionOption | null;
   routineType: "" | MobileSyncLogRoutineType;
   storeIds: Array<number | string>;
 };
@@ -34,7 +40,7 @@ type Filters = {
 const INITIAL_FILTERS: Filters = {
   initialDate: "",
   finalDate: "",
-  userId: "",
+  user: null,
   routineType: "",
   storeIds: [],
 };
@@ -94,35 +100,105 @@ function routineClassName(routineType: MobileTransmissionLog["routineType"]) {
   }
 }
 
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function formatUserLookupLabel(user: MobileTransmissionLogUserOption) {
+  const name = user.name?.trim();
+  const email = user.email?.trim();
+
+  if (name && email) return `${name} - ${email}`;
+  if (name) return name;
+  if (email) return email;
+  return `Usuario #${user.id}`;
+}
+
+function userMatchesSearch(
+  user: MobileTransmissionLogUserOption,
+  search: string,
+) {
+  const trimmed = search.trim();
+  if (!trimmed) return true;
+
+  const normalizedSearch = normalizeSearch(trimmed);
+  return (
+    String(user.id).includes(trimmed) ||
+    normalizeSearch(formatUserLookupLabel(user)).includes(normalizedSearch)
+  );
+}
+
+function ExportControls({
+  onExcel,
+  onPDF,
+}: {
+  onExcel: () => void;
+  onPDF: () => void;
+}) {
+  return <ExportButtons onExcel={onExcel} onPDF={onPDF} className="mb-2" />;
+}
+
+function buildExportFilename(filters: Filters) {
+  if (!filters.initialDate || !filters.finalDate) return "logs-transmissao-mobile";
+  return `logs-transmissao-mobile-${filters.initialDate}-${filters.finalDate}`;
+}
+
+function formatUserCell(row: MobileTransmissionLog) {
+  const label = row.userName?.trim() || row.userEmail?.trim() || `Usuario #${row.userId}`;
+  const parts = [`${row.userId} - ${label}`];
+  if (row.userEmail?.trim() && row.userEmail.trim() !== label) {
+    parts.push(row.userEmail.trim());
+  }
+  if (row.userVrCode != null) {
+    parts.push(`VR ${row.userVrCode}`);
+  }
+  return parts.join(" | ");
+}
+
+function getLogExportValue(row: MobileTransmissionLog, columnKey: string) {
+  switch (columnKey) {
+    case "createdAt":
+      return `${formatDateTime(row.createdAt)} | ${formatDuration(row.durationMs)}`;
+    case "user":
+      return formatUserCell(row);
+    case "routine":
+      return row.routineLabel;
+    case "store":
+      return row.storeLabel ?? "";
+    case "status":
+      return row.statusLabel;
+    case "summary":
+      return [row.summary, row.aggregateKey ?? row.eventId].filter(Boolean).join(" | ");
+    default:
+      return "";
+  }
+}
+
 export default function MobileSyncLogsPage() {
   const { token, userId } = useAuth();
   const isAdmin = userId === 0;
   const { applied, draft, setDraft, setApplied } = useFilterDraft<Filters>(INITIAL_FILTERS);
 
   const [rows, setRows] = useState<MobileTransmissionLog[]>([]);
-  const [users, setUsers] = useState<MobileTransmissionLogUserOption[]>([]);
   const [loading, setLoading] = useState(false);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [selectedItem, setSelectedItem] = useState<MobileTransmissionLog | null>(null);
 
-  const loadUsers = useCallback(async () => {
-    setLoadingUsers(true);
-    try {
-      const nextUsers = await mobileSyncLogsApi.listUsers(token);
-      setUsers(nextUsers);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Nao foi possivel carregar os usuarios para filtro.";
-      toast.error(message);
-    } finally {
-      setLoadingUsers(false);
-    }
+  const searchUsers = useCallback(async (search: string) => {
+    const users = await mobileSyncLogsApi.listUsers(token);
+    return users
+      .filter((user) => userMatchesSearch(user, search))
+      .map((user) => ({
+        id: user.id,
+        description: formatUserLookupLabel(user),
+      }));
   }, [token]);
 
   const loadLogs = useCallback(
@@ -134,43 +210,28 @@ export default function MobileSyncLogsPage() {
         const response = await mobileSyncLogsApi.list(token, nextPage, nextPageSize, {
           initialDate: filters.initialDate || undefined,
           finalDate: filters.finalDate || undefined,
-          userId: filters.userId ? Number(filters.userId) : undefined,
+          userId: filters.user?.id,
           routineType: filters.routineType || undefined,
           storeIds: filters.storeIds,
         });
 
         setRows(response.items);
         setTotal(response.total);
+        setHasSearched(true);
       } catch (err) {
         const message =
           err instanceof Error
             ? err.message
             : "Nao foi possivel consultar os logs de transmissao.";
+        setRows([]);
+        setTotal(0);
         setError(message);
+        setHasSearched(true);
       } finally {
         setLoading(false);
       }
     },
     [token],
-  );
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
-
-  useEffect(() => {
-    void loadLogs(page, pageSize, applied);
-  }, [applied, loadLogs, page, pageSize]);
-
-  const userOptions = useMemo(
-    () => [
-      { value: "", label: loadingUsers ? "Carregando usuarios..." : "Todos os usuarios" },
-      ...users.map((user) => ({
-        value: String(user.id),
-        label: user.name?.trim() || user.email?.trim() || `Usuario #${user.id}`,
-      })),
-    ],
-    [loadingUsers, users],
   );
 
   const columns: Column<MobileTransmissionLog>[] = useMemo(
@@ -260,50 +321,84 @@ export default function MobileSyncLogsPage() {
     [],
   );
 
+  const exportColumns = useMemo(
+    () => columns.filter((column) => column.key !== "details"),
+    [columns],
+  );
+  const exportHeaders = useMemo(
+    () =>
+      exportColumns.map((column) =>
+        typeof column.header === "string" ? column.header : column.key,
+      ),
+    [exportColumns],
+  );
+  const exportFilename = buildExportFilename(applied);
+
   function handleSubmit(event?: React.FormEvent) {
     event?.preventDefault();
+    const nextFilters: Filters = {
+      ...draft,
+      storeIds: [...draft.storeIds],
+    };
     setPage(1);
-    setApplied(draft);
+    setApplied(nextFilters);
+    void loadLogs(1, pageSize, nextFilters);
   }
 
-  function handleClear() {
+  function handlePageChange(nextPage: number) {
+    if (!hasSearched) return;
+    setPage(nextPage);
+    void loadLogs(nextPage, pageSize, applied);
+  }
+
+  function handlePageSizeChange(nextSize: number) {
+    setPageSize(nextSize);
     setPage(1);
-    setDraft(INITIAL_FILTERS);
-    setApplied(INITIAL_FILTERS);
+    if (!hasSearched) return;
+    void loadLogs(1, nextSize, applied);
+  }
+
+  function exportExcel() {
+    if (rows.length === 0) {
+      toast.info("Nao ha dados carregados para exportar.");
+      return;
+    }
+
+    exportToXLSX<MobileTransmissionLog>(exportColumns, rows, {
+      filename: exportFilename,
+      sheetName: "Logs Mobile",
+      headersOverride: exportHeaders,
+      mapCell: (_value, row, column) => getLogExportValue(row, column.key),
+    });
+  }
+
+  function exportPDF() {
+    if (rows.length === 0) {
+      toast.info("Nao ha dados carregados para exportar.");
+      return;
+    }
+
+    exportToPDF<MobileTransmissionLog>(exportColumns, rows, {
+      filename: exportFilename,
+      headersOverride: exportHeaders,
+      mapCell: (_value, row, column) => getLogExportValue(row, column.key),
+      pdf: {
+        orientation: "landscape",
+        title: "Logs de Transmissao Mobile",
+        fontSize: 7,
+      },
+    });
   }
 
   const pageInner = (
-    <div className="h-full p-6">
-      <div className="mx-auto flex h-full max-w-[1600px] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/95 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
-        <section className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-neutral-200 bg-white/90 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30">
-          <div className="min-w-0">
-            <div className="mb-2 flex items-center gap-2">
-              <ManageHistoryIcon fontSize="small" />
-              <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
-                Logs de Transmissao Mobile
-              </h2>
-            </div>
-            <p className="max-w-3xl text-sm text-neutral-500 dark:text-neutral-400">
-              Acompanhe eventos enviados pelo app mobile, com filtros por periodo, usuario, rotina e loja.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-right dark:border-neutral-700 dark:bg-neutral-950/30">
-            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-              Total encontrado
-            </div>
-            <div className="text-2xl font-semibold text-neutral-800 dark:text-neutral-100">
-              {loading ? "..." : total.toLocaleString("pt-BR")}
-            </div>
-          </div>
-        </section>
-
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-4 text-neutral-800 dark:text-neutral-100 md:p-6">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-col gap-3 overflow-hidden">
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-neutral-200 bg-white/90 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30"
+          className="flex-none rounded-lg border border-neutral-200 bg-white/95 p-4 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark"
         >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="md:col-span-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-3">
               <DateRange
                 start={draft.initialDate}
                 end={draft.finalDate}
@@ -314,19 +409,22 @@ export default function MobileSyncLogsPage() {
               />
             </div>
 
-            <div className="md:col-span-3">
-              <DefaultSelect
-                label="Usuario"
-                value={draft.userId}
-                onChangeValue={(value) => setDraft({ userId: String(value ?? "") })}
-                options={userOptions}
-                paramKey="userId"
-                legacyKeys={["usuarioId"]}
-                replaceHistory
+            <div className="lg:col-span-4">
+              <label className={fieldLabelClass}>Usuario</label>
+              <RemoteCodeDescriptionLookup
+                value={draft.user}
+                onChange={(user) => setDraft({ user })}
+                searchOptions={searchUsers}
+                codePlaceholder="Codigo"
+                descriptionPlaceholder="Usuario"
+                invalidCodeMessage="Usuario nao encontrado."
+                modalTitle="Selecionar usuario"
+                modalLabelHeader="Usuario"
+                disabled={loading}
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="lg:col-span-2">
               <DefaultSelect
                 label="Rotina"
                 value={draft.routineType}
@@ -340,7 +438,8 @@ export default function MobileSyncLogsPage() {
               />
             </div>
 
-            <div className="md:col-span-8">
+            <div className="lg:col-span-3">
+              <label className={fieldLabelClass}>Loja</label>
               <StoreMultiSelect
                 permissionCode={VIEW_PERMISSION}
                 value={draft.storeIds}
@@ -352,47 +451,68 @@ export default function MobileSyncLogsPage() {
                 replaceHistory
               />
             </div>
+          </div>
 
-            <div className="md:col-span-4 flex items-end justify-end gap-3">
-              <DefaultButton
-                type="button"
-                variant="secondary"
-                className="w-full md:w-auto"
-                onClick={handleClear}
-              >
-                Limpar filtros
-              </DefaultButton>
-              <DefaultButton
-                type="submit"
-                className="w-full md:w-auto"
-                disabled={loading}
-              >
-                {loading ? "Consultando..." : "Consultar"}
-              </DefaultButton>
-            </div>
+          <div className="mt-4 flex justify-end">
+            <DefaultButton
+              type="submit"
+              className="w-full text-sm sm:w-auto"
+              disabled={loading}
+              iconLeft={<SearchIcon fontSize="small" />}
+            >
+              {loading ? "Consultando..." : "Consultar"}
+            </DefaultButton>
           </div>
         </form>
 
-        <TableCard<MobileTransmissionLog>
-          data={rows}
-          columns={columns}
-          total={total}
-          page={page}
-          pageSize={pageSize}
-          loading={loading}
-          error={error}
-          emptyMessage="Nenhum log de transmissao encontrado."
-          onPageChange={(nextPage) => setPage(nextPage)}
-          onPageSizeChange={(nextSize) => {
-            setPage(1);
-            setPageSize(nextSize);
-          }}
-          getRowKey={(row) => row.receiptId}
-          onRowDoubleClick={(row) => setSelectedItem(row)}
-          rowClassName={() => "cursor-pointer"}
-          className="mb-4"
-          tableClassName="w-full text-sm text-left text-neutral-800 dark:text-neutral-100"
-        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-neutral-300 bg-neutral-50/85 text-neutral-900 shadow-sm shadow-neutral-300/50 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100 dark:shadow-none">
+          <PaginationBar
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            loading={loading}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            className="flex-none border-b border-neutral-300 bg-neutral-100 px-4 py-3 dark:border-neutral-700 dark:bg-pilar-default-bg2-dark"
+          />
+
+          <div className="relative min-h-0 min-w-0 flex-1">
+            <SimpleTable<MobileTransmissionLog>
+              data={rows}
+              columns={columns}
+              loading={loading}
+              emptyMessage={
+                error ??
+                (hasSearched
+                  ? "Nenhum log de transmissao encontrado."
+                  : "Informe os filtros e clique em Consultar.")
+              }
+              stickyHeader
+              getRowKey={(row) => row.receiptId}
+              onRowDoubleClick={(row) => setSelectedItem(row)}
+              rowClassName={() =>
+                "cursor-pointer text-neutral-700 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800/60"
+              }
+              wrapperClassName="h-full min-h-0 overflow-auto bg-white dark:bg-pilar-default-bg-dark"
+              tableClassName="min-w-[1420px] w-full border-collapse bg-white text-left text-sm dark:bg-transparent"
+              headerWrapperClassName="bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
+              headerCellClassName="border border-neutral-300 text-[11px] font-semibold uppercase tracking-wide dark:border-neutral-700"
+              cellBaseClassName="border border-neutral-300/80 dark:border-neutral-700"
+              exportOptions={{
+                enabled: true,
+                excel: true,
+                pdf: true,
+                filename: exportFilename,
+                sheetName: "Logs Mobile",
+                headersOverride: exportHeaders,
+                mapCell: (_value, row, column) => getLogExportValue(row, column.key),
+                renderControls: () => (
+                  <ExportControls onExcel={exportExcel} onPDF={exportPDF} />
+                ),
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       <TransmissionLogDetailsModal

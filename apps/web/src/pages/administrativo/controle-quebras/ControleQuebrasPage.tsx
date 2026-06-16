@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
-import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import ExcelIcon from "../../../assets/excel.png";
 import InfoHint from "../../../components/InfoHint";
 import Layout from "../../../components/Layout";
 import Tag from "../../../components/Tag";
@@ -13,6 +11,7 @@ import DefaultButton from "../../../components/inputs/DefaultButton";
 import StoreMultiSelect from "../../../components/inputs/StoreMultiSelect";
 import { fieldMenuSurfaceClass } from "../../../components/inputs/styles";
 import ContentLoader from "../../../components/loading/ContentLoader";
+import ExportButtons from "../../../components/table/ExportButtons";
 import SimpleTable, {
   type Column,
   type SortState,
@@ -373,26 +372,7 @@ function ExportControls({
   onExcel: () => void;
   onPDF: () => void;
 }) {
-  return (
-    <div className="mb-2 flex gap-2">
-      <button
-        type="button"
-        onClick={onExcel}
-        className="cursor-pointer rounded bg-emerald-600 px-3 py-1.5 text-white hover:bg-emerald-700"
-        title="Exportar Excel (.xlsx)"
-      >
-        <img src={ExcelIcon} className="w-6" />
-      </button>
-      <button
-        type="button"
-        onClick={onPDF}
-        className="cursor-pointer rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
-        title="Exportar PDF (.pdf)"
-      >
-        <PictureAsPdfIcon className="text-black" />
-      </button>
-    </div>
-  );
+  return <ExportButtons onExcel={onExcel} onPDF={onPDF} className="mb-2" />;
 }
 
 export default function ControleQuebrasPage() {

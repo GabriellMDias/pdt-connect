@@ -1,7 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConsumoService } from 'src/adm/consumo/consumo.service';
-import { MobileSyncPermanentError } from '../mobile-sync.errors';
-import { MobileSyncEventProcessor, MobileSyncProcessorContext } from '../mobile-sync.types';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConsumoService } from "src/adm/consumo/consumo.service";
+import { MobileSyncPermanentError } from "../mobile-sync.errors";
+import {
+  MobileSyncEventProcessor,
+  MobileSyncProcessorContext,
+} from "../mobile-sync.types";
 
 type ConsumptionItemPayload = {
   reasonId?: unknown;
@@ -18,19 +21,21 @@ type ConsumptionItemPayload = {
 };
 
 @Injectable()
-export class ConsumptionItemRecordedProcessor implements MobileSyncEventProcessor {
+export class ConsumptionItemRecordedProcessor
+  implements MobileSyncEventProcessor
+{
   constructor(private readonly consumoService: ConsumoService) {}
 
   canHandle(eventType: string): boolean {
-    return eventType === 'consumption.item.recorded';
+    return eventType === "consumption.item.recorded";
   }
 
   async process(context: MobileSyncProcessorContext): Promise<unknown> {
     const storeId = Number(context.event.storeId);
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_store_required',
-        'Evento de consumo exige storeId valido no envelope.',
+        "consumption_store_required",
+        "Evento de consumo exige storeId valido no envelope.",
       );
     }
 
@@ -44,43 +49,43 @@ export class ConsumptionItemRecordedProcessor implements MobileSyncEventProcesso
 
     if (!Number.isInteger(reasonId) || reasonId <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_reason',
-        'ReasonId e obrigatorio para registrar consumo.',
+        "consumption_invalid_reason",
+        "ReasonId e obrigatorio para registrar consumo.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_product',
-        'ProductId e obrigatorio para registrar consumo.',
+        "consumption_invalid_product",
+        "ProductId e obrigatorio para registrar consumo.",
       );
     }
 
     if (!Number.isFinite(quantityInput) || quantityInput <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_quantity_input',
-        'Quantidade informada e obrigatoria para registrar consumo.',
+        "consumption_invalid_quantity_input",
+        "Quantidade informada e obrigatória para registrar consumo.",
       );
     }
 
     if (!Number.isFinite(packageCount) || packageCount <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_package_count',
-        'Embalagem informada e obrigatoria para registrar consumo.',
+        "consumption_invalid_package_count",
+        "Embalagem informada e obrigatória para registrar consumo.",
       );
     }
 
     if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_total_quantity',
-        'Quantidade total invalida para registrar consumo.',
+        "consumption_invalid_total_quantity",
+        "Quantidade total invalida para registrar consumo.",
       );
     }
 
     if (!Number.isFinite(signedQuantity) || signedQuantity === 0) {
       throw new MobileSyncPermanentError(
-        'consumption_invalid_signed_quantity',
-        'Quantidade assinada invalida para registrar consumo.',
+        "consumption_invalid_signed_quantity",
+        "Quantidade assinada invalida para registrar consumo.",
       );
     }
 
@@ -101,21 +106,31 @@ export class ConsumptionItemRecordedProcessor implements MobileSyncEventProcesso
 
       return {
         accepted: true,
-        domain: 'consumption',
+        domain: "consumption",
         storeId,
         productId,
         reasonId,
         signedQuantity: result.signedQuantity,
         productDescription:
-          typeof payload.productDescription === 'string' ? payload.productDescription : result.description,
+          typeof payload.productDescription === "string"
+            ? payload.productDescription
+            : result.description,
         reasonDescription:
-          typeof payload.reasonDescription === 'string' ? payload.reasonDescription : null,
-        barcode: typeof payload.barcode === 'string' ? payload.barcode : null,
-        movementType: typeof payload.movementType === 'string' ? payload.movementType : null,
+          typeof payload.reasonDescription === "string"
+            ? payload.reasonDescription
+            : null,
+        barcode: typeof payload.barcode === "string" ? payload.barcode : null,
+        movementType:
+          typeof payload.movementType === "string"
+            ? payload.movementType
+            : null,
       };
     } catch (error) {
       if (error instanceof NotFoundException) {
-        throw new MobileSyncPermanentError('consumption_dependency_not_found', error.message);
+        throw new MobileSyncPermanentError(
+          "consumption_dependency_not_found",
+          error.message,
+        );
       }
 
       throw error;

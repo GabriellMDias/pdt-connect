@@ -16,8 +16,69 @@ import { jobsApi } from "./api";
 import { toast } from "react-toastify";
 import DefaultButton from "../../../../components/inputs/DefaultButton";
 import DefaultInput from "../../../../components/inputs/DefaultInput";
+import Tag from "../../../../components/Tag";
 
 type JobParameterValue = string | string[];
+
+function formatDateTime(value?: string | null) {
+  if (!value) return "-";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString("pt-BR");
+}
+
+function scheduleTypeLabel(type: Job["scheduleType"]) {
+  switch (type) {
+    case "CRON":
+      return "CRON";
+    case "INTERVAL":
+      return "Intervalo";
+    case "DAILY_AT":
+      return "Diario";
+    case "WEEKLY_AT":
+      return "Semanal";
+    default:
+      return type;
+  }
+}
+
+function tagClassName(tone: "success" | "danger" | "neutral" | "info" | "warning") {
+  switch (tone) {
+    case "success":
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200";
+    case "danger":
+      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200";
+    case "info":
+      return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200";
+    case "warning":
+      return "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200";
+    default:
+      return "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200";
+  }
+}
+
+function statusTone(status?: string | null): "success" | "danger" | "neutral" | "info" | "warning" {
+  switch ((status ?? "").toUpperCase()) {
+    case "SUCCESS":
+      return "success";
+    case "FAILED":
+      return "danger";
+    case "RUNNING":
+      return "info";
+    case "SKIPPED":
+      return "warning";
+    default:
+      return "neutral";
+  }
+}
+
+function BooleanTag({ value }: { value?: boolean | null }) {
+  return (
+    <Tag className={tagClassName(value ? "success" : "neutral")}>
+      {value ? "Sim" : "Nao"}
+    </Tag>
+  );
+}
 
 export default function JobsPage() {
   const { token, permissions, userId } = useAuth();
@@ -31,12 +92,94 @@ export default function JobsPage() {
   const [paramValues, setParamValues] = useState<Record<string, JobParameterValue>>({});
 
   const columns: Column<Job>[] = useMemo(() => [
-    { key: "id", header: "ID", width: "80px" },
-    { key: "name", header: "Nome", width: "320px" },
-    { key: "enabled", header: "Ativo", width: "80px", render: (r) => r.enabled ? "Sim" : "Nao" },
-    { key: "notificarSucesso", header: "Notif. Sucesso", width: "120px", render: (r) => r.notificarSucesso ? "Sim" : "Nao" },
-    { key: "notificarFalha", header: "Notif. Falha", width: "120px", render: (r) => r.notificarFalha ? "Sim" : "Nao" },
-    { key: "schedule", header: "Agendamento", render: (r) => scheduleToText(r) },
+    {
+      key: "id",
+      header: "ID",
+      width: "78px",
+      align: "right",
+      sortable: true,
+      sortAccessor: (row) => row.id,
+    },
+    {
+      key: "name",
+      header: "Job",
+      width: "300px",
+      sortable: true,
+      sortAccessor: (row) => row.name,
+      render: (row) => (
+        <div className="min-w-0 leading-tight">
+          <div className="font-semibold text-neutral-800 dark:text-neutral-100">{row.name}</div>
+          {row.description ? (
+            <div className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{row.description}</div>
+          ) : null}
+        </div>
+      ),
+      overflow: "wrap",
+    },
+    {
+      key: "enabled",
+      header: "Ativo",
+      width: "105px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.enabled ? 1 : 0),
+      render: (row) => <BooleanTag value={row.enabled} />,
+    },
+    {
+      key: "notificarSucesso",
+      header: "Notif. sucesso",
+      width: "145px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.notificarSucesso ? 1 : 0),
+      render: (row) => <BooleanTag value={row.notificarSucesso} />,
+    },
+    {
+      key: "notificarFalha",
+      header: "Notif. falha",
+      width: "135px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.notificarFalha ? 1 : 0),
+      render: (row) => <BooleanTag value={row.notificarFalha} />,
+    },
+    {
+      key: "scheduleType",
+      header: "Tipo",
+      width: "125px",
+      sortable: true,
+      sortAccessor: (row) => scheduleTypeLabel(row.scheduleType),
+      render: (row) => <Tag className={tagClassName("info")}>{scheduleTypeLabel(row.scheduleType)}</Tag>,
+    },
+    {
+      key: "schedule",
+      header: "Agendamento",
+      width: "360px",
+      sortable: true,
+      sortAccessor: (row) => scheduleToText(row),
+      render: (row) => <span className="text-sm text-neutral-700 dark:text-neutral-200">{scheduleToText(row)}</span>,
+      overflow: "wrap",
+    },
+    {
+      key: "lastStatus",
+      header: "Ultimo status",
+      width: "145px",
+      sortable: true,
+      sortAccessor: (row) => row.lastStatus ?? "",
+      render: (row) => (
+        <Tag className={tagClassName(statusTone(row.lastStatus))}>
+          {row.lastStatus ?? "-"}
+        </Tag>
+      ),
+    },
+    {
+      key: "latestRunAt",
+      header: "Ultima execucao",
+      width: "180px",
+      sortable: true,
+      sortAccessor: (row) => row.latestRunAt ?? "",
+      render: (row) => formatDateTime(row.latestRunAt),
+    },
   ], []);
 
   const canEdit = isAdmin ? (() => true) : (() => hasPermission(perms, "codeJobs:editar"));
@@ -92,7 +235,7 @@ export default function JobsPage() {
 
   const Grid = (
     <GridForm<Job, UpdateJobDto>
-      title=""
+      title="Jobs configurados"
       idOf={(row) => row.id}
       columns={columns}
       fetchAll={async () => fetchAll()}
@@ -108,6 +251,8 @@ export default function JobsPage() {
       canCreate={false}
       canEdit={canEdit}
       canDelete={false}
+      defaultSort={{ key: "name", direction: "asc" }}
+      searchPlaceholder="Buscar por nome, descricao, status ou agendamento..."
       actionsForRow={(row) => {
         if (!row) return [];
         const items = [];

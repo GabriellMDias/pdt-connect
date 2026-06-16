@@ -13,31 +13,43 @@ export default function CostCenterTypesPage() {
   const { fetchAll, updateItem, createItem, syncFromSnk } = useCostCenterTypesCrud(token);
 
   const columns: Column<CostCenterType>[] = useMemo(() => [
-    { key: "id", header: "ID", width: "80px" },
-    { key: "description", header: "Descrição", width: "320px" },
+    { key: "id", header: "ID", width: "80px", align: "right", sortable: true },
+    { key: "description", header: "Descrição", width: "340px", sortable: true },
     {
       key: "activeStatus",
       header: "Ativo",
       width: "90px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.activeStatus ? 1 : 0),
       render: (row) => (row.activeStatus ? "Sim" : "Não"),
     },
-    { key: "id_costcentertype_vr", header: "ID VR", width: "110px" },
+    { key: "id_costcentertype_vr", header: "ID VR", width: "110px", align: "right", sortable: true },
     {
       key: "useParticipationStore",
       header: "Rateio Loja",
       width: "110px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.useParticipationStore ? 1 : 0),
       render: (row) => (row.useParticipationStore ? "Sim" : "Não"),
     },
     {
       key: "useParticipationCostCenter",
       header: "Rateio CC",
       width: "110px",
+      align: "center",
+      sortable: true,
+      sortAccessor: (row) => (row.useParticipationCostCenter ? 1 : 0),
       render: (row) => (row.useParticipationCostCenter ? "Sim" : "Não"),
     },
     {
       key: "items",
       header: "Itens",
       width: "90px",
+      align: "right",
+      sortable: true,
+      sortAccessor: (row) => row.costCenterTypeItems?.length ?? 0,
       render: (row) => row.costCenterTypeItems?.length ?? 0,
     },
   ], []);
@@ -52,8 +64,11 @@ export default function CostCenterTypesPage() {
         createItem={(data) => createItem(data)}
         updateItem={(id: Id, data) => updateItem(id, data)}
         deleteItem={async () => console.log("")}
-        renderForm={(props: any) => <CostCenterTypeRateioForm {...props} />}
+        renderForm={(props) => <CostCenterTypeRateioForm {...props} />}
         searchPlaceholder="Buscar por descrição ou ID..."
+        exportFileName="tipos-centro-custo"
+        exportTitle="Tipos de Centro de Custo"
+        defaultSort={{ key: "description", direction: "asc" }}
         canCreate={true}
         canEdit={true}
         canDelete={false}
@@ -73,8 +88,9 @@ export default function CostCenterTypesPage() {
                   draggable: true,
                   theme: "dark",
                 });
-              } catch (error: any) {
-                toast.error(`Falha ao sincronizar: ${error?.message ?? error}`, {
+              } catch (error: unknown) {
+                const message = error instanceof Error ? error.message : String(error);
+                toast.error(`Falha ao sincronizar: ${message}`, {
                   position: "top-right",
                   autoClose: 5000,
                   hideProgressBar: false,

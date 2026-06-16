@@ -1,19 +1,19 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   DailyResultLineConfig,
   DailyResultLineSourceType,
   MonthlyResultConsolidationStatus,
   Prisma,
-} from '@prisma/client';
-import { PgService } from 'src/db/pg/pg.service';
-import { PrismaService } from 'src/db/prisma/prisma.service';
+} from "@prisma/client";
+import { PgService } from "src/db/pg/pg.service";
+import { PrismaService } from "src/db/prisma/prisma.service";
 import {
   FiscalIntegrationRangeValidation,
   FiscalIntegrationStatusService,
-} from 'src/fiscal/integration/fiscal-integration-status.service';
-import { DreService } from '../dre.service';
-import { DailyResultConsolidationConfirmDto } from './dto/daily-result-consolidation-confirm.dto';
-import { DailyResultConsolidationDryRunDto } from './dto/daily-result-consolidation-dry-run.dto';
+} from "src/fiscal/integration/fiscal-integration-status.service";
+import { DreService } from "../dre.service";
+import { DailyResultConsolidationConfirmDto } from "./dto/daily-result-consolidation-confirm.dto";
+import { DailyResultConsolidationDryRunDto } from "./dto/daily-result-consolidation-dry-run.dto";
 
 type MonthRange = {
   month: string;
@@ -30,21 +30,21 @@ type VrDreTerm = {
 type FiscalIntegrationStatus = FiscalIntegrationRangeValidation;
 
 type DistributionStrategy =
-  | 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT'
-  | 'VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT'
-  | 'VRMASTER_COST_CENTER_EXACT';
+  | "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT"
+  | "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT"
+  | "VRMASTER_COST_CENTER_EXACT";
 
 type SupportedDirectLineId =
-  | 'recBruta'
-  | 'devolucao'
-  | 'imposto'
-  | 'custo'
-  | 'embalagem'
-  | 'quebra'
-  | 'recCom'
-  | 'despesaPessoal'
-  | 'despesaPessoalRat'
-  | 'despesaOperacional';
+  | "recBruta"
+  | "devolucao"
+  | "imposto"
+  | "custo"
+  | "embalagem"
+  | "quebra"
+  | "recCom"
+  | "despesaPessoal"
+  | "despesaPessoalRat"
+  | "despesaOperacional";
 
 type PdtConnectDreRow = {
   storeId: number;
@@ -116,16 +116,16 @@ type LinePreview = {
 type JsonRecord = Record<string, unknown>;
 
 const MONTHLY_RESULT_DIRECT_FIELDS = [
-  'recBruta',
-  'devolucao',
-  'imposto',
-  'custo',
-  'embalagem',
-  'quebra',
-  'recCom',
-  'despesaPessoal',
-  'despesaPessoalRat',
-  'despesaOperacional',
+  "recBruta",
+  "devolucao",
+  "imposto",
+  "custo",
+  "embalagem",
+  "quebra",
+  "recCom",
+  "despesaPessoal",
+  "despesaPessoalRat",
+  "despesaOperacional",
 ] as const;
 
 type MonthlyResultDirectField = (typeof MONTHLY_RESULT_DIRECT_FIELDS)[number];
@@ -135,28 +135,28 @@ const MONTHLY_RESULT_DIRECT_FIELD_SET = new Set<string>(
 );
 
 const SUPPORTED_LINE_IDS: SupportedDirectLineId[] = [
-  'recBruta',
-  'devolucao',
-  'imposto',
-  'custo',
-  'embalagem',
-  'quebra',
-  'recCom',
-  'despesaPessoal',
-  'despesaPessoalRat',
-  'despesaOperacional',
+  "recBruta",
+  "devolucao",
+  "imposto",
+  "custo",
+  "embalagem",
+  "quebra",
+  "recCom",
+  "despesaPessoal",
+  "despesaPessoalRat",
+  "despesaOperacional",
 ];
 
 const SUPPORTED_LINE_ID_SET = new Set<string>(SUPPORTED_LINE_IDS);
 
 const DISTRIBUTION_STRATEGIES = new Set<string>([
-  'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT',
-  'VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT',
-  'VRMASTER_COST_CENTER_EXACT',
+  "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT",
+  "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT",
+  "VRMASTER_COST_CENTER_EXACT",
 ]);
 
 const FISCAL_INTEGRATION_ERROR =
-  'Nao e possivel consolidar. A integracao fiscal do mes ainda nao esta finalizada para todos os dias.';
+  "Nao e possivel consolidar. A integracao fiscal do mes ainda nao esta finalizada para todos os dias.";
 
 @Injectable()
 export class DailyResultConsolidationService {
@@ -208,17 +208,15 @@ export class DailyResultConsolidationService {
         });
 
         if (
-          currentStatus?.status === MonthlyResultConsolidationStatus.CONSOLIDATED
+          currentStatus?.status ===
+          MonthlyResultConsolidationStatus.CONSOLIDATED
         ) {
           throw new BadRequestException(
-            'Resultado ja consolidado para este mes e loja. Estorne antes de consolidar novamente.',
+            "Resultado ja consolidado para este mes e loja. Estorne antes de consolidar novamente.",
           );
         }
 
-        await this.ensureCostCentersExist(
-          tx,
-          [...rowsToPersist.keys()],
-        );
+        await this.ensureCostCentersExist(tx, [...rowsToPersist.keys()]);
 
         let created = 0;
         let updated = 0;
@@ -233,7 +231,7 @@ export class DailyResultConsolidationService {
                 lt: nextMonth,
               },
             },
-            orderBy: { id: 'asc' },
+            orderBy: { id: "asc" },
           });
 
           if (existingRows.length > 1) {
@@ -279,7 +277,7 @@ export class DailyResultConsolidationService {
             status: MonthlyResultConsolidationStatus.CONSOLIDATED,
             consolidatedAt,
             consolidatedByUserId: userId ?? null,
-            notes: 'Consolidacao automatica do Resultado Diario.',
+            notes: "Consolidacao automatica do Resultado Diario.",
           },
           update: {
             status: MonthlyResultConsolidationStatus.CONSOLIDATED,
@@ -287,7 +285,7 @@ export class DailyResultConsolidationService {
             consolidatedByUserId: userId ?? null,
             reversedAt: null,
             reversedByUserId: null,
-            notes: 'Consolidacao automatica do Resultado Diario.',
+            notes: "Consolidacao automatica do Resultado Diario.",
           },
         });
 
@@ -304,7 +302,7 @@ export class DailyResultConsolidationService {
       month: preview.month,
       storeId: dto.storeId,
       status: MonthlyResultConsolidationStatus.CONSOLIDATED,
-      source: 'EXPLICIT_STATUS',
+      source: "EXPLICIT_STATUS",
       writesEnabled: true,
       monthlyResult: {
         created: result.created,
@@ -365,15 +363,16 @@ export class DailyResultConsolidationService {
 
   private normalizeRequestedLineIds(lineIds?: string[]) {
     const requested = lineIds?.length ? lineIds : SUPPORTED_LINE_IDS;
-    const normalized = [...new Set(requested.map((lineId) => lineId.trim()))]
-      .filter(Boolean);
+    const normalized = [
+      ...new Set(requested.map((lineId) => lineId.trim())),
+    ].filter(Boolean);
     const unsupported = normalized.filter(
       (lineId) => !SUPPORTED_LINE_ID_SET.has(lineId),
     );
 
     if (unsupported.length > 0) {
       throw new BadRequestException(
-        `Dry-run supports only direct lines in this step. Unsupported lineIds: ${unsupported.join(', ')}`,
+        `Dry-run supports only direct lines in this step. Unsupported lineIds: ${unsupported.join(", ")}`,
       );
     }
 
@@ -390,7 +389,7 @@ export class DailyResultConsolidationService {
         monthRange.expectedDates,
       );
 
-    if (status.status === 'ERROR') {
+    if (status.status === "ERROR") {
       throw new BadRequestException({
         message: FISCAL_INTEGRATION_ERROR,
         fiscalIntegration: status,
@@ -418,7 +417,7 @@ export class DailyResultConsolidationService {
       finalDate: monthRange.finalDate,
     });
 
-    return (rows as unknown as Array<Omit<PdtConnectDreRow, 'storeId'>>).map(
+    return (rows as unknown as Array<Omit<PdtConnectDreRow, "storeId">>).map(
       (row) => ({
         ...row,
         storeId,
@@ -434,7 +433,10 @@ export class DailyResultConsolidationService {
 
     for (const lineId of lineIds) {
       const lineConfig = lineConfigs.get(lineId);
-      if (!lineConfig || lineConfig.sourceType !== DailyResultLineSourceType.DIRECT_FIELD) {
+      if (
+        !lineConfig ||
+        lineConfig.sourceType !== DailyResultLineSourceType.DIRECT_FIELD
+      ) {
         continue;
       }
 
@@ -551,7 +553,9 @@ export class DailyResultConsolidationService {
       });
     }
 
-    if (input.lineConfig.sourceType !== DailyResultLineSourceType.DIRECT_FIELD) {
+    if (
+      input.lineConfig.sourceType !== DailyResultLineSourceType.DIRECT_FIELD
+    ) {
       return this.blockedLine(input.lineId, input.lineConfig.label, {
         blockedReason: `Linha ${input.lineId} deve ser do tipo DIRECT_FIELD.`,
       });
@@ -559,7 +563,9 @@ export class DailyResultConsolidationService {
 
     const sourceConfig = this.asRecord(input.lineConfig.sourceConfig);
     const sourceField =
-      typeof sourceConfig?.sourceField === 'string' ? sourceConfig.sourceField : null;
+      typeof sourceConfig?.sourceField === "string"
+        ? sourceConfig.sourceField
+        : null;
 
     if (!sourceField) {
       return this.blockedLine(input.lineId, input.lineConfig.label, {
@@ -574,19 +580,25 @@ export class DailyResultConsolidationService {
       configuredDistributionStrategy,
       warnings,
     );
-    const pdtConnectRows = this.getPdtConnectLineRows(input.pdtConnectRows, sourceField);
+    const pdtConnectRows = this.getPdtConnectLineRows(
+      input.pdtConnectRows,
+      sourceField,
+    );
     const pdtConnectTotal = this.sumCurrentRows(pdtConnectRows);
 
-    if (input.lineId === 'despesaPessoalRat') {
+    if (input.lineId === "despesaPessoalRat") {
       return this.buildTemporaryZeroPreview({
         lineConfig: input.lineConfig,
         storeId: input.storeId,
         sourceField,
         distributionStrategy,
         warnings: warnings.filter(
-          (warning) => !warning.includes('sem distributionStrategy'),
+          (warning) => !warning.includes("sem distributionStrategy"),
         ),
-        referenceRows: this.getPdtConnectLineRows(input.pdtConnectRows, 'recBruta'),
+        referenceRows: this.getPdtConnectLineRows(
+          input.pdtConnectRows,
+          "recBruta",
+        ),
         allRows: input.pdtConnectRows,
       });
     }
@@ -620,7 +632,7 @@ export class DailyResultConsolidationService {
     );
     const vrMasterTotal = this.sumTermPreviews(vrDreTermPreviews);
 
-    if (distributionStrategy === 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT') {
+    if (distributionStrategy === "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT") {
       return this.buildPdtResultWithDifferencePreview({
         lineConfig: input.lineConfig,
         sourceField,
@@ -633,7 +645,7 @@ export class DailyResultConsolidationService {
       });
     }
 
-    if (distributionStrategy === 'VRMASTER_COST_CENTER_EXACT') {
+    if (distributionStrategy === "VRMASTER_COST_CENTER_EXACT") {
       return this.buildVrMasterExactPreview({
         lineConfig: input.lineConfig,
         storeId: input.storeId,
@@ -661,7 +673,10 @@ export class DailyResultConsolidationService {
       vrDreTermPreviews,
       vrMasterTotal,
       vrMasterDetails: input.vrMasterDetails,
-      recBrutaRows: this.getPdtConnectLineRows(input.pdtConnectRows, 'recBruta'),
+      recBrutaRows: this.getPdtConnectLineRows(
+        input.pdtConnectRows,
+        "recBruta",
+      ),
     });
   }
 
@@ -769,7 +784,7 @@ export class DailyResultConsolidationService {
       roundingResidualApplied: 0,
       warnings: [
         ...input.warnings,
-        'TEMPORARY_ZERO_FOR_MANUAL_EDIT: despesaPessoalRat zerada temporariamente para edicao posterior. O DRE 8 fica concentrado em despesaPessoal nesta simulacao para evitar duplicidade.',
+        "TEMPORARY_ZERO_FOR_MANUAL_EDIT: despesaPessoalRat zerada temporariamente para edicao posterior. O DRE 8 fica concentrado em despesaPessoal nesta simulacao para evitar duplicidade.",
       ],
     };
   }
@@ -789,7 +804,10 @@ export class DailyResultConsolidationService {
     recBrutaRows: CurrentCostCenterValue[];
   }): LinePreview {
     const { allocatedByCostCenter, unallocatedTotal } =
-      this.buildVrMasterAllocatedValues(input.vrDreTerms, input.vrMasterDetails);
+      this.buildVrMasterAllocatedValues(
+        input.vrDreTerms,
+        input.vrMasterDetails,
+      );
 
     const participationBase = this.resolveParticipationBase({
       lineId: input.lineConfig.lineId,
@@ -798,8 +816,8 @@ export class DailyResultConsolidationService {
       recBrutaRows: input.recBrutaRows,
       warnings: input.warnings,
       preferRecBruta:
-        input.lineConfig.lineId === 'despesaOperacional' ||
-        input.lineConfig.lineId === 'despesaPessoal',
+        input.lineConfig.lineId === "despesaOperacional" ||
+        input.lineConfig.lineId === "despesaPessoal",
     });
 
     if (!this.nearZero(unallocatedTotal) && !participationBase) {
@@ -816,21 +834,30 @@ export class DailyResultConsolidationService {
 
     const currentByCostCenter = this.mapCurrentRows(input.pdtConnectRows);
     const vrMasterAllocatedTotal = this.round2(
-      [...allocatedByCostCenter.values()].reduce((sum, value) => sum + value, 0),
+      [...allocatedByCostCenter.values()].reduce(
+        (sum, value) => sum + value,
+        0,
+      ),
     );
     const allocatedCostCenterIds = [...allocatedByCostCenter.keys()];
-    const baseCostCenterIds = participationBase?.rows.map((row) => row.costCenterId) ?? [];
-    const costCenterIds = [...new Set([...allocatedCostCenterIds, ...baseCostCenterIds])]
-      .sort((a, b) => a - b);
+    const baseCostCenterIds =
+      participationBase?.rows.map((row) => row.costCenterId) ?? [];
+    const costCenterIds = [
+      ...new Set([...allocatedCostCenterIds, ...baseCostCenterIds]),
+    ].sort((a, b) => a - b);
 
     const costCenters = costCenterIds.map((costCenterId) => {
       const currentValue = currentByCostCenter.get(costCenterId) ?? 0;
       const baseValue = participationBase?.byCostCenter.get(costCenterId) ?? 0;
-      const participation = participationBase ? baseValue / participationBase.total : 0;
+      const participation = participationBase
+        ? baseValue / participationBase.total
+        : 0;
       const vrMasterAllocatedValue = this.round2(
         allocatedByCostCenter.get(costCenterId) ?? 0,
       );
-      const unallocatedAdjustment = this.round2(unallocatedTotal * participation);
+      const unallocatedAdjustment = this.round2(
+        unallocatedTotal * participation,
+      );
       const consolidatedValue = this.round2(
         vrMasterAllocatedValue + unallocatedAdjustment,
       );
@@ -888,7 +915,10 @@ export class DailyResultConsolidationService {
     vrMasterDetails: VrMasterDreDetailRow[];
   }): LinePreview {
     const { allocatedByCostCenter, unallocatedTotal } =
-      this.buildVrMasterAllocatedValues(input.vrDreTerms, input.vrMasterDetails);
+      this.buildVrMasterAllocatedValues(
+        input.vrDreTerms,
+        input.vrMasterDetails,
+      );
     const currentByCostCenter = this.mapCurrentRows(input.pdtConnectRows);
     const warnings = [...input.warnings];
 
@@ -898,7 +928,9 @@ export class DailyResultConsolidationService {
       );
     }
 
-    const costCenterIds = [...allocatedByCostCenter.keys()].sort((a, b) => a - b);
+    const costCenterIds = [...allocatedByCostCenter.keys()].sort(
+      (a, b) => a - b,
+    );
     const costCenters = costCenterIds.map((costCenterId) => {
       const currentValue = currentByCostCenter.get(costCenterId) ?? 0;
       const vrMasterValue = this.round2(
@@ -941,16 +973,19 @@ export class DailyResultConsolidationService {
     vrMasterDetails: VrMasterDreDetailRow[],
   ) {
     return vrDreTerms.map((term) => {
-      const rows = vrMasterDetails.filter((row) => row.vrDreId === term.vrDreId);
+      const rows = vrMasterDetails.filter(
+        (row) => row.vrDreId === term.vrDreId,
+      );
       const rawDebitValue = this.round2(
         rows.reduce((sum, row) => sum + row.debitValue, 0),
       );
       const rawCreditValue = this.round2(
         rows.reduce((sum, row) => sum + row.creditValue, 0),
       );
-      const rawValue = this.round2(rows.reduce((sum, row) => sum + row.value, 0));
-      const debitValue =
-        term.multiplier === 1 ? rawDebitValue : rawCreditValue;
+      const rawValue = this.round2(
+        rows.reduce((sum, row) => sum + row.value, 0),
+      );
+      const debitValue = term.multiplier === 1 ? rawDebitValue : rawCreditValue;
       const creditValue =
         term.multiplier === 1 ? rawCreditValue : rawDebitValue;
 
@@ -976,7 +1011,9 @@ export class DailyResultConsolidationService {
     let unallocatedTotal = 0;
 
     for (const term of vrDreTerms) {
-      const rows = vrMasterDetails.filter((row) => row.vrDreId === term.vrDreId);
+      const rows = vrMasterDetails.filter(
+        (row) => row.vrDreId === term.vrDreId,
+      );
 
       for (const row of rows) {
         const value = this.round2(row.value * term.multiplier);
@@ -987,7 +1024,9 @@ export class DailyResultConsolidationService {
 
         allocatedByCostCenter.set(
           row.costCenterId,
-          this.round2((allocatedByCostCenter.get(row.costCenterId) ?? 0) + value),
+          this.round2(
+            (allocatedByCostCenter.get(row.costCenterId) ?? 0) + value,
+          ),
         );
       }
     }
@@ -1079,7 +1118,9 @@ export class DailyResultConsolidationService {
         input.vrDreTerms.reduce((sum, term) => sum + term.creditValue, 0),
       ),
       vrMasterNetTotal: this.round2(input.vrMasterTotal),
-      vrMasterAllocatedTotal: this.round2(input.vrMasterAllocatedTotal ?? finalTotal),
+      vrMasterAllocatedTotal: this.round2(
+        input.vrMasterAllocatedTotal ?? finalTotal,
+      ),
       unallocatedValue,
       apportionedValue: this.round2(input.apportionedValue ?? 0),
       difference: this.round2(input.vrMasterTotal - input.pdtConnectTotal),
@@ -1125,22 +1166,22 @@ export class DailyResultConsolidationService {
       difference: this.round2(options.difference ?? 0),
       costCenters: options.costCenters ?? [],
       finalTotal: this.round2(options.finalTotal ?? 0),
-      roundingResidualApplied: this.round2(options.roundingResidualApplied ?? 0),
+      roundingResidualApplied: this.round2(
+        options.roundingResidualApplied ?? 0,
+      ),
       warnings: options.warnings ?? [],
       blockedReason: options.blockedReason,
     };
   }
 
-  private assertPreviewCanBePersisted(preview: {
-    lines: LinePreview[];
-  }) {
+  private assertPreviewCanBePersisted(preview: { lines: LinePreview[] }) {
     const missingLines = SUPPORTED_LINE_IDS.filter(
       (lineId) => !preview.lines.some((line) => line.lineId === lineId),
     );
 
     if (missingLines.length > 0) {
       throw new BadRequestException(
-        `Consolidacao incompleta: linhas obrigatorias ausentes na previa: ${missingLines.join(', ')}.`,
+        `Consolidacao incompleta: linhas obrigatórias ausentes na previa: ${missingLines.join(", ")}.`,
       );
     }
 
@@ -1149,7 +1190,7 @@ export class DailyResultConsolidationService {
       throw new BadRequestException(
         `Consolidacao bloqueada por erro na previa: ${blockedLines
           .map((line) => `${line.lineId}: ${line.blockedReason}`)
-          .join('; ')}`,
+          .join("; ")}`,
       );
     }
 
@@ -1161,7 +1202,7 @@ export class DailyResultConsolidationService {
       throw new BadRequestException(
         `Consolidacao bloqueada: totais finais nao batem com o VRMaster nas linhas ${unbalancedLines
           .map((line) => line.lineId)
-          .join(', ')}.`,
+          .join(", ")}.`,
       );
     }
   }
@@ -1202,7 +1243,8 @@ export class DailyResultConsolidationService {
         const values =
           rows.get(costCenter.costCenterId) ?? this.emptyMonthlyResultValues();
         values[field as MonthlyResultDirectField] = this.round2(
-          values[field as MonthlyResultDirectField] + costCenter.consolidatedValue,
+          values[field as MonthlyResultDirectField] +
+            costCenter.consolidatedValue,
         );
         rows.set(costCenter.costCenterId, values);
       }
@@ -1214,13 +1256,13 @@ export class DailyResultConsolidationService {
 
     if (missingFields.length > 0) {
       throw new BadRequestException(
-        `Consolidacao incompleta: campos diretos ausentes na previa: ${missingFields.join(', ')}.`,
+        `Consolidacao incompleta: campos diretos ausentes na previa: ${missingFields.join(", ")}.`,
       );
     }
 
     if (rows.size === 0) {
       throw new BadRequestException(
-        'Consolidacao bloqueada: a previa nao retornou valores por centro de custo para gravar MonthlyResult.',
+        "Consolidacao bloqueada: a previa nao retornou valores por centro de custo para gravar MonthlyResult.",
       );
     }
 
@@ -1275,7 +1317,7 @@ export class DailyResultConsolidationService {
 
     if (missing.length > 0) {
       throw new BadRequestException(
-        `Centros de custo nao encontrados para consolidacao: ${missing.join(', ')}.`,
+        `Centros de custo nao encontrados para consolidacao: ${missing.join(", ")}.`,
       );
     }
   }
@@ -1355,12 +1397,14 @@ export class DailyResultConsolidationService {
     );
 
     target.consolidatedValue = this.round2(target.consolidatedValue + residual);
-    if (typeof target.unallocatedAdjustment === 'number') {
+    if (typeof target.unallocatedAdjustment === "number") {
       target.unallocatedAdjustment = this.round2(
         target.unallocatedAdjustment + residual,
       );
     }
-    target.adjustment = this.round2(target.consolidatedValue - target.currentValue);
+    target.adjustment = this.round2(
+      target.consolidatedValue - target.currentValue,
+    );
     return residual;
   }
 
@@ -1370,7 +1414,10 @@ export class DailyResultConsolidationService {
   ): { strategy: DistributionStrategy | null; warnings: string[] } {
     const rawStrategy = sourceConfig?.distributionStrategy;
 
-    if (typeof rawStrategy === 'string' && DISTRIBUTION_STRATEGIES.has(rawStrategy)) {
+    if (
+      typeof rawStrategy === "string" &&
+      DISTRIBUTION_STRATEGIES.has(rawStrategy)
+    ) {
       return { strategy: rawStrategy as DistributionStrategy, warnings: [] };
     }
 
@@ -1386,23 +1433,23 @@ export class DailyResultConsolidationService {
     warnings: string[],
   ): DistributionStrategy | null {
     if (
-      lineId === 'despesaPessoal' &&
-      strategy !== 'VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT'
+      lineId === "despesaPessoal" &&
+      strategy !== "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT"
     ) {
       warnings.push(
-        'Linha despesaPessoal usando VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT para concentrar temporariamente o DRE 8 e ratear valores sem centro pela participacao de venda.',
+        "Linha despesaPessoal usando VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT para concentrar temporariamente o DRE 8 e ratear valores sem centro pela participacao de venda.",
       );
-      return 'VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT';
+      return "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT";
     }
 
     if (
-      lineId === 'despesaOperacional' &&
-      strategy === 'VRMASTER_COST_CENTER_EXACT'
+      lineId === "despesaOperacional" &&
+      strategy === "VRMASTER_COST_CENTER_EXACT"
     ) {
       warnings.push(
-        'Linha despesaOperacional estava com VRMASTER_COST_CENTER_EXACT; usando VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT para ratear valores sem centro pela participacao de venda.',
+        "Linha despesaOperacional estava com VRMASTER_COST_CENTER_EXACT; usando VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT para ratear valores sem centro pela participacao de venda.",
       );
-      return 'VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT';
+      return "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT";
     }
 
     return strategy;
@@ -1413,12 +1460,12 @@ export class DailyResultConsolidationService {
     terms: VrDreTerm[],
     warnings?: string[],
   ) {
-    if (lineId !== 'despesaOperacional') return terms;
+    if (lineId !== "despesaOperacional") return terms;
 
     const filteredTerms = terms.filter((term) => term.vrDreId !== 22);
     if (filteredTerms.length !== terms.length) {
       warnings?.push(
-        'DRE VRMaster 22 removido da simulacao de despesaOperacional; este DRE nao faz parte da configuracao final da linha.',
+        "DRE VRMaster 22 removido da simulacao de despesaOperacional; este DRE nao faz parte da configuracao final da linha.",
       );
     }
 
@@ -1464,7 +1511,10 @@ export class DailyResultConsolidationService {
 
     if (terms.length > 0) return terms;
 
-    const reconciliationTerms = this.readReconciliationVrDreTerms(line, sourceConfig);
+    const reconciliationTerms = this.readReconciliationVrDreTerms(
+      line,
+      sourceConfig,
+    );
     if (reconciliationTerms.length > 0) return reconciliationTerms;
 
     if (options.throwOnMissing) {
@@ -1480,12 +1530,11 @@ export class DailyResultConsolidationService {
     line: DailyResultLineConfig,
     sourceConfig: JsonRecord | null,
   ): VrDreTerm[] {
-    const rawGroups =
-      Array.isArray(sourceConfig?.dreReconciliationGroups)
-        ? sourceConfig.dreReconciliationGroups
-        : sourceConfig?.dreReconciliationGroup
-          ? [sourceConfig.dreReconciliationGroup]
-          : [];
+    const rawGroups = Array.isArray(sourceConfig?.dreReconciliationGroups)
+      ? sourceConfig.dreReconciliationGroups
+      : sourceConfig?.dreReconciliationGroup
+        ? [sourceConfig.dreReconciliationGroup]
+        : [];
 
     const terms: VrDreTerm[] = [];
     for (const [groupIndex, group] of rawGroups.entries()) {
@@ -1520,16 +1569,18 @@ export class DailyResultConsolidationService {
   private parseMonth(value: string): MonthRange {
     const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value);
     if (!match) {
-      throw new BadRequestException('month deve usar YYYY-MM ou YYYY-MM-DD.');
+      throw new BadRequestException("month deve usar YYYY-MM ou YYYY-MM-DD.");
     }
 
     const year = Number(match[1]);
     const monthIndex = Number(match[2]) - 1;
     if (monthIndex < 0 || monthIndex > 11) {
-      throw new BadRequestException('month deve estar entre 01 e 12.');
+      throw new BadRequestException("month deve estar entre 01 e 12.");
     }
 
-    const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+    const daysInMonth = new Date(
+      Date.UTC(year, monthIndex + 1, 0),
+    ).getUTCDate();
     const expectedDates = Array.from({ length: daysInMonth }, (_, index) =>
       this.dateString(year, monthIndex + 1, index + 1),
     );
@@ -1545,7 +1596,7 @@ export class DailyResultConsolidationService {
   private monthStringToDate(value: string) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) {
-      throw new BadRequestException('month interno invalido.');
+      throw new BadRequestException("month interno invalido.");
     }
 
     return new Date(
@@ -1560,11 +1611,11 @@ export class DailyResultConsolidationService {
   }
 
   private dateString(year: number, month: number, day: number) {
-    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   }
 
   private asRecord(value: unknown): JsonRecord | null {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
       return null;
     }
 
