@@ -119,6 +119,28 @@ export class UpdateSpedRuleActiveDto {
   reason?: string;
 }
 
+export class RunSpedRuleTestDto {
+  @ApiProperty({
+    description: 'Arquivo SPED ja enviado que sera usado no dry-run.',
+    example: 123,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  arquivoAnaliseId!: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Versao da regra a testar. Se omitida, usa o draft mais recente ou a versao atual publicada.',
+    example: 456,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  versionId?: number;
+}
+
 export class SpedRuleHistoryQueryDto {
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()

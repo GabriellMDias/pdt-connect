@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import CloseIcon from "@mui/icons-material/Close";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import HistoryIcon from "@mui/icons-material/History";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PublishedWithChangesIcon from "@mui/icons-material/PublishedWithChanges";
 import RestoreIcon from "@mui/icons-material/Restore";
 import SearchIcon from "@mui/icons-material/Search";
@@ -31,16 +32,19 @@ import {
   type ItemPredicateDefinition,
   type ItemPredicateFieldPath,
   type ItemPredicateOperator,
+  type SpedArquivoAnalise,
   type SpedRuleAuditLog,
   type SpedRuleDetail,
   type SpedRuleListItem,
+  type SpedRuleTestRunResponse,
   type SpedRuleVersion,
 } from "./spedRulesApi";
 
 const EDIT_PERMISSION = "sped:editarRegras";
+const REPORT_PERMISSION = "sped:consultarRelatorioSPED";
 const EMPTY_ARRAY: never[] = [];
 
-type ModalTab = "details" | "edit" | "versions" | "history";
+type ModalTab = "details" | "edit" | "test" | "versions" | "history";
 
 type ConfirmAction = {
   title: string;
@@ -106,6 +110,18 @@ function formatDateTime(value?: string | null) {
   return parsed.toLocaleString("pt-BR");
 }
 
+function formatIssueCell(value: unknown) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (typeof value === "boolean") return value ? "Sim" : "Não";
+  return JSON.stringify(value);
+}
+
+function formatMatchStatus(value: boolean | null) {
+  if (value === null) return "Não comparado";
+  return value ? "OK" : "Divergente";
+}
+
 function ruleKindLabel(kind: string) {
   switch (kind) {
     case "ITEM_PREDICATE":
@@ -153,6 +169,7 @@ export default function SpedRulesConfigPage() {
   const perms = useMemo(() => (permissions ?? []) as PermissionBag, [permissions]);
   const isAdmin = userId === 0;
   const canEdit = isAdmin || hasPermission(perms, EDIT_PERMISSION);
+  const canRunTest = canEdit && (isAdmin || hasPermission(perms, REPORT_PERMISSION));
 
   const [rules, setRules] = useState<SpedRuleListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -524,6 +541,14 @@ export default function SpedRulesConfigPage() {
               <PublishedWithChangesIcon fontSize="small" />
             </IconButton>
             <IconButton
+              title="Testar regra em arquivo SPED"
+              onClick={() => void openRule(row, "test")}
+              disabled={!canRunTest}
+              variant="primary"
+            >
+              <PlayArrowIcon fontSize="small" />
+            </IconButton>
+            <IconButton
               title="Rollback para versão publicada anterior"
               onClick={() => confirmRollback(row)}
               disabled={!canEdit}
@@ -549,7 +574,7 @@ export default function SpedRulesConfigPage() {
         ),
       },
     ],
-    [canEdit, confirmPublish, confirmRollback, confirmToggleActive, openRule],
+    [canEdit, canRunTest, confirmPublish, confirmRollback, confirmToggleActive, openRule],
   );
 
   return (
@@ -652,6 +677,8 @@ export default function SpedRulesConfigPage() {
           loading={detailLoading}
           tab={modalTab}
           canEdit={canEdit}
+          canRunTest={canRunTest}
+          token={token}
           onTabChange={(nextTab) => {
             if (editorDirty && nextTab !== "edit") {
               const confirmed = window.confirm(
@@ -705,6 +732,8 @@ function RuleDetailModal({
   loading,
   tab,
   canEdit,
+  canRunTest,
+  token,
   onTabChange,
   onClose,
   onDirtyChange,
@@ -719,6 +748,8 @@ function RuleDetailModal({
   loading: boolean;
   tab: ModalTab;
   canEdit: boolean;
+  canRunTest: boolean;
+  token?: string | null;
   onTabChange: (tab: ModalTab) => void;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -773,6 +804,9 @@ function RuleDetailModal({
           <TabButton active={tab === "edit"} onClick={() => onTabChange("edit")}>
             Editar / draft
           </TabButton>
+          <TabButton active={tab === "test"} onClick={() => onTabChange("test")}>
+            Teste dry-run
+          </TabButton>
           <TabButton active={tab === "versions"} onClick={() => onTabChange("versions")}>
             Versões
           </TabButton>
@@ -816,6 +850,15 @@ function RuleDetailModal({
               canEdit={canEdit}
               onDirtyChange={onDirtyChange}
               onCreateDraft={onCreateDraft}
+            />
+          ) : null}
+
+          {!loading && tab === "test" ? (
+            <TestRunPanel
+              rule={rule}
+              versions={versions}
+              token={token}
+              canRunTest={canRunTest}
             />
           ) : null}
 
@@ -1163,6 +1206,234 @@ function ItemPredicateEditor({
   );
 }
 
+function TestRunPanel({
+  rule,
+  versions,
+  token,
+  canRunTest,
+}: {
+  rule: SpedRuleDetail;
+  versions: SpedRuleVersion[];
+  token?: string | null;
+  canRunTest: boolean;
+}) {
+  const runnableVersions = useMemo(
+    () =>
+      versions.filter(
+        (version) => version.status === "DRAFT" || version.status === "PUBLISHED",
+      ),
+    [versions],
+  );
+  const defaultVersionId = useMemo(() => {
+    const draft = runnableVersions.find((version) => version.status === "DRAFT");
+    return String(draft?.id ?? rule.currentVersionId ?? runnableVersions[0]?.id ?? "");
+  }, [runnableVersions, rule.currentVersionId]);
+
+  const [arquivos, setArquivos] = useState<SpedArquivoAnalise[]>([]);
+  const [loadingArquivos, setLoadingArquivos] = useState(false);
+  const [selectedArquivoId, setSelectedArquivoId] = useState("");
+  const [selectedVersionId, setSelectedVersionId] = useState(defaultVersionId);
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<SpedRuleTestRunResponse | null>(null);
+
+  useEffect(() => {
+    setSelectedVersionId(defaultVersionId);
+  }, [defaultVersionId]);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!canRunTest) {
+      setArquivos([]);
+      setSelectedArquivoId("");
+      setLoadingArquivos(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    async function loadArquivos() {
+      setLoadingArquivos(true);
+      try {
+        const response = await spedRulesApi.listArquivos(token);
+        if (!active) return;
+        setArquivos(response.items);
+        setSelectedArquivoId((current) => current || String(response.items[0]?.id ?? ""));
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar arquivos SPED enviados.",
+        );
+      } finally {
+        if (active) setLoadingArquivos(false);
+      }
+    }
+
+    void loadArquivos();
+    return () => {
+      active = false;
+    };
+  }, [canRunTest, token]);
+
+  async function runTest() {
+    const arquivoAnaliseId = Number(selectedArquivoId);
+    const versionId = Number(selectedVersionId);
+
+    if (!arquivoAnaliseId) {
+      toast.error("Selecione um arquivo SPED para executar o teste.");
+      return;
+    }
+
+    if (!versionId) {
+      toast.error("Selecione uma versão da regra para executar o teste.");
+      return;
+    }
+
+    setRunning(true);
+    setResult(null);
+    try {
+      const response = await spedRulesApi.testRun(
+        rule.id,
+        { arquivoAnaliseId, versionId },
+        token,
+      );
+      setResult(response);
+      toast.success("Teste da regra concluído. Nenhum resultado oficial foi alterado.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Não foi possível executar o teste.",
+      );
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <section className="space-y-4">
+        <InfoCard title="Teste de regra em arquivo SPED">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+            Dry-run executa a versão selecionada apenas para comparação. Ele grava
+            um resumo em `SpedRuleTestRun` e não altera `AnalysisResult`, o arquivo
+            SPED original nem o resultado oficial exibido ao usuário.
+          </div>
+          {!canRunTest ? (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
+              Você precisa das permissões de edição de regras e consulta de relatório
+              SPED para executar um dry-run.
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px_auto]">
+            <SelectField
+              label="Arquivo SPED enviado"
+              value={selectedArquivoId}
+              disabled={!canRunTest || running || loadingArquivos}
+              onChange={(value) => setSelectedArquivoId(value)}
+              options={[
+                { value: "", label: loadingArquivos ? "Carregando..." : "Selecione" },
+                ...arquivos.map((arquivo) => ({
+                  value: String(arquivo.id),
+                  label: `${arquivo.id} - ${arquivo.arquivoNome} - ${
+                    arquivo.store?.storeName ?? "Loja não identificada"
+                  }`,
+                })),
+              ]}
+            />
+            <SelectField
+              label="Versão da regra"
+              value={selectedVersionId}
+              disabled={!canRunTest || running}
+              onChange={(value) => setSelectedVersionId(value)}
+              options={[
+                { value: "", label: "Selecione" },
+                ...runnableVersions.map((version) => ({
+                  value: String(version.id),
+                  label: `v${version.version} - ${version.status}`,
+                })),
+              ]}
+            />
+            <div className="flex items-end">
+              <DefaultButton
+                type="button"
+                disabled={!canRunTest || running || loadingArquivos}
+                onClick={() => void runTest()}
+                className="w-full"
+              >
+                {running ? "Testando..." : "Testar regra"}
+              </DefaultButton>
+            </div>
+          </div>
+        </InfoCard>
+
+        {result ? (
+          <>
+            <InfoCard title="Resumo do dry-run">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <InfoItem label="Status" value={result.status} />
+                <InfoItem label="Duração" value={`${result.durationMs} ms`} />
+                <InfoItem label="Fixo" value={result.fixedCount ?? "-"} />
+                <InfoItem label="Configurável" value={result.configurableCount} />
+                <InfoItem label="Diferença" value={result.difference ?? "-"} />
+                <InfoItem label="Divergências" value={result.divergenceCount ?? "-"} />
+                <InfoItem
+                  label="Contagem"
+                  value={formatMatchStatus(result.countMatches)}
+                />
+                <InfoItem
+                  label="Conteúdo"
+                  value={formatMatchStatus(result.contentMatches)}
+                />
+              </div>
+              {result.fixedErrorMessage ? (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+                  Comparação com a regra fixa indisponível: {result.fixedErrorMessage}
+                </div>
+              ) : null}
+            </InfoCard>
+
+            <IssueSampleTable
+              title="Amostra de apontamentos configuráveis"
+              rows={result.sample}
+            />
+            <IssueSampleTable
+              title="Presentes no fixo e ausentes no configurável"
+              rows={result.missingInConfigurableSample}
+            />
+            <IssueSampleTable
+              title="Extras no configurável"
+              rows={result.extraInConfigurableSample}
+            />
+          </>
+        ) : null}
+      </section>
+
+      <aside className="space-y-4">
+        <InfoCard title="Arquivo selecionado">
+          {selectedArquivoId ? (
+            <ArquivoSummary
+              arquivo={arquivos.find((item) => String(item.id) === selectedArquivoId)}
+            />
+          ) : (
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+              Selecione um arquivo já enviado.
+            </p>
+          )}
+        </InfoCard>
+
+        <InfoCard title="Último resultado bruto">
+          {result ? <ReadonlyJson value={result} /> : (
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+              Execute um teste para visualizar a resposta completa.
+            </p>
+          )}
+        </InfoCard>
+      </aside>
+    </div>
+  );
+}
+
 function VersionsPanel({
   rule,
   versions,
@@ -1292,6 +1563,65 @@ function AuditPanel({ audit }: { audit: SpedRuleAuditLog[] }) {
         stickyHeader
       />
     </InfoCard>
+  );
+}
+
+function IssueSampleTable({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: Array<Record<string, unknown>>;
+}) {
+  const columns = useMemo<Column<Record<string, unknown>>[]>(() => {
+    const keys = Array.from(
+      new Set(rows.flatMap((row) => Object.keys(row))),
+    ).slice(0, 12);
+
+    return keys.map((key) => ({
+      key,
+      header: key,
+      width: 150,
+      minWidth: 110,
+      resizable: true,
+      overflow: "wrap",
+      cell: (row) => formatIssueCell(row[key]),
+    }));
+  }, [rows]);
+
+  return (
+    <InfoCard title={title}>
+      <SimpleTable<Record<string, unknown>>
+        columns={columns}
+        data={rows}
+        getRowKey={(_row, index) => index}
+        emptyMessage="Sem linhas nesta amostra."
+        wrapperClassName="max-h-80 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-700"
+        tableClassName="w-full min-w-[900px] text-sm"
+        stickyHeader
+      />
+    </InfoCard>
+  );
+}
+
+function ArquivoSummary({ arquivo }: { arquivo?: SpedArquivoAnalise }) {
+  if (!arquivo) {
+    return (
+      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        Arquivo não encontrado na lista carregada.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <InfoItem label="ID" value={arquivo.id} />
+      <InfoItem label="Arquivo" value={arquivo.arquivoNome} />
+      <InfoItem label="Loja" value={arquivo.store?.storeName ?? "-"} />
+      <InfoItem label="Status" value={arquivo.statusAnalise?.descricao ?? "-"} />
+      <InfoItem label="Importação" value={formatDateTime(arquivo.dataImportacao)} />
+      <InfoItem label="Referência" value={formatDateTime(arquivo.mesRef)} />
+    </div>
   );
 }
 

@@ -26,9 +26,11 @@ import {
   CreateSpedRuleDraftDto,
   PublishSpedRuleVersionDto,
   RollbackSpedRuleDto,
+  RunSpedRuleTestDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
 } from './dto/sped-rule-admin.dto';
+import { SpedRuleTestRunService } from './sped-rule-test-run.service';
 import { SpedRulesService } from './sped-rules.service';
 
 @ApiTags('Analysis SPED Rules')
@@ -43,7 +45,10 @@ import { SpedRulesService } from './sped-rules.service';
   }),
 )
 export class SpedRulesController {
-  constructor(private readonly service: SpedRulesService) {}
+  constructor(
+    private readonly service: SpedRulesService,
+    private readonly testRunService: SpedRuleTestRunService,
+  ) {}
 
   @Get()
   @Permissions('sped:consultarRegras')
@@ -114,6 +119,19 @@ export class SpedRulesController {
     @Req() req: any,
   ) {
     return this.service.updateActive(id, dto, getUserId(req));
+  }
+
+  @Post(':id/test-run')
+  @Permissions('sped:editarRegras', 'sped:consultarRelatorioSPED')
+  @ApiOperation({ summary: 'Executar dry-run de uma versao de regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  testRun(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RunSpedRuleTestDto,
+    @Req() req: any,
+  ) {
+    return this.testRunService.run(id, dto, getUserId(req));
   }
 
   @Get(':id/versions')

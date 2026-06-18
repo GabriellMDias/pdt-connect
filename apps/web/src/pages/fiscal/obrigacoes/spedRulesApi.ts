@@ -146,6 +146,47 @@ export type SpedRuleAuditResponse = {
   items: SpedRuleAuditLog[];
 };
 
+export type SpedArquivoAnalise = {
+  id: number;
+  dataImportacao: string;
+  mesRef: string;
+  arquivoNome: string;
+  user?: { name: string };
+  store?: { storeName: string };
+  statusAnalise?: { descricao: string };
+};
+
+export type SpedArquivoAnaliseResponse = {
+  items: SpedArquivoAnalise[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export type SpedRuleTestRunResponse = {
+  testRunId: string;
+  status: "SUCCESS" | "FAILED";
+  durationMs: number;
+  ruleId: number;
+  ruleVersionId: number;
+  version: number;
+  versionStatus: SpedRuleVersionStatus;
+  arquivoAnaliseId: number;
+  arquivoNome: string;
+  fixedAnalysisCode: string;
+  fixedCount: number | null;
+  configurableCount: number;
+  difference: number | null;
+  divergenceCount: number | null;
+  countMatches: boolean | null;
+  contentMatches: boolean | null;
+  fixedErrorMessage: string | null;
+  sample: Array<Record<string, unknown>>;
+  missingInConfigurableSample: Array<Record<string, unknown>>;
+  extraInConfigurableSample: Array<Record<string, unknown>>;
+};
+
 const BASE = "/api/analysis/sped/rules";
 
 export const spedRulesApi = {
@@ -211,5 +252,26 @@ export const spedRulesApi = {
       headers: authHeaders(token),
       body: JSON.stringify({ active, reason }),
     });
+  },
+
+  testRun(
+    id: number,
+    payload: { arquivoAnaliseId: number; versionId?: number },
+    token?: string | null,
+  ) {
+    return api<SpedRuleTestRunResponse>(`${BASE}/${id}/test-run`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listArquivos(token?: string | null) {
+    return api<SpedArquivoAnaliseResponse>(
+      "/api/analysis/sped/arquivo?page=1&pageSize=100",
+      {
+        headers: authHeaders(token),
+      },
+    );
   },
 };
