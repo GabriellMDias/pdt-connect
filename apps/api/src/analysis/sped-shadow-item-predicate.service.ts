@@ -4,6 +4,7 @@ import {
   SpedRuleExecutionMode,
   SpedRuleExecutionStatus,
   SpedRuleKind,
+  SpedRuleOperationalMode,
   SpedRuleSource,
   SpedRuleVersionStatus,
 } from '@prisma/client';
@@ -170,6 +171,7 @@ export class SpedShadowItemPredicateService {
       where: {
         source: SpedRuleSource.CONFIGURABLE,
         kind: SpedRuleKind.ITEM_PREDICATE,
+        operationalMode: SpedRuleOperationalMode.SHADOW,
         active: true,
       },
       include: {

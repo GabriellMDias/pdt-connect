@@ -1,6 +1,7 @@
 import {
   Prisma,
   SpedRuleKind,
+  SpedRuleOperationalMode,
   SpedRuleSeverity,
   SpedRuleSource,
   SpedRuleVersionStatus,
@@ -31,6 +32,7 @@ export default async function seedSpedRules() {
           kind: SpedRuleKind.ITEM_PREDICATE,
           severity: SpedRuleSeverity.ERROR,
           active: true,
+          operationalMode: SpedRuleOperationalMode.SHADOW,
           executionOrder: item.executionOrder,
         },
         create: {
@@ -42,6 +44,7 @@ export default async function seedSpedRules() {
           kind: SpedRuleKind.ITEM_PREDICATE,
           severity: SpedRuleSeverity.ERROR,
           active: true,
+          operationalMode: SpedRuleOperationalMode.SHADOW,
           executionOrder: item.executionOrder,
         },
       });
@@ -78,6 +81,7 @@ export default async function seedSpedRules() {
         data: {
           currentVersionId: version.id,
           active: true,
+          operationalMode: SpedRuleOperationalMode.SHADOW,
         },
       });
     }

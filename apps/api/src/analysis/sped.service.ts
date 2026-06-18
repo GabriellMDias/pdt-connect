@@ -15,6 +15,7 @@ import { AnalysisDataType, Prisma } from '@prisma/client';
 import { parseRegistro0400 } from './parsers/registro-0400.parser';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedValidationException } from './exceptions/sped-validation.exception';
+import { SpedOfficialItemPredicateService } from './sped-official-item-predicate.service';
 import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import {
   SpedAnalysisExecutionStatus,
@@ -41,6 +42,7 @@ export class SpedService {
   constructor(
     private prisma: PrismaService,
     private readonly spedStorage: SpedStorageService,
+    private readonly officialItemPredicate: SpedOfficialItemPredicateService,
     private readonly shadowItemPredicate: SpedShadowItemPredicateService,
   ) {}
   // Detecta AnalysisDataType com base no valor
@@ -258,6 +260,17 @@ export class SpedService {
         itens0200,
         registros0400: R0400,
       };
+      let officialItemPredicateRulesByCode = new Map<string, any>();
+
+      try {
+        officialItemPredicateRulesByCode =
+          await this.officialItemPredicate.findOfficialRulesByCode();
+      } catch (error) {
+        this.logger.error(
+          `SPED official ITEM_PREDICATE load status=${SpedAnalysisExecutionStatus.FAILED} fallback=fixed_code error=${this.getErrorMessage(error)}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
 
       // Executa todas as análises definidas em AnalisesDisponiveis
       for (const analise of AnalisesDisponiveis) {
@@ -268,21 +281,47 @@ export class SpedService {
         // Executa a análise passando todas as notas lidas
         const executionStartedAt = Date.now();
         let erros: SpedAnalysisIssue[];
+        let resultFields: SpedAnalysisField[] | null = null;
+        let officialExecution:
+          | Awaited<
+              ReturnType<
+                typeof this.officialItemPredicate.executeOrFallback
+              >
+            >['execution']
+          | undefined;
+        const officialRule = officialItemPredicateRulesByCode.get(analise.code);
 
-        try {
-          erros = analise.execute(notas, itens0200, R0400);
-          const durationMs = Date.now() - executionStartedAt;
-          this.logger.log(
-            `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.SUCCESS} durationMs=${durationMs} issues=${erros.length}`,
-          );
-          fixedResultsByCode.set(analise.code, { issues: erros });
-        } catch (error) {
-          const durationMs = Date.now() - executionStartedAt;
-          this.logger.error(
-            `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.FAILED} durationMs=${durationMs} error=${this.getErrorMessage(error)}`,
-            error instanceof Error ? error.stack : undefined,
-          );
-          throw error;
+        if (officialRule) {
+          const outcome = await this.officialItemPredicate.executeOrFallback({
+            rule: officialRule,
+            fixedAnalysis: analise,
+            context: analysisContext,
+            arquivoAnaliseId: arquivo.id,
+          });
+
+          erros = outcome.issues;
+          resultFields = outcome.fields;
+          officialExecution = outcome.execution;
+
+          if (outcome.source === 'FIXED_CODE') {
+            fixedResultsByCode.set(analise.code, { issues: erros });
+          }
+        } else {
+          try {
+            erros = analise.execute(notas, itens0200, R0400);
+            const durationMs = Date.now() - executionStartedAt;
+            this.logger.log(
+              `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.SUCCESS} durationMs=${durationMs} issues=${erros.length}`,
+            );
+            fixedResultsByCode.set(analise.code, { issues: erros });
+          } catch (error) {
+            const durationMs = Date.now() - executionStartedAt;
+            this.logger.error(
+              `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.FAILED} durationMs=${durationMs} error=${this.getErrorMessage(error)}`,
+              error instanceof Error ? error.stack : undefined,
+            );
+            throw error;
+          }
         }
 
         // Salva o resultado da análise no banco
@@ -292,7 +331,9 @@ export class SpedService {
           const storeId = arq?.storeId ?? null;
           const bucket = arq?.mesRef ? this.firstDayOfMonthUTC(new Date(arq.mesRef)) : new Date();
 
-          const fieldDefs = analise.fields.length
+          const fieldDefs = resultFields?.length
+            ? resultFields
+            : analise.fields.length
             ? analise.fields
             : this.buildFieldDefsFromErrors(erros);
           const resultPayload: SpedAnalysisResultPayload = {
@@ -305,7 +346,7 @@ export class SpedService {
             },
           };
           
-          await this.prisma.analysisResult.create({
+          const analysisResult = await this.prisma.analysisResult.create({
             data: {
               analysisTypeId: tipo.id,
               storeId,              // se aplicável
@@ -317,6 +358,14 @@ export class SpedService {
               arquivoAnaliseId: arquivo.id,
             },
           });
+
+          if (officialExecution) {
+            await this.officialItemPredicate.persistOfficialSuccess({
+              arquivoAnaliseId: arquivo.id,
+              analysisResultId: analysisResult?.id ?? null,
+              execution: officialExecution,
+            });
+          }
         } catch (error) {
           this.logger.error(
             `SPED analysis result persistence code=${analise.code} status=${SpedAnalysisExecutionStatus.FAILED} error=${this.getErrorMessage(error)}`,

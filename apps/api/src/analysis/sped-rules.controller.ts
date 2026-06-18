@@ -29,6 +29,7 @@ import {
   RunSpedRuleTestDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
+  UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
 import { SpedRuleTestRunService } from './sped-rule-test-run.service';
 import { SpedRulesService } from './sped-rules.service';
@@ -119,6 +120,21 @@ export class SpedRulesController {
     @Req() req: any,
   ) {
     return this.service.updateActive(id, dto, getUserId(req));
+  }
+
+  @Patch(':id/mode')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({
+    summary: 'Alterar modo operacional da regra configuravel SPED',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  updateMode(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSpedRuleModeDto,
+    @Req() req: any,
+  ) {
+    return this.service.updateMode(id, dto, getUserId(req));
   }
 
   @Post(':id/test-run')

@@ -9,6 +9,7 @@ import {
   SpedRuleExecutionMode,
   SpedRuleExecutionStatus,
   SpedRuleKind,
+  SpedRuleOperationalMode,
   SpedRuleSource,
   SpedRuleVersionStatus,
 } from '@prisma/client';
@@ -19,6 +20,7 @@ import {
   RollbackSpedRuleDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
+  UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
 import { SpedRuleAuditService } from './sped-rule-audit.service';
 import { SpedRuleValidationService } from './sped-rule-validation.service';
@@ -85,7 +87,7 @@ export class SpedRulesService {
       },
       executions: {
         where: {
-          mode: SpedRuleExecutionMode.SHADOW,
+          mode: { in: [SpedRuleExecutionMode.SHADOW, SpedRuleExecutionMode.OFFICIAL] },
         },
         orderBy: [{ startedAt: 'desc' }],
         take: 10,
@@ -305,7 +307,11 @@ export class SpedRulesService {
     });
     this.validator.assertManageableRule(rule);
 
-    if (rule.active === dto.active) {
+    const nextMode = dto.active
+      ? SpedRuleOperationalMode.SHADOW
+      : SpedRuleOperationalMode.DISABLED;
+
+    if (rule.active === dto.active && rule.operationalMode === nextMode) {
       return this.get(rule.id);
     }
 
@@ -314,7 +320,10 @@ export class SpedRulesService {
     await this.prisma.$transaction(async (tx) => {
       await tx.spedRule.update({
         where: { id: rule.id },
-        data: { active: dto.active },
+        data: {
+          active: dto.active,
+          operationalMode: nextMode,
+        },
       });
 
       await this.audit.record(tx, {
@@ -323,8 +332,66 @@ export class SpedRulesService {
         action: dto.active
           ? SpedRuleAuditAction.ACTIVATED
           : SpedRuleAuditAction.DEACTIVATED,
-        before: { active: rule.active },
-        after: { active: dto.active },
+        before: {
+          active: rule.active,
+          operationalMode: rule.operationalMode,
+        },
+        after: {
+          active: dto.active,
+          operationalMode: nextMode,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async updateMode(
+    id: number,
+    dto: UpdateSpedRuleModeDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertManageableRule(rule);
+
+    if (rule.operationalMode === dto.mode) {
+      return this.get(rule.id);
+    }
+
+    if (dto.mode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL) {
+      await this.ensureOfficialReadiness(rule);
+    }
+
+    const nextActive =
+      dto.mode === SpedRuleOperationalMode.SHADOW ||
+      dto.mode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL;
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: {
+          operationalMode: dto.mode,
+          active: nextActive,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: rule.currentVersionId,
+        action: SpedRuleAuditAction.MODE_CHANGED,
+        before: {
+          active: rule.active,
+          operationalMode: rule.operationalMode,
+        },
+        after: {
+          active: nextActive,
+          operationalMode: dto.mode,
+        },
         reason: dto.reason,
         userId: auditUserId,
       });
@@ -535,6 +602,67 @@ export class SpedRulesService {
     }
   }
 
+  private async ensureOfficialReadiness(rule: any) {
+    const version = rule.currentVersion;
+
+    if (!version) {
+      throw new BadRequestException(
+        'A regra precisa de uma versao publicada antes de virar oficial.',
+      );
+    }
+
+    if (version.status !== SpedRuleVersionStatus.PUBLISHED) {
+      throw new BadRequestException(
+        'Somente uma versao PUBLISHED pode virar regra oficial configuravel.',
+      );
+    }
+
+    this.validator.validateVersion(
+      rule,
+      version.definition,
+      version.resultDefinition,
+    );
+
+    const since = new Date(
+      Date.now() - RECENT_SHADOW_SIGNAL_DAYS * 24 * 60 * 60 * 1000,
+    );
+
+    const [shadowExecutions, testRuns] = await this.prisma.$transaction([
+      this.prisma.spedRuleExecution.findMany({
+        where: {
+          ruleId: rule.id,
+          ruleVersionId: version.id,
+          mode: SpedRuleExecutionMode.SHADOW,
+          status: SpedRuleExecutionStatus.SUCCESS,
+          startedAt: { gte: since },
+        },
+        select: { summary: true },
+        orderBy: [{ startedAt: 'desc' }],
+        take: 20,
+      }),
+      this.prisma.spedRuleTestRun.findMany({
+        where: {
+          ruleVersionId: version.id,
+          status: SpedRuleExecutionStatus.SUCCESS,
+          startedAt: { gte: since },
+        },
+        select: { summary: true },
+        orderBy: [{ startedAt: 'desc' }],
+        take: 20,
+      }),
+    ]);
+
+    const hasCleanParity = [...shadowExecutions, ...testRuns].some((row) =>
+      isCleanParitySummary(row.summary),
+    );
+
+    if (!hasCleanParity) {
+      throw new BadRequestException(
+        'Antes de tornar a regra oficial, execute shadow/dry-run recente sem divergencias para esta versao publicada.',
+      );
+    }
+  }
+
   private async nextVersionNumber(ruleId: number) {
     const aggregate = await this.prisma.spedRuleVersion.aggregate({
       where: { ruleId },
@@ -603,6 +731,7 @@ export class SpedRulesService {
       source: rule.source,
       severity: rule.severity,
       active: rule.active,
+      operationalMode: rule.operationalMode,
       executionOrder: rule.executionOrder,
       currentVersionId: currentVersion?.id ?? null,
       currentVersion: currentVersion?.version ?? null,
@@ -612,6 +741,12 @@ export class SpedRulesService {
         rule.source === SpedRuleSource.CONFIGURABLE &&
         rule.kind === SpedRuleKind.ITEM_PREDICATE,
       shadowModeActive:
+        rule.operationalMode === SpedRuleOperationalMode.SHADOW &&
+        rule.active &&
+        rule.source === SpedRuleSource.CONFIGURABLE &&
+        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+      officialModeActive:
+        rule.operationalMode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL &&
         rule.active &&
         rule.source === SpedRuleSource.CONFIGURABLE &&
         rule.kind === SpedRuleKind.ITEM_PREDICATE,
@@ -689,6 +824,36 @@ function hasShadowDivergence(summary: Prisma.JsonValue | null): boolean {
     value.contentMatches === false ||
     Number(value.missingInConfigurableCount ?? 0) > 0 ||
     Number(value.extraInConfigurableCount ?? 0) > 0
+  );
+}
+
+function isCleanParitySummary(summary: Prisma.JsonValue | null): boolean {
+  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
+    return false;
+  }
+
+  const value = summary as Record<string, unknown>;
+
+  if (value.countMatches === true && value.contentMatches === true) {
+    return true;
+  }
+
+  const hasFixedCount =
+    (value.fixedIssueCount !== null && value.fixedIssueCount !== undefined) ||
+    (value.fixedCount !== null && value.fixedCount !== undefined);
+  const hasDivergenceMetrics =
+    (value.divergenceCount !== null && value.divergenceCount !== undefined) ||
+    (value.missingInConfigurableCount !== null &&
+      value.missingInConfigurableCount !== undefined) ||
+    (value.extraInConfigurableCount !== null &&
+      value.extraInConfigurableCount !== undefined);
+
+  return (
+    hasFixedCount &&
+    hasDivergenceMetrics &&
+    Number(value.divergenceCount ?? 0) === 0 &&
+    Number(value.missingInConfigurableCount ?? 0) === 0 &&
+    Number(value.extraInConfigurableCount ?? 0) === 0
   );
 }
 

@@ -402,6 +402,7 @@ enum SpedRuleAuditAction {
   ACTIVATED
   DEACTIVATED
   ROLLED_BACK
+  MODE_CHANGED
 }
 
 enum SpedRuleExecutionStatus {
@@ -418,6 +419,13 @@ enum SpedRuleExecutionMode {
   DRY_RUN
 }
 
+enum SpedRuleOperationalMode {
+  FIXED_ONLY
+  SHADOW
+  CONFIGURABLE_OFFICIAL
+  DISABLED
+}
+
 model SpedRule {
   id                Int                  @id @default(autoincrement())
   analysisTypeId    Int?                 @unique
@@ -429,6 +437,7 @@ model SpedRule {
   kind              SpedRuleKind
   severity          SpedRuleSeverity     @default(ERROR)
   active            Boolean              @default(false)
+  operationalMode   SpedRuleOperationalMode @default(SHADOW)
   executionOrder    Int                  @default(0)
   createdByUserId   Int?
   createdAt         DateTime             @default(now())
@@ -442,6 +451,7 @@ model SpedRule {
   executions     SpedRuleExecution[]
 
   @@index([active, executionOrder])
+  @@index([operationalMode, executionOrder])
   @@index([source, kind])
 }
 

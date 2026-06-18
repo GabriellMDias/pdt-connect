@@ -2,12 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsEnum,
   IsInt,
   IsObject,
   IsOptional,
   IsString,
   Min,
 } from 'class-validator';
+import { SpedRuleOperationalMode } from '@prisma/client';
 
 const ToBoolean = () =>
   Transform(({ value }) => {
@@ -113,6 +115,25 @@ export class UpdateSpedRuleActiveDto {
   @ApiPropertyOptional({
     description: 'Motivo administrativo para auditoria.',
     example: 'Pausada para investigacao de divergencia',
+  })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class UpdateSpedRuleModeDto {
+  @ApiProperty({
+    description:
+      'Modo operacional da regra configuravel. CONFIGURABLE_OFFICIAL exige versao publicada e paridade recente.',
+    enum: SpedRuleOperationalMode,
+    example: SpedRuleOperationalMode.SHADOW,
+  })
+  @IsEnum(SpedRuleOperationalMode)
+  mode!: SpedRuleOperationalMode;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Promovida apos dry-run sem divergencias',
   })
   @IsOptional()
   @IsString()

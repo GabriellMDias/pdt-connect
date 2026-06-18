@@ -3,6 +3,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { SpedValidationException } from './exceptions/sped-validation.exception';
+import { SpedOfficialItemPredicateService } from './sped-official-item-predicate.service';
 import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedService } from './sped.service';
@@ -37,6 +38,11 @@ describe('SpedService validation', () => {
   const storage = {
     getMetadata: jest.fn(),
   } as unknown as SpedStorageService;
+  const officialItemPredicate = {
+    executeOrFallback: jest.fn(),
+    findOfficialRulesByCode: jest.fn(),
+    persistOfficialSuccess: jest.fn(),
+  } as unknown as SpedOfficialItemPredicateService;
   const shadowItemPredicate = {
     run: jest.fn(),
   } as unknown as SpedShadowItemPredicateService;
@@ -66,8 +72,19 @@ describe('SpedService validation', () => {
     analysisField.upsert.mockResolvedValue({});
     analysisResult.create.mockResolvedValue({});
     transaction.mockImplementation(async (callback) => callback({}));
+    (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
+      new Map(),
+    );
+    (officialItemPredicate.persistOfficialSuccess as jest.Mock).mockResolvedValue(
+      undefined,
+    );
     (shadowItemPredicate.run as jest.Mock).mockResolvedValue(undefined);
-    service = new SpedService(prisma, storage, shadowItemPredicate);
+    service = new SpedService(
+      prisma,
+      storage,
+      officialItemPredicate,
+      shadowItemPredicate,
+    );
   });
 
   afterEach(async () => {
@@ -187,5 +204,48 @@ describe('SpedService validation', () => {
         fixedResultsByCode: expect.any(Map),
       }),
     );
+  });
+
+  it('uses an official configurable rule and links its execution to AnalysisResult', async () => {
+    const filePath = join(temporaryDirectory, 'valid-official.txt');
+    const contents =
+      '|0000|015|0|01012026|31012026|EMPRESA|12345678000199||SP|IE|3550308||||A|1|\n';
+    await writeFile(filePath, contents);
+    const file = configureFile(filePath, Buffer.byteLength(contents));
+    store.findUnique.mockResolvedValue({
+      id: 55,
+      storeName: 'Loja teste',
+    });
+    analysisResult.create.mockResolvedValue({ id: 777n });
+    (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
+      new Map([['CFOP1406_CSTx60', { id: 1, code: 'CFOP1406_CSTx60' }]]),
+    );
+    (officialItemPredicate.executeOrFallback as jest.Mock).mockResolvedValue({
+      issues: [],
+      fields: [],
+      source: 'CONFIGURABLE',
+      fallbackUsed: false,
+      execution: {
+        ruleId: 1,
+        ruleVersionId: 10,
+        checksum: 'checksum',
+        durationMs: 1,
+        issueCount: 0,
+        startedAt: new Date('2026-06-18T10:00:00.000Z'),
+        summary: {},
+        sampleIssues: [],
+      },
+    });
+
+    await service.processarArquivo(file, 1);
+
+    expect(officialItemPredicate.executeOrFallback).toHaveBeenCalledTimes(1);
+    expect(officialItemPredicate.persistOfficialSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arquivoAnaliseId: 123,
+        analysisResultId: 777n,
+      }),
+    );
+    expect(analysisResult.create).toHaveBeenCalledTimes(27);
   });
 });

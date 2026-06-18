@@ -9,6 +9,7 @@ import { StockAnalysisService } from './stock-analysis.service';
 import { AccountingReconcService } from './accounting-reconc.service';
 import { AnalysisService } from './analysis.service';
 import { SpedStorageService } from './sped-storage.service';
+import { SpedOfficialItemPredicateService } from './sped-official-item-predicate.service';
 import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import { SpedRuleAuditService } from './sped-rule-audit.service';
 import { SpedRuleTestRunService } from './sped-rule-test-run.service';
@@ -28,6 +29,7 @@ import { SpedFileContextService } from './sped-file-context.service';
     SpedFileContextService,
     SpedService,
     SpedStorageService,
+    SpedOfficialItemPredicateService,
     SpedShadowItemPredicateService,
     StockAnalysisService,
     AccountingReconcService,

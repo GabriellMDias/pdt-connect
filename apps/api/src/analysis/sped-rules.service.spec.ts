@@ -7,6 +7,7 @@ import {
   SpedRuleExecutionMode,
   SpedRuleExecutionStatus,
   SpedRuleKind,
+  SpedRuleOperationalMode,
   SpedRuleSeverity,
   SpedRuleSource,
   SpedRuleVersionStatus,
@@ -38,11 +39,15 @@ describe('SpedRulesService', () => {
   const spedRuleExecution = {
     findMany: jest.fn(),
   };
+  const spedRuleTestRun = {
+    findMany: jest.fn(),
+  };
   const prisma = {
     spedRule,
     spedRuleVersion,
     spedRuleAuditLog,
     spedRuleExecution,
+    spedRuleTestRun,
     $transaction: jest.fn(async (arg: unknown) => {
       if (Array.isArray(arg)) return Promise.all(arg);
       return (arg as (tx: unknown) => Promise<unknown>)(prisma);
@@ -53,6 +58,7 @@ describe('SpedRulesService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    spedRuleTestRun.findMany.mockResolvedValue([]);
     service = new SpedRulesService(
       prisma,
       new SpedRuleValidationService(),
@@ -80,6 +86,7 @@ describe('SpedRulesService', () => {
         code: rule.code,
         currentVersion: 1,
         currentVersionStatus: SpedRuleVersionStatus.PUBLISHED,
+        operationalMode: SpedRuleOperationalMode.SHADOW,
         shadowMode: true,
         shadowModeActive: true,
         hasRecentDivergence: true,
@@ -266,7 +273,10 @@ describe('SpedRulesService', () => {
 
     expect(spedRule.update).toHaveBeenCalledWith({
       where: { id: rule.id },
-      data: { active: false },
+      data: {
+        active: false,
+        operationalMode: SpedRuleOperationalMode.DISABLED,
+      },
     });
     expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -274,6 +284,72 @@ describe('SpedRulesService', () => {
         userId: 12,
       }),
     });
+  });
+
+  it('promotes a published rule to official mode only after clean parity', async () => {
+    const rule = buildRule();
+    const officialRule = {
+      ...rule,
+      operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+      active: true,
+      versions: [],
+      executions: [],
+    };
+
+    spedRule.findUnique
+      .mockResolvedValueOnce(rule)
+      .mockResolvedValueOnce(officialRule);
+    spedRuleExecution.findMany
+      .mockResolvedValueOnce([
+        {
+          summary: {
+            countMatches: true,
+            contentMatches: true,
+          },
+        },
+      ])
+      .mockResolvedValueOnce([]);
+    spedRuleTestRun.findMany.mockResolvedValue([]);
+    spedRule.update.mockResolvedValue(officialRule);
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+
+    await service.updateMode(
+      rule.id,
+      {
+        mode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+        reason: 'paridade ok',
+      },
+      13,
+    );
+
+    expect(spedRule.update).toHaveBeenCalledWith({
+      where: { id: rule.id },
+      data: {
+        operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+        active: true,
+      },
+    });
+    expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: SpedRuleAuditAction.MODE_CHANGED,
+        userId: 13,
+      }),
+    });
+  });
+
+  it('rejects official mode when no clean parity evidence exists', async () => {
+    const rule = buildRule();
+    spedRule.findUnique.mockResolvedValue(rule);
+    spedRuleExecution.findMany.mockResolvedValue([]);
+    spedRuleTestRun.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.updateMode(rule.id, {
+        mode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(spedRule.update).not.toHaveBeenCalled();
   });
 
   it('returns not found for unknown rules', async () => {
@@ -306,6 +382,7 @@ function buildRule() {
     kind: SpedRuleKind.ITEM_PREDICATE,
     severity: SpedRuleSeverity.ERROR,
     active: true,
+    operationalMode: SpedRuleOperationalMode.SHADOW,
     executionOrder: seed.executionOrder,
     createdByUserId: null,
     createdAt: new Date('2026-06-18T10:00:00.000Z'),

@@ -36,6 +36,7 @@ import {
   type SpedRuleAuditLog,
   type SpedRuleDetail,
   type SpedRuleListItem,
+  type SpedRuleOperationalMode,
   type SpedRuleTestRunResponse,
   type SpedRuleVersion,
 } from "./spedRulesApi";
@@ -139,6 +140,28 @@ function ruleKindLabel(kind: string) {
 
 function sourceLabel(source: string) {
   return source === "CONFIGURABLE" ? "Configurável" : "Código fixo";
+}
+
+function operationalModeLabel(mode?: SpedRuleOperationalMode | string | null) {
+  switch (mode) {
+    case "FIXED_ONLY":
+      return "Somente fixa";
+    case "SHADOW":
+      return "Shadow";
+    case "CONFIGURABLE_OFFICIAL":
+      return "Configurável oficial";
+    case "DISABLED":
+      return "Configurável desativada";
+    default:
+      return mode || "-";
+  }
+}
+
+function operationalModeTone(mode?: SpedRuleOperationalMode | string | null) {
+  if (mode === "CONFIGURABLE_OFFICIAL") return "danger";
+  if (mode === "SHADOW") return "warning";
+  if (mode === "FIXED_ONLY") return "info";
+  return "neutral";
 }
 
 function versionStatusTone(status?: string | null) {
@@ -374,6 +397,34 @@ export default function SpedRulesConfigPage() {
     });
   }, [token]);
 
+  const confirmChangeMode = useCallback((
+    rule: Pick<SpedRuleListItem, "id" | "code" | "operationalMode" | "currentVersionStatus">,
+    mode: SpedRuleOperationalMode,
+  ) => {
+    if (rule.operationalMode === mode) return;
+
+    const isOfficial = mode === "CONFIGURABLE_OFFICIAL";
+    setConfirmAction({
+      title: isOfficial ? "Tornar regra oficial" : "Alterar modo da regra",
+      message:
+        `Alterar a regra ${rule.code} de ${operationalModeLabel(rule.operationalMode)} para ${operationalModeLabel(mode)}?\n\n` +
+        (isOfficial
+          ? "A API só permitirá esta mudança se a versão atual estiver publicada e houver shadow/dry-run recente sem divergências. Se a regra configurável falhar durante o upload, a regra fixa equivalente será usada como fallback."
+          : "Esta alteração não apaga histórico e não remove a regra fixa equivalente."),
+      confirmLabel: isOfficial ? "Tornar oficial" : "Alterar modo",
+      tone: isOfficial ? "danger" : "primary",
+      run: async () => {
+        await spedRulesApi.updateMode(
+          rule.id,
+          mode,
+          `Modo alterado para ${mode} pela tela administrativa`,
+          token,
+        );
+        toast.success("Modo operacional atualizado.");
+      },
+    });
+  }, [token]);
+
   const columns: Column<SpedRuleListItem>[] = useMemo(
     () => [
       {
@@ -480,6 +531,19 @@ export default function SpedRulesConfigPage() {
         sortable: true,
         sortAccessor: (row) => row.publishedAt ?? "",
         cell: (row) => formatDateTime(row.publishedAt),
+      },
+      {
+        key: "operationalMode",
+        header: "Modo",
+        width: 185,
+        align: "center",
+        sortable: true,
+        sortAccessor: (row) => operationalModeLabel(row.operationalMode),
+        cell: (row) => (
+          <Tag className={tagClassName(operationalModeTone(row.operationalMode))}>
+            {operationalModeLabel(row.operationalMode)}
+          </Tag>
+        ),
       },
       {
         key: "shadowMode",
@@ -656,7 +720,7 @@ export default function SpedRulesConfigPage() {
             getRowKey={(row) => row.id}
             onRowDoubleClick={(row) => void openRule(row, "details")}
             wrapperClassName="min-h-[380px] max-h-[calc(100vh-330px)] overflow-auto rounded-2xl border border-neutral-200 dark:border-neutral-700"
-            tableClassName="w-full min-w-[1650px] text-sm text-left"
+            tableClassName="w-full min-w-[1830px] text-sm text-left"
             stickyHeader
             rowBaseClassName="border-b border-neutral-100 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"
             exportOptions={{
@@ -706,6 +770,7 @@ export default function SpedRulesConfigPage() {
             confirmRollback(detail, version?.id, version?.version)
           }
           onToggleActive={() => confirmToggleActive(detail)}
+          onChangeMode={(mode) => confirmChangeMode(detail, mode)}
         />
       ) : null}
 
@@ -741,6 +806,7 @@ function RuleDetailModal({
   onPublish,
   onRollback,
   onToggleActive,
+  onChangeMode,
 }: {
   rule: SpedRuleDetail;
   versions: SpedRuleVersion[];
@@ -761,6 +827,7 @@ function RuleDetailModal({
   onPublish: (version?: SpedRuleVersion) => void;
   onRollback: (version?: SpedRuleVersion) => void;
   onToggleActive: () => void;
+  onChangeMode: (mode: SpedRuleOperationalMode) => void;
 }) {
   const currentVersion = rule.currentVersionDetail;
 
@@ -779,8 +846,8 @@ function RuleDetailModal({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-lg font-semibold">{rule.name}</h2>
               <Tag className={tagClassName("purple")}>{sourceLabel(rule.source)}</Tag>
-              <Tag className={tagClassName(rule.shadowModeActive ? "warning" : "neutral")}>
-                {rule.shadowModeActive ? "Shadow ativo" : "Shadow pausado"}
+              <Tag className={tagClassName(operationalModeTone(rule.operationalMode))}>
+                {operationalModeLabel(rule.operationalMode)}
               </Tag>
             </div>
             <p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">
@@ -820,7 +887,7 @@ function RuleDetailModal({
               onClick={onToggleActive}
               disabled={!canEdit || loading}
             >
-              {rule.active ? "Desativar shadow" : "Ativar shadow"}
+              {rule.active ? "Desativar configurável" : "Ativar shadow"}
             </DefaultButton>
             <DefaultButton
               type="button"
@@ -840,7 +907,12 @@ function RuleDetailModal({
           ) : null}
 
           {!loading && tab === "details" ? (
-            <RuleDetails rule={rule} currentVersion={currentVersion} />
+            <RuleDetails
+              rule={rule}
+              currentVersion={currentVersion}
+              canEdit={canEdit}
+              onChangeMode={onChangeMode}
+            />
           ) : null}
 
           {!loading && tab === "edit" ? (
@@ -882,9 +954,13 @@ function RuleDetailModal({
 function RuleDetails({
   rule,
   currentVersion,
+  canEdit,
+  onChangeMode,
 }: {
   rule: SpedRuleDetail;
   currentVersion: SpedRuleVersion | null;
+  canEdit: boolean;
+  onChangeMode: (mode: SpedRuleOperationalMode) => void;
 }) {
   const definition = getItemPredicateDefinition(currentVersion?.definition);
 
@@ -897,6 +973,7 @@ function RuleDetails({
             <InfoItem label="Tipo" value={ruleKindLabel(rule.kind)} />
             <InfoItem label="Severidade" value={rule.severity} />
             <InfoItem label="Ativo" value={rule.active ? "Sim" : "Não"} />
+            <InfoItem label="Modo" value={operationalModeLabel(rule.operationalMode)} />
             <InfoItem label="Versão atual" value={String(rule.currentVersion ?? "-")} />
             <InfoItem label="Status" value={rule.currentVersionStatus ?? "-"} />
             <InfoItem label="Última publicação" value={formatDateTime(rule.publishedAt)} />
@@ -937,11 +1014,30 @@ function RuleDetails({
         <InfoCard title="Governança">
           <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-200">
             <p>Origem exibida: {sourceLabel(rule.source)}</p>
-            <p>Execução configurável: {rule.shadowModeActive ? "ativa" : "pausada"}</p>
+            <p>Modo atual: {operationalModeLabel(rule.operationalMode)}</p>
+            <p>Execução oficial configurável: {rule.officialModeActive ? "ativa" : "inativa"}</p>
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-              As análises oficiais continuam fixas. Publicar uma versão aqui não muda
-              o relatório oficial do usuário.
+              Tornar uma regra configurável oficial exige versão publicada e paridade
+              recente em shadow/dry-run. Se ela falhar no upload, a análise fixa
+              equivalente será usada como fallback.
             </p>
+            <SelectField
+              label="Modo operacional"
+              value={rule.operationalMode}
+              disabled={!canEdit}
+              onChange={(value) => onChangeMode(value as SpedRuleOperationalMode)}
+              options={[
+                { value: "FIXED_ONLY", label: "Somente regra fixa" },
+                { value: "SHADOW", label: "Fixa + shadow mode" },
+                { value: "CONFIGURABLE_OFFICIAL", label: "Configurável oficial" },
+                { value: "DISABLED", label: "Configurável desativada" },
+              ]}
+            />
+            {rule.currentVersionStatus !== "PUBLISHED" ? (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
+                A regra só pode virar oficial depois que uma versão estiver publicada.
+              </p>
+            ) : null}
           </div>
         </InfoCard>
 
@@ -1863,6 +1959,8 @@ function exportCell(row: SpedRuleListItem, key: string) {
       return row.active ? "Sim" : "Não";
     case "shadowMode":
       return row.shadowMode ? (row.shadowModeActive ? "Rodando" : "Pausado") : "Não";
+    case "operationalMode":
+      return operationalModeLabel(row.operationalMode);
     case "signals":
       return [
         row.hasRecentDivergence ? "Divergência" : "",

@@ -10,6 +10,11 @@ export type SpedRuleKind =
 export type SpedRuleSource = "FIXED_CODE" | "CONFIGURABLE";
 export type SpedRuleSeverity = "ERROR" | "WARNING" | "INFO";
 export type SpedRuleVersionStatus = "DRAFT" | "PUBLISHED" | "RETIRED";
+export type SpedRuleOperationalMode =
+  | "FIXED_ONLY"
+  | "SHADOW"
+  | "CONFIGURABLE_OFFICIAL"
+  | "DISABLED";
 
 export type ItemPredicateFieldPath =
   | "C170.CFOP"
@@ -91,6 +96,7 @@ export type SpedRuleListItem = {
   source: SpedRuleSource;
   severity: SpedRuleSeverity;
   active: boolean;
+  operationalMode: SpedRuleOperationalMode;
   executionOrder: number;
   currentVersionId: number | null;
   currentVersion: number | null;
@@ -98,6 +104,7 @@ export type SpedRuleListItem = {
   publishedAt: string | null;
   shadowMode: boolean;
   shadowModeActive: boolean;
+  officialModeActive: boolean;
   hasRecentDivergence: boolean;
   hasRecentShadowFailure: boolean;
 };
@@ -251,6 +258,19 @@ export const spedRulesApi = {
       method: "PATCH",
       headers: authHeaders(token),
       body: JSON.stringify({ active, reason }),
+    });
+  },
+
+  updateMode(
+    id: number,
+    mode: SpedRuleOperationalMode,
+    reason?: string,
+    token?: string | null,
+  ) {
+    return api<SpedRuleDetail>(`${BASE}/${id}/mode`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify({ mode, reason }),
     });
   },
 
