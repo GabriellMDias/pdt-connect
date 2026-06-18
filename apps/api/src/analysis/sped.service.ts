@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as readline from 'readline';
 import { parseRegistro0000 } from './parsers/registro-0000.parser';
@@ -11,10 +11,18 @@ import { AnalisesDisponiveis } from './analisesSped/analises-disponiveis';
 import { parseRegistroC190 } from './parsers/registro-c190.parser';
 import { getOrCreateAnalysisType } from './utils/getOrCreateAnalysisType';
 import { ensureAnalysisFields } from './utils/ensureAnalysisFields';
-import { AnalysisDataType } from '@prisma/client';
+import { AnalysisDataType, Prisma } from '@prisma/client';
 import { parseRegistro0400 } from './parsers/registro-0400.parser';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedValidationException } from './exceptions/sped-validation.exception';
+import {
+  SpedAnalysisExecutionStatus,
+  type SpedAnalysisField,
+  type SpedAnalysisIssue,
+  type SpedAnalysisResultPayload,
+  type SpedFileAnalysisResponse,
+  type SpedFileAnalysisSummary,
+} from './contracts/sped-analysis.contract';
 
 type ListSpedArquivosArgs = {
   lojas?: number[];
@@ -26,6 +34,8 @@ type ListSpedArquivosArgs = {
 
 @Injectable()
 export class SpedService {
+  private readonly logger = new Logger(SpedService.name);
+
   constructor(
     private prisma: PrismaService,
     private readonly spedStorage: SpedStorageService,
@@ -46,7 +56,7 @@ export class SpedService {
   }
 
   // Constrói definições de campos a partir dos erros (fallback se a análise não declarar fields)
-  private buildFieldDefsFromErrors(erros: any[]): Array<{ name: string; description: string; order: number; dataType: any }> {
+  private buildFieldDefsFromErrors(erros: SpedAnalysisIssue[]): SpedAnalysisField[] {
     const preferred = ['cfop','erro','chave','numDoc','codItem','tipoItem','cstICMS','codPart'];
     const keys = new Set<string>();
     for (const e of erros || []) for (const k of Object.keys(e || {})) keys.add(k);
@@ -55,7 +65,7 @@ export class SpedService {
       ...Array.from(keys).filter(k => !preferred.includes(k)).sort()
     ];
     const pickSample = (name: string) => {
-      for (const e of erros || []) if (e && name in e) return (e as any)[name];
+      for (const e of erros || []) if (e && name in e) return e[name];
       return null;
     };
     return ordered.map((name, i) => ({
@@ -68,6 +78,10 @@ export class SpedService {
 
   private firstDayOfMonthUTC(d: Date) {
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+  }
+
+  private getErrorMessage(error: unknown) {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private parseReferenceDate(value: string | null) {
@@ -99,7 +113,10 @@ export class SpedService {
    * Processa um arquivo SPED linha por linha,
    * executa as análises disponíveis e salva os resultados no banco.
    */
-  async processarArquivo(file: Express.Multer.File, userId: number): Promise<any> {
+  async processarArquivo(
+    file: Express.Multer.File,
+    userId: number,
+  ): Promise<SpedFileAnalysisResponse> {
     const metadata = await this.spedStorage.getMetadata(file);
     const arquivo = await this.prisma.arquivoAnalise.create({
       data: {
@@ -228,7 +245,7 @@ export class SpedService {
         );
       }
 
-      const resultados: any[] = [];
+      const resultados: SpedFileAnalysisSummary[] = [];
 
       // Executa todas as análises definidas em AnalisesDisponiveis
       for (const analise of AnalisesDisponiveis) {
@@ -237,7 +254,23 @@ export class SpedService {
         await ensureAnalysisFields(this.prisma, tipo.id, analise.fields.map((field) => {return {key: field.name, label: field.description, dataType: field.dataType as AnalysisDataType, order: field.order}}))
         
         // Executa a análise passando todas as notas lidas
-        const erros = analise.execute(notas, itens0200, R0400);
+        const executionStartedAt = Date.now();
+        let erros: SpedAnalysisIssue[];
+
+        try {
+          erros = analise.execute(notas, itens0200, R0400);
+          const durationMs = Date.now() - executionStartedAt;
+          this.logger.log(
+            `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.SUCCESS} durationMs=${durationMs} issues=${erros.length}`,
+          );
+        } catch (error) {
+          const durationMs = Date.now() - executionStartedAt;
+          this.logger.error(
+            `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.FAILED} durationMs=${durationMs} error=${this.getErrorMessage(error)}`,
+            error instanceof Error ? error.stack : undefined,
+          );
+          throw error;
+        }
 
         // Salva o resultado da análise no banco
         // Cache unificado: grava em AnalysisResult (granularity: 'month')
@@ -246,7 +279,18 @@ export class SpedService {
           const storeId = arq?.storeId ?? null;
           const bucket = arq?.mesRef ? this.firstDayOfMonthUTC(new Date(arq.mesRef)) : new Date();
 
-          const fieldDefs = (analise as any)?.fields && (analise as any).fields.length ? (analise as any).fields : this.buildFieldDefsFromErrors(erros);
+          const fieldDefs = analise.fields.length
+            ? analise.fields
+            : this.buildFieldDefsFromErrors(erros);
+          const resultPayload: SpedAnalysisResultPayload = {
+            fields: fieldDefs,
+            errors: erros,
+            summary: {
+              totalNotas: notas.size,
+              notasComErro:
+                tipo.groupName === 'Relatórios SPED' ? 0 : erros.length,
+            },
+          };
           
           await this.prisma.analysisResult.create({
             data: {
@@ -254,13 +298,19 @@ export class SpedService {
               storeId,              // se aplicável
               bucket, // 1º dia do mês 00:00Z
               granularity: 'month',
-              data: { fields: fieldDefs, errors: erros, summary: { totalNotas: notas.size, notasComErro: tipo.groupName === 'Relatórios SPED' ? 0 : erros.length } },  // seu payload { fields, errors, summary }
+              data: resultPayload as unknown as Prisma.InputJsonValue,
               sourceStart: arq?.mesRef ? this.firstDayOfMonthUTC(new Date(arq.mesRef)) : null,
               sourceEnd: arq?.mesRef ? new Date(Date.UTC(new Date(arq.mesRef).getUTCFullYear(), new Date(arq.mesRef).getUTCMonth()+1, 0, 23,59,59)) : null,
               arquivoAnaliseId: arquivo.id,
             },
           });
-        } catch {}
+        } catch (error) {
+          this.logger.error(
+            `SPED analysis result persistence code=${analise.code} status=${SpedAnalysisExecutionStatus.FAILED} error=${this.getErrorMessage(error)}`,
+            error instanceof Error ? error.stack : undefined,
+          );
+          // Mantém o comportamento atual: falha de persistência isolada não interrompe o arquivo.
+        }
       
         // Adiciona ao resumo de resultados
         resultados.push({
