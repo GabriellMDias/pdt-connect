@@ -1,0 +1,697 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Prisma,
+  SpedRuleAuditAction,
+  SpedRuleExecutionMode,
+  SpedRuleExecutionStatus,
+  SpedRuleKind,
+  SpedRuleSource,
+  SpedRuleVersionStatus,
+} from '@prisma/client';
+import { PrismaService } from 'src/db/prisma/prisma.service';
+import {
+  CreateSpedRuleDraftDto,
+  PublishSpedRuleVersionDto,
+  RollbackSpedRuleDto,
+  SpedRuleHistoryQueryDto,
+  UpdateSpedRuleActiveDto,
+} from './dto/sped-rule-admin.dto';
+import { SpedRuleAuditService } from './sped-rule-audit.service';
+import { SpedRuleValidationService } from './sped-rule-validation.service';
+import { toPrismaJson } from './configurable-rules/sped-rule-checksum';
+
+const RECENT_SHADOW_SIGNAL_DAYS = 30;
+const MAX_HISTORY_PAGE_SIZE = 200;
+
+type ShadowSignal = {
+  hasRecentDivergence: boolean;
+  hasRecentShadowFailure: boolean;
+};
+
+@Injectable()
+export class SpedRulesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly validator: SpedRuleValidationService,
+    private readonly audit: SpedRuleAuditService,
+  ) {}
+
+  async list() {
+    const rules = await this.prisma.spedRule.findMany({
+      where: {
+        source: SpedRuleSource.CONFIGURABLE,
+      },
+      include: {
+        analysisType: {
+          select: {
+            groupName: true,
+          },
+        },
+        currentVersion: true,
+      },
+      orderBy: [{ executionOrder: 'asc' }, { code: 'asc' }],
+    });
+
+    const signals = await this.findRecentShadowSignals(
+      rules.map((rule) => rule.id),
+    );
+
+    return rules.map((rule) =>
+      this.serializeRuleListItem(rule, signals.get(rule.id)),
+    );
+  }
+
+  async get(id: number) {
+    const rule = await this.findRuleOrThrow(id, {
+      analysisType: {
+        select: {
+          groupName: true,
+        },
+      },
+      currentVersion: {
+        include: {
+          exceptions: {
+            orderBy: [{ order: 'asc' }, { id: 'asc' }],
+          },
+        },
+      },
+      versions: {
+        orderBy: [{ version: 'desc' }],
+        take: 10,
+      },
+      executions: {
+        where: {
+          mode: SpedRuleExecutionMode.SHADOW,
+        },
+        orderBy: [{ startedAt: 'desc' }],
+        take: 10,
+      },
+    });
+
+    const signals = await this.findRecentShadowSignals([id]);
+
+    return this.serializeRuleDetail(rule, signals.get(id));
+  }
+
+  async createDraft(
+    id: number,
+    dto: CreateSpedRuleDraftDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertManageableRule(rule);
+
+    if (!rule.currentVersion) {
+      throw new BadRequestException(
+        'A regra ainda nao possui uma versao atual para servir de base.',
+      );
+    }
+
+    const draft = this.validator.buildDraft(rule, rule.currentVersion, dto);
+    const existing = await this.prisma.spedRuleVersion.findFirst({
+      where: {
+        ruleId: rule.id,
+        checksum: draft.checksum,
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException(
+        'Ja existe uma versao desta regra com a mesma configuracao.',
+      );
+    }
+
+    const nextVersion = await this.nextVersionNumber(rule.id);
+    const auditUserId = normalizeUserId(userId);
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const version = await tx.spedRuleVersion.create({
+        data: {
+          ruleId: rule.id,
+          version: nextVersion,
+          status: SpedRuleVersionStatus.DRAFT,
+          definition: toPrismaJson(draft.definition),
+          resultDefinition: toPrismaJson(draft.resultDefinition),
+          checksum: draft.checksum,
+          createdByUserId: auditUserId,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: version.id,
+        action: SpedRuleAuditAction.VERSION_CREATED,
+        before: {
+          currentVersionId: rule.currentVersionId,
+          currentVersion: rule.currentVersion?.version ?? null,
+        },
+        after: {
+          versionId: version.id,
+          version: version.version,
+          status: version.status,
+          checksum: version.checksum,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+
+      return version;
+    });
+
+    return this.serializeVersion(created);
+  }
+
+  async publish(
+    id: number,
+    dto: PublishSpedRuleVersionDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertManageableRule(rule);
+
+    const version = await this.findDraftVersionOrThrow(rule.id, dto.versionId);
+    const validated = this.validator.validateVersion(
+      rule,
+      version.definition,
+      version.resultDefinition,
+    );
+    await this.ensureChecksumIsUniqueForVersion(
+      rule.id,
+      version.id,
+      validated.checksum,
+    );
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const publishedAt = new Date();
+
+      const published = await tx.spedRuleVersion.update({
+        where: { id: version.id },
+        data: {
+          status: SpedRuleVersionStatus.PUBLISHED,
+          definition: toPrismaJson(validated.definition),
+          resultDefinition: toPrismaJson(validated.resultDefinition),
+          checksum: validated.checksum,
+          approvedByUserId: auditUserId,
+          publishedAt,
+        },
+      });
+
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: {
+          currentVersionId: published.id,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: published.id,
+        action: SpedRuleAuditAction.PUBLISHED,
+        before: {
+          currentVersionId: rule.currentVersionId,
+          currentVersion: rule.currentVersion?.version ?? null,
+        },
+        after: {
+          currentVersionId: published.id,
+          currentVersion: published.version,
+          publishedAt: publishedAt.toISOString(),
+          checksum: published.checksum,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async rollback(
+    id: number,
+    dto: RollbackSpedRuleDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertManageableRule(rule);
+
+    if (!rule.currentVersion) {
+      throw new BadRequestException(
+        'A regra nao possui versao atual para rollback.',
+      );
+    }
+
+    const target = dto.versionId
+      ? await this.findPublishedVersionByIdOrThrow(rule.id, dto.versionId)
+      : await this.findPreviousPublishedVersionOrThrow(
+          rule.id,
+          rule.currentVersion.version,
+          rule.currentVersion.id,
+        );
+
+    if (target.id === rule.currentVersion.id) {
+      throw new BadRequestException(
+        'A versao informada ja e a versao atual da regra.',
+      );
+    }
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: {
+          currentVersionId: target.id,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: target.id,
+        action: SpedRuleAuditAction.ROLLED_BACK,
+        before: {
+          currentVersionId: rule.currentVersionId,
+          currentVersion: rule.currentVersion?.version ?? null,
+        },
+        after: {
+          currentVersionId: target.id,
+          currentVersion: target.version,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async updateActive(
+    id: number,
+    dto: UpdateSpedRuleActiveDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertManageableRule(rule);
+
+    if (rule.active === dto.active) {
+      return this.get(rule.id);
+    }
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: { active: dto.active },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: rule.currentVersionId,
+        action: dto.active
+          ? SpedRuleAuditAction.ACTIVATED
+          : SpedRuleAuditAction.DEACTIVATED,
+        before: { active: rule.active },
+        after: { active: dto.active },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async listVersions(id: number) {
+    await this.ensureRuleExists(id);
+
+    const versions = await this.prisma.spedRuleVersion.findMany({
+      where: { ruleId: id },
+      include: {
+        exceptions: {
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        },
+      },
+      orderBy: [{ version: 'desc' }],
+    });
+
+    return versions.map((version) => this.serializeVersion(version));
+  }
+
+  async listAudit(id: number, query: SpedRuleHistoryQueryDto) {
+    await this.ensureRuleExists(id);
+
+    const page = query.page ?? 1;
+    const pageSize = Math.min(
+      query.pageSize ?? 50,
+      MAX_HISTORY_PAGE_SIZE,
+    );
+    const skip = (page - 1) * pageSize;
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.spedRuleAuditLog.count({
+        where: { ruleId: id },
+      }),
+      this.prisma.spedRuleAuditLog.findMany({
+        where: { ruleId: id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }],
+        skip,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      page,
+      pageSize,
+      total,
+      items: rows.map((row) => ({
+        id: row.id.toString(),
+        ruleId: row.ruleId,
+        ruleVersionId: row.ruleVersionId,
+        action: row.action,
+        before: row.before,
+        after: row.after,
+        reason: row.reason,
+        userId: row.userId,
+        user: row.user,
+        createdAt: row.createdAt,
+      })),
+    };
+  }
+
+  private findRuleOrThrow<TInclude extends Prisma.SpedRuleInclude>(
+    id: number,
+    include: TInclude,
+  ) {
+    return this.prisma.spedRule
+      .findUnique({
+        where: { id },
+        include,
+      })
+      .then((rule) => {
+        if (!rule) {
+          throw new NotFoundException('Regra SPED nao encontrada.');
+        }
+
+        return rule;
+      });
+  }
+
+  private async ensureRuleExists(id: number) {
+    const exists = await this.prisma.spedRule.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!exists) {
+      throw new NotFoundException('Regra SPED nao encontrada.');
+    }
+  }
+
+  private async findDraftVersionOrThrow(ruleId: number, versionId?: number) {
+    const version = versionId
+      ? await this.prisma.spedRuleVersion.findFirst({
+          where: {
+            id: versionId,
+            ruleId,
+          },
+        })
+      : await this.prisma.spedRuleVersion.findFirst({
+          where: {
+            ruleId,
+            status: SpedRuleVersionStatus.DRAFT,
+          },
+          orderBy: [{ version: 'desc' }],
+        });
+
+    if (!version) {
+      throw new NotFoundException('Versao draft da regra SPED nao encontrada.');
+    }
+
+    if (version.status !== SpedRuleVersionStatus.DRAFT) {
+      throw new BadRequestException(
+        'Somente versoes DRAFT podem ser publicadas.',
+      );
+    }
+
+    return version;
+  }
+
+  private async findPublishedVersionByIdOrThrow(
+    ruleId: number,
+    versionId: number,
+  ) {
+    const version = await this.prisma.spedRuleVersion.findFirst({
+      where: {
+        id: versionId,
+        ruleId,
+      },
+    });
+
+    if (!version) {
+      throw new NotFoundException('Versao da regra SPED nao encontrada.');
+    }
+
+    if (version.status !== SpedRuleVersionStatus.PUBLISHED) {
+      throw new BadRequestException(
+        'Rollback so pode apontar para uma versao PUBLISHED.',
+      );
+    }
+
+    return version;
+  }
+
+  private async findPreviousPublishedVersionOrThrow(
+    ruleId: number,
+    currentVersionNumber: number,
+    currentVersionId: number,
+  ) {
+    const version = await this.prisma.spedRuleVersion.findFirst({
+      where: {
+        ruleId,
+        status: SpedRuleVersionStatus.PUBLISHED,
+        id: {
+          not: currentVersionId,
+        },
+        version: {
+          lt: currentVersionNumber,
+        },
+      },
+      orderBy: [{ version: 'desc' }],
+    });
+
+    if (!version) {
+      throw new BadRequestException(
+        'Nao existe versao publicada anterior para rollback.',
+      );
+    }
+
+    return version;
+  }
+
+  private async ensureChecksumIsUniqueForVersion(
+    ruleId: number,
+    versionId: number,
+    checksum: string,
+  ) {
+    const existing = await this.prisma.spedRuleVersion.findFirst({
+      where: {
+        ruleId,
+        checksum,
+        id: {
+          not: versionId,
+        },
+      },
+      select: {
+        id: true,
+        version: true,
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException(
+        'Ja existe outra versao desta regra com a mesma configuracao.',
+      );
+    }
+  }
+
+  private async nextVersionNumber(ruleId: number) {
+    const aggregate = await this.prisma.spedRuleVersion.aggregate({
+      where: { ruleId },
+      _max: { version: true },
+    });
+
+    return (aggregate._max.version ?? 0) + 1;
+  }
+
+  private async findRecentShadowSignals(ruleIds: number[]) {
+    const signals = new Map<number, ShadowSignal>();
+    for (const id of ruleIds) {
+      signals.set(id, {
+        hasRecentDivergence: false,
+        hasRecentShadowFailure: false,
+      });
+    }
+
+    if (!ruleIds.length) return signals;
+
+    const since = new Date(
+      Date.now() - RECENT_SHADOW_SIGNAL_DAYS * 24 * 60 * 60 * 1000,
+    );
+
+    const executions = await this.prisma.spedRuleExecution.findMany({
+      where: {
+        ruleId: { in: ruleIds },
+        mode: SpedRuleExecutionMode.SHADOW,
+        startedAt: { gte: since },
+      },
+      select: {
+        ruleId: true,
+        status: true,
+        summary: true,
+      },
+      orderBy: [{ startedAt: 'desc' }],
+      take: 500,
+    });
+
+    for (const execution of executions) {
+      const signal = signals.get(execution.ruleId);
+      if (!signal) continue;
+
+      if (execution.status === SpedRuleExecutionStatus.FAILED) {
+        signal.hasRecentShadowFailure = true;
+      }
+
+      if (hasShadowDivergence(execution.summary)) {
+        signal.hasRecentDivergence = true;
+      }
+    }
+
+    return signals;
+  }
+
+  private serializeRuleListItem(rule: any, signal?: ShadowSignal) {
+    const currentVersion = rule.currentVersion;
+
+    return {
+      id: rule.id,
+      code: rule.code,
+      name: rule.name,
+      description: rule.description,
+      group: rule.analysisType?.groupName ?? '',
+      kind: rule.kind,
+      source: rule.source,
+      severity: rule.severity,
+      active: rule.active,
+      executionOrder: rule.executionOrder,
+      currentVersionId: currentVersion?.id ?? null,
+      currentVersion: currentVersion?.version ?? null,
+      currentVersionStatus: currentVersion?.status ?? null,
+      publishedAt: currentVersion?.publishedAt ?? null,
+      shadowMode:
+        rule.source === SpedRuleSource.CONFIGURABLE &&
+        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+      shadowModeActive:
+        rule.active &&
+        rule.source === SpedRuleSource.CONFIGURABLE &&
+        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+      hasRecentDivergence: signal?.hasRecentDivergence ?? false,
+      hasRecentShadowFailure: signal?.hasRecentShadowFailure ?? false,
+    };
+  }
+
+  private serializeRuleDetail(rule: any, signal?: ShadowSignal) {
+    return {
+      ...this.serializeRuleListItem(rule, signal),
+      createdByUserId: rule.createdByUserId,
+      createdAt: rule.createdAt,
+      updatedAt: rule.updatedAt,
+      currentVersionDetail: rule.currentVersion
+        ? this.serializeVersion(rule.currentVersion)
+        : null,
+      versions: (rule.versions ?? []).map((version: any) =>
+        this.serializeVersion(version),
+      ),
+      recentShadowExecutions: (rule.executions ?? []).map((execution: any) => ({
+        id: execution.id.toString(),
+        ruleVersionId: execution.ruleVersionId,
+        arquivoAnaliseId: execution.arquivoAnaliseId,
+        mode: execution.mode,
+        status: execution.status,
+        issueCount: execution.issueCount,
+        durationMs: execution.durationMs,
+        errorMessage: execution.errorMessage,
+        summary: execution.summary,
+        sampleIssues: execution.sampleIssues,
+        startedAt: execution.startedAt,
+        finishedAt: execution.finishedAt,
+      })),
+    };
+  }
+
+  private serializeVersion(version: any) {
+    return {
+      id: version.id,
+      ruleId: version.ruleId,
+      version: version.version,
+      status: version.status,
+      definition: version.definition,
+      resultDefinition: version.resultDefinition,
+      checksum: version.checksum,
+      createdByUserId: version.createdByUserId,
+      approvedByUserId: version.approvedByUserId,
+      createdAt: version.createdAt,
+      publishedAt: version.publishedAt,
+      exceptions: (version.exceptions ?? []).map((exception: any) => ({
+        id: exception.id,
+        name: exception.name,
+        description: exception.description,
+        condition: exception.condition,
+        active: exception.active,
+        order: exception.order,
+        validFrom: exception.validFrom,
+        validUntil: exception.validUntil,
+        createdAt: exception.createdAt,
+        updatedAt: exception.updatedAt,
+      })),
+    };
+  }
+}
+
+function hasShadowDivergence(summary: Prisma.JsonValue | null): boolean {
+  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
+    return false;
+  }
+
+  const value = summary as Record<string, unknown>;
+  return (
+    value.countMatches === false ||
+    value.contentMatches === false ||
+    Number(value.missingInConfigurableCount ?? 0) > 0 ||
+    Number(value.extraInConfigurableCount ?? 0) > 0
+  );
+}
+
+function normalizeUserId(userId?: number | null) {
+  return userId && userId > 0 ? userId : null;
+}

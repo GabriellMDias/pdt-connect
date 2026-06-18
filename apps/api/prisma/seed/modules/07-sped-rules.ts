@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import {
   Prisma,
   SpedRuleKind,
@@ -9,6 +8,7 @@ import {
 import { prisma } from '../helpers';
 import { ITEM_PREDICATE_SEED_RULES } from '../../../src/analysis/configurable-rules/item-predicate-seed-data';
 import { validateItemPredicateRule } from '../../../src/analysis/configurable-rules/item-predicate-dsl';
+import { buildSpedRuleChecksum } from '../../../src/analysis/configurable-rules/sped-rule-checksum';
 
 export default async function seedSpedRules() {
   await prisma.$transaction(async (tx) => {
@@ -19,7 +19,7 @@ export default async function seedSpedRules() {
         where: { code: item.code },
         select: { id: true },
       });
-      const checksum = buildChecksum(item.definition, item.resultDefinition);
+      const checksum = buildSpedRuleChecksum(item.definition, item.resultDefinition);
 
       const rule = await tx.spedRule.upsert({
         where: { code: item.code },
@@ -88,29 +88,4 @@ export default async function seedSpedRules() {
       ITEM_PREDICATE_SEED_RULES.length +
       ' ITEM_PREDICATE shadow rules',
   );
-}
-
-function buildChecksum(definition: unknown, resultDefinition: unknown) {
-  return createHash('sha256')
-    .update(stableStringify({ definition, resultDefinition }))
-    .digest('hex');
-}
-
-function stableStringify(value: unknown): string {
-  return JSON.stringify(sortValue(value));
-}
-
-function sortValue(value: unknown): unknown {
-  if (value === null || value === undefined) return null;
-  if (Array.isArray(value)) return value.map((item) => sortValue(item));
-
-  if (typeof value === 'object') {
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-      result[key] = sortValue((value as Record<string, unknown>)[key]);
-    }
-    return result;
-  }
-
-  return value;
 }

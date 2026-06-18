@@ -1,0 +1,136 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
+
+const ToBoolean = () =>
+  Transform(({ value }) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value === 1;
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (['true', '1', 'on', 'yes'].includes(normalized)) return true;
+      if (['false', '0', 'off', 'no'].includes(normalized)) return false;
+    }
+
+    return value;
+  });
+
+export class CreateSpedRuleDraftDto {
+  @ApiPropertyOptional({
+    description:
+      'Definicao ITEM_PREDICATE completa. code/kind/root/source fora do escopo serao rejeitados.',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject()
+  definition?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'Grupo de condicoes limitado a campos whitelistados de C170. Sobrescreve definition.when.',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject()
+  when?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'Mensagem do apontamento. Tambem atualiza automaticamente o campo de saida "erro".',
+    example: 'CFOP 1406 exige CST = 060, mas encontrado {{C170.CST_ICMS}}',
+  })
+  @IsOptional()
+  @IsString()
+  message?: string;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Ajuste de criterio em shadow mode',
+  })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class PublishSpedRuleVersionDto {
+  @ApiPropertyOptional({
+    description:
+      'Versao DRAFT a publicar. Se omitido, publica o draft mais recente.',
+    example: 2,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  versionId?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Validado em arquivo de referencia',
+  })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class RollbackSpedRuleDto {
+  @ApiPropertyOptional({
+    description:
+      'Versao PUBLISHED alvo. Se omitido, usa a publicada anterior a atual.',
+    example: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  versionId?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Divergencia encontrada em shadow mode',
+  })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class UpdateSpedRuleActiveDto {
+  @ApiProperty({
+    description: 'Estado operacional da regra configuravel em shadow mode.',
+    example: false,
+  })
+  @IsBoolean()
+  @ToBoolean()
+  active!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Pausada para investigacao de divergencia',
+  })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
+export class SpedRuleHistoryQueryDto {
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ example: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  pageSize?: number;
+}

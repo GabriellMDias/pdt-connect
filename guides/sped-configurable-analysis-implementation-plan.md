@@ -36,7 +36,7 @@ Migration adicional para detalhes de shadow mode:
 
 - Nenhuma análise fixa foi substituída ou reescrita.
 - `AnalisesDisponiveis` continua sendo a única fonte oficial do resultado exibido ao usuário e mantém a mesma ordem.
-- Não há tela ou endpoint administrativo para regras.
+- Não há tela administrativa para regras.
 - Nenhuma regra configurável cria `AnalysisResult` oficial duplicado.
 - `SpedRuleTestRun` ainda não recebe dados.
 
@@ -66,3 +66,24 @@ Falhas isoladas ao persistir um `AnalysisResult` continuam sem interromper o arq
 6. Só depois avaliar substituição gradual de regras simples, mantendo rollback por versão.
 
 O banco VRMaster não participa desta estrutura e não deve ser alterado nas próximas etapas.
+
+## APIs administrativas iniciais
+
+Foram adicionadas APIs backend para consultar e governar regras SPED configuraveis sem alterar a fonte oficial do relatorio:
+
+- `GET /api/analysis/sped/rules`
+- `GET /api/analysis/sped/rules/:id`
+- `POST /api/analysis/sped/rules/:id/draft`
+- `POST /api/analysis/sped/rules/:id/publish`
+- `POST /api/analysis/sped/rules/:id/rollback`
+- `PATCH /api/analysis/sped/rules/:id/active`
+- `GET /api/analysis/sped/rules/:id/versions`
+- `GET /api/analysis/sped/rules/:id/audit`
+
+As rotas usam JWT, `PermissionsGuard` e as permissoes `sped:consultarRegras` e `sped:editarRegras`. A edicao cria uma nova `SpedRuleVersion` em status `DRAFT`; a publicacao revalida a DSL, atualiza `currentVersionId` e registra auditoria. Rollback apenas aponta para outra versao `PUBLISHED`, sem apagar historico. Ativar/desativar afeta somente a execucao configuravel em shadow mode.
+
+Nesta etapa, a API aceita somente regras `CONFIGURABLE` do tipo `ITEM_PREDICATE`. A criacao de draft permite alterar a mensagem e o grupo de condicoes da DSL limitada, sempre reaproveitando o `resultDefinition` existente e sincronizando o campo de saida `erro` com a nova mensagem.
+
+Excecoes simples ainda nao sao executadas nem editadas por API. O modelo `SpedRuleException` permanece reservado para uma etapa seguinte, porque aplicar excecoes sem teste visual/dry-run aumentaria o risco de divergencia silenciosa.
+
+Mesmo com estas APIs, o resultado oficial do upload SPED continua vindo das regras fixas em `AnalisesDisponiveis`. As regras configuraveis seguem restritas ao shadow mode.

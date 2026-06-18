@@ -3,18 +3,25 @@ import { PrismaModule } from 'src/db/prisma/prisma.module';
 import { PgModule } from 'src/db/pg/pg.module';
 
 import { AnalysisController } from './analysis.controller';
+import { SpedRulesController } from './sped-rules.controller';
 import { SpedService } from './sped.service';
 import { StockAnalysisService } from './stock-analysis.service';
 import { AccountingReconcService } from './accounting-reconc.service';
 import { AnalysisService } from './analysis.service';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
+import { SpedRuleAuditService } from './sped-rule-audit.service';
+import { SpedRuleValidationService } from './sped-rule-validation.service';
+import { SpedRulesService } from './sped-rules.service';
 
 @Module({
   imports: [PrismaModule, PgModule],
-  controllers: [AnalysisController],
+  controllers: [AnalysisController, SpedRulesController],
   providers: [
     AnalysisService,
+    SpedRulesService,
+    SpedRuleValidationService,
+    SpedRuleAuditService,
     SpedService,
     SpedStorageService,
     SpedShadowItemPredicateService,
