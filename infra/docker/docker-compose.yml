@@ -33,11 +33,14 @@ services:
       PORT: ${PORT:-4495}
       DATABASE_URL: "postgresql://${POSTGRES_USER:-pdt}:${POSTGRES_PASSWORD:-pdt2020}@postgres:5432/pdt"
       TZ: "America/Sao_Paulo"
+      SPED_STORAGE_PATH: "/var/lib/pdt-connect/sped"
     ports:
       - "${PORT:-4495}:4495"
     volumes:
       # persiste uploads
       - ../../apps/api/uploads:/usr/src/app/apps/api/uploads
+      # SPEDs ficam separados dos demais uploads e fora da imagem da aplicação
+      - ../../storage/sped:/var/lib/pdt-connect/sped
 
 volumes:
   postgres:

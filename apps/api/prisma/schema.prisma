@@ -290,6 +290,11 @@ model ArquivoAnalise {
   dataImportacao  DateTime @default(now())
   mesRef          DateTime
   arquivoNome     String
+  arquivoNomeArmazenado String?
+  caminhoRelativo       String?
+  tamanhoBytes          Int?
+  mimeType              String?
+  hashSha256            String?
   userId          Int
   statusAnaliseId Int
   storeId         Int

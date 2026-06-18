@@ -7,6 +7,8 @@ coverage
 
 apps/mobile
 apps/api/uploads
+storage/sped
+apps/api/storage/sped
 
 .git
 .github

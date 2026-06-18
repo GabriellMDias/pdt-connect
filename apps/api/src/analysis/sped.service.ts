@@ -13,6 +13,8 @@ import { getOrCreateAnalysisType } from './utils/getOrCreateAnalysisType';
 import { ensureAnalysisFields } from './utils/ensureAnalysisFields';
 import { AnalysisDataType } from '@prisma/client';
 import { parseRegistro0400 } from './parsers/registro-0400.parser';
+import { SpedStorageService } from './sped-storage.service';
+import { SpedValidationException } from './exceptions/sped-validation.exception';
 
 type ListSpedArquivosArgs = {
   lojas?: number[];
@@ -24,7 +26,10 @@ type ListSpedArquivosArgs = {
 
 @Injectable()
 export class SpedService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly spedStorage: SpedStorageService,
+  ) {}
   // Detecta AnalysisDataType com base no valor
   private detectDataType(v: any): 'string' | 'int' | 'decimal' | 'boolean' | 'date' | 'datetime' {
     if (v === null || v === undefined) return 'string';
@@ -65,14 +70,45 @@ export class SpedService {
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   }
 
+  private parseReferenceDate(value: string | null) {
+    if (!value || !/^\d{8}$/.test(value)) {
+      throw new SpedValidationException(
+        'Arquivo SPED inválido: data final não encontrada ou inválida no registro 0000.',
+      );
+    }
+
+    const day = Number(value.slice(0, 2));
+    const month = Number(value.slice(2, 4));
+    const year = Number(value.slice(4, 8));
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day
+    ) {
+      throw new SpedValidationException(
+        'Arquivo SPED inválido: data final não encontrada ou inválida no registro 0000.',
+      );
+    }
+
+    return parsed;
+  }
+
   /**
    * Processa um arquivo SPED linha por linha,
    * executa as análises disponíveis e salva os resultados no banco.
    */
-  async processarArquivo(filePath: string, fileName: string, userId: number): Promise<any> {
+  async processarArquivo(file: Express.Multer.File, userId: number): Promise<any> {
+    const metadata = await this.spedStorage.getMetadata(file);
     const arquivo = await this.prisma.arquivoAnalise.create({
       data: {
-        arquivoNome: fileName,
+        arquivoNome: metadata.originalName,
+        arquivoNomeArmazenado: metadata.storedName,
+        caminhoRelativo: metadata.relativePath,
+        tamanhoBytes: metadata.size,
+        mimeType: metadata.mimeType,
+        hashSha256: metadata.hashSha256,
         mesRef: new Date(),
         userId: userId,
         storeId: 0,
@@ -81,8 +117,14 @@ export class SpedService {
     });
 
     try {
+      if (metadata.size === 0) {
+        throw new SpedValidationException(
+          'Arquivo SPED inválido: o arquivo está vazio.',
+        );
+      }
+
       // Cria um stream para leitura do arquivo linha a linha
-      const fileStream = fs.createReadStream(filePath);
+      const fileStream = fs.createReadStream(file.path);
       const rl = readline.createInterface({
         input: fileStream,
         crlfDelay: Infinity,
@@ -93,6 +135,8 @@ export class SpedService {
       let chaveAtual: string | null = null;
       let cnpjLoja: string | null = null;
       let dtFin: string | null = null;
+      let registro0000Encontrado = false;
+      let lineNumber = 0;
 
       const itens0200 = new Map<string, Registro0200>();
       const R0400 = new Map<string, Registro0400>()
@@ -101,58 +145,77 @@ export class SpedService {
 
       // Leitura do arquivo linha por linha
       for await (const line of rl) {
+        lineNumber += 1;
         const tipo = line.split('|')[1];
 
-        // Captura o CNPJ da loja (registro 0000)
-        if (tipo === '0000') {
-          const { CNPJ, DT_FIN } = parseRegistro0000(line);
-          cnpjLoja = CNPJ;
-          dtFin = DT_FIN;
-        }
-
-        // Registro 0200: itens
-        if (tipo === '0200') {
-          const r0200 = parseRegistro0200(line);
-          itens0200.set(r0200.COD_ITEM, r0200);
-        }
-
-        // Registro 0400:  TABELA DE NATUREZA DA OPERAÇÃO/PRESTAÇÃO
-        if(tipo === '0400') {
-          const r0400 = parseRegistro0400(line);
-          R0400.set(r0400.COD_NAT, r0400)
-        }
-
-        // Registro C100: inicia uma nova nota
-        if (tipo === 'C100') {
-          const c100 = parseRegistroC100(line);
-
-          // Ignora modelos que não estão na lista
-          if (!modelosValidos.includes(c100.COD_MOD)) {
-            chaveAtual = null;
-            continue;
+        try {
+          // Captura o CNPJ da loja (registro 0000)
+          if (tipo === '0000') {
+            registro0000Encontrado = true;
+            const { CNPJ, DT_FIN } = parseRegistro0000(line);
+            cnpjLoja = CNPJ?.trim() || null;
+            dtFin = DT_FIN?.trim() || null;
           }
 
-          chaveAtual = c100.CHV_NFE;
-          notas.set(chaveAtual, { c100, itens: [], resumosC190: [] });
-        }
+          // Registro 0200: itens
+          if (tipo === '0200') {
+            const r0200 = parseRegistro0200(line);
+            itens0200.set(r0200.COD_ITEM, r0200);
+          }
 
-        // Registro C170: adiciona item à nota corrente
-        if (tipo === 'C170' && chaveAtual) {
-          const c170 = parseRegistroC170(line, chaveAtual);
-          notas.get(chaveAtual)?.itens.push(c170);
-        }
+          // Registro 0400:  TABELA DE NATUREZA DA OPERAÇÃO/PRESTAÇÃO
+          if(tipo === '0400') {
+            const r0400 = parseRegistro0400(line);
+            R0400.set(r0400.COD_NAT, r0400)
+          }
 
-        // Registro C190: adiciona o resumo à nota corrente
-        if (tipo === 'C190' && chaveAtual) {
-          const c190 = parseRegistroC190(line, chaveAtual)
-          notas.get(chaveAtual)?.resumosC190.push(c190)
+          // Registro C100: inicia uma nova nota
+          if (tipo === 'C100') {
+            const c100 = parseRegistroC100(line);
+
+            // Ignora modelos que não estão na lista
+            if (!modelosValidos.includes(c100.COD_MOD)) {
+              chaveAtual = null;
+              continue;
+            }
+
+            chaveAtual = c100.CHV_NFE;
+            notas.set(chaveAtual, { c100, itens: [], resumosC190: [] });
+          }
+
+          // Registro C170: adiciona item à nota corrente
+          if (tipo === 'C170' && chaveAtual) {
+            const c170 = parseRegistroC170(line, chaveAtual);
+            notas.get(chaveAtual)?.itens.push(c170);
+          }
+
+          // Registro C190: adiciona o resumo à nota corrente
+          if (tipo === 'C190' && chaveAtual) {
+            const c190 = parseRegistroC190(line, chaveAtual)
+            notas.get(chaveAtual)?.resumosC190.push(c190)
+          }
+        } catch (error) {
+          if (error instanceof SpedValidationException) throw error;
+
+          throw new SpedValidationException(
+            `Arquivo SPED inválido: não foi possível processar o registro ${tipo || 'desconhecido'} na linha ${lineNumber}.`,
+          );
         }
       }
 
-      // Garante que o CNPJ foi encontrado
+      if (!registro0000Encontrado) {
+        throw new SpedValidationException(
+          'Arquivo SPED inválido: registro 0000 não encontrado.',
+        );
+      }
+
       if (!cnpjLoja) {
-        throw new Error('CNPJ não encontrado no registro 0000.');
+        throw new SpedValidationException(
+          'Arquivo SPED inválido: CNPJ não encontrado no registro 0000.',
+        );
       }
+
+      const referenceDate = this.parseReferenceDate(dtFin);
 
       // Busca a loja correspondente no banco
       const store = await this.prisma.store.findUnique({
@@ -160,7 +223,9 @@ export class SpedService {
       });
 
       if (!store) {
-        throw new Error(`Loja com CNPJ ${cnpjLoja} não encontrada.`);
+        throw new SpedValidationException(
+          `Arquivo SPED inválido: loja com CNPJ ${cnpjLoja} não encontrada.`,
+        );
       }
 
       const resultados: any[] = [];
@@ -210,7 +275,7 @@ export class SpedService {
         where: { 
           id: arquivo.id },
         data: { 
-          mesRef: new Date(dtFin.slice(4, 8) + '-' + dtFin.slice(2, 4) + '-' + dtFin.slice(0, 2)),
+          mesRef: referenceDate,
           storeId: store.id,
           statusAnaliseId: 1 
         }, // Processo Finalizado
@@ -223,10 +288,14 @@ export class SpedService {
         resultados,
       };
     } catch (error) {
-      await this.prisma.arquivoAnalise.update({
-        where: { id: arquivo.id },
-        data: { statusAnaliseId: 0 }, // Erro
-      });
+      try {
+        await this.prisma.arquivoAnalise.update({
+          where: { id: arquivo.id },
+          data: { statusAnaliseId: 0 }, // Erro
+        });
+      } catch {
+        // Preserva o erro original do processamento.
+      }
       throw error;
     }
   }

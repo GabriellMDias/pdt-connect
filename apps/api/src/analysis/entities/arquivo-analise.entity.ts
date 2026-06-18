@@ -29,6 +29,21 @@ export class ArquivoAnaliseEntity implements ArquivoAnalise {
     @ApiProperty()
     arquivoNome: string;
 
+    @ApiProperty({ required: false, nullable: true })
+    arquivoNomeArmazenado: string | null;
+
+    @ApiProperty({ required: false, nullable: true })
+    caminhoRelativo: string | null;
+
+    @ApiProperty({ required: false, nullable: true })
+    tamanhoBytes: number | null;
+
+    @ApiProperty({ required: false, nullable: true })
+    mimeType: string | null;
+
+    @ApiProperty({ required: false, nullable: true })
+    hashSha256: string | null;
+
     @ApiProperty()
     userId: number;
 

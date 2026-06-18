@@ -10,6 +10,7 @@ import SimpleTable, {
   type Column,
 } from "../../../components/table/SimpleTable";
 import PaginationBar from "../../../components/table/PaginationBar";
+import DefaultButton from "../../../components/inputs/DefaultButton";
 
 interface Arquivo {
   id: number;
@@ -32,11 +33,95 @@ type PaginatedResponse<T> =
     };
 
 const API_BASE = "";
+const MAX_SPED_FILE_SIZE = 100 * 1024 * 1024;
 
 function authHeaders(token?: string | null): Record<string, string> {
   return {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
+}
+
+function formatFileSize(size: number) {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const GENERIC_API_MESSAGES = new Set([
+  "bad request",
+  "internal server error",
+  "unexpected error",
+]);
+
+function formatErrorMessage(value: unknown): string | null {
+  if (typeof value === "string") {
+    const message = value.trim();
+    if (!message || GENERIC_API_MESSAGES.has(message.toLowerCase()))
+      return null;
+    return message;
+  }
+
+  if (Array.isArray(value)) {
+    const messages = value
+      .map(formatErrorMessage)
+      .filter((message): message is string => Boolean(message));
+    return messages.length ? messages.join(" ") : null;
+  }
+
+  return null;
+}
+
+function extractErrorMessage(error: unknown): string | null {
+  if (!error || typeof error !== "object") {
+    return formatErrorMessage(error);
+  }
+
+  const source = error as Record<string, unknown>;
+  const response =
+    source.response && typeof source.response === "object"
+      ? (source.response as Record<string, unknown>)
+      : null;
+  const responseData =
+    response?.data && typeof response.data === "object"
+      ? (response.data as Record<string, unknown>)
+      : null;
+  const data =
+    source.data && typeof source.data === "object"
+      ? (source.data as Record<string, unknown>)
+      : null;
+
+  const candidates = [
+    responseData?.message,
+    responseData?.error,
+    data?.message,
+    data?.error,
+    source.message,
+    source.error,
+  ];
+
+  for (const candidate of candidates) {
+    const message = formatErrorMessage(candidate);
+    if (message) return message;
+  }
+
+  return null;
+}
+
+async function getResponseError(response: Response) {
+  const fallback = `Falha ao analisar o arquivo SPED (HTTP ${response.status}).`;
+
+  try {
+    const rawBody = await response.text();
+    if (!rawBody.trim()) return fallback;
+
+    try {
+      return extractErrorMessage(JSON.parse(rawBody)) ?? fallback;
+    } catch {
+      return formatErrorMessage(rawBody) ?? fallback;
+    }
+  } catch {
+    return fallback;
+  }
 }
 
 export default function RelatorioSPEDUpload() {
@@ -46,6 +131,8 @@ export default function RelatorioSPEDUpload() {
 
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadInFlightRef = useRef(false);
+  const [dragActive, setDragActive] = useState(false);
 
   // ======= Filtros (sincronizados pelos componentes) =======
   const [selectedStores, setSelectedStores] = useState<string[]>([]);
@@ -114,15 +201,55 @@ export default function RelatorioSPEDUpload() {
 
   // ⚠️ Sem auto-consulta: só consulta no botão ou ações explícitas (upload/paginação)
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      setFile(event.target.files[0]);
+  const selectFile = (nextFile?: File) => {
+    if (!nextFile) return;
+
+    if (!nextFile.name.toLowerCase().endsWith(".txt")) {
+      toast.error("Selecione um arquivo SPED no formato .txt.");
+      return;
     }
+
+    if (nextFile.size > MAX_SPED_FILE_SIZE) {
+      toast.error("O arquivo SPED deve ter no máximo 100 MB.");
+      return;
+    }
+
+    setFile(nextFile);
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    selectFile(event.target.files?.[0]);
+  };
+
+  const openFilePicker = () => {
+    if (uploading) return;
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    fileInputRef.current?.click();
+  };
+
+  const removeFile = () => {
+    if (uploading) return;
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragActive(false);
+    if (uploading) return;
+    selectFile(event.dataTransfer.files?.[0]);
   };
 
   const handleUpload = async () => {
-    if (!file || !token) return;
+    if (!file || uploadInFlightRef.current) return;
+    if (!token) {
+      toast.error(
+        "Sua sessão expirou. Entre novamente para analisar o arquivo.",
+      );
+      return;
+    }
 
+    uploadInFlightRef.current = true;
     setUploading(true);
     try {
       const formData = new FormData();
@@ -135,10 +262,10 @@ export default function RelatorioSPEDUpload() {
       });
 
       if (!response.ok) {
-        throw new Error(`Erro no upload: ${response.status}`);
+        throw new Error(await getResponseError(response));
       }
 
-      toast.success("Arquivo enviado com sucesso!");
+      toast.success("Arquivo SPED analisado com sucesso!");
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
 
@@ -146,8 +273,11 @@ export default function RelatorioSPEDUpload() {
       consultar(1, pageSize);
     } catch (error) {
       console.error("Erro no upload:", error);
-      toast.error("Falha ao enviar o arquivo.");
+      toast.error(
+        extractErrorMessage(error) ?? "Falha ao analisar o arquivo SPED.",
+      );
     } finally {
+      uploadInFlightRef.current = false;
       setUploading(false);
     }
   };
@@ -217,38 +347,116 @@ export default function RelatorioSPEDUpload() {
       <div className="h-full p-4 md:p-6">
         <div className="mx-auto h-full max-w-[1400px] overflow-y-auto rounded-2xl border border-neutral-200 bg-white/95 p-4 text-neutral-800 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100">
           {/* Upload + Ações */}
-          <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="mb-4 space-y-3">
             <h2 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">
               Arquivos
             </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <PermissionGate required="sped:upload">
-                <label className="inline-flex cursor-pointer items-center rounded-xl border border-blue-700 bg-blue-600 px-4 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700">
-                  Enviar Arquivo
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".txt"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                </label>
-              </PermissionGate>
-              {file && (
-                <>
-                  <span className="max-w-xs truncate rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/50 dark:text-neutral-300">
-                    {file.name}
-                  </span>
-                  <button
-                    onClick={handleUpload}
-                    disabled={uploading}
-                    className="inline-flex items-center rounded-xl border border-emerald-700 bg-emerald-600 px-4 py-2 font-medium text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {uploading ? "Enviando..." : "Upload"}
-                  </button>
-                </>
-              )}
-            </div>
+            <PermissionGate required="sped:upload">
+              <div
+                className={`rounded-2xl border-2 border-dashed p-4 transition-colors ${
+                  dragActive
+                    ? "border-pilar-green bg-pilar-green/10"
+                    : "border-neutral-300 bg-neutral-50/80 dark:border-neutral-600 dark:bg-neutral-900/20"
+                }`}
+                onDragEnter={(event) => {
+                  event.preventDefault();
+                  if (!uploading) setDragActive(true);
+                }}
+                onDragOver={(event) => event.preventDefault()}
+                onDragLeave={(event) => {
+                  if (
+                    !event.currentTarget.contains(event.relatedTarget as Node)
+                  ) {
+                    setDragActive(false);
+                  }
+                }}
+                onDrop={handleDrop}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".txt,text/plain"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  disabled={uploading}
+                />
+
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <p className="font-medium text-neutral-800 dark:text-neutral-100">
+                      Selecione ou arraste o arquivo SPED
+                    </p>
+                    <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                      Formato aceito: TXT, com até 100 MB.
+                    </p>
+                  </div>
+
+                  {!file && (
+                    <DefaultButton
+                      type="button"
+                      variant="secondary"
+                      onClick={openFilePicker}
+                      disabled={uploading}
+                      className="shrink-0 border border-pilar-green"
+                    >
+                      Selecionar arquivo
+                    </DefaultButton>
+                  )}
+                </div>
+
+                {file && (
+                  <div className="mt-4 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700 dark:bg-neutral-800/60">
+                    <div className="min-w-0">
+                      <p
+                        className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-100"
+                        title={file.name}
+                      >
+                        {file.name}
+                      </p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        {formatFileSize(file.size)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <DefaultButton
+                        type="button"
+                        variant="secondary"
+                        onClick={removeFile}
+                        disabled={uploading}
+                        className="border border-neutral-300"
+                      >
+                        Remover
+                      </DefaultButton>
+                      <DefaultButton
+                        type="button"
+                        variant="secondary"
+                        onClick={openFilePicker}
+                        disabled={uploading}
+                        className="border border-pilar-green"
+                      >
+                        Trocar arquivo
+                      </DefaultButton>
+                      <DefaultButton
+                        type="button"
+                        onClick={handleUpload}
+                        disabled={uploading}
+                        aria-busy={uploading}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          {uploading && (
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                          )}
+                          {uploading
+                            ? "Enviando arquivo..."
+                            : "Enviar arquivo SPED"}
+                        </span>
+                      </DefaultButton>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </PermissionGate>
           </div>
 
           {/* Filtros */}
@@ -294,16 +502,17 @@ export default function RelatorioSPEDUpload() {
               </div>
 
               <div className="flex items-end xl:col-span-2">
-                <button
+                <DefaultButton
+                  type="button"
                   onClick={onClickConsultar}
                   disabled={loading}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-pilar-green bg-pilar-green px-4 py-2 font-medium text-white shadow-sm transition-colors hover:bg-pilar-green/90 disabled:opacity-60"
+                  className="w-full"
                 >
                   {loading && (
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   )}
                   {loading ? "Consultando..." : "Consultar"}
-                </button>
+                </DefaultButton>
               </div>
             </div>
           </div>
@@ -359,6 +568,38 @@ export default function RelatorioSPEDUpload() {
               onRowDoubleClick={(row) =>
                 navigate(`/relatorio_sped/analises/${row.id}`)
               }
+              exportOptions={{
+                enabled: true,
+                excel: true,
+                pdf: true,
+                filename: "arquivos-sped",
+                sheetName: "Arquivos SPED",
+                mapCell: (_value, row, column) => {
+                  switch (column.key) {
+                    case "dataImportacao":
+                      return new Date(row.dataImportacao).toLocaleString(
+                        "pt-BR",
+                      );
+                    case "mesRef":
+                      return new Date(row.mesRef).toLocaleDateString("pt-BR", {
+                        month: "2-digit",
+                        year: "numeric",
+                      });
+                    case "usuario":
+                      return row.user?.name ?? "";
+                    case "loja":
+                      return row.store?.storeName ?? "";
+                    case "status":
+                      return row.statusAnalise?.descricao ?? "";
+                    default:
+                      return "";
+                  }
+                },
+                pdfOptions: {
+                  title: "Arquivos SPED",
+                  orientation: "landscape",
+                },
+              }}
             />
           </div>
         </div>

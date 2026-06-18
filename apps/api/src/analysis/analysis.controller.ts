@@ -1,8 +1,6 @@
-import { Controller, Get, Post, Query, Param, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, Req, UsePipes, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Post, Query, Param, ParseIntPipe, UseGuards, UseInterceptors, UploadedFile, Req, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ApiTags, ApiOkResponse, ApiConsumes, ApiBody, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { StockAnalysisService } from './stock-analysis.service';
 import { SpedService } from './sped.service';
@@ -20,6 +18,7 @@ import { AccountingReconcService } from './accounting-reconc.service';
 import { AccountingReconcQueryDto } from './dto/accounting-reconc.query.dto';
 import { AnalysisService } from './analysis.service';
 import { AnalysisTypeQueryDto } from './dto/analysis-type.query.dto';
+import { spedUploadOptions } from './sped-storage.service';
 
 @ApiTags('Analysis')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -79,15 +78,7 @@ export class AnalysisController {
 
   @Post('sped/upload')
   @Permissions('sped:upload')
-  @UseInterceptors(FileInterceptor('file', {
-    storage: diskStorage({
-      destination: './uploads',
-      filename: (_, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        cb(null, `${uniqueSuffix}${extname(file.originalname)}`);
-      }
-    }),
-  }))
+  @UseInterceptors(FileInterceptor('file', spedUploadOptions))
   
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -99,8 +90,12 @@ export class AnalysisController {
   })
 
   async uploadSped(@UploadedFile() file: Express.Multer.File, @Req() req: any) {
+    if (!file) {
+      throw new BadRequestException('Selecione um arquivo SPED para análise.');
+    }
+
     const userId = req.user?.id ?? 0;
-    return this.spedService.processarArquivo(file.path, file.filename, userId);
+    return this.spedService.processarArquivo(file, userId);
   }
 
   @Get('sped/arquivo')
