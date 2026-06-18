@@ -28,15 +28,27 @@ Migration:
 
 `apps/api/prisma/migrations/20260618171013_add_sped_configurable_analysis_foundation/migration.sql`
 
+Migration adicional para detalhes de shadow mode:
+
+`apps/api/prisma/migrations/20260618184500_add_sped_rule_shadow_execution_details/migration.sql`
+
 ## O que permanece inativo
 
-- Nenhuma tabela nova participa da execução do SPED.
-- Nenhuma regra configurável é carregada do PostgreSQL.
 - Nenhuma análise fixa foi substituída ou reescrita.
-- `AnalisesDisponiveis` continua sendo a única fonte oficial e mantém a mesma ordem.
+- `AnalisesDisponiveis` continua sendo a única fonte oficial do resultado exibido ao usuário e mantém a mesma ordem.
 - Não há tela ou endpoint administrativo para regras.
-- Não há seed de regras nesta etapa.
-- `SpedRuleExecution` e `SpedRuleTestRun` ainda não recebem dados.
+- Nenhuma regra configurável cria `AnalysisResult` oficial duplicado.
+- `SpedRuleTestRun` ainda não recebe dados.
+
+## Shadow mode ITEM_PREDICATE
+
+Foi adicionado o primeiro executor configurável limitado ao tipo `ITEM_PREDICATE`, somente para as 11 regras simples de C170 mapeadas no relatório. A DSL aceita apenas campos whitelistados de C170 para condição: `C170.CFOP`, `C170.CST_ICMS` e `C170.VL_ICMS`.
+
+Operadores permitidos nesta etapa: `EQ`, `NEQ`, `IN`, `NOT_IN`, `GT`, `GTE`, `LT`, `LTE` e `IS_ZERO`. Não há SQL dinâmico, regex, eval, JavaScript livre ou operador `ENDS_WITH`.
+
+As regras configuráveis são cadastradas por seed como `CONFIGURABLE`, `ITEM_PREDICATE`, versão 1 publicada e ativas apenas para shadow mode. Durante o processamento SPED, elas são executadas depois das análises fixas. O serviço compara a quantidade e uma amostra do conteúdo contra a análise fixa equivalente e persiste o resumo em `SpedRuleExecution` com `mode = SHADOW`.
+
+O resultado oficial continua vindo dos `AnalysisResult` gerados pelas regras fixas atuais.
 
 ## Política de falhas preservada
 
@@ -47,10 +59,10 @@ Falhas isoladas ao persistir um `AnalysisResult` continuam sem interromper o arq
 ## Próximos passos sugeridos
 
 1. Criar testes de caracterização por regra fixa.
-2. Definir schema validável para `SpedRuleVersion.definition` e `resultDefinition`.
-3. Implementar compilador limitado para regras `ITEM_PREDICATE`.
-4. Criar seed das regras simples em modo inativo.
-5. Executar regras configuráveis em shadow mode e comparar com as fixas.
-6. Só depois criar endpoints e tela administrativa com auditoria e aprovação.
+2. Expandir testes de caracterização com arquivos SPED reais/sintéticos para as 11 regras em shadow mode.
+3. Criar endpoints administrativos somente leitura para auditar divergências de shadow.
+4. Evoluir a tela administrativa para ativar/desativar regras e editar exceções com auditoria.
+5. Comparar em lote resultados fixos x configuráveis antes de qualquer troca de fonte oficial.
+6. Só depois avaliar substituição gradual de regras simples, mantendo rollback por versão.
 
 O banco VRMaster não participa desta estrutura e não deve ser alterado nas próximas etapas.

@@ -8,10 +8,18 @@ import { StockAnalysisService } from './stock-analysis.service';
 import { AccountingReconcService } from './accounting-reconc.service';
 import { AnalysisService } from './analysis.service';
 import { SpedStorageService } from './sped-storage.service';
+import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 
 @Module({
   imports: [PrismaModule, PgModule],
   controllers: [AnalysisController],
-  providers: [AnalysisService, SpedService, SpedStorageService, StockAnalysisService, AccountingReconcService],
+  providers: [
+    AnalysisService,
+    SpedService,
+    SpedStorageService,
+    SpedShadowItemPredicateService,
+    StockAnalysisService,
+    AccountingReconcService,
+  ],
 })
 export class AnalysisModule {}

@@ -3,18 +3,43 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { SpedValidationException } from './exceptions/sped-validation.exception';
+import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedService } from './sped.service';
 
 describe('SpedService validation', () => {
   const arquivoAnalise = {
     create: jest.fn(),
+    findUnique: jest.fn(),
     update: jest.fn(),
   };
-  const prisma = { arquivoAnalise } as unknown as PrismaService;
+  const store = {
+    findUnique: jest.fn(),
+  };
+  const analysisType = {
+    upsert: jest.fn(),
+  };
+  const analysisField = {
+    upsert: jest.fn(),
+  };
+  const analysisResult = {
+    create: jest.fn(),
+  };
+  const transaction = jest.fn();
+  const prisma = {
+    arquivoAnalise,
+    store,
+    analysisType,
+    analysisField,
+    analysisResult,
+    $transaction: transaction,
+  } as unknown as PrismaService;
   const storage = {
     getMetadata: jest.fn(),
   } as unknown as SpedStorageService;
+  const shadowItemPredicate = {
+    run: jest.fn(),
+  } as unknown as SpedShadowItemPredicateService;
 
   let service: SpedService;
   let temporaryDirectory: string;
@@ -23,8 +48,26 @@ describe('SpedService validation', () => {
     jest.clearAllMocks();
     temporaryDirectory = await mkdtemp(join(tmpdir(), 'pdt-sped-service-'));
     arquivoAnalise.create.mockResolvedValue({ id: 123 });
+    arquivoAnalise.findUnique.mockResolvedValue({
+      storeId: 55,
+      mesRef: new Date('2026-01-31T00:00:00.000Z'),
+    });
     arquivoAnalise.update.mockResolvedValue({ id: 123 });
-    service = new SpedService(prisma, storage);
+    store.findUnique.mockResolvedValue(null);
+    let analysisTypeId = 0;
+    analysisType.upsert.mockImplementation(({ where, create }) =>
+      Promise.resolve({
+        id: ++analysisTypeId,
+        code: where.code,
+        description: create.description,
+        groupName: create.groupName,
+      }),
+    );
+    analysisField.upsert.mockResolvedValue({});
+    analysisResult.create.mockResolvedValue({});
+    transaction.mockImplementation(async (callback) => callback({}));
+    (shadowItemPredicate.run as jest.Mock).mockResolvedValue(undefined);
+    service = new SpedService(prisma, storage, shadowItemPredicate);
   });
 
   afterEach(async () => {
@@ -117,5 +160,32 @@ describe('SpedService validation', () => {
 
     expect(error).toBeTruthy();
     expect(error).not.toBeInstanceOf(SpedValidationException);
+  });
+
+  it('keeps fixed analyses official and runs configurable rules in shadow mode for a valid file', async () => {
+    const filePath = join(temporaryDirectory, 'valid.txt');
+    const contents =
+      '|0000|015|0|01012026|31012026|EMPRESA|12345678000199||SP|IE|3550308||||A|1|\n';
+    await writeFile(filePath, contents);
+    const file = configureFile(filePath, Buffer.byteLength(contents));
+    store.findUnique.mockResolvedValue({
+      id: 55,
+      storeName: 'Loja teste',
+    });
+
+    const response = await service.processarArquivo(file, 1);
+
+    expect(response).toMatchObject({
+      loja: 'Loja teste',
+      totalAnalises: 27,
+    });
+    expect(analysisResult.create).toHaveBeenCalledTimes(27);
+    expect(shadowItemPredicate.run).toHaveBeenCalledTimes(1);
+    expect(shadowItemPredicate.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arquivoAnaliseId: 123,
+        fixedResultsByCode: expect.any(Map),
+      }),
+    );
   });
 });

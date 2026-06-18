@@ -5,6 +5,7 @@ import seedStatus from "./modules/03-status";
 import seedParameters from "./modules/04-parameters";
 import seedAnalyses from "./modules/05-analyses";
 import seedDailyResultConfig from "./modules/06-daily-result-config";
+import seedSpedRules from "./modules/07-sped-rules";
 
 type ModuleEntry = [string, () => Promise<void>];
 
@@ -14,6 +15,7 @@ const ALL_MODULES: ModuleEntry[] = [
   ["status",      seedStatus],
   ["parameters",  seedParameters],
   ["analyses", seedAnalyses],
+  ["sped-rules", seedSpedRules],
   ["daily-result-config", seedDailyResultConfig],
 ];
 

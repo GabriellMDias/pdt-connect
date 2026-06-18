@@ -15,8 +15,10 @@ import { AnalysisDataType, Prisma } from '@prisma/client';
 import { parseRegistro0400 } from './parsers/registro-0400.parser';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedValidationException } from './exceptions/sped-validation.exception';
+import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import {
   SpedAnalysisExecutionStatus,
+  type SpedAnalysisContext,
   type SpedAnalysisField,
   type SpedAnalysisIssue,
   type SpedAnalysisResultPayload,
@@ -39,6 +41,7 @@ export class SpedService {
   constructor(
     private prisma: PrismaService,
     private readonly spedStorage: SpedStorageService,
+    private readonly shadowItemPredicate: SpedShadowItemPredicateService,
   ) {}
   // Detecta AnalysisDataType com base no valor
   private detectDataType(v: any): 'string' | 'int' | 'decimal' | 'boolean' | 'date' | 'datetime' {
@@ -246,6 +249,15 @@ export class SpedService {
       }
 
       const resultados: SpedFileAnalysisSummary[] = [];
+      const fixedResultsByCode = new Map<
+        string,
+        { issues: SpedAnalysisIssue[] }
+      >();
+      const analysisContext: SpedAnalysisContext = {
+        notas,
+        itens0200,
+        registros0400: R0400,
+      };
 
       // Executa todas as análises definidas em AnalisesDisponiveis
       for (const analise of AnalisesDisponiveis) {
@@ -263,6 +275,7 @@ export class SpedService {
           this.logger.log(
             `SPED analysis code=${analise.code} source=${analise.source} kind=${analise.kind} severity=${analise.severity} status=${SpedAnalysisExecutionStatus.SUCCESS} durationMs=${durationMs} issues=${erros.length}`,
           );
+          fixedResultsByCode.set(analise.code, { issues: erros });
         } catch (error) {
           const durationMs = Date.now() - executionStartedAt;
           this.logger.error(
@@ -321,6 +334,12 @@ export class SpedService {
         });
       }
 
+      await this.shadowItemPredicate.run({
+        arquivoAnaliseId: arquivo.id,
+        context: analysisContext,
+        fixedResultsByCode,
+      });
+
        await this.prisma.arquivoAnalise.update({
         where: { 
           id: arquivo.id },
@@ -343,7 +362,11 @@ export class SpedService {
           where: { id: arquivo.id },
           data: { statusAnaliseId: 0 }, // Erro
         });
-      } catch {
+      } catch (statusError) {
+        this.logger.error(
+          `SPED arquivo status update status=${SpedAnalysisExecutionStatus.FAILED} arquivoAnaliseId=${arquivo.id} error=${this.getErrorMessage(statusError)}`,
+          statusError instanceof Error ? statusError.stack : undefined,
+        );
         // Preserva o erro original do processamento.
       }
       throw error;

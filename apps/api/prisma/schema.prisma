@@ -412,6 +412,12 @@ enum SpedRuleExecutionStatus {
   SKIPPED
 }
 
+enum SpedRuleExecutionMode {
+  OFFICIAL
+  SHADOW
+  DRY_RUN
+}
+
 model SpedRule {
   id                Int                  @id @default(autoincrement())
   analysisTypeId    Int?                 @unique
@@ -510,10 +516,13 @@ model SpedRuleExecution {
   ruleVersionId     Int?
   arquivoAnaliseId  Int
   analysisResultId  BigInt?                 @unique
+  mode              SpedRuleExecutionMode   @default(SHADOW)
   status            SpedRuleExecutionStatus
   issueCount        Int?
   durationMs        Int?
   errorMessage      String?                 @db.Text
+  summary           Json?
+  sampleIssues      Json?
   startedAt         DateTime                @default(now())
   finishedAt        DateTime?
 
@@ -523,6 +532,7 @@ model SpedRuleExecution {
   analysisResult  AnalysisResult?  @relation(fields: [analysisResultId], references: [id], onDelete: SetNull)
 
   @@index([arquivoAnaliseId, status])
+  @@index([arquivoAnaliseId, mode, status])
   @@index([ruleId, startedAt])
   @@index([ruleVersionId])
 }
