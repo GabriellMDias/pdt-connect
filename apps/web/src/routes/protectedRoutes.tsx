@@ -21,6 +21,7 @@ import PermissionsPage from "../pages/configuracoes/permissions/PermissionsPage"
 import type { JSX } from "react";
 import RelatorioICMS from "../pages/fiscal/obrigacoes/RelatorioSPEDUpload";
 import RelatorioSPEDAnalises from "../pages/fiscal/obrigacoes/RelatorioSPEDAnalises";
+import SpedRulesConfigPage from "../pages/fiscal/obrigacoes/SpedRulesConfigPage";
 import AnaliseEstoquePage from "../pages/estoque/analise/AnaliseEstoquePage";
 import AnaliseEstoqueDiaPage from "../pages/estoque/analise/AnaliseEstoqueDiaPage";
 import AnaliseEstoqueCustoMedioPage from "../pages/estoque/analise/AnaliseEstoqueCustoMedioPage";
@@ -214,6 +215,14 @@ export const protectedRoutes: ProtectedRoute[] = [
             icon: <SummarizeIcon />,
             element: <RelatorioICMS />,
             requiredPermissions: ["sped:consultarRelatorioSPED"],
+            showInSidebar: true,
+          },
+          {
+            path: "/relatorio_sped/configuracoes",
+            label: "Config. SPED",
+            icon: <SettingsIcon />,
+            element: <SpedRulesConfigPage />,
+            requiredPermissions: ["sped:consultarRegras"],
             showInSidebar: true,
           },
           {

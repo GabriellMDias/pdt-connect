@@ -1,0 +1,215 @@
+import { api, authHeaders } from "../../../services/api";
+
+export type SpedRuleKind =
+  | "ITEM_PREDICATE"
+  | "LOOKUP_PREDICATE"
+  | "AGGREGATE_RECONCILIATION"
+  | "REPORT_PROJECTION"
+  | "FIXED_CODE";
+
+export type SpedRuleSource = "FIXED_CODE" | "CONFIGURABLE";
+export type SpedRuleSeverity = "ERROR" | "WARNING" | "INFO";
+export type SpedRuleVersionStatus = "DRAFT" | "PUBLISHED" | "RETIRED";
+
+export type ItemPredicateFieldPath =
+  | "C170.CFOP"
+  | "C170.CST_ICMS"
+  | "C170.VL_ICMS";
+
+export type ItemPredicateOperator =
+  | "EQ"
+  | "NEQ"
+  | "IN"
+  | "NOT_IN"
+  | "GT"
+  | "GTE"
+  | "LT"
+  | "LTE"
+  | "IS_ZERO";
+
+export type ItemPredicateCondition = {
+  field: ItemPredicateFieldPath;
+  operator: ItemPredicateOperator;
+  value?: string | number;
+  values?: Array<string | number>;
+};
+
+export type ItemPredicateConditionNode =
+  | ItemPredicateCondition
+  | { all?: ItemPredicateConditionNode[]; any?: ItemPredicateConditionNode[] };
+
+export type ItemPredicateConditionGroup = {
+  all?: ItemPredicateConditionNode[];
+  any?: ItemPredicateConditionNode[];
+};
+
+export type ItemPredicateDefinition = {
+  dslVersion: 1;
+  kind: "ITEM_PREDICATE";
+  root: "C170";
+  fixedAnalysisCode: string;
+  severity: "ERROR";
+  when: ItemPredicateConditionGroup;
+  message: string;
+};
+
+export type SpedRuleVersion = {
+  id: number;
+  ruleId: number;
+  version: number;
+  status: SpedRuleVersionStatus;
+  definition: ItemPredicateDefinition | Record<string, unknown>;
+  resultDefinition: Record<string, unknown>;
+  checksum: string;
+  createdByUserId: number | null;
+  approvedByUserId: number | null;
+  createdAt: string;
+  publishedAt: string | null;
+  exceptions?: SpedRuleException[];
+};
+
+export type SpedRuleException = {
+  id: number;
+  name: string;
+  description: string | null;
+  condition: Record<string, unknown>;
+  active: boolean;
+  order: number;
+  validFrom: string | null;
+  validUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SpedRuleListItem = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  group: string;
+  kind: SpedRuleKind;
+  source: SpedRuleSource;
+  severity: SpedRuleSeverity;
+  active: boolean;
+  executionOrder: number;
+  currentVersionId: number | null;
+  currentVersion: number | null;
+  currentVersionStatus: SpedRuleVersionStatus | null;
+  publishedAt: string | null;
+  shadowMode: boolean;
+  shadowModeActive: boolean;
+  hasRecentDivergence: boolean;
+  hasRecentShadowFailure: boolean;
+};
+
+export type SpedRuleDetail = SpedRuleListItem & {
+  createdByUserId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  currentVersionDetail: SpedRuleVersion | null;
+  versions: SpedRuleVersion[];
+  recentShadowExecutions: SpedRuleExecution[];
+};
+
+export type SpedRuleExecution = {
+  id: string;
+  ruleVersionId: number | null;
+  arquivoAnaliseId: number;
+  mode: "OFFICIAL" | "SHADOW" | "DRY_RUN";
+  status: "PENDING" | "RUNNING" | "SUCCESS" | "FAILED" | "SKIPPED";
+  issueCount: number | null;
+  durationMs: number | null;
+  errorMessage: string | null;
+  summary: Record<string, unknown> | null;
+  sampleIssues: unknown[] | null;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export type SpedRuleAuditLog = {
+  id: string;
+  ruleId: number;
+  ruleVersionId: number | null;
+  action: string;
+  before: unknown;
+  after: unknown;
+  reason: string | null;
+  userId: number | null;
+  user: { id: number; name: string; email: string } | null;
+  createdAt: string;
+};
+
+export type SpedRuleAuditResponse = {
+  page: number;
+  pageSize: number;
+  total: number;
+  items: SpedRuleAuditLog[];
+};
+
+const BASE = "/api/analysis/sped/rules";
+
+export const spedRulesApi = {
+  list(token?: string | null) {
+    return api<SpedRuleListItem[]>(BASE, {
+      headers: authHeaders(token),
+    });
+  },
+
+  get(id: number, token?: string | null) {
+    return api<SpedRuleDetail>(`${BASE}/${id}`, {
+      headers: authHeaders(token),
+    });
+  },
+
+  versions(id: number, token?: string | null) {
+    return api<SpedRuleVersion[]>(`${BASE}/${id}/versions`, {
+      headers: authHeaders(token),
+    });
+  },
+
+  audit(id: number, token?: string | null) {
+    return api<SpedRuleAuditResponse>(`${BASE}/${id}/audit?page=1&pageSize=100`, {
+      headers: authHeaders(token),
+    });
+  },
+
+  createDraft(
+    id: number,
+    payload: {
+      when?: ItemPredicateConditionGroup;
+      message?: string;
+      reason?: string;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedRuleVersion>(`${BASE}/${id}/draft`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  publish(id: number, versionId?: number, reason?: string, token?: string | null) {
+    return api<SpedRuleDetail>(`${BASE}/${id}/publish`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ versionId, reason }),
+    });
+  },
+
+  rollback(id: number, versionId?: number, reason?: string, token?: string | null) {
+    return api<SpedRuleDetail>(`${BASE}/${id}/rollback`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ versionId, reason }),
+    });
+  },
+
+  updateActive(id: number, active: boolean, reason?: string, token?: string | null) {
+    return api<SpedRuleDetail>(`${BASE}/${id}/active`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify({ active, reason }),
+    });
+  },
+};
