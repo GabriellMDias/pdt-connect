@@ -7,9 +7,16 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
+  MaxLength,
   Min,
 } from 'class-validator';
-import { SpedRuleOperationalMode } from '@prisma/client';
+import {
+  SpedRuleKind,
+  SpedRuleOperationalMode,
+  SpedRuleSeverity,
+  SpedRuleSource,
+} from '@prisma/client';
 
 const ToBoolean = () =>
   Transform(({ value }) => {
@@ -23,6 +30,187 @@ const ToBoolean = () =>
 
     return value;
   });
+
+export class CreateSpedRuleDto {
+  @ApiProperty({
+    description: 'Codigo unico da analise/regra SPED.',
+    example: 'CFOP1406_CSTx60',
+  })
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/, {
+    message:
+      'code deve conter apenas letras, numeros, ponto, underline ou hifen, sem espacos.',
+  })
+  code!: string;
+
+  @ApiProperty({
+    description: 'Nome exibido da analise.',
+    example: 'Uso e Consumo - CFOP 1406 CST Diferente de x60',
+  })
+  @IsString()
+  @MaxLength(240)
+  name!: string;
+
+  @ApiPropertyOptional({
+    description: 'Descricao administrativa da analise.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Grupo configuravel da analise.',
+    example: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  groupId?: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Origem da regra. Nesta etapa, CONFIGURABLE cria regras novas guiadas por DSL; FIXED_CODE guarda somente metadados.',
+    enum: SpedRuleSource,
+    example: SpedRuleSource.CONFIGURABLE,
+  })
+  @IsOptional()
+  @IsEnum(SpedRuleSource)
+  source?: SpedRuleSource;
+
+  @ApiPropertyOptional({
+    description: 'Tipo do motor. Nesta etapa, configuravel aceita ITEM_PREDICATE.',
+    enum: SpedRuleKind,
+    example: SpedRuleKind.ITEM_PREDICATE,
+  })
+  @IsOptional()
+  @IsEnum(SpedRuleKind)
+  kind?: SpedRuleKind;
+
+  @ApiPropertyOptional({
+    description: 'Severidade da analise.',
+    enum: SpedRuleSeverity,
+    example: SpedRuleSeverity.ERROR,
+  })
+  @IsOptional()
+  @IsEnum(SpedRuleSeverity)
+  severity?: SpedRuleSeverity;
+
+  @ApiPropertyOptional({
+    description: 'Ativa ou inativa a analise.',
+    example: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  @ToBoolean()
+  active?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Modo operacional inicial.',
+    enum: SpedRuleOperationalMode,
+    example: SpedRuleOperationalMode.DISABLED,
+  })
+  @IsOptional()
+  @IsEnum(SpedRuleOperationalMode)
+  operationalMode?: SpedRuleOperationalMode;
+
+  @ApiPropertyOptional({
+    description: 'Ordem relativa de execucao/exibicao.',
+    example: 170,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  executionOrder?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Cadastro inicial da nova analise parametrizada',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class UpdateSpedRuleDto {
+  @ApiPropertyOptional({
+    description: 'Nome exibido da analise.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Descricao administrativa da analise.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Severidade da analise.',
+    enum: SpedRuleSeverity,
+  })
+  @IsOptional()
+  @IsEnum(SpedRuleSeverity)
+  severity?: SpedRuleSeverity;
+
+  @ApiPropertyOptional({
+    description: 'Ordem relativa de execucao/exibicao.',
+    example: 180,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  executionOrder?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class UpdateSpedRuleGroupDto {
+  @ApiPropertyOptional({
+    description: 'Novo grupo da analise. Envie null para remover o grupo.',
+    example: 2,
+    nullable: true,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  groupId?: number | null;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class DeleteSpedRuleDto {
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+    example: 'Analise substituida por regra parametrizada mais ampla',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
 
 export class CreateSpedRuleDraftDto {
   @ApiPropertyOptional({

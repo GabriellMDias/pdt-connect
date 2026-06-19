@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,16 +11,21 @@ import {
   SpedRuleExecutionStatus,
   SpedRuleKind,
   SpedRuleOperationalMode,
+  SpedRuleSeverity,
   SpedRuleSource,
   SpedRuleVersionStatus,
 } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import {
+  CreateSpedRuleDto,
   CreateSpedRuleDraftDto,
+  DeleteSpedRuleDto,
   PublishSpedRuleVersionDto,
   RollbackSpedRuleDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
+  UpdateSpedRuleDto,
+  UpdateSpedRuleGroupDto,
   UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
 import { SpedRuleAuditService } from './sped-rule-audit.service';
@@ -45,7 +51,6 @@ export class SpedRulesService {
   async list() {
     const rules = await this.prisma.spedRule.findMany({
       where: {
-        source: SpedRuleSource.CONFIGURABLE,
         deletedAt: null,
       },
       include: {
@@ -116,6 +121,240 @@ export class SpedRulesService {
     const signals = await this.findRecentShadowSignals([id]);
 
     return this.serializeRuleDetail(rule, signals.get(id));
+  }
+
+  async create(dto: CreateSpedRuleDto, userId?: number | null) {
+    const identity = this.normalizeCreateIdentity(dto);
+    const group = await this.ensureGroupExists(dto.groupId ?? null);
+    const auditUserId = normalizeUserId(userId);
+
+    try {
+      const created = await this.prisma.$transaction(async (tx) => {
+        const rule = await tx.spedRule.create({
+          data: {
+            analysisTypeId: null,
+            groupId: group?.id ?? null,
+            code: dto.code.trim(),
+            name: normalizeRequiredText(dto.name, 'O nome da regra SPED e obrigatorio.'),
+            description: normalizeOptionalText(dto.description),
+            source: identity.source,
+            kind: identity.kind,
+            severity: identity.severity,
+            active: identity.active,
+            operationalMode: identity.operationalMode,
+            executionOrder: dto.executionOrder ?? 0,
+            createdByUserId: auditUserId,
+          },
+        });
+
+        await this.audit.record(tx, {
+          ruleId: rule.id,
+          ruleVersionId: null,
+          action: SpedRuleAuditAction.CREATED,
+          before: null,
+          after: {
+            code: rule.code,
+            name: rule.name,
+            groupId: rule.groupId,
+            source: rule.source,
+            kind: rule.kind,
+            severity: rule.severity,
+            active: rule.active,
+            operationalMode: rule.operationalMode,
+            executionOrder: rule.executionOrder,
+          },
+          reason: dto.reason,
+          userId: auditUserId,
+        });
+
+        return rule;
+      });
+
+      return this.get(created.id);
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw new ConflictException('Ja existe uma regra SPED com este codigo.');
+      }
+
+      throw error;
+    }
+  }
+
+  async update(id: number, dto: UpdateSpedRuleDto, userId?: number | null) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    const severity = dto.severity ?? rule.severity;
+    this.assertSeverityIsSupported(rule, severity);
+
+    const data = {
+      name:
+        dto.name !== undefined
+          ? normalizeRequiredText(dto.name, 'O nome da regra SPED e obrigatorio.')
+          : rule.name,
+      description:
+        dto.description !== undefined
+          ? normalizeOptionalText(dto.description)
+          : rule.description,
+      severity,
+      executionOrder: dto.executionOrder ?? rule.executionOrder,
+    };
+
+    if (
+      data.name === rule.name &&
+      data.description === rule.description &&
+      data.severity === rule.severity &&
+      data.executionOrder === rule.executionOrder
+    ) {
+      return this.get(rule.id);
+    }
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data,
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: rule.currentVersionId,
+        action: SpedRuleAuditAction.UPDATED,
+        before: {
+          name: rule.name,
+          description: rule.description,
+          severity: rule.severity,
+          executionOrder: rule.executionOrder,
+        },
+        after: data,
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async updateGroup(
+    id: number,
+    dto: UpdateSpedRuleGroupDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    const group = await this.ensureGroupExists(dto.groupId ?? null);
+    const nextGroupId = group?.id ?? null;
+
+    if (rule.groupId === nextGroupId) {
+      return this.get(rule.id);
+    }
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: {
+          groupId: nextGroupId,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: rule.currentVersionId,
+        action: SpedRuleAuditAction.GROUP_CHANGED,
+        before: {
+          groupId: rule.groupId,
+        },
+        after: {
+          groupId: nextGroupId,
+          groupCode: group?.code ?? null,
+          groupName: group?.name ?? null,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return this.get(rule.id);
+  }
+
+  async remove(
+    id: number,
+    dto: DeleteSpedRuleDto,
+    userId?: number | null,
+  ) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    const [publishedVersions, executions] = await this.prisma.$transaction([
+      this.prisma.spedRuleVersion.count({
+        where: {
+          ruleId: rule.id,
+          status: SpedRuleVersionStatus.PUBLISHED,
+        },
+      }),
+      this.prisma.spedRuleExecution.count({
+        where: { ruleId: rule.id },
+      }),
+    ]);
+
+    const hasFiscalHistory = publishedVersions > 0 || executions > 0;
+
+    if (!hasFiscalHistory) {
+      await this.prisma.spedRule.delete({
+        where: { id: rule.id },
+      });
+
+      return {
+        id: rule.id,
+        code: rule.code,
+        deleted: true,
+        archived: false,
+      };
+    }
+
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRule.update({
+        where: { id: rule.id },
+        data: {
+          active: false,
+          operationalMode: SpedRuleOperationalMode.DISABLED,
+          deletedAt: new Date(),
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: rule.currentVersionId,
+        action: SpedRuleAuditAction.ARCHIVED,
+        before: {
+          active: rule.active,
+          operationalMode: rule.operationalMode,
+          deletedAt: rule.deletedAt,
+          publishedVersions,
+          executions,
+        },
+        after: {
+          active: false,
+          operationalMode: SpedRuleOperationalMode.DISABLED,
+          archived: true,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+    });
+
+    return {
+      id: rule.id,
+      code: rule.code,
+      deleted: false,
+      archived: true,
+    };
   }
 
   async createDraft(
@@ -483,6 +722,109 @@ export class SpedRulesService {
         createdAt: row.createdAt,
       })),
     };
+  }
+
+  private async ensureGroupExists(groupId: number | null) {
+    if (!groupId) return null;
+
+    const group = await this.prisma.spedAnalysisGroup.findFirst({
+      where: {
+        id: groupId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+      },
+    });
+
+    if (!group) {
+      throw new NotFoundException('Grupo SPED nao encontrado.');
+    }
+
+    return group;
+  }
+
+  private normalizeCreateIdentity(dto: CreateSpedRuleDto) {
+    const source = dto.source ?? SpedRuleSource.CONFIGURABLE;
+    const kind =
+      dto.kind ?? (source === SpedRuleSource.FIXED_CODE
+        ? SpedRuleKind.FIXED_CODE
+        : SpedRuleKind.ITEM_PREDICATE);
+    const severity = dto.severity ?? SpedRuleSeverity.ERROR;
+
+    if (source === SpedRuleSource.CONFIGURABLE) {
+      if (kind !== SpedRuleKind.ITEM_PREDICATE) {
+        throw new BadRequestException(
+          'Nesta etapa, novas regras configuraveis so podem usar ITEM_PREDICATE.',
+        );
+      }
+
+      if (severity !== SpedRuleSeverity.ERROR) {
+        throw new BadRequestException(
+          'Nesta etapa, regras ITEM_PREDICATE configuraveis suportam apenas severidade ERROR.',
+        );
+      }
+
+      if (dto.active === true) {
+        throw new BadRequestException(
+          'Crie e publique uma versao antes de ativar uma regra configuravel nova.',
+        );
+      }
+
+      if (
+        dto.operationalMode &&
+        dto.operationalMode !== SpedRuleOperationalMode.DISABLED
+      ) {
+        throw new BadRequestException(
+          'Regra configuravel nova deve iniciar DISABLED ate possuir uma versao publicada.',
+        );
+      }
+
+      return {
+        source,
+        kind,
+        severity,
+        active: false,
+        operationalMode: SpedRuleOperationalMode.DISABLED,
+      };
+    }
+
+    if (kind !== SpedRuleKind.FIXED_CODE) {
+      throw new BadRequestException(
+        'Regras FIXED_CODE devem usar kind FIXED_CODE.',
+      );
+    }
+
+    if (
+      dto.operationalMode &&
+      dto.operationalMode !== SpedRuleOperationalMode.FIXED_ONLY
+    ) {
+      throw new BadRequestException(
+        'Regras FIXED_CODE devem usar operationalMode FIXED_ONLY.',
+      );
+    }
+
+    return {
+      source,
+      kind,
+      severity,
+      active: dto.active ?? true,
+      operationalMode: SpedRuleOperationalMode.FIXED_ONLY,
+    };
+  }
+
+  private assertSeverityIsSupported(rule: any, severity: SpedRuleSeverity) {
+    if (
+      rule.source === SpedRuleSource.CONFIGURABLE &&
+      rule.kind === SpedRuleKind.ITEM_PREDICATE &&
+      severity !== SpedRuleSeverity.ERROR
+    ) {
+      throw new BadRequestException(
+        'Nesta etapa, regras ITEM_PREDICATE configuraveis suportam apenas severidade ERROR.',
+      );
+    }
   }
 
   private findRuleOrThrow<TInclude extends Prisma.SpedRuleInclude>(
@@ -881,4 +1223,25 @@ function isCleanParitySummary(summary: Prisma.JsonValue | null): boolean {
 
 function normalizeUserId(userId?: number | null) {
   return userId && userId > 0 ? userId : null;
+}
+
+function normalizeRequiredText(value: string, message: string) {
+  const normalized = value.trim();
+  if (!normalized) {
+    throw new BadRequestException(message);
+  }
+
+  return normalized;
+}
+
+function normalizeOptionalText(value?: string | null) {
+  const normalized = value?.trim();
+  return normalized ? normalized : null;
+}
+
+function isUniqueConstraintError(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
 }

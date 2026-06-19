@@ -20,12 +20,15 @@ import { SpedRulesService } from './sped-rules.service';
 
 describe('SpedRulesService', () => {
   const spedRule = {
+    create: jest.fn(),
+    delete: jest.fn(),
     findMany: jest.fn(),
     findUnique: jest.fn(),
     update: jest.fn(),
   };
   const spedRuleVersion = {
     aggregate: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     findFirst: jest.fn(),
     findMany: jest.fn(),
@@ -37,12 +40,17 @@ describe('SpedRulesService', () => {
     findMany: jest.fn(),
   };
   const spedRuleExecution = {
+    count: jest.fn(),
     findMany: jest.fn(),
   };
   const spedRuleTestRun = {
     findMany: jest.fn(),
   };
+  const spedAnalysisGroup = {
+    findFirst: jest.fn(),
+  };
   const prisma = {
+    spedAnalysisGroup,
     spedRule,
     spedRuleVersion,
     spedRuleAuditLog,
@@ -59,11 +67,81 @@ describe('SpedRulesService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     spedRuleTestRun.findMany.mockResolvedValue([]);
+    spedAnalysisGroup.findFirst.mockResolvedValue(null);
     service = new SpedRulesService(
       prisma,
       new SpedRuleValidationService(),
       new SpedRuleAuditService(),
     );
+  });
+
+  it('creates a configurable rule cadastro disabled until it has a published version', async () => {
+    const created = buildRule({
+      id: 22,
+      code: 'NOVA_REGRA',
+      name: 'Nova regra',
+      currentVersionId: null,
+      currentVersion: null,
+      active: false,
+      operationalMode: SpedRuleOperationalMode.DISABLED,
+      groupId: 3,
+      group: {
+        id: 3,
+        code: 'c170',
+        name: 'C170',
+        active: true,
+        sortOrder: 170,
+      },
+    });
+    const detail = {
+      ...created,
+      versions: [],
+      executions: [],
+    };
+
+    spedAnalysisGroup.findFirst.mockResolvedValue({
+      id: 3,
+      code: 'c170',
+      name: 'C170',
+    });
+    spedRule.create.mockResolvedValue(created);
+    spedRule.findUnique.mockResolvedValue(detail);
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+    spedRuleExecution.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.create(
+        {
+          code: 'NOVA_REGRA',
+          name: 'Nova regra',
+          groupId: 3,
+        },
+        5,
+      ),
+    ).resolves.toMatchObject({
+      code: 'NOVA_REGRA',
+      active: false,
+      operationalMode: SpedRuleOperationalMode.DISABLED,
+      groupId: 3,
+      group: 'C170',
+    });
+
+    expect(spedRule.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        code: 'NOVA_REGRA',
+        source: SpedRuleSource.CONFIGURABLE,
+        kind: SpedRuleKind.ITEM_PREDICATE,
+        active: false,
+        operationalMode: SpedRuleOperationalMode.DISABLED,
+        groupId: 3,
+      }),
+    });
+    expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: SpedRuleAuditAction.CREATED,
+        userId: 5,
+      }),
+    });
   });
 
   it('lists configurable rules with recent shadow divergence information', async () => {
@@ -286,6 +364,90 @@ describe('SpedRulesService', () => {
     });
   });
 
+  it('moves a rule to another configurable group', async () => {
+    const rule = buildRule();
+    const detail = {
+      ...rule,
+      groupId: 5,
+      group: {
+        id: 5,
+        code: 'relatorios',
+        name: 'Relatorios',
+        active: true,
+        sortOrder: 200,
+      },
+      versions: [],
+      executions: [],
+    };
+
+    spedRule.findUnique.mockResolvedValueOnce(rule).mockResolvedValueOnce(detail);
+    spedAnalysisGroup.findFirst.mockResolvedValue({
+      id: 5,
+      code: 'relatorios',
+      name: 'Relatorios',
+    });
+    spedRule.update.mockResolvedValue({ ...rule, groupId: 5 });
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+    spedRuleExecution.findMany.mockResolvedValue([]);
+
+    await service.updateGroup(
+      rule.id,
+      {
+        groupId: 5,
+        reason: 'organizar',
+      },
+      10,
+    );
+
+    expect(spedRule.update).toHaveBeenCalledWith({
+      where: { id: rule.id },
+      data: { groupId: 5 },
+    });
+    expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: SpedRuleAuditAction.GROUP_CHANGED,
+        userId: 10,
+      }),
+    });
+  });
+
+  it('archives a rule with published history instead of deleting it', async () => {
+    const rule = buildRule();
+    spedRule.findUnique.mockResolvedValue(rule);
+    spedRuleVersion.count.mockResolvedValue(1);
+    spedRuleExecution.count.mockResolvedValue(0);
+    spedRule.update.mockResolvedValue({
+      ...rule,
+      active: false,
+      operationalMode: SpedRuleOperationalMode.DISABLED,
+      deletedAt: new Date('2026-06-19T11:00:00.000Z'),
+    });
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+
+    await expect(
+      service.remove(rule.id, { reason: 'substituida' }, 14),
+    ).resolves.toMatchObject({
+      deleted: false,
+      archived: true,
+    });
+
+    expect(spedRule.update).toHaveBeenCalledWith({
+      where: { id: rule.id },
+      data: expect.objectContaining({
+        active: false,
+        operationalMode: SpedRuleOperationalMode.DISABLED,
+        deletedAt: expect.any(Date),
+      }),
+    });
+    expect(spedRule.delete).not.toHaveBeenCalled();
+    expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: SpedRuleAuditAction.ARCHIVED,
+        userId: 14,
+      }),
+    });
+  });
+
   it('promotes a published rule to official mode only after clean parity', async () => {
     const rule = buildRule();
     const officialRule = {
@@ -367,13 +529,14 @@ function getSeedRule() {
   return rule;
 }
 
-function buildRule() {
+function buildRule(overrides: Record<string, unknown> = {}) {
   const seed = getSeedRule();
   const currentVersion = buildVersion(1, SpedRuleVersionStatus.PUBLISHED);
 
   return {
     id: 1,
     analysisTypeId: 10,
+    groupId: null,
     currentVersionId: currentVersion.id,
     code: seed.code,
     name: seed.name,
@@ -390,7 +553,10 @@ function buildRule() {
     analysisType: {
       groupName: seed.groupName,
     },
+    group: null,
     currentVersion,
+    deletedAt: null,
+    ...overrides,
   };
 }
 

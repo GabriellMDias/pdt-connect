@@ -173,6 +173,7 @@ export class SpedShadowItemPredicateService {
         kind: SpedRuleKind.ITEM_PREDICATE,
         operationalMode: SpedRuleOperationalMode.SHADOW,
         active: true,
+        deletedAt: null,
       },
       include: {
         currentVersion: true,

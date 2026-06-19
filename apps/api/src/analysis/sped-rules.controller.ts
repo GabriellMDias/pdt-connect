@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -23,12 +24,16 @@ import { Permissions } from 'src/auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import {
+  CreateSpedRuleDto,
   CreateSpedRuleDraftDto,
+  DeleteSpedRuleDto,
   PublishSpedRuleVersionDto,
   RollbackSpedRuleDto,
   RunSpedRuleTestDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
+  UpdateSpedRuleDto,
+  UpdateSpedRuleGroupDto,
   UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
 import { SpedRuleTestRunService } from './sped-rule-test-run.service';
@@ -59,6 +64,14 @@ export class SpedRulesController {
     return this.service.list();
   }
 
+  @Post()
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Criar cadastro de analise/regra SPED' })
+  @ApiOkResponse({ type: Object })
+  create(@Body() dto: CreateSpedRuleDto, @Req() req: any) {
+    return this.service.create(dto, getUserId(req));
+  }
+
   @Get(':id')
   @Permissions('sped:consultarRegras')
   @ApiOperation({ summary: 'Consultar uma regra SPED configuravel' })
@@ -66,6 +79,48 @@ export class SpedRulesController {
   @ApiOkResponse({ type: Object })
   get(@Param('id', ParseIntPipe) id: number) {
     return this.service.get(id);
+  }
+
+  @Patch(':id')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Editar metadados seguros da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSpedRuleDto,
+    @Req() req: any,
+  ) {
+    return this.service.update(id, dto, getUserId(req));
+  }
+
+  @Delete(':id')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({
+    summary:
+      'Excluir fisicamente regra sem historico fiscal ou arquivar quando houver publicacao/execucao',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: DeleteSpedRuleDto,
+    @Req() req: any,
+  ) {
+    return this.service.remove(id, dto, getUserId(req));
+  }
+
+  @Patch(':id/group')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Mover regra SPED para outro grupo configuravel' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  updateGroup(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSpedRuleGroupDto,
+    @Req() req: any,
+  ) {
+    return this.service.updateGroup(id, dto, getUserId(req));
   }
 
   @Post(':id/draft')

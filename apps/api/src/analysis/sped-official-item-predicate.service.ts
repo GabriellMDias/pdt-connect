@@ -204,6 +204,7 @@ export class SpedOfficialItemPredicateService {
         kind: SpedRuleKind.ITEM_PREDICATE,
         operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
         active: true,
+        deletedAt: null,
       },
       include: {
         currentVersion: true,
