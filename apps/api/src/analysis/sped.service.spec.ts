@@ -40,6 +40,7 @@ describe('SpedService validation', () => {
   } as unknown as SpedStorageService;
   const officialItemPredicate = {
     executeOrFallback: jest.fn(),
+    executeStandalone: jest.fn(),
     findOfficialRulesByCode: jest.fn(),
     persistOfficialSuccess: jest.fn(),
   } as unknown as SpedOfficialItemPredicateService;
@@ -78,6 +79,7 @@ describe('SpedService validation', () => {
     (officialItemPredicate.persistOfficialSuccess as jest.Mock).mockResolvedValue(
       undefined,
     );
+    (officialItemPredicate.executeStandalone as jest.Mock).mockResolvedValue(null);
     (shadowItemPredicate.run as jest.Mock).mockResolvedValue(undefined);
     service = new SpedService(
       prisma,
@@ -247,5 +249,76 @@ describe('SpedService validation', () => {
       }),
     );
     expect(analysisResult.create).toHaveBeenCalledTimes(27);
+  });
+
+  it('persists a standalone official configurable rule without fixed implementation', async () => {
+    const filePath = join(temporaryDirectory, 'valid-standalone.txt');
+    const contents =
+      '|0000|015|0|01012026|31012026|EMPRESA|12345678000199||SP|IE|3550308||||A|1|\n';
+    await writeFile(filePath, contents);
+    const file = configureFile(filePath, Buffer.byteLength(contents));
+    store.findUnique.mockResolvedValue({
+      id: 55,
+      storeName: 'Loja teste',
+    });
+    analysisResult.create.mockResolvedValue({ id: 888n });
+    (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
+      new Map([
+        [
+          'NOVA_CONFIG',
+          {
+            id: 2,
+            code: 'NOVA_CONFIG',
+            name: 'Nova configuravel',
+            group: { name: 'C170' },
+          },
+        ],
+      ]),
+    );
+    (officialItemPredicate.executeStandalone as jest.Mock).mockResolvedValue({
+      issues: [{ chave: '1', erro: 'teste' }],
+      fields: [
+        {
+          name: 'erro',
+          description: 'Erro',
+          order: 1,
+          dataType: 'string',
+        },
+      ],
+      source: 'CONFIGURABLE',
+      fallbackUsed: false,
+      execution: {
+        ruleId: 2,
+        ruleVersionId: 20,
+        checksum: 'checksum-standalone',
+        durationMs: 2,
+        issueCount: 1,
+        startedAt: new Date('2026-06-18T10:00:00.000Z'),
+        summary: {},
+        sampleIssues: [{ chave: '1', erro: 'teste' }],
+      },
+    });
+
+    const response = await service.processarArquivo(file, 1);
+
+    expect(response).toMatchObject({
+      totalAnalises: 28,
+    });
+    expect(officialItemPredicate.executeStandalone).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arquivoAnaliseId: 123,
+      }),
+    );
+    expect(officialItemPredicate.persistOfficialSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arquivoAnaliseId: 123,
+        analysisResultId: 888n,
+        execution: expect.objectContaining({
+          ruleId: 2,
+          ruleVersionId: 20,
+        }),
+      }),
+    );
+    expect(analysisResult.create).toHaveBeenCalledTimes(28);
   });
 });

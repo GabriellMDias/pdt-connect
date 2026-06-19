@@ -20,7 +20,7 @@ import {
 } from './contracts/sped-analysis.contract';
 
 type OfficialRuleWithVersion = Prisma.SpedRuleGetPayload<{
-  include: { currentVersion: true };
+  include: { currentVersion: true; group: true };
 }>;
 
 type OfficialExecutionDraft = {
@@ -176,6 +176,110 @@ export class SpedOfficialItemPredicateService {
     }
   }
 
+  async executeStandalone(args: {
+    rule: OfficialRuleWithVersion;
+    context: SpedAnalysisContext;
+    arquivoAnaliseId: number;
+  }): Promise<OfficialItemPredicateOutcome | null> {
+    const version = args.rule.currentVersion;
+    if (!version) {
+      this.logger.warn(
+        'SPED official ITEM_PREDICATE code=' +
+          args.rule.code +
+          ' status=' +
+          SpedAnalysisExecutionStatus.SKIPPED +
+          ' reason=published_version_not_found',
+      );
+      return null;
+    }
+
+    const startedAt = new Date();
+    const startedMs = Date.now();
+
+    try {
+      const payload = this.evaluator.evaluate(
+        version.definition,
+        version.resultDefinition,
+        args.context,
+      );
+      const durationMs = Date.now() - startedMs;
+
+      this.logger.log(
+        'SPED official standalone ITEM_PREDICATE code=' +
+          args.rule.code +
+          ' status=' +
+          SpedAnalysisExecutionStatus.SUCCESS +
+          ' durationMs=' +
+          durationMs +
+          ' issues=' +
+          payload.errors.length,
+      );
+
+      return {
+        issues: payload.errors,
+        fields: [...payload.fields],
+        source: 'CONFIGURABLE',
+        fallbackUsed: false,
+        execution: {
+          ruleId: args.rule.id,
+          ruleVersionId: version.id,
+          checksum: version.checksum,
+          durationMs,
+          issueCount: payload.errors.length,
+          startedAt,
+          summary: {
+            mode: 'CONFIGURABLE_OFFICIAL',
+            fixedAnalysisCode: null,
+            checksum: version.checksum,
+            fallbackUsed: false,
+            source: 'CONFIGURABLE',
+          },
+          sampleIssues: payload.errors.slice(0, 20),
+        },
+      };
+    } catch (error) {
+      const durationMs = Date.now() - startedMs;
+      const errorMessage = this.getErrorMessage(error);
+
+      this.logger.error(
+        'SPED official standalone ITEM_PREDICATE code=' +
+          args.rule.code +
+          ' status=' +
+          SpedAnalysisExecutionStatus.FAILED +
+          ' durationMs=' +
+          durationMs +
+          ' fallback=none' +
+          ' error=' +
+          errorMessage,
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      await this.persistExecution({
+        ruleId: args.rule.id,
+        ruleVersionId: version.id,
+        arquivoAnaliseId: args.arquivoAnaliseId,
+        analysisResultId: null,
+        mode: SpedRuleExecutionMode.OFFICIAL,
+        status: SpedRuleExecutionStatus.FAILED,
+        issueCount: null,
+        durationMs,
+        errorMessage,
+        startedAt,
+        summary: {
+          mode: 'CONFIGURABLE_OFFICIAL',
+          fixedAnalysisCode: null,
+          checksum: version.checksum,
+          fallbackUsed: false,
+          fallbackSource: null,
+          source: 'CONFIGURABLE',
+        },
+        sampleIssues: [],
+      });
+
+      return null;
+    }
+  }
+
   async persistOfficialSuccess(args: {
     arquivoAnaliseId: number;
     analysisResultId?: bigint | number | null;
@@ -208,6 +312,7 @@ export class SpedOfficialItemPredicateService {
       },
       include: {
         currentVersion: true,
+        group: true,
       },
       orderBy: [{ executionOrder: 'asc' }, { code: 'asc' }],
     });

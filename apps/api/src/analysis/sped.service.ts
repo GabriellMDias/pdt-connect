@@ -261,6 +261,7 @@ export class SpedService {
         registros0400: R0400,
       };
       let officialItemPredicateRulesByCode = new Map<string, any>();
+      const handledOfficialRuleCodes = new Set<string>();
 
       try {
         officialItemPredicateRulesByCode =
@@ -292,6 +293,7 @@ export class SpedService {
         const officialRule = officialItemPredicateRulesByCode.get(analise.code);
 
         if (officialRule) {
+          handledOfficialRuleCodes.add(analise.code);
           const outcome = await this.officialItemPredicate.executeOrFallback({
             rule: officialRule,
             fixedAnalysis: analise,
@@ -380,6 +382,98 @@ export class SpedService {
           descricao: analise.description,
           totalNotas: notas.size,
           notasComErro: erros.length,
+        });
+      }
+
+      for (const officialRule of officialItemPredicateRulesByCode.values()) {
+        if (handledOfficialRuleCodes.has(officialRule.code)) continue;
+
+        const outcome = await this.officialItemPredicate.executeStandalone({
+          rule: officialRule,
+          context: analysisContext,
+          arquivoAnaliseId: arquivo.id,
+        });
+
+        if (!outcome?.execution) continue;
+
+        const tipo = await getOrCreateAnalysisType(this.prisma, {
+          code: officialRule.code,
+          description: officialRule.name,
+          groupName: officialRule.group?.name ?? 'Regras SPED configuráveis',
+        });
+        await ensureAnalysisFields(
+          this.prisma,
+          tipo.id,
+          outcome.fields.map((field) => ({
+            key: field.name,
+            label: field.description,
+            dataType: field.dataType as AnalysisDataType,
+            order: field.order,
+          })),
+        );
+
+        try {
+          const arq = await this.prisma.arquivoAnalise.findUnique({
+            where: { id: arquivo.id },
+            select: { storeId: true, mesRef: true },
+          });
+          const storeId = arq?.storeId ?? null;
+          const bucket = arq?.mesRef
+            ? this.firstDayOfMonthUTC(new Date(arq.mesRef))
+            : new Date();
+          const resultPayload: SpedAnalysisResultPayload = {
+            fields: outcome.fields.length
+              ? outcome.fields
+              : this.buildFieldDefsFromErrors(outcome.issues),
+            errors: outcome.issues,
+            summary: {
+              totalNotas: notas.size,
+              notasComErro: outcome.issues.length,
+            },
+          };
+          const analysisResult = await this.prisma.analysisResult.create({
+            data: {
+              analysisTypeId: tipo.id,
+              storeId,
+              bucket,
+              granularity: 'month',
+              data: resultPayload as unknown as Prisma.InputJsonValue,
+              sourceStart: arq?.mesRef
+                ? this.firstDayOfMonthUTC(new Date(arq.mesRef))
+                : null,
+              sourceEnd: arq?.mesRef
+                ? new Date(
+                    Date.UTC(
+                      new Date(arq.mesRef).getUTCFullYear(),
+                      new Date(arq.mesRef).getUTCMonth() + 1,
+                      0,
+                      23,
+                      59,
+                      59,
+                    ),
+                  )
+                : null,
+              arquivoAnaliseId: arquivo.id,
+            },
+          });
+
+          await this.officialItemPredicate.persistOfficialSuccess({
+            arquivoAnaliseId: arquivo.id,
+            analysisResultId: analysisResult?.id ?? null,
+            execution: outcome.execution,
+          });
+        } catch (error) {
+          this.logger.error(
+            `SPED standalone configurable persistence code=${officialRule.code} status=${SpedAnalysisExecutionStatus.FAILED} error=${this.getErrorMessage(error)}`,
+            error instanceof Error ? error.stack : undefined,
+          );
+        }
+
+        resultados.push({
+          tipo: officialRule.code,
+          descricao: officialRule.name,
+          totalNotas: notas.size,
+          notasComErro: outcome.issues.length,
         });
       }
 
