@@ -17,6 +17,8 @@ export type SpedRuleOperationalMode =
   | "DISABLED";
 
 export type ItemPredicateFieldPath =
+  | "C170.COD_ITEM"
+  | "C170.COD_NAT"
   | "C170.CFOP"
   | "C170.CST_ICMS"
   | "C170.VL_ICMS";
@@ -91,7 +93,10 @@ export type SpedRuleListItem = {
   code: string;
   name: string;
   description: string | null;
+  groupId: number | null;
+  groupCode: string | null;
   group: string;
+  legacyGroupName: string | null;
   kind: SpedRuleKind;
   source: SpedRuleSource;
   severity: SpedRuleSeverity;
@@ -116,6 +121,48 @@ export type SpedRuleDetail = SpedRuleListItem & {
   currentVersionDetail: SpedRuleVersion | null;
   versions: SpedRuleVersion[];
   recentShadowExecutions: SpedRuleExecution[];
+};
+
+export type SpedAnalysisGroup = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  sortOrder: number;
+  rulesCount: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type SpedFieldCatalogItem = {
+  key: string;
+  label: string;
+  origin: "NOTE" | "C100" | "C170" | "0200" | "0400";
+  valueType: "string" | "number";
+  dataType: "string" | "int" | "decimal" | "boolean" | "date" | "datetime";
+  operators: ItemPredicateOperator[];
+  canUseInItemPredicateCondition: boolean;
+  canUseInLookupPredicateCondition: boolean;
+  canUseInResult: boolean;
+};
+
+export type CreateSpedRulePayload = {
+  code: string;
+  name: string;
+  description?: string;
+  groupId?: number | null;
+  source?: SpedRuleSource;
+  kind?: SpedRuleKind;
+  severity?: SpedRuleSeverity;
+  active?: boolean;
+  operationalMode?: SpedRuleOperationalMode;
+  definition?: Record<string, unknown>;
+  resultDefinition?: Record<string, unknown>;
+  publish?: boolean;
+  executionOrder?: number;
+  reason?: string;
 };
 
 export type SpedRuleExecution = {
@@ -195,12 +242,132 @@ export type SpedRuleTestRunResponse = {
 };
 
 const BASE = "/api/analysis/sped/rules";
+const GROUPS_BASE = "/api/analysis/sped/groups";
 
 export const spedRulesApi = {
   list(token?: string | null) {
     return api<SpedRuleListItem[]>(BASE, {
       headers: authHeaders(token),
     });
+  },
+
+  fieldCatalog(token?: string | null) {
+    return api<SpedFieldCatalogItem[]>(`${BASE}/field-catalog`, {
+      headers: authHeaders(token),
+    });
+  },
+
+  listGroups(token?: string | null) {
+    return api<SpedAnalysisGroup[]>(GROUPS_BASE, {
+      headers: authHeaders(token),
+    });
+  },
+
+  createGroup(
+    payload: {
+      code: string;
+      name: string;
+      description?: string;
+      active?: boolean;
+      sortOrder?: number;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedAnalysisGroup>(GROUPS_BASE, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateGroup(
+    id: number,
+    payload: {
+      name?: string;
+      description?: string;
+      sortOrder?: number;
+      reason?: string;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedAnalysisGroup>(`${GROUPS_BASE}/${id}`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateGroupActive(
+    id: number,
+    active: boolean,
+    reason?: string,
+    token?: string | null,
+  ) {
+    return api<SpedAnalysisGroup>(`${GROUPS_BASE}/${id}/active`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify({ active, reason }),
+    });
+  },
+
+  deleteGroup(id: number, token?: string | null) {
+    return api<{ id: number; code: string; deleted: boolean; archived: boolean }>(
+      `${GROUPS_BASE}/${id}`,
+      {
+        method: "DELETE",
+        headers: authHeaders(token),
+      },
+    );
+  },
+
+  create(payload: CreateSpedRulePayload, token?: string | null) {
+    return api<SpedRuleDetail>(BASE, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  update(
+    id: number,
+    payload: {
+      name?: string;
+      description?: string;
+      severity?: SpedRuleSeverity;
+      executionOrder?: number;
+      reason?: string;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedRuleDetail>(`${BASE}/${id}`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateRuleGroup(
+    id: number,
+    groupId: number | null,
+    reason?: string,
+    token?: string | null,
+  ) {
+    return api<SpedRuleDetail>(`${BASE}/${id}/group`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify({ groupId, reason }),
+    });
+  },
+
+  remove(id: number, reason?: string, token?: string | null) {
+    return api<{ id: number; code: string; deleted: boolean; archived: boolean }>(
+      `${BASE}/${id}`,
+      {
+        method: "DELETE",
+        headers: authHeaders(token),
+        body: JSON.stringify({ reason }),
+      },
+    );
   },
 
   get(id: number, token?: string | null) {

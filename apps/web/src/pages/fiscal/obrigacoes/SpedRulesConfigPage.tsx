@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import HistoryIcon from "@mui/icons-material/History";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
@@ -32,7 +34,10 @@ import {
   type ItemPredicateDefinition,
   type ItemPredicateFieldPath,
   type ItemPredicateOperator,
+  type CreateSpedRulePayload,
+  type SpedAnalysisGroup,
   type SpedArquivoAnalise,
+  type SpedFieldCatalogItem,
   type SpedRuleAuditLog,
   type SpedRuleDetail,
   type SpedRuleListItem,
@@ -52,6 +57,7 @@ type ConfirmAction = {
   message: string;
   confirmLabel: string;
   tone?: "primary" | "danger";
+  refreshDetailAfter?: boolean;
   run: () => Promise<void>;
 };
 
@@ -63,6 +69,8 @@ type EditableCondition = {
 };
 
 const FIELD_OPTIONS: Array<{ value: ItemPredicateFieldPath; label: string }> = [
+  { value: "C170.COD_ITEM", label: "Código item" },
+  { value: "C170.COD_NAT", label: "Código natureza" },
   { value: "C170.CFOP", label: "CFOP" },
   { value: "C170.CST_ICMS", label: "CST ICMS" },
   { value: "C170.VL_ICMS", label: "Valor ICMS" },
@@ -195,12 +203,15 @@ export default function SpedRulesConfigPage() {
   const canRunTest = canEdit && (isAdmin || hasPermission(perms, REPORT_PERMISSION));
 
   const [rules, setRules] = useState<SpedRuleListItem[]>([]);
+  const [analysisGroups, setAnalysisGroups] = useState<SpedAnalysisGroup[]>([]);
+  const [fieldCatalog, setFieldCatalog] = useState<SpedFieldCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
   const [activeFilter, setActiveFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [kindFilter, setKindFilter] = useState("");
+  const [showCreateRule, setShowCreateRule] = useState(false);
 
   const [detail, setDetail] = useState<SpedRuleDetail | null>(null);
   const [versions, setVersions] = useState<SpedRuleVersion[]>([]);
@@ -213,7 +224,14 @@ export default function SpedRulesConfigPage() {
   const loadRules = useCallback(async () => {
     setLoading(true);
     try {
-      setRules(await spedRulesApi.list(token));
+      const [nextRules, nextGroups, nextFieldCatalog] = await Promise.all([
+        spedRulesApi.list(token),
+        spedRulesApi.listGroups(token),
+        spedRulesApi.fieldCatalog(token),
+      ]);
+      setRules(nextRules);
+      setAnalysisGroups(nextGroups);
+      setFieldCatalog(nextFieldCatalog);
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -231,8 +249,11 @@ export default function SpedRulesConfigPage() {
 
   const groups = useMemo(
     () =>
-      Array.from(new Set(rules.map((rule) => rule.group).filter(Boolean))).sort(),
-    [rules],
+      analysisGroups
+        .filter((group) => group.active)
+        .map((group) => group.name)
+        .sort((a, b) => a.localeCompare(b)),
+    [analysisGroups],
   );
 
   const kinds = useMemo(
@@ -324,7 +345,9 @@ export default function SpedRulesConfigPage() {
       await confirmAction.run();
       setConfirmAction(null);
       await loadRules();
-      if (detail) await refreshDetail(detail.id);
+      if (detail && confirmAction.refreshDetailAfter !== false) {
+        await refreshDetail(detail.id);
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "A ação não pôde ser concluída.",
@@ -424,6 +447,126 @@ export default function SpedRulesConfigPage() {
       },
     });
   }, [token]);
+
+  const createGroup = useCallback(async (
+    payload: {
+      code: string;
+      name: string;
+      description?: string;
+      sortOrder?: number;
+    },
+  ) => {
+    await spedRulesApi.createGroup(payload, token);
+    toast.success("Grupo SPED criado.");
+    await loadRules();
+  }, [loadRules, token]);
+
+  const updateGroup = useCallback(async (
+    group: SpedAnalysisGroup,
+    patch: {
+      name?: string;
+      description?: string;
+      sortOrder?: number;
+      reason?: string;
+    },
+  ) => {
+    await spedRulesApi.updateGroup(group.id, patch, token);
+    toast.success("Grupo SPED atualizado.");
+    await loadRules();
+  }, [loadRules, token]);
+
+  const toggleGroupActive = useCallback(async (group: SpedAnalysisGroup) => {
+    await spedRulesApi.updateGroupActive(
+      group.id,
+      !group.active,
+      !group.active
+        ? "Grupo ativado pela tela administrativa"
+        : "Grupo inativado pela tela administrativa",
+      token,
+    );
+    toast.success(!group.active ? "Grupo ativado." : "Grupo inativado.");
+    await loadRules();
+  }, [loadRules, token]);
+
+  const confirmDeleteGroup = useCallback((group: SpedAnalysisGroup) => {
+    setConfirmAction({
+      title: "Excluir grupo",
+      message:
+        `Excluir o grupo ${group.name}?\n\n` +
+        "Se houver regras vinculadas, o backend arquivará o grupo para preservar histórico.",
+      confirmLabel: "Excluir",
+      tone: "danger",
+      refreshDetailAfter: false,
+      run: async () => {
+        const result = await spedRulesApi.deleteGroup(group.id, token);
+        toast.success(result.archived ? "Grupo arquivado." : "Grupo excluído.");
+      },
+    });
+  }, [token]);
+
+  const createRule = useCallback(async (payload: CreateSpedRulePayload) => {
+    const created = await spedRulesApi.create(payload, token);
+    toast.success("Análise SPED criada com versão inicial em draft.");
+    setShowCreateRule(false);
+    await loadRules();
+    await openRule(created, "versions");
+  }, [loadRules, openRule, token]);
+
+  const updateRuleMetadata = useCallback(async (
+    rule: SpedRuleDetail,
+    payload: {
+      name?: string;
+      description?: string;
+      severity?: SpedRuleListItem["severity"];
+      executionOrder?: number;
+      reason?: string;
+    },
+  ) => {
+    await spedRulesApi.update(rule.id, payload, token);
+    toast.success("Metadados da análise atualizados.");
+    await loadRules();
+    await refreshDetail(rule.id);
+  }, [loadRules, refreshDetail, token]);
+
+  const updateRuleGroup = useCallback(async (
+    rule: SpedRuleDetail,
+    groupId: number | null,
+  ) => {
+    await spedRulesApi.updateRuleGroup(
+      rule.id,
+      groupId,
+      "Grupo alterado pela tela administrativa",
+      token,
+    );
+    toast.success("Grupo da análise atualizado.");
+    await loadRules();
+    await refreshDetail(rule.id);
+  }, [loadRules, refreshDetail, token]);
+
+  const confirmDeleteRule = useCallback((rule: Pick<SpedRuleListItem, "id" | "code">) => {
+    setConfirmAction({
+      title: "Excluir análise",
+      message:
+        `Excluir a análise ${rule.code}?\n\n` +
+        "Se ela já tiver sido publicada ou executada, o backend fará arquivamento lógico para preservar rastreabilidade fiscal.",
+      confirmLabel: "Excluir",
+      tone: "danger",
+      refreshDetailAfter: false,
+      run: async () => {
+        const result = await spedRulesApi.remove(
+          rule.id,
+          "Exclusão solicitada pela tela administrativa",
+          token,
+        );
+        toast.success(result.archived ? "Análise arquivada." : "Análise excluída.");
+        if (detail?.id === rule.id) {
+          setDetail(null);
+          setVersions([]);
+          setAudit([]);
+        }
+      },
+    });
+  }, [detail?.id, token]);
 
   const columns: Column<SpedRuleListItem>[] = useMemo(
     () => [
@@ -634,11 +777,27 @@ export default function SpedRulesConfigPage() {
             <IconButton title="Histórico" onClick={() => void openRule(row, "history")}>
               <HistoryIcon fontSize="small" />
             </IconButton>
+            <IconButton
+              title="Excluir ou arquivar"
+              onClick={() => confirmDeleteRule(row)}
+              disabled={!canEdit}
+              variant="danger"
+            >
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
           </div>
         ),
       },
     ],
-    [canEdit, canRunTest, confirmPublish, confirmRollback, confirmToggleActive, openRule],
+    [
+      canEdit,
+      canRunTest,
+      confirmDeleteRule,
+      confirmPublish,
+      confirmRollback,
+      confirmToggleActive,
+      openRule,
+    ],
   );
 
   return (
@@ -656,15 +815,44 @@ export default function SpedRulesConfigPage() {
                 relatório oficial continua usando as análises fixas atuais.
               </p>
             </div>
-            <DefaultButton
-              type="button"
-              onClick={() => void loadRules()}
-              disabled={loading}
-              variant="secondary"
-            >
-              {loading ? "Atualizando..." : "Atualizar"}
-            </DefaultButton>
+            <div className="flex flex-wrap gap-2">
+              <DefaultButton
+                type="button"
+                onClick={() => setShowCreateRule((value) => !value)}
+                disabled={!canEdit}
+              >
+                <AddIcon fontSize="small" />
+                Nova anÃ¡lise
+              </DefaultButton>
+              <DefaultButton
+                type="button"
+                onClick={() => void loadRules()}
+                disabled={loading}
+                variant="secondary"
+              >
+                {loading ? "Atualizando..." : "Atualizar"}
+              </DefaultButton>
+            </div>
           </header>
+
+          <GroupsManagementPanel
+            groups={analysisGroups}
+            canEdit={canEdit}
+            onCreate={createGroup}
+            onUpdate={updateGroup}
+            onToggleActive={toggleGroupActive}
+            onDelete={confirmDeleteGroup}
+          />
+
+          {showCreateRule ? (
+            <CreateItemPredicateRulePanel
+              groups={analysisGroups}
+              fieldCatalog={fieldCatalog}
+              canEdit={canEdit}
+              onCreate={createRule}
+              onCancel={() => setShowCreateRule(false)}
+            />
+          ) : null}
 
           <section className="grid gap-3 rounded-2xl border border-neutral-200 bg-white/80 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 lg:grid-cols-[minmax(240px,1fr)_220px_180px_220px]">
             <DefaultInput
@@ -738,6 +926,7 @@ export default function SpedRulesConfigPage() {
           rule={detail}
           versions={versions}
           audit={audit}
+          groups={analysisGroups}
           loading={detailLoading}
           tab={modalTab}
           canEdit={canEdit}
@@ -771,6 +960,9 @@ export default function SpedRulesConfigPage() {
           }
           onToggleActive={() => confirmToggleActive(detail)}
           onChangeMode={(mode) => confirmChangeMode(detail, mode)}
+          onUpdateMetadata={(payload) => updateRuleMetadata(detail, payload)}
+          onUpdateGroup={(groupId) => updateRuleGroup(detail, groupId)}
+          onDelete={() => confirmDeleteRule(detail)}
         />
       ) : null}
 
@@ -790,10 +982,410 @@ export default function SpedRulesConfigPage() {
   );
 }
 
+function GroupsManagementPanel({
+  groups,
+  canEdit,
+  onCreate,
+  onUpdate,
+  onToggleActive,
+  onDelete,
+}: {
+  groups: SpedAnalysisGroup[];
+  canEdit: boolean;
+  onCreate: (payload: {
+    code: string;
+    name: string;
+    description?: string;
+    sortOrder?: number;
+  }) => Promise<void>;
+  onUpdate: (
+    group: SpedAnalysisGroup,
+    patch: {
+      name?: string;
+      description?: string;
+      sortOrder?: number;
+      reason?: string;
+    },
+  ) => Promise<void>;
+  onToggleActive: (group: SpedAnalysisGroup) => Promise<void>;
+  onDelete: (group: SpedAnalysisGroup) => void;
+}) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [sortOrder, setSortOrder] = useState("0");
+  const [saving, setSaving] = useState(false);
+
+  async function create() {
+    if (!code.trim() || !name.trim()) {
+      toast.error("Informe código e nome do grupo.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onCreate({
+        code: code.trim(),
+        name: name.trim(),
+        description: description.trim() || undefined,
+        sortOrder: Number(sortOrder) || 0,
+      });
+      setCode("");
+      setName("");
+      setDescription("");
+      setSortOrder("0");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function edit(group: SpedAnalysisGroup) {
+    const nextName = window.prompt("Nome do grupo", group.name);
+    if (nextName === null) return;
+    const nextDescription = window.prompt(
+      "Descrição do grupo",
+      group.description ?? "",
+    );
+    if (nextDescription === null) return;
+    const nextOrder = window.prompt("Ordem do grupo", String(group.sortOrder));
+    if (nextOrder === null) return;
+
+    await onUpdate(group, {
+      name: nextName.trim(),
+      description: nextDescription.trim() || undefined,
+      sortOrder: Number(nextOrder) || 0,
+      reason: "Grupo atualizado pela tela administrativa",
+    });
+  }
+
+  return (
+    <InfoCard title="Grupos de análises SPED">
+      <div className="grid gap-3 lg:grid-cols-[160px_220px_minmax(220px,1fr)_120px_auto]">
+        <DefaultInput
+          label="Código"
+          value={code}
+          disabled={!canEdit || saving}
+          placeholder="c170"
+          onChange={(event) => setCode(event.target.value)}
+        />
+        <DefaultInput
+          label="Nome"
+          value={name}
+          disabled={!canEdit || saving}
+          placeholder="C170"
+          onChange={(event) => setName(event.target.value)}
+        />
+        <DefaultInput
+          label="Descrição"
+          value={description}
+          disabled={!canEdit || saving}
+          placeholder="Validações item a item"
+          onChange={(event) => setDescription(event.target.value)}
+        />
+        <DefaultInput
+          label="Ordem"
+          type="number"
+          value={sortOrder}
+          disabled={!canEdit || saving}
+          onChange={(event) => setSortOrder(event.target.value)}
+        />
+        <div className="flex items-end">
+          <DefaultButton
+            type="button"
+            disabled={!canEdit || saving}
+            onClick={() => void create()}
+            className="w-full"
+          >
+            {saving ? "Criando..." : "Criar grupo"}
+          </DefaultButton>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {groups.map((group) => (
+          <div
+            key={group.id}
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900/40"
+          >
+            <Tag className={tagClassName(group.active ? "success" : "neutral")}>
+              {group.name}
+            </Tag>
+            <span className="font-mono text-xs text-neutral-500">{group.code}</span>
+            <span className="text-xs text-neutral-500">{group.rulesCount} regra(s)</span>
+            <button
+              type="button"
+              className="cursor-pointer text-xs font-semibold text-pilar-green hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canEdit}
+              onClick={() => void edit(group)}
+            >
+              editar
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer text-xs font-semibold text-amber-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canEdit}
+              onClick={() => void onToggleActive(group)}
+            >
+              {group.active ? "inativar" : "ativar"}
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer text-xs font-semibold text-rose-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!canEdit}
+              onClick={() => onDelete(group)}
+            >
+              excluir
+            </button>
+          </div>
+        ))}
+      </div>
+    </InfoCard>
+  );
+}
+
+function CreateItemPredicateRulePanel({
+  groups,
+  fieldCatalog,
+  canEdit,
+  onCreate,
+  onCancel,
+}: {
+  groups: SpedAnalysisGroup[];
+  fieldCatalog: SpedFieldCatalogItem[];
+  canEdit: boolean;
+  onCreate: (payload: CreateSpedRulePayload) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const conditionFieldOptions = useMemo(
+    () =>
+      fieldCatalog
+        .filter((field) => field.canUseInItemPredicateCondition)
+        .map((field) => ({
+          value: field.key as ItemPredicateFieldPath,
+          label: field.label,
+        })),
+    [fieldCatalog],
+  );
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [groupId, setGroupId] = useState("");
+  const [executionOrder, setExecutionOrder] = useState("0");
+  const [message, setMessage] = useState("");
+  const [conditions, setConditions] = useState<EditableCondition[]>([
+    newEditableCondition(),
+  ]);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit() {
+    if (!code.trim() || !name.trim()) {
+      toast.error("Informe código e nome da análise.");
+      return;
+    }
+    const validation = validateEditorState(conditions, message);
+    if (validation) {
+      toast.error(validation);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onCreate({
+        code: code.trim(),
+        name: name.trim(),
+        description: description.trim() || undefined,
+        groupId: groupId ? Number(groupId) : null,
+        source: "CONFIGURABLE",
+        kind: "ITEM_PREDICATE",
+        severity: "ERROR",
+        executionOrder: Number(executionOrder) || 0,
+        active: false,
+        operationalMode: "DISABLED",
+        definition: {
+          when: buildConditionGroup(conditions),
+          message: message.trim(),
+        },
+        resultDefinition: buildDefaultItemPredicateResultDefinition(message.trim()),
+        publish: false,
+        reason: "Análise criada pela tela administrativa",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <InfoCard title="Nova análise ITEM_PREDICATE">
+      <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
+        Esta criação usa somente a DSL limitada. A regra nasce como DRAFT e
+        desativada; publique e ative shadow mode depois de revisar.
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-4">
+        <DefaultInput
+          label="Código"
+          value={code}
+          disabled={!canEdit || submitting}
+          placeholder="NOVA_REGRA_C170"
+          onChange={(event) => setCode(event.target.value)}
+        />
+        <DefaultInput
+          label="Nome"
+          value={name}
+          disabled={!canEdit || submitting}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <SelectField
+          label="Grupo"
+          value={groupId}
+          disabled={!canEdit || submitting}
+          onChange={setGroupId}
+          options={[
+            { value: "", label: "Sem grupo" },
+            ...groups.map((group) => ({
+              value: String(group.id),
+              label: group.name,
+            })),
+          ]}
+        />
+        <DefaultInput
+          label="Ordem"
+          type="number"
+          min={0}
+          value={executionOrder}
+          disabled={!canEdit || submitting}
+          onChange={(event) => setExecutionOrder(event.target.value)}
+        />
+      </div>
+
+      <div className="mt-3">
+        <label className={fieldLabelClass}>Descrição</label>
+        <textarea
+          className={`${fieldControlBaseClass} min-h-20`}
+          value={description}
+          disabled={!canEdit || submitting}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {conditions.map((condition) => (
+          <div
+            key={condition.id}
+            className="grid gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700 lg:grid-cols-[220px_180px_1fr_auto]"
+          >
+            <SelectField
+              label="Campo"
+              value={condition.field}
+              disabled={!canEdit || submitting}
+              onChange={(value) =>
+                setConditions((prev) =>
+                  prev.map((item) =>
+                    item.id === condition.id
+                      ? {
+                          ...item,
+                          field: value as ItemPredicateFieldPath,
+                          operator: defaultOperatorForField(value as ItemPredicateFieldPath),
+                          rawValue: "",
+                        }
+                      : item,
+                  ),
+                )
+              }
+              options={conditionFieldOptions.length ? conditionFieldOptions : FIELD_OPTIONS}
+            />
+            <SelectField
+              label="Operador"
+              value={condition.operator}
+              disabled={!canEdit || submitting}
+              onChange={(value) =>
+                setConditions((prev) =>
+                  prev.map((item) =>
+                    item.id === condition.id
+                      ? {
+                          ...item,
+                          operator: value as ItemPredicateOperator,
+                          rawValue: value === "IS_ZERO" ? "" : item.rawValue,
+                        }
+                      : item,
+                  ),
+                )
+              }
+              options={operatorsForField(condition.field)}
+            />
+            <DefaultInput
+              label="Valor"
+              value={condition.rawValue}
+              disabled={!canEdit || submitting || condition.operator === "IS_ZERO"}
+              placeholder={placeholderForCondition(condition)}
+              onChange={(event) =>
+                setConditions((prev) =>
+                  prev.map((item) =>
+                    item.id === condition.id
+                      ? { ...item, rawValue: event.target.value }
+                      : item,
+                  ),
+                )
+              }
+            />
+            <div className="flex items-end">
+              <IconButton
+                title="Remover condição"
+                variant="danger"
+                disabled={!canEdit || submitting || conditions.length <= 1}
+                onClick={() =>
+                  setConditions((prev) =>
+                    prev.filter((item) => item.id !== condition.id),
+                  )
+                }
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </div>
+          </div>
+        ))}
+        <DefaultButton
+          type="button"
+          variant="secondary"
+          disabled={!canEdit || submitting}
+          onClick={() => setConditions((prev) => [...prev, newEditableCondition()])}
+        >
+          Adicionar condição
+        </DefaultButton>
+      </div>
+
+      <div className="mt-4">
+        <label className={fieldLabelClass}>Mensagem exibida</label>
+        <textarea
+          className={`${fieldControlBaseClass} min-h-20`}
+          value={message}
+          disabled={!canEdit || submitting}
+          placeholder="Ex.: CFOP {{C170.CFOP}} com CST inesperado {{C170.CST_ICMS}}"
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <DefaultButton
+          type="button"
+          disabled={!canEdit || submitting}
+          onClick={() => void submit()}
+        >
+          {submitting ? "Criando..." : "Criar análise em draft"}
+        </DefaultButton>
+        <DefaultButton type="button" variant="secondary" onClick={onCancel}>
+          Cancelar
+        </DefaultButton>
+      </div>
+    </InfoCard>
+  );
+}
+
 function RuleDetailModal({
   rule,
   versions,
   audit,
+  groups,
   loading,
   tab,
   canEdit,
@@ -807,10 +1399,14 @@ function RuleDetailModal({
   onRollback,
   onToggleActive,
   onChangeMode,
+  onUpdateMetadata,
+  onUpdateGroup,
+  onDelete,
 }: {
   rule: SpedRuleDetail;
   versions: SpedRuleVersion[];
   audit: SpedRuleAuditLog[];
+  groups: SpedAnalysisGroup[];
   loading: boolean;
   tab: ModalTab;
   canEdit: boolean;
@@ -828,6 +1424,15 @@ function RuleDetailModal({
   onRollback: (version?: SpedRuleVersion) => void;
   onToggleActive: () => void;
   onChangeMode: (mode: SpedRuleOperationalMode) => void;
+  onUpdateMetadata: (payload: {
+    name?: string;
+    description?: string;
+    severity?: SpedRuleListItem["severity"];
+    executionOrder?: number;
+    reason?: string;
+  }) => Promise<void>;
+  onUpdateGroup: (groupId: number | null) => Promise<void>;
+  onDelete: () => void;
 }) {
   const currentVersion = rule.currentVersionDetail;
 
@@ -910,8 +1515,12 @@ function RuleDetailModal({
             <RuleDetails
               rule={rule}
               currentVersion={currentVersion}
+              groups={groups}
               canEdit={canEdit}
               onChangeMode={onChangeMode}
+              onUpdateMetadata={onUpdateMetadata}
+              onUpdateGroup={onUpdateGroup}
+              onDelete={onDelete}
             />
           ) : null}
 
@@ -954,15 +1563,78 @@ function RuleDetailModal({
 function RuleDetails({
   rule,
   currentVersion,
+  groups,
   canEdit,
   onChangeMode,
+  onUpdateMetadata,
+  onUpdateGroup,
+  onDelete,
 }: {
   rule: SpedRuleDetail;
   currentVersion: SpedRuleVersion | null;
+  groups: SpedAnalysisGroup[];
   canEdit: boolean;
   onChangeMode: (mode: SpedRuleOperationalMode) => void;
+  onUpdateMetadata: (payload: {
+    name?: string;
+    description?: string;
+    severity?: SpedRuleListItem["severity"];
+    executionOrder?: number;
+    reason?: string;
+  }) => Promise<void>;
+  onUpdateGroup: (groupId: number | null) => Promise<void>;
+  onDelete: () => void;
 }) {
   const definition = getItemPredicateDefinition(currentVersion?.definition);
+  const [metadataName, setMetadataName] = useState(rule.name);
+  const [metadataDescription, setMetadataDescription] = useState(
+    rule.description ?? "",
+  );
+  const [metadataOrder, setMetadataOrder] = useState(String(rule.executionOrder ?? 0));
+  const [selectedGroupId, setSelectedGroupId] = useState(
+    rule.groupId == null ? "" : String(rule.groupId),
+  );
+  const [savingMetadata, setSavingMetadata] = useState(false);
+
+  useEffect(() => {
+    setMetadataName(rule.name);
+    setMetadataDescription(rule.description ?? "");
+    setMetadataOrder(String(rule.executionOrder ?? 0));
+    setSelectedGroupId(rule.groupId == null ? "" : String(rule.groupId));
+  }, [rule.description, rule.executionOrder, rule.groupId, rule.name]);
+
+  async function saveMetadata() {
+    const executionOrder = Number(metadataOrder);
+    if (!metadataName.trim()) {
+      toast.error("Informe o nome da análise.");
+      return;
+    }
+    if (!Number.isInteger(executionOrder) || executionOrder < 0) {
+      toast.error("Informe uma ordem válida.");
+      return;
+    }
+
+    setSavingMetadata(true);
+    try {
+      await onUpdateMetadata({
+        name: metadataName.trim(),
+        description: metadataDescription.trim() || undefined,
+        executionOrder,
+        reason: "Metadados atualizados pela tela administrativa",
+      });
+    } finally {
+      setSavingMetadata(false);
+    }
+  }
+
+  async function saveGroup() {
+    setSavingMetadata(true);
+    try {
+      await onUpdateGroup(selectedGroupId ? Number(selectedGroupId) : null);
+    } finally {
+      setSavingMetadata(false);
+    }
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -1011,6 +1683,69 @@ function RuleDetails({
       </section>
 
       <aside className="space-y-4">
+        <InfoCard title="Cadastro">
+          <div className="space-y-3">
+            <DefaultInput
+              label="Nome"
+              value={metadataName}
+              disabled={!canEdit || savingMetadata}
+              onChange={(event) => setMetadataName(event.target.value)}
+            />
+            <div>
+              <label className={fieldLabelClass}>Descrição</label>
+              <textarea
+                className={`${fieldControlBaseClass} min-h-20`}
+                value={metadataDescription}
+                disabled={!canEdit || savingMetadata}
+                onChange={(event) => setMetadataDescription(event.target.value)}
+              />
+            </div>
+            <DefaultInput
+              label="Ordem"
+              type="number"
+              min={0}
+              value={metadataOrder}
+              disabled={!canEdit || savingMetadata}
+              onChange={(event) => setMetadataOrder(event.target.value)}
+            />
+            <DefaultButton
+              type="button"
+              className="w-full"
+              disabled={!canEdit || savingMetadata}
+              onClick={() => void saveMetadata()}
+            >
+              Salvar metadados
+            </DefaultButton>
+          </div>
+        </InfoCard>
+
+        <InfoCard title="Grupo">
+          <div className="space-y-3">
+            <SelectField
+              label="Grupo configurável"
+              value={selectedGroupId}
+              disabled={!canEdit || savingMetadata}
+              onChange={setSelectedGroupId}
+              options={[
+                { value: "", label: "Sem grupo" },
+                ...groups.map((group) => ({
+                  value: String(group.id),
+                  label: `${group.name}${group.active ? "" : " (inativo)"}`,
+                })),
+              ]}
+            />
+            <DefaultButton
+              type="button"
+              variant="secondary"
+              className="w-full"
+              disabled={!canEdit || savingMetadata}
+              onClick={() => void saveGroup()}
+            >
+              Mover análise
+            </DefaultButton>
+          </div>
+        </InfoCard>
+
         <InfoCard title="Governança">
           <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-200">
             <p>Origem exibida: {sourceLabel(rule.source)}</p>
@@ -1043,6 +1778,22 @@ function RuleDetails({
 
         <InfoCard title="JSON somente leitura">
           <ReadonlyJson value={currentVersion?.definition ?? {}} />
+        </InfoCard>
+
+        <InfoCard title="Exclusão segura">
+          <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">
+            Regras com publicação ou execução são arquivadas pelo backend para
+            preservar histórico fiscal.
+          </p>
+          <DefaultButton
+            type="button"
+            variant="secondary"
+            className="w-full border border-rose-200 text-rose-700 hover:bg-rose-50"
+            disabled={!canEdit}
+            onClick={onDelete}
+          >
+            Excluir / arquivar análise
+          </DefaultButton>
         </InfoCard>
       </aside>
     </div>
@@ -2059,6 +2810,29 @@ function buildConditionGroup(conditions: EditableCondition[]): ItemPredicateCond
   };
 }
 
+function buildDefaultItemPredicateResultDefinition(message: string) {
+  return {
+    fields: [
+      { name: "chave", description: "Chave da nota", order: 1, dataType: "string" },
+      { name: "numDoc", description: "Número documento", order: 2, dataType: "string" },
+      { name: "codItem", description: "Código item", order: 3, dataType: "string" },
+      { name: "descrItem", description: "Descrição item", order: 4, dataType: "string" },
+      { name: "cfop", description: "CFOP", order: 5, dataType: "string" },
+      { name: "cstICMS", description: "CST ICMS", order: 6, dataType: "string" },
+      { name: "erro", description: "Erro", order: 7, dataType: "string" },
+    ],
+    issueFields: [
+      { name: "chave", source: "NOTE.CHAVE" },
+      { name: "numDoc", source: "C100.NUM_DOC" },
+      { name: "codItem", source: "C170.COD_ITEM" },
+      { name: "descrItem", source: "0200.DESCR_ITEM" },
+      { name: "cfop", source: "C170.CFOP" },
+      { name: "cstICMS", source: "C170.CST_ICMS" },
+      { name: "erro", template: message },
+    ],
+  };
+}
+
 function valuesFromRaw(condition: EditableCondition) {
   const values = condition.rawValue
     .split(/[,;\n]/g)
@@ -2135,6 +2909,8 @@ function operatorsForField(field: ItemPredicateFieldPath) {
 
 function placeholderForCondition(condition: EditableCondition) {
   if (condition.operator === "IS_ZERO") return "Sem valor";
+  if (condition.field === "C170.COD_ITEM") return "ITEM001";
+  if (condition.field === "C170.COD_NAT") return "1101";
   if (condition.field === "C170.CFOP") return "1406 ou 1406, 1407";
   if (condition.field === "C170.CST_ICMS") return "060 ou 000, 020";
   return "0";
