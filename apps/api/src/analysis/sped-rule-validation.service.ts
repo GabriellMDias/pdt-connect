@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { CreateSpedRuleDraftDto } from './dto/sped-rule-admin.dto';
 import {
+  ITEM_PREDICATE_DSL_VERSION,
   ItemPredicateValidationError,
   validateItemPredicateRule,
   type ItemPredicateResultDefinition,
@@ -121,6 +122,32 @@ export class SpedRuleValidationService {
 
       throw error;
     }
+  }
+
+  buildInitialVersion(
+    rule: RuleIdentity,
+    definitionInput: unknown,
+    resultDefinitionInput: unknown,
+  ): ValidatedSpedRuleDraft {
+    this.assertManageableRule(rule);
+    const clonedDefinition = cloneJson(definitionInput);
+    const definitionInputRecord =
+      clonedDefinition &&
+      typeof clonedDefinition === 'object' &&
+      !Array.isArray(clonedDefinition)
+        ? (clonedDefinition as Record<string, unknown>)
+        : {};
+
+    const definition = {
+      dslVersion: ITEM_PREDICATE_DSL_VERSION,
+      kind: SpedRuleKind.ITEM_PREDICATE,
+      root: 'C170',
+      fixedAnalysisCode: rule.code,
+      severity: SpedRuleSeverity.ERROR,
+      ...definitionInputRecord,
+    };
+
+    return this.validateVersion(rule, definition, resultDefinitionInput);
   }
 }
 

@@ -3,7 +3,12 @@ import type {
   SpedAnalysisResultPayload,
   SpedAnalysisContext,
 } from '../contracts/sped-analysis.contract';
-import type { Registro0200, RegistroC100, RegistroC170 } from '../parsers/types';
+import type {
+  Registro0200,
+  Registro0400,
+  RegistroC100,
+  RegistroC170,
+} from '../parsers/types';
 import {
   ItemPredicateOperator,
   validateItemPredicateRule,
@@ -13,12 +18,14 @@ import {
   type ItemPredicateOutputFieldPath,
   type ValidatedItemPredicateRule,
 } from './item-predicate-dsl';
+import { isItemPredicateConditionField } from './sped-field-catalog';
 
 type ItemPredicateRowContext = {
   chave: string;
   c100: RegistroC100;
   c170: RegistroC170;
   item0200?: Registro0200;
+  registro0400?: Registro0400;
 };
 
 export class ItemPredicateEvaluator {
@@ -40,6 +47,7 @@ export class ItemPredicateEvaluator {
           c100: nota.c100,
           c170: item,
           item0200: context.itens0200.get(item.COD_ITEM),
+          registro0400: context.registros0400.get(item.COD_NAT),
         };
 
         if (matchesGroup(rule.definition.when, rowContext)) {
@@ -139,7 +147,7 @@ function resolveTemplateField(
   field: string,
   row: ItemPredicateRowContext,
 ): string | number | undefined {
-  if (field === 'C170.CFOP' || field === 'C170.CST_ICMS' || field === 'C170.VL_ICMS') {
+  if (isItemPredicateConditionField(field)) {
     return resolveConditionField(field, row);
   }
 
@@ -157,6 +165,10 @@ function resolveConditionField(
       return row.c170.CST_ICMS;
     case 'C170.VL_ICMS':
       return row.c170.VL_ICMS;
+    case 'C170.COD_ITEM':
+      return row.c170.COD_ITEM;
+    case 'C170.COD_NAT':
+      return row.c170.COD_NAT;
   }
 }
 
@@ -171,8 +183,14 @@ function resolveOutputField(
       return row.c100.NUM_DOC;
     case 'C170.COD_ITEM':
       return row.c170.COD_ITEM;
+    case 'C170.COD_NAT':
+      return row.c170.COD_NAT;
     case '0200.DESCR_ITEM':
       return row.item0200?.DESCR_ITEM;
+    case '0200.TIPO_ITEM':
+      return row.item0200?.TIPO_ITEM;
+    case '0400.DESCR_NAT':
+      return row.registro0400?.DESCR_NAT;
     case 'C170.CFOP':
       return row.c170.CFOP;
     case 'C170.CST_ICMS':

@@ -75,6 +75,24 @@ describe('SpedRulesService', () => {
     );
   });
 
+  it('exposes the central SPED field catalog for guided configuration UIs', () => {
+    expect(service.getFieldCatalog()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: 'C170.CFOP',
+          canUseInItemPredicateCondition: true,
+          canUseInResult: true,
+        }),
+        expect.objectContaining({
+          key: '0200.TIPO_ITEM',
+          canUseInItemPredicateCondition: false,
+          canUseInLookupPredicateCondition: true,
+          canUseInResult: true,
+        }),
+      ]),
+    );
+  });
+
   it('creates a configurable rule cadastro disabled until it has a published version', async () => {
     const created = buildRule({
       id: 22,
@@ -140,6 +158,80 @@ describe('SpedRulesService', () => {
       data: expect.objectContaining({
         action: SpedRuleAuditAction.CREATED,
         userId: 5,
+      }),
+    });
+  });
+
+  it('creates an ITEM_PREDICATE rule with an initial draft version', async () => {
+    const seed = getSeedRule();
+    const { fixedAnalysisCode: _fixedAnalysisCode, ...definition } =
+      seed.definition;
+    const created = buildRule({
+      id: 23,
+      code: 'NOVA_ITEM_PREDICATE',
+      name: 'Nova item predicate',
+      currentVersionId: null,
+      currentVersion: null,
+      active: false,
+      operationalMode: SpedRuleOperationalMode.DISABLED,
+      analysisTypeId: null,
+      analysisType: null,
+    });
+    const initialVersion = {
+      ...buildVersion(1, SpedRuleVersionStatus.DRAFT),
+      id: 501,
+      ruleId: created.id,
+      definition: {
+        ...definition,
+        fixedAnalysisCode: created.code,
+      },
+    };
+    const detail = {
+      ...created,
+      versions: [initialVersion],
+      executions: [],
+    };
+
+    spedRule.create.mockResolvedValue(created);
+    spedRuleVersion.create.mockResolvedValue(initialVersion);
+    spedRule.findUnique.mockResolvedValue(detail);
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+    spedRuleExecution.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.create(
+        {
+          code: created.code,
+          name: created.name,
+          definition,
+          resultDefinition: seed.resultDefinition as unknown as Record<
+            string,
+            unknown
+          >,
+        },
+        6,
+      ),
+    ).resolves.toMatchObject({
+      code: created.code,
+      versions: [
+        expect.objectContaining({
+          status: SpedRuleVersionStatus.DRAFT,
+        }),
+      ],
+    });
+
+    expect(spedRuleVersion.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        ruleId: created.id,
+        version: 1,
+        status: SpedRuleVersionStatus.DRAFT,
+        createdByUserId: 6,
+      }),
+    });
+    expect(spedRuleAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: SpedRuleAuditAction.VERSION_CREATED,
+        userId: 6,
       }),
     });
   });

@@ -31,6 +31,7 @@ import {
 import { SpedRuleAuditService } from './sped-rule-audit.service';
 import { SpedRuleValidationService } from './sped-rule-validation.service';
 import { toPrismaJson } from './configurable-rules/sped-rule-checksum';
+import { getSpedConfigurableFieldCatalog } from './configurable-rules/sped-field-catalog';
 
 const RECENT_SHADOW_SIGNAL_DAYS = 30;
 const MAX_HISTORY_PAGE_SIZE = 200;
@@ -82,6 +83,10 @@ export class SpedRulesService {
     );
   }
 
+  getFieldCatalog() {
+    return getSpedConfigurableFieldCatalog();
+  }
+
   async get(id: number) {
     const rule = await this.findRuleOrThrow(id, {
       group: {
@@ -124,9 +129,16 @@ export class SpedRulesService {
   }
 
   async create(dto: CreateSpedRuleDto, userId?: number | null) {
-    const identity = this.normalizeCreateIdentity(dto);
+    const hasInitialVersion = Boolean(dto.definition || dto.resultDefinition);
+    const identity = this.normalizeCreateIdentity(dto, hasInitialVersion);
     const group = await this.ensureGroupExists(dto.groupId ?? null);
     const auditUserId = normalizeUserId(userId);
+
+    if (Boolean(dto.definition) !== Boolean(dto.resultDefinition)) {
+      throw new BadRequestException(
+        'definition e resultDefinition devem ser informados juntos para criar a versao inicial.',
+      );
+    }
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -147,9 +159,46 @@ export class SpedRulesService {
           },
         });
 
+        let version: any = null;
+
+        if (hasInitialVersion) {
+          const validated = this.validator.buildInitialVersion(
+            rule,
+            dto.definition,
+            dto.resultDefinition,
+          );
+          const status = dto.publish
+            ? SpedRuleVersionStatus.PUBLISHED
+            : SpedRuleVersionStatus.DRAFT;
+          const publishedAt = dto.publish ? new Date() : null;
+
+          version = await tx.spedRuleVersion.create({
+            data: {
+              ruleId: rule.id,
+              version: 1,
+              status,
+              definition: toPrismaJson(validated.definition),
+              resultDefinition: toPrismaJson(validated.resultDefinition),
+              checksum: validated.checksum,
+              createdByUserId: auditUserId,
+              approvedByUserId: dto.publish ? auditUserId : null,
+              publishedAt,
+            },
+          });
+
+          if (dto.publish) {
+            await tx.spedRule.update({
+              where: { id: rule.id },
+              data: {
+                currentVersionId: version.id,
+              },
+            });
+          }
+        }
+
         await this.audit.record(tx, {
           ruleId: rule.id,
-          ruleVersionId: null,
+          ruleVersionId: version?.id ?? null,
           action: SpedRuleAuditAction.CREATED,
           before: null,
           after: {
@@ -166,6 +215,25 @@ export class SpedRulesService {
           reason: dto.reason,
           userId: auditUserId,
         });
+
+        if (version) {
+          await this.audit.record(tx, {
+            ruleId: rule.id,
+            ruleVersionId: version.id,
+            action: dto.publish
+              ? SpedRuleAuditAction.PUBLISHED
+              : SpedRuleAuditAction.VERSION_CREATED,
+            before: null,
+            after: {
+              versionId: version.id,
+              version: version.version,
+              status: version.status,
+              checksum: version.checksum,
+            },
+            reason: dto.reason,
+            userId: auditUserId,
+          });
+        }
 
         return rule;
       });
@@ -746,7 +814,10 @@ export class SpedRulesService {
     return group;
   }
 
-  private normalizeCreateIdentity(dto: CreateSpedRuleDto) {
+  private normalizeCreateIdentity(
+    dto: CreateSpedRuleDto,
+    hasInitialVersion: boolean,
+  ) {
     const source = dto.source ?? SpedRuleSource.CONFIGURABLE;
     const kind =
       dto.kind ?? (source === SpedRuleSource.FIXED_CODE
@@ -767,13 +838,20 @@ export class SpedRulesService {
         );
       }
 
-      if (dto.active === true) {
+      if (!hasInitialVersion && dto.active === true) {
         throw new BadRequestException(
           'Crie e publique uma versao antes de ativar uma regra configuravel nova.',
         );
       }
 
+      if (hasInitialVersion && !dto.publish && dto.active === true) {
+        throw new BadRequestException(
+          'Regra configuravel com versao inicial DRAFT deve permanecer inativa ate a publicacao.',
+        );
+      }
+
       if (
+        !hasInitialVersion &&
         dto.operationalMode &&
         dto.operationalMode !== SpedRuleOperationalMode.DISABLED
       ) {
@@ -782,12 +860,39 @@ export class SpedRulesService {
         );
       }
 
+      if (
+        hasInitialVersion &&
+        !dto.publish &&
+        dto.operationalMode &&
+        dto.operationalMode !== SpedRuleOperationalMode.DISABLED
+      ) {
+        throw new BadRequestException(
+          'Regra configuravel com versao inicial DRAFT deve iniciar DISABLED.',
+        );
+      }
+
+      if (
+        dto.operationalMode === SpedRuleOperationalMode.FIXED_ONLY ||
+        dto.operationalMode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL
+      ) {
+        throw new BadRequestException(
+          'Regra configuravel nova so pode iniciar em DISABLED ou SHADOW.',
+        );
+      }
+
+      const active = hasInitialVersion ? dto.active ?? false : false;
+      const operationalMode =
+        dto.operationalMode ??
+        (active
+          ? SpedRuleOperationalMode.SHADOW
+          : SpedRuleOperationalMode.DISABLED);
+
       return {
         source,
         kind,
         severity,
-        active: false,
-        operationalMode: SpedRuleOperationalMode.DISABLED,
+        active,
+        operationalMode,
       };
     }
 

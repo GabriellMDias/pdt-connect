@@ -117,6 +117,34 @@ export class CreateSpedRuleDto {
   operationalMode?: SpedRuleOperationalMode;
 
   @ApiPropertyOptional({
+    description:
+      'Definicao inicial ITEM_PREDICATE. Se informada, resultDefinition tambem e obrigatoria.',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject()
+  definition?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'Definicao dos campos de resultado/apontamento da versao inicial.',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject()
+  resultDefinition?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'Publica imediatamente a versao inicial validada. Se falso, cria DRAFT.',
+    example: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  @ToBoolean()
+  publish?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Ordem relativa de execucao/exibicao.',
     example: 170,
   })

@@ -72,6 +72,16 @@ export class SpedRulesController {
     return this.service.create(dto, getUserId(req));
   }
 
+  @Get('field-catalog')
+  @Permissions('sped:consultarRegras')
+  @ApiOperation({
+    summary: 'Listar catalogo de campos permitidos para regras SPED',
+  })
+  @ApiOkResponse({ type: Object, isArray: true })
+  getFieldCatalog() {
+    return this.service.getFieldCatalog();
+  }
+
   @Get(':id')
   @Permissions('sped:consultarRegras')
   @ApiOperation({ summary: 'Consultar uma regra SPED configuravel' })

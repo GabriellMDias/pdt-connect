@@ -4,37 +4,26 @@ import {
   type SpedAnalysisDataType,
   type SpedAnalysisField,
 } from '../contracts/sped-analysis.contract';
+import {
+  ITEM_PREDICATE_CONDITION_FIELD_KEYS,
+  ITEM_PREDICATE_CONDITION_FIELD_TYPES,
+  ITEM_PREDICATE_OUTPUT_FIELD_KEYS,
+  SpedConfigurableOperator,
+  type SpedConfigurableFieldValueType,
+} from './sped-field-catalog';
 
 export const ITEM_PREDICATE_DSL_VERSION = 1;
 
-export const ItemPredicateOperator = {
-  EQ: 'EQ',
-  NEQ: 'NEQ',
-  IN: 'IN',
-  NOT_IN: 'NOT_IN',
-  GT: 'GT',
-  GTE: 'GTE',
-  LT: 'LT',
-  LTE: 'LTE',
-  IS_ZERO: 'IS_ZERO',
-} as const;
+export const ItemPredicateOperator = SpedConfigurableOperator;
 
 export type ItemPredicateOperator =
   (typeof ItemPredicateOperator)[keyof typeof ItemPredicateOperator];
 
 export type ItemPredicateFieldPath =
-  | 'C170.CFOP'
-  | 'C170.CST_ICMS'
-  | 'C170.VL_ICMS';
+  (typeof ITEM_PREDICATE_CONDITION_FIELD_KEYS)[number];
 
 export type ItemPredicateOutputFieldPath =
-  | 'NOTE.CHAVE'
-  | 'C100.NUM_DOC'
-  | 'C170.COD_ITEM'
-  | '0200.DESCR_ITEM'
-  | 'C170.CFOP'
-  | 'C170.CST_ICMS'
-  | 'C170.VL_ICMS';
+  (typeof ITEM_PREDICATE_OUTPUT_FIELD_KEYS)[number];
 
 export interface ItemPredicateCondition {
   field: ItemPredicateFieldPath;
@@ -78,27 +67,17 @@ export interface ValidatedItemPredicateRule {
   resultDefinition: ItemPredicateResultDefinition;
 }
 
-type FieldType = 'string' | 'number';
+type FieldType = SpedConfigurableFieldValueType;
 
 const MAX_GROUP_DEPTH = 3;
 const MAX_CONDITION_COUNT = 20;
 const MAX_GROUP_WIDTH = 10;
 
-const CONDITION_FIELDS: Record<ItemPredicateFieldPath, FieldType> = {
-  'C170.CFOP': 'string',
-  'C170.CST_ICMS': 'string',
-  'C170.VL_ICMS': 'number',
-};
+const CONDITION_FIELDS = ITEM_PREDICATE_CONDITION_FIELD_TYPES;
 
-const OUTPUT_FIELDS = new Set<ItemPredicateOutputFieldPath>([
-  'NOTE.CHAVE',
-  'C100.NUM_DOC',
-  'C170.COD_ITEM',
-  '0200.DESCR_ITEM',
-  'C170.CFOP',
-  'C170.CST_ICMS',
-  'C170.VL_ICMS',
-]);
+const OUTPUT_FIELDS = new Set<ItemPredicateOutputFieldPath>(
+  ITEM_PREDICATE_OUTPUT_FIELD_KEYS,
+);
 
 const SPED_ANALYSIS_DATA_TYPES = new Set<SpedAnalysisDataType>([
   'string',
