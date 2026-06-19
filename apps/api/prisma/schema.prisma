@@ -28,6 +28,7 @@ model User {
   spedRuleVersionsCreated SpedRuleVersion[] @relation("SpedRuleVersionCreatedBy")
   spedRuleVersionsApproved SpedRuleVersion[] @relation("SpedRuleVersionApprovedBy")
   spedRuleAuditLogs SpedRuleAuditLog[]
+  spedAnalysisGroupAuditLogs SpedAnalysisGroupAuditLog[] @relation("SpedAnalysisGroupAuditUser")
   spedRuleTestRuns SpedRuleTestRun[]
 }
 
@@ -429,6 +430,7 @@ enum SpedRuleOperationalMode {
 model SpedRule {
   id                Int                  @id @default(autoincrement())
   analysisTypeId    Int?                 @unique
+  groupId           Int?
   currentVersionId  Int?                 @unique
   code              String               @unique
   name              String
@@ -442,8 +444,10 @@ model SpedRule {
   createdByUserId   Int?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
+  deletedAt         DateTime?
 
   analysisType   AnalysisType?     @relation(fields: [analysisTypeId], references: [id], onDelete: SetNull)
+  group          SpedAnalysisGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   currentVersion SpedRuleVersion?  @relation("CurrentSpedRuleVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
   createdBy      User?             @relation("SpedRuleCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
   versions       SpedRuleVersion[] @relation("SpedRuleVersions")
@@ -453,6 +457,43 @@ model SpedRule {
   @@index([active, executionOrder])
   @@index([operationalMode, executionOrder])
   @@index([source, kind])
+  @@index([groupId])
+  @@index([deletedAt])
+}
+
+model SpedAnalysisGroup {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  name        String
+  description String?   @db.Text
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  rules SpedRule[]
+  auditLogs SpedAnalysisGroupAuditLog[]
+
+  @@index([active, sortOrder])
+  @@index([deletedAt])
+}
+
+model SpedAnalysisGroupAuditLog {
+  id        BigInt   @id @default(autoincrement())
+  groupId   Int?
+  action    String
+  before    Json?
+  after     Json?
+  reason    String?  @db.Text
+  userId    Int?
+  createdAt DateTime @default(now())
+
+  group SpedAnalysisGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  user  User?              @relation("SpedAnalysisGroupAuditUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model SpedRuleVersion {

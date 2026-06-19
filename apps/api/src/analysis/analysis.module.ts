@@ -3,6 +3,7 @@ import { PrismaModule } from 'src/db/prisma/prisma.module';
 import { PgModule } from 'src/db/pg/pg.module';
 
 import { AnalysisController } from './analysis.controller';
+import { SpedAnalysisGroupsController } from './sped-analysis-groups.controller';
 import { SpedRulesController } from './sped-rules.controller';
 import { SpedService } from './sped.service';
 import { StockAnalysisService } from './stock-analysis.service';
@@ -16,12 +17,18 @@ import { SpedRuleTestRunService } from './sped-rule-test-run.service';
 import { SpedRuleValidationService } from './sped-rule-validation.service';
 import { SpedRulesService } from './sped-rules.service';
 import { SpedFileContextService } from './sped-file-context.service';
+import { SpedAnalysisGroupsService } from './sped-analysis-groups.service';
 
 @Module({
   imports: [PrismaModule, PgModule],
-  controllers: [AnalysisController, SpedRulesController],
+  controllers: [
+    AnalysisController,
+    SpedAnalysisGroupsController,
+    SpedRulesController,
+  ],
   providers: [
     AnalysisService,
+    SpedAnalysisGroupsService,
     SpedRulesService,
     SpedRuleValidationService,
     SpedRuleAuditService,

@@ -20,12 +20,28 @@ export default async function seedSpedRules() {
         where: { code: item.code },
         select: { id: true },
       });
+      const group = await tx.spedAnalysisGroup.upsert({
+        where: { code: toGroupCode(item.groupName) },
+        update: {
+          name: item.groupName,
+          active: true,
+        },
+        create: {
+          code: toGroupCode(item.groupName),
+          name: item.groupName,
+          description: `Grupo importado de AnalysisType.groupName: ${item.groupName}`,
+          active: true,
+          sortOrder: item.groupName === 'C170' ? 170 : 0,
+        },
+        select: { id: true },
+      });
       const checksum = buildSpedRuleChecksum(item.definition, item.resultDefinition);
 
       const rule = await tx.spedRule.upsert({
         where: { code: item.code },
         update: {
           analysisTypeId: analysisType?.id ?? null,
+          groupId: group.id,
           name: item.name,
           description: item.description,
           source: SpedRuleSource.CONFIGURABLE,
@@ -37,6 +53,7 @@ export default async function seedSpedRules() {
         },
         create: {
           analysisTypeId: analysisType?.id ?? null,
+          groupId: group.id,
           code: item.code,
           name: item.name,
           description: item.description,
@@ -92,4 +109,12 @@ export default async function seedSpedRules() {
       ITEM_PREDICATE_SEED_RULES.length +
       ' ITEM_PREDICATE shadow rules',
   );
+}
+
+function toGroupCode(groupName: string) {
+  return groupName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }

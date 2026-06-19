@@ -46,8 +46,18 @@ export class SpedRulesService {
     const rules = await this.prisma.spedRule.findMany({
       where: {
         source: SpedRuleSource.CONFIGURABLE,
+        deletedAt: null,
       },
       include: {
+        group: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            active: true,
+            sortOrder: true,
+          },
+        },
         analysisType: {
           select: {
             groupName: true,
@@ -69,6 +79,15 @@ export class SpedRulesService {
 
   async get(id: number) {
     const rule = await this.findRuleOrThrow(id, {
+      group: {
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          active: true,
+          sortOrder: true,
+        },
+      },
       analysisType: {
         select: {
           groupName: true,
@@ -476,7 +495,7 @@ export class SpedRulesService {
         include,
       })
       .then((rule) => {
-        if (!rule) {
+        if (!rule || (rule as any).deletedAt) {
           throw new NotFoundException('Regra SPED nao encontrada.');
         }
 
@@ -487,10 +506,10 @@ export class SpedRulesService {
   private async ensureRuleExists(id: number) {
     const exists = await this.prisma.spedRule.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, deletedAt: true },
     });
 
-    if (!exists) {
+    if (!exists || exists.deletedAt) {
       throw new NotFoundException('Regra SPED nao encontrada.');
     }
   }
@@ -726,7 +745,10 @@ export class SpedRulesService {
       code: rule.code,
       name: rule.name,
       description: rule.description,
-      group: rule.analysisType?.groupName ?? '',
+      groupId: rule.group?.id ?? null,
+      groupCode: rule.group?.code ?? null,
+      group: rule.group?.name ?? rule.analysisType?.groupName ?? '',
+      legacyGroupName: rule.analysisType?.groupName ?? null,
       kind: rule.kind,
       source: rule.source,
       severity: rule.severity,
