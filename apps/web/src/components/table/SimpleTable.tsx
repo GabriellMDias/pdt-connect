@@ -103,8 +103,16 @@ type Props<T> = {
   stickyHeader?: boolean;
 
   getRowKey?: (row: T, idx: number) => React.Key;
+  onRowClick?: (row: T, idx: number) => void;
   onRowDoubleClick?: (row: T, idx: number) => void;
+  onRowKeyDown?: (
+    row: T,
+    idx: number,
+    event: React.KeyboardEvent<HTMLTableRowElement>,
+  ) => void;
   rowClassName?: (row: T, idx: number) => string;
+  rowTabIndex?: (row: T, idx: number) => number | undefined;
+  rowAriaSelected?: (row: T, idx: number) => boolean | undefined;
 
   defaultSort?: SortState;
   sortState?: SortState | null;
@@ -138,8 +146,12 @@ export default function SimpleTable<T>({
 
   stickyHeader = false,
   getRowKey = (_r, i) => i,
+  onRowClick,
   onRowDoubleClick,
+  onRowKeyDown,
   rowClassName,
+  rowTabIndex,
+  rowAriaSelected,
 
   // sorting
   defaultSort,
@@ -517,9 +529,19 @@ export default function SimpleTable<T>({
                 <tr
                   key={getRowKey(row, i)}
                   className={cls}
+                  tabIndex={rowTabIndex?.(row, i)}
+                  aria-selected={rowAriaSelected?.(row, i)}
+                  onClick={
+                    onRowClick ? () => onRowClick(row, i) : undefined
+                  }
                   onDoubleClick={
                     onRowDoubleClick
                       ? () => onRowDoubleClick(row, i)
+                      : undefined
+                  }
+                  onKeyDown={
+                    onRowKeyDown
+                      ? (event) => onRowKeyDown(row, i, event)
                       : undefined
                   }
                 >

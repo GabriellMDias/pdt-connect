@@ -25,11 +25,20 @@ import type { CostCenter, GetDREParams, Store, DREByCostCenter } from "./types";
 import DRETable from "./components/DRETable";
 import EditarValoresResultadoModal from "./components/EditarValoresResultadoModal";
 import FullscreenLoader from "../../../components/loading/FullscreenLoader";
+import ConfirmModal from "../../../components/modals/ConfirmModal";
 import { toast } from "react-toastify";
 import { RESULTADO_DIARIO_LINE_CONFIG, type ResultadoDiarioLineConfig } from "./resultado-diario.config";
 import { dailyResultDtosToLineConfig } from "./resultado-diario.api-config";
 
 type ResultadoActionModal = "consolidate" | "edit-values" | null;
+
+type ConsolidationConfirmAction = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  tone?: "primary" | "danger";
+  run: () => Promise<void>;
+};
 
 const DRE_PARAMETERS_PERMISSION = "dre:configurar-dre";
 const DRE_CONSOLIDATION_PERMISSION = "dre:consolidar";
@@ -379,6 +388,9 @@ function ConsolidarResultadoModal({
   const [dryRunResult, setDryRunResult] = useState<DailyResultConsolidationDryRunResponse | null>(null);
   const [dryRunStoreName, setDryRunStoreName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] =
+    useState<ConsolidationConfirmAction | null>(null);
+  const [confirmActionLoading, setConfirmActionLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -396,6 +408,8 @@ function ConsolidarResultadoModal({
     setDryRunLoadingKey(null);
     setConfirmLoading(false);
     setReverseLoadingKey(null);
+    setConfirmAction(null);
+    setConfirmActionLoading(false);
     setError(null);
   }, [endDate, open, selectedStoreIds, startDate]);
 
@@ -469,12 +483,18 @@ function ConsolidarResultadoModal({
   }
 
   async function estornarConsolidacao(row: MonthlyResultConsolidationStatusRow) {
-    const confirmed = window.confirm(
-      `Estornar a consolidacao de ${row.storeName} em ${formatMonth(row.month)}? Os valores em MonthlyResult serao preservados, mas o Resultado Diario voltara a usar o calculo nao consolidado para este mes/loja.`,
-    );
+    setConfirmAction({
+      title: "Estornar consolidação",
+      message:
+        `Estornar a consolidação de ${row.storeName} em ${formatMonth(row.month)}?\n\n` +
+        "Os valores em MonthlyResult serão preservados, mas o Resultado Diário voltará a usar o cálculo não consolidado para este mês/loja.",
+      confirmLabel: "Estornar",
+      tone: "danger",
+      run: () => executarEstornoConsolidacao(row),
+    });
+  }
 
-    if (!confirmed) return;
-
+  async function executarEstornoConsolidacao(row: MonthlyResultConsolidationStatusRow) {
     const key = rowKey(row);
     setError(null);
     setDryRunResult(null);
@@ -517,19 +537,28 @@ function ConsolidarResultadoModal({
       return;
     }
 
-    const confirmed = window.confirm(
-      `Deseja confirmar a consolidação deste mês? Após confirmar, os valores serão gravados no resultado mensal.\n\n${dryRunStoreName || `Loja ${dryRunResult.storeId}`} - ${formatMonth(dryRunResult.month)}`,
-    );
+    const resultSnapshot = dryRunResult;
+    const storeNameSnapshot = dryRunStoreName;
+    setConfirmAction({
+      title: "Confirmar consolidação",
+      message:
+        "Deseja confirmar a consolidação deste mês? Após confirmar, os valores serão gravados no resultado mensal.\n\n" +
+        `${storeNameSnapshot || `Loja ${resultSnapshot.storeId}`} - ${formatMonth(resultSnapshot.month)}`,
+      confirmLabel: "Confirmar",
+      run: () => executarConfirmacaoConsolidacao(resultSnapshot),
+    });
+  }
 
-    if (!confirmed) return;
-
+  async function executarConfirmacaoConsolidacao(
+    resultSnapshot: DailyResultConsolidationDryRunResponse,
+  ) {
     setError(null);
 
     try {
       setConfirmLoading(true);
       const result = await confirmConsolidation({
-        month: dryRunResult.month,
-        storeId: dryRunResult.storeId,
+        month: resultSnapshot.month,
+        storeId: resultSnapshot.storeId,
       });
 
       setRows((currentRows) =>
@@ -562,6 +591,18 @@ function ConsolidarResultadoModal({
     }
   }
 
+  async function runConfirmAction() {
+    if (!confirmAction || confirmActionLoading) return;
+
+    setConfirmActionLoading(true);
+    try {
+      await confirmAction.run();
+      setConfirmAction(null);
+    } finally {
+      setConfirmActionLoading(false);
+    }
+  }
+
   if (!open) return null;
 
   return (
@@ -580,7 +621,7 @@ function ConsolidarResultadoModal({
           </div>
           <button
             type="button"
-            className="text-neutral-500 transition-colors hover:text-neutral-700 dark:text-white/70 dark:hover:text-white"
+            className="cursor-pointer text-neutral-500 transition-colors hover:text-neutral-700 dark:text-white/70 dark:hover:text-white"
             onClick={onClose}
             aria-label="Fechar"
           >
@@ -725,6 +766,21 @@ function ConsolidarResultadoModal({
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        message={confirmAction?.message ?? ""}
+        confirmLabel={
+          confirmActionLoading ? "Processando..." : confirmAction?.confirmLabel
+        }
+        confirmTone={confirmAction?.tone}
+        loading={confirmActionLoading}
+        onCancel={() => {
+          if (!confirmActionLoading) setConfirmAction(null);
+        }}
+        onConfirm={() => void runConfirmAction()}
+      />
     </div>
   );
 }

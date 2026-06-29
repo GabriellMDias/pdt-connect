@@ -1,14 +1,13 @@
 // src/components/Sidebar/Sidebar.tsx
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ThemeSwitch from '../ThemeSwitch';
 import SidebarButton from './SidebarButton';
 import SidebarItem from './SidebarItem';
-import { protectedRoutes } from '../../routes/protectedRoutes';
-import { filterRoutesByPermissions } from './filterRoutesByPermissions';
 import { useAuth } from '../../hooks/useAuth';
+import { useVisibleMenuRoutes } from './useVisibleMenuRoutes';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -16,16 +15,12 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isOpen, toggleMenu }: SidebarProps) {
-  const { logout, permissions, userId } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const asideRef = useRef<HTMLDivElement | null>(null);
   const appVersion = import.meta.env.VITE_APP_VERSION;
-
-  const filteredRoutes = useMemo(() => {
-    const perms = Array.isArray(permissions) ? permissions : [];
-    return filterRoutesByPermissions(protectedRoutes, perms, userId);
-  }, [permissions, userId]);
+  const filteredRoutes = useVisibleMenuRoutes();
 
   // Fecha no mobile quando navegar
   useEffect(() => {

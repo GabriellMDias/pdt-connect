@@ -11,6 +11,8 @@
     "label": "Consultar Relatório SPED",
     "useStorePermission": true
   },
+  { "code": "sped:consultarRegras", "label": "Consultar regras SPED" },
+  { "code": "sped:editarRegras", "label": "Editar regras SPED" },
   {
     "code": "expense:consultar",
     "label": "Consultar Despesas",

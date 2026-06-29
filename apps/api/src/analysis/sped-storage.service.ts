@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
 import { createReadStream } from 'fs';
 import { mkdir } from 'fs/promises';
-import { basename, extname, isAbsolute, relative, resolve, sep } from 'path';
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'path';
 import type { Options as MulterOptions } from 'multer';
 import { diskStorage } from 'multer';
 
@@ -59,6 +59,34 @@ export const spedUploadOptions: MulterOptions = {
 
 @Injectable()
 export class SpedStorageService {
+  resolveStoredFilePath(args: {
+    relativePath?: string | null;
+    storedName?: string | null;
+  }) {
+    const storagePath = getSpedStoragePath();
+    const storageKey = (args.relativePath || args.storedName || '').replace(/\\/g, '/');
+
+    if (!storageKey.trim()) {
+      throw new BadRequestException(
+        'Arquivo SPED sem caminho de armazenamento registrado.',
+      );
+    }
+
+    const absoluteFilePath = resolve(join(storagePath, storageKey));
+    const relativeFilePath = relative(storagePath, absoluteFilePath);
+
+    if (
+      !relativeFilePath ||
+      relativeFilePath === '..' ||
+      relativeFilePath.startsWith(`..${sep}`) ||
+      isAbsolute(relativeFilePath)
+    ) {
+      throw new BadRequestException('Caminho de armazenamento SPED invalido.');
+    }
+
+    return absoluteFilePath;
+  }
+
   async getMetadata(
     file: Express.Multer.File,
   ): Promise<SpedStoredFileMetadata> {
