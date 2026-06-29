@@ -19,12 +19,15 @@ import { PrismaService } from 'src/db/prisma/prisma.service';
 import {
   CreateSpedRuleDto,
   CreateSpedRuleDraftDto,
+  CreateSpedRuleExceptionDto,
   DeleteSpedRuleDto,
   PublishSpedRuleVersionDto,
   RollbackSpedRuleDto,
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
   UpdateSpedRuleDto,
+  UpdateSpedRuleExceptionActiveDto,
+  UpdateSpedRuleExceptionDto,
   UpdateSpedRuleGroupDto,
   UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
@@ -32,6 +35,13 @@ import { SpedRuleAuditService } from './sped-rule-audit.service';
 import { SpedRuleValidationService } from './sped-rule-validation.service';
 import { toPrismaJson } from './configurable-rules/sped-rule-checksum';
 import { getSpedConfigurableFieldCatalog } from './configurable-rules/sped-field-catalog';
+import {
+  SpedRuleExceptionValidationError,
+  normalizeSpedRuleExceptionCondition,
+  supportsSpedRuleExceptions,
+} from './configurable-rules/item-predicate-exceptions';
+import { syncSpedAnalysisCatalog } from './sped-analysis-catalog-sync';
+import { AnalisesDisponiveis } from './analisesSped/analises-disponiveis';
 
 const RECENT_SHADOW_SIGNAL_DAYS = 30;
 const MAX_HISTORY_PAGE_SIZE = 200;
@@ -50,6 +60,8 @@ export class SpedRulesService {
   ) {}
 
   async list() {
+    await syncSpedAnalysisCatalog(this.prisma);
+
     const rules = await this.prisma.spedRule.findMany({
       where: {
         deletedAt: null,
@@ -431,7 +443,11 @@ export class SpedRulesService {
     userId?: number | null,
   ) {
     const rule = await this.findRuleOrThrow(id, {
-      currentVersion: true,
+      currentVersion: {
+        include: {
+          exceptions: true,
+        },
+      },
     });
     this.validator.assertManageableRule(rule);
 
@@ -470,6 +486,21 @@ export class SpedRulesService {
           createdByUserId: auditUserId,
         },
       });
+
+      if (rule.currentVersion.exceptions.length) {
+        await tx.spedRuleException.createMany({
+          data: rule.currentVersion.exceptions.map((exception) => ({
+            ruleVersionId: version.id,
+            name: exception.name,
+            description: exception.description,
+            condition: toPrismaJson(exception.condition),
+            active: exception.active,
+            order: exception.order,
+            validFrom: exception.validFrom,
+            validUntil: exception.validUntil,
+          })),
+        });
+      }
 
       await this.audit.record(tx, {
         ruleId: rule.id,
@@ -689,6 +720,11 @@ export class SpedRulesService {
     }
 
     if (dto.mode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL) {
+      if (rule.kind !== SpedRuleKind.ITEM_PREDICATE) {
+        throw new BadRequestException(
+          'Somente regras ITEM_PREDICATE podem ser promovidas para oficial nesta etapa.',
+        );
+      }
       await this.ensureOfficialReadiness(rule);
     }
 
@@ -740,6 +776,195 @@ export class SpedRulesService {
     });
 
     return versions.map((version) => this.serializeVersion(version));
+  }
+
+  async listExceptions(id: number) {
+    const target = await this.findExceptionTargetVersion(id, false);
+    if (!target) return [];
+
+    const exceptions = await this.prisma.spedRuleException.findMany({
+      where: { ruleVersionId: target.version.id },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+    });
+
+    return exceptions.map((exception) => this.serializeException(exception));
+  }
+
+  async createException(
+    id: number,
+    dto: CreateSpedRuleExceptionDto,
+    userId?: number | null,
+  ) {
+    const { rule, version } = await this.findExceptionTargetVersion(id, true);
+    const auditUserId = normalizeUserId(userId);
+    const condition = this.buildExceptionCondition(dto, undefined, rule.kind);
+    const name = normalizeRequiredText(
+      dto.name,
+      'O nome da excecao SPED e obrigatorio.',
+    );
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const exception = await tx.spedRuleException.create({
+        data: {
+          ruleVersionId: version.id,
+          name,
+          description: normalizeOptionalText(dto.description),
+          condition: toPrismaJson(condition),
+          active: dto.active ?? true,
+          order: dto.order ?? 0,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: version.id,
+        action: SpedRuleAuditAction.UPDATED,
+        before: null,
+        after: {
+          operation: 'EXCEPTION_CREATED',
+          exception: this.serializeException(exception),
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+
+      return exception;
+    });
+
+    return this.serializeException(created);
+  }
+
+  async updateException(
+    id: number,
+    exceptionId: number,
+    dto: UpdateSpedRuleExceptionDto,
+    userId?: number | null,
+  ) {
+    const { rule } = await this.findExceptionTargetVersion(id, true);
+    const current = await this.findExceptionOrThrow(rule.id, exceptionId);
+    const auditUserId = normalizeUserId(userId);
+    const condition = this.buildExceptionCondition(
+      dto,
+      current.condition,
+      rule.kind,
+    );
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const exception = await tx.spedRuleException.update({
+        where: { id: current.id },
+        data: {
+          name:
+            dto.name !== undefined
+              ? normalizeRequiredText(
+                  dto.name,
+                  'O nome da excecao SPED e obrigatorio.',
+                )
+              : undefined,
+          description:
+            dto.description !== undefined
+              ? normalizeOptionalText(dto.description)
+              : undefined,
+          condition: toPrismaJson(condition),
+          active: dto.active,
+          order: dto.order,
+        },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: exception.ruleVersionId,
+        action: SpedRuleAuditAction.UPDATED,
+        before: {
+          operation: 'EXCEPTION_UPDATED',
+          exception: this.serializeException(current),
+        },
+        after: {
+          operation: 'EXCEPTION_UPDATED',
+          exception: this.serializeException(exception),
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+
+      return exception;
+    });
+
+    return this.serializeException(updated);
+  }
+
+  async updateExceptionActive(
+    id: number,
+    exceptionId: number,
+    dto: UpdateSpedRuleExceptionActiveDto,
+    userId?: number | null,
+  ) {
+    const { rule } = await this.findExceptionTargetVersion(id, true);
+    const current = await this.findExceptionOrThrow(rule.id, exceptionId);
+    const auditUserId = normalizeUserId(userId);
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const exception = await tx.spedRuleException.update({
+        where: { id: current.id },
+        data: { active: dto.active },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: exception.ruleVersionId,
+        action: dto.active
+          ? SpedRuleAuditAction.ACTIVATED
+          : SpedRuleAuditAction.DEACTIVATED,
+        before: {
+          operation: 'EXCEPTION_ACTIVE_CHANGED',
+          active: current.active,
+          exceptionId: current.id,
+        },
+        after: {
+          operation: 'EXCEPTION_ACTIVE_CHANGED',
+          active: exception.active,
+          exceptionId: exception.id,
+        },
+        reason: dto.reason,
+        userId: auditUserId,
+      });
+
+      return exception;
+    });
+
+    return this.serializeException(updated);
+  }
+
+  async removeException(
+    id: number,
+    exceptionId: number,
+    userId?: number | null,
+  ) {
+    const { rule } = await this.findExceptionTargetVersion(id, true);
+    const current = await this.findExceptionOrThrow(rule.id, exceptionId);
+    const auditUserId = normalizeUserId(userId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.spedRuleException.delete({
+        where: { id: current.id },
+      });
+
+      await this.audit.record(tx, {
+        ruleId: rule.id,
+        ruleVersionId: current.ruleVersionId,
+        action: SpedRuleAuditAction.DELETED,
+        before: {
+          operation: 'EXCEPTION_DELETED',
+          exception: this.serializeException(current),
+        },
+        after: null,
+        userId: auditUserId,
+      });
+    });
+
+    return {
+      id: current.id,
+      deleted: true,
+    };
   }
 
   async listAudit(id: number, query: SpedRuleHistoryQueryDto) {
@@ -823,18 +1048,34 @@ export class SpedRulesService {
       dto.kind ?? (source === SpedRuleSource.FIXED_CODE
         ? SpedRuleKind.FIXED_CODE
         : SpedRuleKind.ITEM_PREDICATE);
-    const severity = dto.severity ?? SpedRuleSeverity.ERROR;
+    const severity =
+      dto.severity ??
+      (kind === SpedRuleKind.REPORT_PROJECTION
+        ? SpedRuleSeverity.INFO
+        : SpedRuleSeverity.ERROR);
 
     if (source === SpedRuleSource.CONFIGURABLE) {
-      if (kind !== SpedRuleKind.ITEM_PREDICATE) {
+      if (!isSupportedConfigurableKind(kind)) {
         throw new BadRequestException(
-          'Nesta etapa, novas regras configuraveis so podem usar ITEM_PREDICATE.',
+          'Tipo de regra SPED configuravel nao suportado nesta etapa.',
         );
       }
 
-      if (severity !== SpedRuleSeverity.ERROR) {
+      if (
+        kind === SpedRuleKind.REPORT_PROJECTION &&
+        severity !== SpedRuleSeverity.INFO
+      ) {
         throw new BadRequestException(
-          'Nesta etapa, regras ITEM_PREDICATE configuraveis suportam apenas severidade ERROR.',
+          'Regras REPORT_PROJECTION devem usar severidade INFO.',
+        );
+      }
+
+      if (
+        kind !== SpedRuleKind.REPORT_PROJECTION &&
+        severity !== SpedRuleSeverity.ERROR
+      ) {
+        throw new BadRequestException(
+          'Regras de validacao SPED configuraveis devem usar severidade ERROR.',
         );
       }
 
@@ -923,11 +1164,21 @@ export class SpedRulesService {
   private assertSeverityIsSupported(rule: any, severity: SpedRuleSeverity) {
     if (
       rule.source === SpedRuleSource.CONFIGURABLE &&
-      rule.kind === SpedRuleKind.ITEM_PREDICATE &&
+      rule.kind === SpedRuleKind.REPORT_PROJECTION &&
+      severity !== SpedRuleSeverity.INFO
+    ) {
+      throw new BadRequestException(
+        'Regras REPORT_PROJECTION devem usar severidade INFO.',
+      );
+    }
+
+    if (
+      rule.source === SpedRuleSource.CONFIGURABLE &&
+      rule.kind !== SpedRuleKind.REPORT_PROJECTION &&
       severity !== SpedRuleSeverity.ERROR
     ) {
       throw new BadRequestException(
-        'Nesta etapa, regras ITEM_PREDICATE configuraveis suportam apenas severidade ERROR.',
+        'Regras de validacao SPED configuraveis devem usar severidade ERROR.',
       );
     }
   }
@@ -988,6 +1239,57 @@ export class SpedRulesService {
     }
 
     return version;
+  }
+
+  private async findExceptionTargetVersion(
+    id: number,
+    required: true,
+  ): Promise<{ rule: any; version: any }>;
+  private async findExceptionTargetVersion(
+    id: number,
+    required: false,
+  ): Promise<{ rule: any; version: any } | null>;
+  private async findExceptionTargetVersion(id: number, required: boolean) {
+    const rule = await this.findRuleOrThrow(id, {
+      currentVersion: true,
+    });
+    this.validator.assertExceptionManageableRule(rule);
+
+    const draft = await this.prisma.spedRuleVersion.findFirst({
+      where: {
+        ruleId: rule.id,
+        status: SpedRuleVersionStatus.DRAFT,
+      },
+      orderBy: [{ version: 'desc' }],
+    });
+    const version = draft ?? rule.currentVersion;
+
+    if (!version) {
+      if (!required) return null;
+
+      throw new BadRequestException(
+        'Crie ou publique uma versao da regra antes de cadastrar excecoes.',
+      );
+    }
+
+    return { rule, version };
+  }
+
+  private async findExceptionOrThrow(ruleId: number, exceptionId: number) {
+    const exception = await this.prisma.spedRuleException.findFirst({
+      where: {
+        id: exceptionId,
+        ruleVersion: {
+          ruleId,
+        },
+      },
+    });
+
+    if (!exception) {
+      throw new NotFoundException('Excecao SPED nao encontrada.');
+    }
+
+    return exception;
   }
 
   private async findPublishedVersionByIdOrThrow(
@@ -1121,10 +1423,18 @@ export class SpedRulesService {
     const hasCleanParity = [...shadowExecutions, ...testRuns].some((row) =>
       isCleanParitySummary(row.summary),
     );
+    const hasFixedEquivalent = AnalisesDisponiveis.some(
+      (analysis) => analysis.code === rule.code,
+    );
+    const hasSuccessfulStandaloneValidation =
+      !hasFixedEquivalent &&
+      (shadowExecutions.length > 0 || testRuns.length > 0);
 
-    if (!hasCleanParity) {
+    if (!hasCleanParity && !hasSuccessfulStandaloneValidation) {
       throw new BadRequestException(
-        'Antes de tornar a regra oficial, execute shadow/dry-run recente sem divergencias para esta versao publicada.',
+        hasFixedEquivalent
+          ? 'Antes de tornar a regra oficial, execute shadow/dry-run recente sem divergencias para esta versao publicada.'
+          : 'Antes de tornar a regra oficial, execute um shadow/dry-run recente com sucesso para esta versao publicada.',
       );
     }
   }
@@ -1184,6 +1494,83 @@ export class SpedRulesService {
     return signals;
   }
 
+  private buildExceptionCondition(
+    dto: CreateSpedRuleExceptionDto | UpdateSpedRuleExceptionDto,
+    currentCondition?: Prisma.JsonValue,
+    kind: SpedRuleKind = SpedRuleKind.ITEM_PREDICATE,
+  ) {
+    const current =
+      currentCondition &&
+      typeof currentCondition === 'object' &&
+      !Array.isArray(currentCondition)
+        ? (currentCondition as Record<string, unknown>)
+        : {};
+    const condition: Record<string, unknown> = {
+      field: dto.field ?? current.field,
+      operator: dto.operator ?? current.operator,
+    };
+
+    if (dto.values !== undefined) {
+      condition.values = dto.values;
+    } else if (dto.value !== undefined) {
+      condition.value = dto.value;
+    } else if (Array.isArray(current.values)) {
+      condition.values = current.values;
+    } else {
+      condition.value = current.value;
+    }
+
+    try {
+      if (!supportsSpedRuleExceptions(kind)) {
+        throw new BadRequestException(
+          'Excecoes simples ainda nao estao disponiveis para este tipo de regra SPED.',
+        );
+      }
+
+      return normalizeSpedRuleExceptionCondition(condition, kind);
+    } catch (error) {
+      if (error instanceof SpedRuleExceptionValidationError) {
+        throw new BadRequestException(error.message);
+      }
+
+      throw error;
+    }
+  }
+
+  private serializeException(exception: any) {
+    const normalized = this.tryNormalizeExceptionCondition(exception.condition);
+
+    return {
+      id: exception.id,
+      ruleVersionId: exception.ruleVersionId,
+      name: exception.name,
+      description: exception.description,
+      condition: exception.condition,
+      field: normalized?.field ?? null,
+      operator: normalized?.operator ?? null,
+      value: normalized?.value ?? null,
+      values: normalized?.values ?? null,
+      active: exception.active,
+      order: exception.order,
+      validFrom: exception.validFrom,
+      validUntil: exception.validUntil,
+      createdAt: exception.createdAt,
+      updatedAt: exception.updatedAt,
+    };
+  }
+
+  private tryNormalizeExceptionCondition(condition: unknown) {
+    try {
+      return normalizeSpedRuleExceptionCondition(condition, 'ITEM_PREDICATE');
+    } catch {
+      try {
+        return normalizeSpedRuleExceptionCondition(condition, 'LOOKUP_PREDICATE');
+      } catch {
+        return null;
+      }
+    }
+  }
+
   private serializeRuleListItem(rule: any, signal?: ShadowSignal) {
     const currentVersion = rule.currentVersion;
 
@@ -1202,18 +1589,19 @@ export class SpedRulesService {
       active: rule.active,
       operationalMode: rule.operationalMode,
       executionOrder: rule.executionOrder,
+      updatedAt: rule.updatedAt,
       currentVersionId: currentVersion?.id ?? null,
       currentVersion: currentVersion?.version ?? null,
       currentVersionStatus: currentVersion?.status ?? null,
       publishedAt: currentVersion?.publishedAt ?? null,
       shadowMode:
         rule.source === SpedRuleSource.CONFIGURABLE &&
-        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+        isSupportedConfigurableKind(rule.kind),
       shadowModeActive:
         rule.operationalMode === SpedRuleOperationalMode.SHADOW &&
         rule.active &&
         rule.source === SpedRuleSource.CONFIGURABLE &&
-        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+        isSupportedConfigurableKind(rule.kind),
       officialModeActive:
         rule.operationalMode === SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL &&
         rule.active &&
@@ -1266,18 +1654,9 @@ export class SpedRulesService {
       approvedByUserId: version.approvedByUserId,
       createdAt: version.createdAt,
       publishedAt: version.publishedAt,
-      exceptions: (version.exceptions ?? []).map((exception: any) => ({
-        id: exception.id,
-        name: exception.name,
-        description: exception.description,
-        condition: exception.condition,
-        active: exception.active,
-        order: exception.order,
-        validFrom: exception.validFrom,
-        validUntil: exception.validUntil,
-        createdAt: exception.createdAt,
-        updatedAt: exception.updatedAt,
-      })),
+      exceptions: (version.exceptions ?? []).map((exception: any) =>
+        this.serializeException(exception),
+      ),
     };
   }
 }
@@ -1328,6 +1707,15 @@ function isCleanParitySummary(summary: Prisma.JsonValue | null): boolean {
 
 function normalizeUserId(userId?: number | null) {
   return userId && userId > 0 ? userId : null;
+}
+
+function isSupportedConfigurableKind(kind: SpedRuleKind) {
+  return (
+    kind === SpedRuleKind.ITEM_PREDICATE ||
+    kind === SpedRuleKind.LOOKUP_PREDICATE ||
+    kind === SpedRuleKind.AGGREGATE_RECONCILIATION ||
+    kind === SpedRuleKind.REPORT_PROJECTION
+  );
 }
 
 function normalizeRequiredText(value: string, message: string) {

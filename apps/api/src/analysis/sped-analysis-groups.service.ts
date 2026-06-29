@@ -5,13 +5,17 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, SpedRuleKind, SpedRuleSource } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import {
   CreateSpedAnalysisGroupDto,
   UpdateSpedAnalysisGroupActiveDto,
   UpdateSpedAnalysisGroupDto,
 } from './dto/sped-analysis-group.dto';
+import {
+  normalizeSpedAnalysisGroupCode,
+  syncSpedAnalysisCatalog,
+} from './sped-analysis-catalog-sync';
 
 @Injectable()
 export class SpedAnalysisGroupsService {
@@ -20,11 +24,18 @@ export class SpedAnalysisGroupsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list() {
+    await syncSpedAnalysisCatalog(this.prisma);
+
     const groups = await this.prisma.spedAnalysisGroup.findMany({
       where: { deletedAt: null },
       include: {
-        _count: {
-          select: { rules: true },
+        rules: {
+          where: { deletedAt: null },
+          select: {
+            id: true,
+            source: true,
+            kind: true,
+          },
         },
       },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
@@ -309,6 +320,20 @@ export class SpedAnalysisGroupsService {
   }
 
   private serializeGroup(group: any) {
+    const rules = group.rules ?? [];
+    const rulesCount = group.rules ? rules.length : (group._count?.rules ?? 0);
+    const configurableRulesCount = rules.filter(
+      (rule: any) => rule.source === SpedRuleSource.CONFIGURABLE,
+    ).length;
+    const fixedRulesCount = rules.filter(
+      (rule: any) => rule.source === SpedRuleSource.FIXED_CODE,
+    ).length;
+    const supportsConfigurableRules = rules.some(
+      (rule: any) =>
+        rule.source === SpedRuleSource.CONFIGURABLE &&
+        rule.kind === SpedRuleKind.ITEM_PREDICATE,
+    );
+
     return {
       id: group.id,
       code: group.code,
@@ -316,7 +341,15 @@ export class SpedAnalysisGroupsService {
       description: group.description,
       active: group.active,
       sortOrder: group.sortOrder,
-      rulesCount: group._count?.rules ?? 0,
+      rulesCount,
+      configurableRulesCount,
+      fixedRulesCount,
+      supportsConfigurableRules,
+      customizationSupport: supportsConfigurableRules
+        ? 'CONFIGURABLE'
+        : fixedRulesCount
+          ? 'METADATA_ONLY'
+          : 'NONE',
       createdAt: group.createdAt,
       updatedAt: group.updatedAt,
       deletedAt: group.deletedAt,
@@ -337,7 +370,7 @@ export class SpedAnalysisGroupsService {
 }
 
 function normalizeGroupCode(code: string) {
-  return code.trim().toLowerCase();
+  return normalizeSpedAnalysisGroupCode(code);
 }
 
 function normalizeOptionalText(value?: string | null) {

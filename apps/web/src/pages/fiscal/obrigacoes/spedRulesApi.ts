@@ -23,6 +23,17 @@ export type ItemPredicateFieldPath =
   | "C170.CST_ICMS"
   | "C170.VL_ICMS";
 
+export type LookupPredicateFieldPath =
+  | ItemPredicateFieldPath
+  | "0200.COD_ITEM"
+  | "0200.TIPO_ITEM"
+  | "0200.DESCR_ITEM"
+  | "0400.DESCR_NAT";
+
+export type EditablePredicateFieldPath =
+  | ItemPredicateFieldPath
+  | LookupPredicateFieldPath;
+
 export type ItemPredicateOperator =
   | "EQ"
   | "NEQ"
@@ -32,10 +43,23 @@ export type ItemPredicateOperator =
   | "GTE"
   | "LT"
   | "LTE"
-  | "IS_ZERO";
+  | "IS_EMPTY"
+  | "IS_NOT_EMPTY"
+  | "IS_ZERO"
+  | "IS_NOT_ZERO";
+
+export type SpedRuleExceptionOperator =
+  | "EQ"
+  | "NEQ"
+  | "IN"
+  | "NOT_IN"
+  | "IS_EMPTY"
+  | "IS_NOT_EMPTY"
+  | "STARTS_WITH"
+  | "CONTAINS";
 
 export type ItemPredicateCondition = {
-  field: ItemPredicateFieldPath;
+  field: EditablePredicateFieldPath;
   operator: ItemPredicateOperator;
   value?: string | number;
   values?: Array<string | number>;
@@ -60,12 +84,26 @@ export type ItemPredicateDefinition = {
   message: string;
 };
 
+export type LookupPredicateDefinition = {
+  dslVersion: 1;
+  kind: "LOOKUP_PREDICATE";
+  root: "C170";
+  fixedAnalysisCode: string;
+  severity: "ERROR";
+  missingLookupBehavior?: "FAIL" | "USE_NULL";
+  when: ItemPredicateConditionGroup;
+  message: string;
+};
+
 export type SpedRuleVersion = {
   id: number;
   ruleId: number;
   version: number;
   status: SpedRuleVersionStatus;
-  definition: ItemPredicateDefinition | Record<string, unknown>;
+  definition:
+    | ItemPredicateDefinition
+    | LookupPredicateDefinition
+    | Record<string, unknown>;
   resultDefinition: Record<string, unknown>;
   checksum: string;
   createdByUserId: number | null;
@@ -77,9 +115,14 @@ export type SpedRuleVersion = {
 
 export type SpedRuleException = {
   id: number;
+  ruleVersionId: number;
   name: string;
   description: string | null;
   condition: Record<string, unknown>;
+  field: EditablePredicateFieldPath | null;
+  operator: SpedRuleExceptionOperator | null;
+  value: string | number | null;
+  values: Array<string | number> | null;
   active: boolean;
   order: number;
   validFrom: string | null;
@@ -103,6 +146,7 @@ export type SpedRuleListItem = {
   active: boolean;
   operationalMode: SpedRuleOperationalMode;
   executionOrder: number;
+  updatedAt: string;
   currentVersionId: number | null;
   currentVersion: number | null;
   currentVersionStatus: SpedRuleVersionStatus | null;
@@ -131,6 +175,10 @@ export type SpedAnalysisGroup = {
   active: boolean;
   sortOrder: number;
   rulesCount: number;
+  configurableRulesCount: number;
+  fixedRulesCount: number;
+  supportsConfigurableRules: boolean;
+  customizationSupport: "CONFIGURABLE" | "METADATA_ONLY" | "NONE";
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -146,6 +194,13 @@ export type SpedFieldCatalogItem = {
   canUseInItemPredicateCondition: boolean;
   canUseInLookupPredicateCondition: boolean;
   canUseInResult: boolean;
+  canUseInAggregateParent?: boolean;
+  canUseInAggregateChild?: boolean;
+  canUseInAggregateResult?: boolean;
+  canUseInReportProjectionCondition?: boolean;
+  canUseInReportProjectionResult?: boolean;
+  canUseInGrouping?: boolean;
+  canUseInAggregation?: boolean;
 };
 
 export type CreateSpedRulePayload = {
@@ -236,6 +291,7 @@ export type SpedRuleTestRunResponse = {
   countMatches: boolean | null;
   contentMatches: boolean | null;
   fixedErrorMessage: string | null;
+  configurableSummary?: Record<string, unknown>;
   sample: Array<Record<string, unknown>>;
   missingInConfigurableSample: Array<Record<string, unknown>>;
   extraInConfigurableSample: Array<Record<string, unknown>>;
@@ -453,9 +509,97 @@ export const spedRulesApi = {
     });
   },
 
-  listArquivos(token?: string | null) {
+  listExceptions(id: number, token?: string | null) {
+    return api<SpedRuleException[]>(`${BASE}/${id}/exceptions`, {
+      headers: authHeaders(token),
+    });
+  },
+
+  createException(
+    id: number,
+    payload: {
+      name: string;
+      description?: string;
+      field: EditablePredicateFieldPath;
+      operator: SpedRuleExceptionOperator;
+      value?: string | number;
+      values?: Array<string | number>;
+      active?: boolean;
+      order?: number;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedRuleException>(`${BASE}/${id}/exceptions`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateException(
+    id: number,
+    exceptionId: number,
+    payload: {
+      name?: string;
+      description?: string;
+      field?: EditablePredicateFieldPath;
+      operator?: SpedRuleExceptionOperator;
+      value?: string | number;
+      values?: Array<string | number>;
+      active?: boolean;
+      order?: number;
+    },
+    token?: string | null,
+  ) {
+    return api<SpedRuleException>(`${BASE}/${id}/exceptions/${exceptionId}`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateExceptionActive(
+    id: number,
+    exceptionId: number,
+    active: boolean,
+    token?: string | null,
+  ) {
+    return api<SpedRuleException>(
+      `${BASE}/${id}/exceptions/${exceptionId}/active`,
+      {
+        method: "PATCH",
+        headers: authHeaders(token),
+        body: JSON.stringify({ active }),
+      },
+    );
+  },
+
+  deleteException(id: number, exceptionId: number, token?: string | null) {
+    return api<{ id: number; deleted: boolean }>(
+      `${BASE}/${id}/exceptions/${exceptionId}`,
+      {
+        method: "DELETE",
+        headers: authHeaders(token),
+      },
+    );
+  },
+
+  listArquivos(
+    params: {
+      initialDate: string;
+      finalDate: string;
+    },
+    token?: string | null,
+  ) {
+    const query = new URLSearchParams({
+      initialDate: params.initialDate,
+      finalDate: params.finalDate,
+      page: "1",
+      pageSize: "100",
+    });
+
     return api<SpedArquivoAnaliseResponse>(
-      "/api/analysis/sped/arquivo?page=1&pageSize=100",
+      `/api/analysis/sped/arquivo?${query.toString()}`,
       {
         headers: authHeaders(token),
       },

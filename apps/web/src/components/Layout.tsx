@@ -6,6 +6,7 @@ import NotificationsIcon from '@mui/icons-material/Notifications';
 import Sidebar from './Sidebar/Sidebar';
 import ChangePasswordModal from './modals/ChangePasswordModal';
 import NotificationDetailsModal from './modals/NotificationDetailsModal';
+import GlobalMenuSearch from './MenuSearch/GlobalMenuSearch';
 import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import type { NotificationRecipient } from '../services/notifications';
@@ -132,9 +133,11 @@ export default function Layout({ children, title = 'Pagina' }: LayoutProps) {
 
       <div className="h-full w-full flex flex-col transition-all duration-300 pl-16">
         <div className="relative z-[60] flex items-center justify-between overflow-visible border-b border-neutral-200/80 bg-white/70 px-3 py-1.5 backdrop-blur-sm dark:border-white/10 dark:bg-pilar-default-bg-dark/55">
-          <h1 className="text-xl font-semibold text-black dark:text-white">{title}</h1>
+          <h1 className="min-w-0 truncate text-xl font-semibold text-black dark:text-white">{title}</h1>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <GlobalMenuSearch />
+
             <div className="relative" ref={notificationsRef} data-layout-notifications-root>
               <button
                 type="button"

@@ -15,10 +15,21 @@ describe('SpedAnalysisGroupsService', () => {
   const spedAnalysisGroupAuditLog = {
     create: jest.fn(),
   };
+  const analysisType = {
+    upsert: jest.fn(),
+  };
+  const analysisField = {
+    upsert: jest.fn(),
+  };
   const spedRule = {
     count: jest.fn(),
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    update: jest.fn(),
   };
   const prisma = {
+    analysisType,
+    analysisField,
     spedAnalysisGroup,
     spedAnalysisGroupAuditLog,
     spedRule,
@@ -32,6 +43,16 @@ describe('SpedAnalysisGroupsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    analysisType.upsert.mockResolvedValue({ id: 10 });
+    analysisField.upsert.mockResolvedValue({ id: 1 });
+    spedAnalysisGroup.create.mockResolvedValue(buildGroup());
+    spedRule.findUnique.mockResolvedValue({
+      id: 99,
+      analysisTypeId: 10,
+      groupId: 1,
+      source: 'FIXED_CODE',
+      deletedAt: null,
+    });
     service = new SpedAnalysisGroupsService(prisma);
   });
 
@@ -45,6 +66,8 @@ describe('SpedAnalysisGroupsService', () => {
         code: group.code,
         name: group.name,
         rulesCount: 2,
+        configurableRulesCount: 1,
+        fixedRulesCount: 1,
       }),
     ]);
 
@@ -173,6 +196,10 @@ function buildGroup(overrides: Record<string, unknown> = {}) {
     _count: {
       rules: 2,
     },
+    rules: [
+      { id: 1, source: 'CONFIGURABLE', kind: 'ITEM_PREDICATE' },
+      { id: 2, source: 'FIXED_CODE', kind: 'AGGREGATE_RECONCILIATION' },
+    ],
     ...overrides,
   };
 }

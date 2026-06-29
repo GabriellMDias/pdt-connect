@@ -44,7 +44,7 @@ export default function ConfirmModal({
           <h2 className="text-base font-semibold text-black dark:text-white">{title}</h2>
           <button
             type="button"
-            className="text-black/70 transition-colors hover:text-black dark:text-white/70 dark:hover:text-white"
+            className="cursor-pointer text-black/70 transition-colors hover:text-black disabled:cursor-not-allowed disabled:opacity-50 dark:text-white/70 dark:hover:text-white"
             onClick={onCancel}
             disabled={loading}
             aria-label="Fechar"
@@ -62,7 +62,7 @@ export default function ConfirmModal({
         <div className="flex items-center justify-end gap-2 border-t border-white/10 p-4">
           <button
             type="button"
-            className="rounded-lg border border-white/15 px-3 py-2 text-sm text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 disabled:opacity-50"
+            className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-sm text-black hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50 dark:text-white dark:hover:bg-white/10"
             onClick={onCancel}
             disabled={loading}
           >
@@ -70,7 +70,7 @@ export default function ConfirmModal({
           </button>
           <button
             type="button"
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${confirmClass} disabled:opacity-50`}
+            className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold ${confirmClass} disabled:cursor-not-allowed disabled:opacity-50`}
             onClick={onConfirm}
             disabled={loading}
           >

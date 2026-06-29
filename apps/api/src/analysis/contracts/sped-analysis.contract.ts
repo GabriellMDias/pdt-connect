@@ -97,6 +97,23 @@ export interface SpedAnalysisDefinition<
 export interface SpedAnalysisSummary {
   totalNotas: number;
   notasComErro: number;
+  [key: string]: unknown;
+}
+
+export interface SpedAnalysisResultMetadata {
+  code: string;
+  name: string;
+  description: string | null;
+  groupName: string;
+  severity: SpedAnalysisSeverity;
+  source: SpedRuleSource;
+  kind: SpedRuleKind;
+  executionMode: 'FIXED_ONLY' | 'SHADOW' | 'CONFIGURABLE_OFFICIAL' | 'DISABLED';
+  executionOrder: number;
+  ruleId: number | null;
+  ruleVersionId: number | null;
+  checksum: string | null;
+  fallbackUsed: boolean;
 }
 
 export interface SpedAnalysisResultPayload<
@@ -105,6 +122,7 @@ export interface SpedAnalysisResultPayload<
   fields: readonly SpedAnalysisField[];
   errors: TIssue[];
   summary: SpedAnalysisSummary;
+  metadata?: SpedAnalysisResultMetadata;
 }
 
 export interface SpedAnalysisExecutionResult<

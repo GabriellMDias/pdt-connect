@@ -13,8 +13,13 @@ import {
   SpedAnalysisExecutionStatus,
   type SpedAnalysisContext,
   type SpedAnalysisIssue,
+  type SpedAnalysisResultPayload,
 } from './contracts/sped-analysis.contract';
+import { AggregateReconciliationEvaluator } from './configurable-rules/aggregate-reconciliation-evaluator';
 import { ItemPredicateEvaluator } from './configurable-rules/item-predicate-evaluator';
+import { LookupPredicateEvaluator } from './configurable-rules/lookup-predicate-evaluator';
+import { ReportProjectionEvaluator } from './configurable-rules/report-projection-evaluator';
+import type { EffectiveSpedRule } from './sped-effective-analysis-catalog.service';
 
 type FixedAnalysisSnapshot = {
   issues: SpedAnalysisIssue[];
@@ -24,6 +29,7 @@ type RunShadowItemPredicateArgs = {
   arquivoAnaliseId: number;
   context: SpedAnalysisContext;
   fixedResultsByCode: Map<string, FixedAnalysisSnapshot>;
+  rules?: EffectiveSpedRule[];
 };
 
 type ShadowComparisonSummary = {
@@ -31,6 +37,7 @@ type ShadowComparisonSummary = {
   fixedAnalysisCode: string;
   fixedIssueCount: number | null;
   configurableIssueCount: number;
+  configurableSummary?: Record<string, unknown> | null;
   countMatches: boolean | null;
   contentMatches: boolean | null;
   matchedContentCount: number | null;
@@ -43,7 +50,11 @@ type ShadowComparisonSummary = {
 @Injectable()
 export class SpedShadowItemPredicateService {
   private readonly logger = new Logger(SpedShadowItemPredicateService.name);
-  private readonly evaluator = new ItemPredicateEvaluator();
+  private readonly itemPredicateEvaluator = new ItemPredicateEvaluator();
+  private readonly lookupPredicateEvaluator = new LookupPredicateEvaluator();
+  private readonly aggregateReconciliationEvaluator =
+    new AggregateReconciliationEvaluator();
+  private readonly reportProjectionEvaluator = new ReportProjectionEvaluator();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -51,10 +62,10 @@ export class SpedShadowItemPredicateService {
     let rules: Awaited<ReturnType<typeof this.findShadowRules>>;
 
     try {
-      rules = await this.findShadowRules();
+      rules = args.rules ?? (await this.findShadowRules());
     } catch (error) {
       this.logger.error(
-        'SPED shadow ITEM_PREDICATE load status=' +
+        'SPED shadow configurable load status=' +
           SpedAnalysisExecutionStatus.FAILED +
           ' error=' +
           this.getErrorMessage(error),
@@ -67,7 +78,7 @@ export class SpedShadowItemPredicateService {
       const version = rule.currentVersion;
       if (!version || version.status !== SpedRuleVersionStatus.PUBLISHED) {
         this.logger.warn(
-          'SPED shadow ITEM_PREDICATE code=' +
+          'SPED shadow configurable code=' +
             rule.code +
             ' status=' +
             SpedAnalysisExecutionStatus.SKIPPED +
@@ -80,17 +91,14 @@ export class SpedShadowItemPredicateService {
       const executionStartedAt = Date.now();
 
       try {
-        const payload = this.evaluator.evaluate(
-          version.definition,
-          version.resultDefinition,
-          args.context,
-        );
+        const payload = this.evaluateRule(rule.kind, version, args.context);
         const durationMs = Date.now() - executionStartedAt;
         const fixedSnapshot = args.fixedResultsByCode.get(rule.code) ?? null;
         const summary = this.buildComparisonSummary(
           rule.code,
           fixedSnapshot?.issues ?? null,
           payload.errors,
+          payload.summary,
         );
 
         await this.persistExecution({
@@ -107,8 +115,10 @@ export class SpedShadowItemPredicateService {
         });
 
         this.logger.log(
-          'SPED shadow ITEM_PREDICATE code=' +
-            rule.code +
+          'SPED shadow configurable code=' +
+          rule.code +
+            ' kind=' +
+            rule.kind +
             ' status=' +
             SpedAnalysisExecutionStatus.SUCCESS +
             ' durationMs=' +
@@ -120,15 +130,19 @@ export class SpedShadowItemPredicateService {
             ' countMatches=' +
             summary.countMatches +
             ' contentMatches=' +
-            summary.contentMatches,
+            summary.contentMatches +
+            ' exceptionsApplied=' +
+            (payload.summary.exceptionsApplied ?? 0),
         );
       } catch (error) {
         const durationMs = Date.now() - executionStartedAt;
         const errorMessage = this.getErrorMessage(error);
 
         this.logger.error(
-          'SPED shadow ITEM_PREDICATE code=' +
+          'SPED shadow configurable code=' +
             rule.code +
+            ' kind=' +
+            rule.kind +
             ' status=' +
             SpedAnalysisExecutionStatus.FAILED +
             ' durationMs=' +
@@ -152,6 +166,7 @@ export class SpedShadowItemPredicateService {
             fixedAnalysisCode: rule.code,
             fixedIssueCount: args.fixedResultsByCode.get(rule.code)?.issues.length ?? null,
             configurableIssueCount: 0,
+            configurableSummary: null,
             countMatches: null,
             contentMatches: null,
             matchedContentCount: null,
@@ -170,16 +185,87 @@ export class SpedShadowItemPredicateService {
     return this.prisma.spedRule.findMany({
       where: {
         source: SpedRuleSource.CONFIGURABLE,
-        kind: SpedRuleKind.ITEM_PREDICATE,
+        kind: {
+          in: [
+            SpedRuleKind.ITEM_PREDICATE,
+            SpedRuleKind.LOOKUP_PREDICATE,
+            SpedRuleKind.AGGREGATE_RECONCILIATION,
+            SpedRuleKind.REPORT_PROJECTION,
+          ],
+        },
         operationalMode: SpedRuleOperationalMode.SHADOW,
         active: true,
         deletedAt: null,
+        OR: [
+          { groupId: null },
+          {
+            group: {
+              is: {
+                active: true,
+                deletedAt: null,
+              },
+            },
+          },
+        ],
       },
       include: {
-        currentVersion: true,
+        currentVersion: {
+          include: {
+            exceptions: {
+              orderBy: [{ order: 'asc' }, { id: 'asc' }],
+            },
+          },
+        },
       },
       orderBy: [{ executionOrder: 'asc' }, { code: 'asc' }],
     });
+  }
+
+  private evaluateRule(
+    kind: SpedRuleKind,
+    version: {
+      definition: unknown;
+      resultDefinition: unknown;
+      exceptions?: Array<{
+        id?: number;
+        name?: string;
+        condition: unknown;
+        active?: boolean;
+        order?: number;
+      }>;
+    },
+    context: SpedAnalysisContext,
+  ): SpedAnalysisResultPayload {
+    switch (kind) {
+      case SpedRuleKind.ITEM_PREDICATE:
+        return this.itemPredicateEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+          { exceptions: version.exceptions ?? [] },
+        );
+      case SpedRuleKind.LOOKUP_PREDICATE:
+        return this.lookupPredicateEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+          { exceptions: version.exceptions ?? [] },
+        );
+      case SpedRuleKind.AGGREGATE_RECONCILIATION:
+        return this.aggregateReconciliationEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+        );
+      case SpedRuleKind.REPORT_PROJECTION:
+        return this.reportProjectionEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+        );
+      default:
+        throw new Error('Tipo de regra SPED nao suportado no shadow mode.');
+    }
   }
 
   private async persistExecution(args: {
@@ -213,7 +299,7 @@ export class SpedShadowItemPredicateService {
       });
     } catch (error) {
       this.logger.error(
-        'SPED shadow ITEM_PREDICATE persistence status=' +
+        'SPED shadow configurable persistence status=' +
           SpedAnalysisExecutionStatus.FAILED +
           ' ruleId=' +
           args.ruleId +
@@ -228,6 +314,7 @@ export class SpedShadowItemPredicateService {
     fixedAnalysisCode: string,
     fixedIssues: SpedAnalysisIssue[] | null,
     configurableIssues: SpedAnalysisIssue[],
+    configurableSummary: Record<string, unknown>,
   ): ShadowComparisonSummary {
     if (!fixedIssues) {
       return {
@@ -235,6 +322,7 @@ export class SpedShadowItemPredicateService {
         fixedAnalysisCode,
         fixedIssueCount: null,
         configurableIssueCount: configurableIssues.length,
+        configurableSummary,
         countMatches: null,
         contentMatches: null,
         matchedContentCount: null,
@@ -263,6 +351,7 @@ export class SpedShadowItemPredicateService {
       fixedAnalysisCode,
       fixedIssueCount: fixedIssues.length,
       configurableIssueCount: configurableIssues.length,
+      configurableSummary,
       countMatches: fixedIssues.length === configurableIssues.length,
       contentMatches:
         missingInConfigurable.length === 0 && extraInConfigurable.length === 0,

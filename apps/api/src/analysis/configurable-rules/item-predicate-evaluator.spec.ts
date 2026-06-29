@@ -121,6 +121,42 @@ describe('ItemPredicateEvaluator', () => {
     expect(configurable.errors).toEqual(fixed);
     expect(configurable.errors[0]).toHaveProperty('cstIcms', '060');
   });
+
+  it('applies active simple exceptions before returning configurable issues', () => {
+    const rule = getSeedRule('CFOP1406_CSTx60');
+    const context = buildContext({
+      COD_ITEM: 'ITEM-EXC',
+      CFOP: '1406',
+      CST_ICMS: '000',
+      VL_ICMS: 0,
+    });
+
+    const configurable = evaluator.evaluate(
+      rule.definition,
+      rule.resultDefinition,
+      context,
+      {
+        exceptions: [
+          {
+            id: 99,
+            name: 'Item homologado',
+            active: true,
+            order: 0,
+            condition: {
+              field: 'C170.COD_ITEM',
+              operator: 'EQ',
+              value: 'ITEM-EXC',
+            },
+          },
+        ],
+      },
+    );
+
+    expect(configurable.errors).toEqual([]);
+    expect(configurable.summary.issuesBeforeExceptions).toBe(1);
+    expect(configurable.summary.exceptionsApplied).toBe(1);
+    expect(configurable.summary.exceptionHits).toEqual({ '99': 1 });
+  });
 });
 
 function getSeedRule(code: string) {

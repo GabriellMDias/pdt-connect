@@ -18,6 +18,11 @@ import {
   type ItemPredicateOutputFieldPath,
   type ValidatedItemPredicateRule,
 } from './item-predicate-dsl';
+import {
+  matchesSpedRuleExceptionCondition,
+  normalizeSpedRuleExceptions,
+  type SpedRuleExceptionFieldPath,
+} from './item-predicate-exceptions';
 import { isItemPredicateConditionField } from './sped-field-catalog';
 
 type ItemPredicateRowContext = {
@@ -28,17 +33,37 @@ type ItemPredicateRowContext = {
   registro0400?: Registro0400;
 };
 
+export type ItemPredicateExceptionInput = {
+  id?: number;
+  name?: string;
+  condition: unknown;
+  active?: boolean;
+  order?: number;
+};
+
+type ItemPredicateEvaluatorOptions = {
+  exceptions?: ItemPredicateExceptionInput[];
+};
+
 export class ItemPredicateEvaluator {
   evaluate(
     definitionInput: unknown,
     resultDefinitionInput: unknown,
     context: SpedAnalysisContext,
+    options: ItemPredicateEvaluatorOptions = {},
   ): SpedAnalysisResultPayload {
     const rule = validateItemPredicateRule(
       definitionInput,
       resultDefinitionInput,
     );
+    const exceptions = normalizeSpedRuleExceptions(
+      options.exceptions ?? [],
+      'ITEM_PREDICATE',
+    );
     const errors: SpedAnalysisIssue[] = [];
+    let issuesBeforeExceptions = 0;
+    let exceptionsApplied = 0;
+    const exceptionHits = new Map<string, number>();
 
     for (const [chave, nota] of context.notas.entries()) {
       for (const item of nota.itens) {
@@ -51,6 +76,23 @@ export class ItemPredicateEvaluator {
         };
 
         if (matchesGroup(rule.definition.when, rowContext)) {
+          issuesBeforeExceptions += 1;
+          const matchedException = exceptions.find((exception) =>
+            matchesSpedRuleExceptionCondition(exception.condition, (field) =>
+              resolveConditionField(field, rowContext),
+            ),
+          );
+
+          if (matchedException) {
+            exceptionsApplied += 1;
+            const key =
+              matchedException.id !== undefined
+                ? String(matchedException.id)
+                : matchedException.name || 'sem_identificador';
+            exceptionHits.set(key, (exceptionHits.get(key) ?? 0) + 1);
+            continue;
+          }
+
           errors.push(buildIssue(rule, rowContext));
         }
       }
@@ -62,10 +104,16 @@ export class ItemPredicateEvaluator {
       summary: {
         totalNotas: context.notas.size,
         notasComErro: errors.length,
+        issuesBeforeExceptions,
+        exceptionsConfigured: options.exceptions?.length ?? 0,
+        exceptionsActive: exceptions.length,
+        exceptionsApplied,
+        exceptionHits: Object.fromEntries(exceptionHits.entries()),
       },
     };
   }
 }
+
 function matchesGroup(
   group: ItemPredicateConditionGroup,
   row: ItemPredicateRowContext,
@@ -111,8 +159,14 @@ function matchesCondition(
       return Number(actual) < Number(condition.value);
     case ItemPredicateOperator.LTE:
       return Number(actual) <= Number(condition.value);
+    case ItemPredicateOperator.IS_EMPTY:
+      return actual === undefined || actual === null || String(actual) === '';
+    case ItemPredicateOperator.IS_NOT_EMPTY:
+      return actual !== undefined && actual !== null && String(actual) !== '';
     case ItemPredicateOperator.IS_ZERO:
       return Number(actual) === 0;
+    case ItemPredicateOperator.IS_NOT_ZERO:
+      return Number(actual) !== 0;
     default:
       return false;
   }
@@ -155,9 +209,9 @@ function resolveTemplateField(
 }
 
 function resolveConditionField(
-  field: ItemPredicateCondition['field'],
+  field: ItemPredicateCondition['field'] | SpedRuleExceptionFieldPath,
   row: ItemPredicateRowContext,
-): string | number {
+): string | number | undefined {
   switch (field) {
     case 'C170.CFOP':
       return row.c170.CFOP;
@@ -169,6 +223,8 @@ function resolveConditionField(
       return row.c170.COD_ITEM;
     case 'C170.COD_NAT':
       return row.c170.COD_NAT;
+    default:
+      return undefined;
   }
 }
 
@@ -185,6 +241,8 @@ function resolveOutputField(
       return row.c170.COD_ITEM;
     case 'C170.COD_NAT':
       return row.c170.COD_NAT;
+    case '0200.COD_ITEM':
+      return row.item0200?.COD_ITEM;
     case '0200.DESCR_ITEM':
       return row.item0200?.DESCR_ITEM;
     case '0200.TIPO_ITEM':

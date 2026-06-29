@@ -7,6 +7,11 @@ import { SpedOfficialItemPredicateService } from './sped-official-item-predicate
 import { SpedShadowItemPredicateService } from './sped-shadow-item-predicate.service';
 import { SpedStorageService } from './sped-storage.service';
 import { SpedService } from './sped.service';
+import { AnalisesDisponiveis } from './analisesSped/analises-disponiveis';
+import {
+  SpedEffectiveAnalysisCatalogService,
+  type EffectiveSpedAnalysisCatalog,
+} from './sped-effective-analysis-catalog.service';
 
 describe('SpedService validation', () => {
   const arquivoAnalise = {
@@ -25,6 +30,7 @@ describe('SpedService validation', () => {
   };
   const analysisResult = {
     create: jest.fn(),
+    findMany: jest.fn(),
   };
   const transaction = jest.fn();
   const prisma = {
@@ -47,6 +53,28 @@ describe('SpedService validation', () => {
   const shadowItemPredicate = {
     run: jest.fn(),
   } as unknown as SpedShadowItemPredicateService;
+  const defaultCatalog = (): EffectiveSpedAnalysisCatalog => ({
+    fixedAnalyses: AnalisesDisponiveis.map((definition, index) => ({
+      definition,
+      rule: null,
+      metadata: {
+        ruleId: null,
+        name: definition.description,
+        description: definition.description,
+        groupName: definition.groupName,
+        severity: definition.severity as any,
+        executionOrder: (index + 1) * 10,
+        operationalMode: 'FIXED_ONLY' as any,
+      },
+    })),
+    officialRulesByCode: new Map(),
+    standaloneOfficialRules: [],
+    shadowRules: [],
+  });
+  const effectiveCatalog = {
+    load: jest.fn(),
+    buildFixedFallbackCatalog: jest.fn(),
+  } as unknown as SpedEffectiveAnalysisCatalogService;
 
   let service: SpedService;
   let temporaryDirectory: string;
@@ -81,11 +109,16 @@ describe('SpedService validation', () => {
     );
     (officialItemPredicate.executeStandalone as jest.Mock).mockResolvedValue(null);
     (shadowItemPredicate.run as jest.Mock).mockResolvedValue(undefined);
+    (effectiveCatalog.load as jest.Mock).mockResolvedValue(defaultCatalog());
+    (effectiveCatalog.buildFixedFallbackCatalog as jest.Mock).mockImplementation(
+      defaultCatalog,
+    );
     service = new SpedService(
       prisma,
       storage,
       officialItemPredicate,
       shadowItemPredicate,
+      effectiveCatalog,
     );
   });
 
@@ -219,8 +252,23 @@ describe('SpedService validation', () => {
       storeName: 'Loja teste',
     });
     analysisResult.create.mockResolvedValue({ id: 777n });
+    const catalog = defaultCatalog();
+    const officialRule = {
+      id: 1,
+      code: 'CFOP1406_CSTx60',
+      kind: 'ITEM_PREDICATE',
+      currentVersion: {
+        id: 10,
+        checksum: 'checksum',
+      },
+    };
+    catalog.officialRulesByCode.set(
+      'CFOP1406_CSTx60',
+      officialRule as any,
+    );
+    (effectiveCatalog.load as jest.Mock).mockResolvedValue(catalog);
     (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
-      new Map([['CFOP1406_CSTx60', { id: 1, code: 'CFOP1406_CSTx60' }]]),
+      catalog.officialRulesByCode,
     );
     (officialItemPredicate.executeOrFallback as jest.Mock).mockResolvedValue({
       issues: [],
@@ -262,18 +310,27 @@ describe('SpedService validation', () => {
       storeName: 'Loja teste',
     });
     analysisResult.create.mockResolvedValue({ id: 888n });
+    const catalog = defaultCatalog();
+    const standaloneRule = {
+      id: 2,
+      code: 'NOVA_CONFIG',
+      name: 'Nova configuravel',
+      description: 'Regra criada pelo usuario',
+      severity: 'ERROR',
+      kind: 'ITEM_PREDICATE',
+      executionOrder: 999,
+      operationalMode: 'CONFIGURABLE_OFFICIAL',
+      group: { name: 'C170' },
+      currentVersion: {
+        id: 20,
+        checksum: 'checksum-standalone',
+      },
+    };
+    catalog.officialRulesByCode.set('NOVA_CONFIG', standaloneRule as any);
+    catalog.standaloneOfficialRules.push(standaloneRule as any);
+    (effectiveCatalog.load as jest.Mock).mockResolvedValue(catalog);
     (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
-      new Map([
-        [
-          'NOVA_CONFIG',
-          {
-            id: 2,
-            code: 'NOVA_CONFIG',
-            name: 'Nova configuravel',
-            group: { name: 'C170' },
-          },
-        ],
-      ]),
+      catalog.officialRulesByCode,
     );
     (officialItemPredicate.executeStandalone as jest.Mock).mockResolvedValue({
       issues: [{ chave: '1', erro: 'teste' }],
@@ -320,5 +377,187 @@ describe('SpedService validation', () => {
       }),
     );
     expect(analysisResult.create).toHaveBeenCalledTimes(28);
+    expect(analysisResult.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({
+              name: 'Nova configuravel',
+              source: 'CONFIGURABLE',
+              ruleVersionId: 20,
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('persists a standalone official rule even when it has zero issues', async () => {
+    const filePath = join(temporaryDirectory, 'valid-standalone-zero.txt');
+    const contents =
+      '|0000|015|0|01012026|31012026|EMPRESA|12345678000199||SP|IE|3550308||||A|1|\n';
+    await writeFile(filePath, contents);
+    const file = configureFile(filePath, Buffer.byteLength(contents));
+    store.findUnique.mockResolvedValue({
+      id: 55,
+      storeName: 'Loja teste',
+    });
+    analysisResult.create.mockResolvedValue({ id: 889n });
+    const catalog = defaultCatalog();
+    const standaloneRule = {
+      id: 3,
+      code: 'REGRA_SEM_APONTAMENTOS',
+      name: 'Regra sem apontamentos',
+      description: null,
+      severity: 'ERROR',
+      kind: 'ITEM_PREDICATE',
+      executionOrder: 1000,
+      operationalMode: 'CONFIGURABLE_OFFICIAL',
+      group: { name: 'Grupo teste' },
+      currentVersion: {
+        id: 21,
+        checksum: 'checksum-zero',
+      },
+    };
+    catalog.officialRulesByCode.set(
+      standaloneRule.code,
+      standaloneRule as any,
+    );
+    catalog.standaloneOfficialRules.push(standaloneRule as any);
+    (effectiveCatalog.load as jest.Mock).mockResolvedValue(catalog);
+    (officialItemPredicate.findOfficialRulesByCode as jest.Mock).mockResolvedValue(
+      catalog.officialRulesByCode,
+    );
+    (officialItemPredicate.executeStandalone as jest.Mock).mockResolvedValue({
+      issues: [],
+      fields: [],
+      source: 'CONFIGURABLE',
+      fallbackUsed: false,
+      execution: {
+        ruleId: 3,
+        ruleVersionId: 21,
+        checksum: 'checksum-zero',
+        durationMs: 1,
+        issueCount: 0,
+        startedAt: new Date('2026-06-29T10:00:00.000Z'),
+        summary: {},
+        sampleIssues: [],
+      },
+    });
+
+    const response = await service.processarArquivo(file, 1);
+
+    expect(response.resultados).toContainEqual(
+      expect.objectContaining({
+        tipo: 'REGRA_SEM_APONTAMENTOS',
+        notasComErro: 0,
+      }),
+    );
+    expect(analysisResult.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          data: expect.objectContaining({
+            errors: [],
+            summary: expect.objectContaining({ notasComErro: 0 }),
+            metadata: expect.objectContaining({
+              code: 'REGRA_SEM_APONTAMENTOS',
+              source: 'CONFIGURABLE',
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('persists edited fixed metadata as a new-result snapshot', async () => {
+    const filePath = join(temporaryDirectory, 'valid-renamed.txt');
+    const contents =
+      '|0000|015|0|01012026|31012026|EMPRESA|12345678000199||SP|IE|3550308||||A|1|\n';
+    await writeFile(filePath, contents);
+    const file = configureFile(filePath, Buffer.byteLength(contents));
+    store.findUnique.mockResolvedValue({
+      id: 55,
+      storeName: 'Loja teste',
+    });
+    const catalog = defaultCatalog();
+    catalog.fixedAnalyses[0].metadata.name = 'Nome administrativo atualizado';
+    catalog.fixedAnalyses[0].metadata.groupName = 'Grupo novo';
+    (effectiveCatalog.load as jest.Mock).mockResolvedValue(catalog);
+
+    await service.processarArquivo(file, 1);
+
+    expect(analysisResult.create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({
+              name: 'Nome administrativo atualizado',
+              groupName: 'Grupo novo',
+              source: 'FIXED_CODE',
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('uses metadata snapshots for new results and preserves legacy results', async () => {
+    analysisResult.findMany.mockResolvedValue([
+      {
+        id: 1n,
+        data: {
+          fields: [],
+          errors: [],
+          summary: { totalNotas: 0, notasComErro: 0 },
+          metadata: {
+            code: 'NOVO',
+            name: 'Nome no momento da execução',
+            description: 'Snapshot',
+            groupName: 'Grupo snapshot',
+            severity: 'ERROR',
+            source: 'CONFIGURABLE',
+            kind: 'ITEM_PREDICATE',
+            executionMode: 'CONFIGURABLE_OFFICIAL',
+            executionOrder: 1,
+            ruleId: 2,
+            ruleVersionId: 3,
+            checksum: 'abc',
+            fallbackUsed: false,
+          },
+        },
+        analysisType: {
+          code: 'NOVO',
+          description: 'Nome legado',
+          groupName: 'Grupo legado',
+        },
+      },
+      {
+        id: 2n,
+        data: {
+          fields: [],
+          errors: [],
+          summary: { totalNotas: 0, notasComErro: 0 },
+        },
+        analysisType: {
+          code: 'ANTIGO',
+          description: 'Resultado antigo',
+          groupName: 'Grupo antigo',
+        },
+      },
+    ]);
+
+    const results = await service.getSpedAnalise(123);
+
+    expect(results[0].analysisType).toEqual({
+      code: 'NOVO',
+      description: 'Nome no momento da execução',
+      groupName: 'Grupo snapshot',
+    });
+    expect(results[1].analysisType).toEqual({
+      code: 'ANTIGO',
+      description: 'Resultado antigo',
+      groupName: 'Grupo antigo',
+    });
   });
 });

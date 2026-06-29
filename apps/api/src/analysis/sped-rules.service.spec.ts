@@ -19,6 +19,12 @@ import { SpedRuleValidationService } from './sped-rule-validation.service';
 import { SpedRulesService } from './sped-rules.service';
 
 describe('SpedRulesService', () => {
+  const analysisType = {
+    upsert: jest.fn(),
+  };
+  const analysisField = {
+    upsert: jest.fn(),
+  };
   const spedRule = {
     create: jest.fn(),
     delete: jest.fn(),
@@ -47,9 +53,13 @@ describe('SpedRulesService', () => {
     findMany: jest.fn(),
   };
   const spedAnalysisGroup = {
+    create: jest.fn(),
     findFirst: jest.fn(),
+    findMany: jest.fn(),
   };
   const prisma = {
+    analysisField,
+    analysisType,
     spedAnalysisGroup,
     spedRule,
     spedRuleVersion,
@@ -66,8 +76,16 @@ describe('SpedRulesService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    analysisType.upsert.mockResolvedValue({ id: 1 });
+    analysisField.upsert.mockResolvedValue({});
     spedRuleTestRun.findMany.mockResolvedValue([]);
     spedAnalysisGroup.findFirst.mockResolvedValue(null);
+    spedAnalysisGroup.findMany.mockResolvedValue([]);
+    spedAnalysisGroup.create.mockImplementation(async ({ data }: any) => ({
+      id: 100,
+      code: data.code,
+      name: data.name,
+    }));
     service = new SpedRulesService(
       prisma,
       new SpedRuleValidationService(),
@@ -604,6 +622,47 @@ describe('SpedRulesService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(spedRule.update).not.toHaveBeenCalled();
+  });
+
+  it('allows a standalone published rule after a successful shadow execution', async () => {
+    const standaloneVersion = buildVersion(
+      1,
+      SpedRuleVersionStatus.PUBLISHED,
+    );
+    (standaloneVersion as any).definition = {
+      ...standaloneVersion.definition,
+      fixedAnalysisCode: 'REGRA_NOVA_SEM_FIXA',
+    };
+    const rule = buildRule({
+      code: 'REGRA_NOVA_SEM_FIXA',
+      analysisTypeId: null,
+      currentVersion: standaloneVersion,
+      currentVersionId: standaloneVersion.id,
+    });
+    const officialRule = {
+      ...rule,
+      operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+      active: true,
+      versions: [],
+      executions: [],
+    };
+    spedRule.findUnique
+      .mockResolvedValueOnce(rule)
+      .mockResolvedValueOnce(officialRule);
+    spedRuleExecution.findMany
+      .mockResolvedValueOnce([{ summary: { fixedIssueCount: null } }])
+      .mockResolvedValueOnce([]);
+    spedRuleTestRun.findMany.mockResolvedValue([]);
+    spedRule.update.mockResolvedValue(officialRule);
+    spedRuleAuditLog.create.mockResolvedValue({ id: 1n });
+
+    await expect(
+      service.updateMode(rule.id, {
+        mode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+      }),
+    ).resolves.toMatchObject({
+      operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
+    });
   });
 
   it('returns not found for unknown rules', async () => {

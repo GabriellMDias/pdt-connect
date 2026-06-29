@@ -26,6 +26,7 @@ import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import {
   CreateSpedRuleDto,
   CreateSpedRuleDraftDto,
+  CreateSpedRuleExceptionDto,
   DeleteSpedRuleDto,
   PublishSpedRuleVersionDto,
   RollbackSpedRuleDto,
@@ -33,6 +34,8 @@ import {
   SpedRuleHistoryQueryDto,
   UpdateSpedRuleActiveDto,
   UpdateSpedRuleDto,
+  UpdateSpedRuleExceptionActiveDto,
+  UpdateSpedRuleExceptionDto,
   UpdateSpedRuleGroupDto,
   UpdateSpedRuleModeDto,
 } from './dto/sped-rule-admin.dto';
@@ -213,6 +216,77 @@ export class SpedRulesController {
     @Req() req: any,
   ) {
     return this.testRunService.run(id, dto, getUserId(req));
+  }
+
+  @Get(':id/exceptions')
+  @Permissions('sped:consultarRegras')
+  @ApiOperation({ summary: 'Listar excecoes simples da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object, isArray: true })
+  listExceptions(@Param('id', ParseIntPipe) id: number) {
+    return this.service.listExceptions(id);
+  }
+
+  @Post(':id/exceptions')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Criar excecao simples da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOkResponse({ type: Object })
+  createException(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateSpedRuleExceptionDto,
+    @Req() req: any,
+  ) {
+    return this.service.createException(id, dto, getUserId(req));
+  }
+
+  @Patch(':id/exceptions/:exceptionId')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Editar excecao simples da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiParam({ name: 'exceptionId', type: Number })
+  @ApiOkResponse({ type: Object })
+  updateException(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('exceptionId', ParseIntPipe) exceptionId: number,
+    @Body() dto: UpdateSpedRuleExceptionDto,
+    @Req() req: any,
+  ) {
+    return this.service.updateException(id, exceptionId, dto, getUserId(req));
+  }
+
+  @Patch(':id/exceptions/:exceptionId/active')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Ativar ou inativar excecao simples da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiParam({ name: 'exceptionId', type: Number })
+  @ApiOkResponse({ type: Object })
+  updateExceptionActive(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('exceptionId', ParseIntPipe) exceptionId: number,
+    @Body() dto: UpdateSpedRuleExceptionActiveDto,
+    @Req() req: any,
+  ) {
+    return this.service.updateExceptionActive(
+      id,
+      exceptionId,
+      dto,
+      getUserId(req),
+    );
+  }
+
+  @Delete(':id/exceptions/:exceptionId')
+  @Permissions('sped:editarRegras')
+  @ApiOperation({ summary: 'Excluir excecao simples da regra SPED' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiParam({ name: 'exceptionId', type: Number })
+  @ApiOkResponse({ type: Object })
+  removeException(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('exceptionId', ParseIntPipe) exceptionId: number,
+    @Req() req: any,
+  ) {
+    return this.service.removeException(id, exceptionId, getUserId(req));
   }
 
   @Get(':id/versions')

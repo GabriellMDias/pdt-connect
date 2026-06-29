@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsArray,
   IsEnum,
   IsInt,
   IsObject,
@@ -17,6 +18,7 @@ import {
   SpedRuleSeverity,
   SpedRuleSource,
 } from '@prisma/client';
+import { ItemPredicateExceptionOperator } from '../configurable-rules/item-predicate-exceptions';
 
 const ToBoolean = () =>
   Transform(({ value }) => {
@@ -353,6 +355,173 @@ export class UpdateSpedRuleModeDto {
   })
   @IsOptional()
   @IsString()
+  reason?: string;
+}
+
+export class CreateSpedRuleExceptionDto {
+  @ApiProperty({
+    description: 'Nome curto da excecao.',
+    example: 'Itens internos sem apontamento',
+  })
+  @IsString()
+  @MaxLength(160)
+  name!: string;
+
+  @ApiPropertyOptional({
+    description: 'Descricao administrativa da excecao.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @ApiProperty({
+    description:
+      'Campo whitelistado para excecao da regra ITEM_PREDICATE ou LOOKUP_PREDICATE.',
+    example: 'C170.COD_ITEM',
+  })
+  @IsString()
+  field!: string;
+
+  @ApiProperty({
+    description:
+      'Operador da excecao. Aliases como equals/notEquals/in/notIn/startsWith/contains tambem sao aceitos.',
+    enum: ItemPredicateExceptionOperator,
+    example: ItemPredicateExceptionOperator.EQ,
+  })
+  @IsString()
+  operator!: string;
+
+  @ApiPropertyOptional({
+    description: 'Valor unico da excecao.',
+    example: '12345',
+  })
+  @IsOptional()
+  value?: string | number;
+
+  @ApiPropertyOptional({
+    description: 'Lista de valores para IN/NOT_IN.',
+    example: ['1406', '1407'],
+  })
+  @IsOptional()
+  @IsArray()
+  values?: Array<string | number>;
+
+  @ApiPropertyOptional({
+    description: 'Ativa ou inativa a excecao.',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  @ToBoolean()
+  active?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Ordem de avaliacao da excecao.',
+    example: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  order?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class UpdateSpedRuleExceptionDto {
+  @ApiPropertyOptional({
+    description: 'Nome curto da excecao.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Descricao administrativa da excecao.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Campo whitelistado para excecao da regra ITEM_PREDICATE ou LOOKUP_PREDICATE.',
+  })
+  @IsOptional()
+  @IsString()
+  field?: string;
+
+  @ApiPropertyOptional({
+    description: 'Operador da excecao.',
+    enum: ItemPredicateExceptionOperator,
+  })
+  @IsOptional()
+  @IsString()
+  operator?: string;
+
+  @ApiPropertyOptional({
+    description: 'Valor unico da excecao.',
+  })
+  @IsOptional()
+  value?: string | number;
+
+  @ApiPropertyOptional({
+    description: 'Lista de valores para IN/NOT_IN.',
+  })
+  @IsOptional()
+  @IsArray()
+  values?: Array<string | number>;
+
+  @ApiPropertyOptional({
+    description: 'Ativa ou inativa a excecao.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  @ToBoolean()
+  active?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Ordem de avaliacao da excecao.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  order?: number;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class UpdateSpedRuleExceptionActiveDto {
+  @ApiProperty({
+    description: 'Ativa ou inativa a excecao.',
+    example: false,
+  })
+  @IsBoolean()
+  @ToBoolean()
+  active!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Motivo administrativo para auditoria.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   reason?: string;
 }
 

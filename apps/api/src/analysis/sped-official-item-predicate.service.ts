@@ -19,8 +19,15 @@ import {
   type SpedAnalysisIssue,
 } from './contracts/sped-analysis.contract';
 
-type OfficialRuleWithVersion = Prisma.SpedRuleGetPayload<{
-  include: { currentVersion: true; group: true };
+export type OfficialRuleWithVersion = Prisma.SpedRuleGetPayload<{
+  include: {
+    currentVersion: {
+      include: {
+        exceptions: true;
+      };
+    };
+    group: true;
+  };
 }>;
 
 type OfficialExecutionDraft = {
@@ -49,8 +56,8 @@ export class SpedOfficialItemPredicateService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async findOfficialRulesByCode() {
-    const rules = await this.findOfficialRules();
+  async findOfficialRulesByCode(preloadedRules?: OfficialRuleWithVersion[]) {
+    const rules = preloadedRules ?? (await this.findOfficialRules());
     const byCode = new Map<string, OfficialRuleWithVersion>();
 
     for (const rule of rules) {
@@ -91,6 +98,7 @@ export class SpedOfficialItemPredicateService {
         version.definition,
         version.resultDefinition,
         args.context,
+        { exceptions: version.exceptions },
       );
       const durationMs = Date.now() - startedMs;
 
@@ -125,6 +133,11 @@ export class SpedOfficialItemPredicateService {
             checksum: version.checksum,
             fallbackUsed: false,
             source: 'CONFIGURABLE',
+            ruleName: args.rule.name,
+            groupName: args.rule.group?.name ?? null,
+            severity: args.rule.severity,
+            kind: args.rule.kind,
+            configurableSummary: payload.summary,
           },
           sampleIssues: payload.errors.slice(0, 20),
         },
@@ -164,6 +177,10 @@ export class SpedOfficialItemPredicateService {
           fallbackUsed: true,
           fallbackSource: 'FIXED_CODE',
           source: 'CONFIGURABLE',
+          ruleName: args.rule.name,
+          groupName: args.rule.group?.name ?? null,
+          severity: args.rule.severity,
+          kind: args.rule.kind,
         },
         sampleIssues: [],
       });
@@ -201,6 +218,7 @@ export class SpedOfficialItemPredicateService {
         version.definition,
         version.resultDefinition,
         args.context,
+        { exceptions: version.exceptions },
       );
       const durationMs = Date.now() - startedMs;
 
@@ -233,6 +251,11 @@ export class SpedOfficialItemPredicateService {
             checksum: version.checksum,
             fallbackUsed: false,
             source: 'CONFIGURABLE',
+            ruleName: args.rule.name,
+            groupName: args.rule.group?.name ?? null,
+            severity: args.rule.severity,
+            kind: args.rule.kind,
+            configurableSummary: payload.summary,
           },
           sampleIssues: payload.errors.slice(0, 20),
         },
@@ -272,6 +295,10 @@ export class SpedOfficialItemPredicateService {
           fallbackUsed: false,
           fallbackSource: null,
           source: 'CONFIGURABLE',
+          ruleName: args.rule.name,
+          groupName: args.rule.group?.name ?? null,
+          severity: args.rule.severity,
+          kind: args.rule.kind,
         },
         sampleIssues: [],
       });
@@ -309,9 +336,26 @@ export class SpedOfficialItemPredicateService {
         operationalMode: SpedRuleOperationalMode.CONFIGURABLE_OFFICIAL,
         active: true,
         deletedAt: null,
+        OR: [
+          { groupId: null },
+          {
+            group: {
+              is: {
+                active: true,
+                deletedAt: null,
+              },
+            },
+          },
+        ],
       },
       include: {
-        currentVersion: true,
+        currentVersion: {
+          include: {
+            exceptions: {
+              orderBy: [{ order: 'asc' }, { id: 'asc' }],
+            },
+          },
+        },
         group: true,
       },
       orderBy: [{ executionOrder: 'asc' }, { code: 'asc' }],

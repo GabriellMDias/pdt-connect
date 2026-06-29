@@ -98,6 +98,8 @@ const STRING_OPERATORS = new Set<ItemPredicateOperator>([
   ItemPredicateOperator.NEQ,
   ItemPredicateOperator.IN,
   ItemPredicateOperator.NOT_IN,
+  ItemPredicateOperator.IS_EMPTY,
+  ItemPredicateOperator.IS_NOT_EMPTY,
 ]);
 
 const NUMBER_OPERATORS = new Set<ItemPredicateOperator>([
@@ -108,6 +110,7 @@ const NUMBER_OPERATORS = new Set<ItemPredicateOperator>([
   ItemPredicateOperator.LT,
   ItemPredicateOperator.LTE,
   ItemPredicateOperator.IS_ZERO,
+  ItemPredicateOperator.IS_NOT_ZERO,
 ]);
 
 export class ItemPredicateValidationError extends Error {
@@ -274,10 +277,15 @@ function validateCondition(
     );
   }
 
-  if (typedOperator === ItemPredicateOperator.IS_ZERO) {
+  if (
+    typedOperator === ItemPredicateOperator.IS_EMPTY ||
+    typedOperator === ItemPredicateOperator.IS_NOT_EMPTY ||
+    typedOperator === ItemPredicateOperator.IS_ZERO ||
+    typedOperator === ItemPredicateOperator.IS_NOT_ZERO
+  ) {
     if ('value' in conditionInput || 'values' in conditionInput) {
       throw new ItemPredicateValidationError(
-        path + '.operator IS_ZERO não deve receber value nem values.',
+        path + '.operator ' + typedOperator + ' não deve receber value nem values.',
       );
     }
     return;

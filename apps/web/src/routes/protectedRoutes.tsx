@@ -52,12 +52,14 @@ import AndroidIcon from "@mui/icons-material/Android";
 import MobileReleasesPage from "../pages/configuracoes/mobile-releases/MobileReleasesPage";
 import MobileSyncLogsPage from "../pages/configuracoes/mobile-sync-logs/MobileSyncLogsPage";
 import DailyResultLineConfigPage from "../pages/configuracoes/cadastro/resultado-diario/DailyResultLineConfigPage";
+import SpedAnalysisGroupsPage from "../pages/configuracoes/fiscal/sped-analysis-groups/SpedAnalysisGroupsPage";
 
 export interface ProtectedRoute {
   path?: string;
   label: string;
   icon?: JSX.Element;
   element?: JSX.Element;
+  keywords?: string[];
   requiredPermissions?: string[];
   showInSidebar?: boolean;
   children?: ProtectedRoute[];
@@ -218,14 +220,6 @@ export const protectedRoutes: ProtectedRoute[] = [
             showInSidebar: true,
           },
           {
-            path: "/relatorio_sped/configuracoes",
-            label: "Config. SPED",
-            icon: <SettingsIcon />,
-            element: <SpedRulesConfigPage />,
-            requiredPermissions: ["sped:consultarRegras"],
-            showInSidebar: true,
-          },
-          {
             path: "/relatorio_sped/analises/:id",
             label: "Analises SPED",
             element: <RelatorioSPEDAnalises />,
@@ -289,6 +283,28 @@ export const protectedRoutes: ProtectedRoute[] = [
             icon: <BackupTableIcon />,
             element: <DailyResultLineConfigPage />,
             requiredPermissions: ["dre:configurar-dre"],
+            showInSidebar: true,
+          },
+        ],
+      },
+      {
+        label: "Fiscal",
+        showInSidebar: true,
+        children: [
+          {
+            path: "/configuracoes/fiscal/grupos-analises-sped",
+            label: "Grupos Análises SPED",
+            icon: <SettingsIcon />,
+            element: <SpedAnalysisGroupsPage />,
+            requiredPermissions: ["sped:consultarRegras"],
+            showInSidebar: true,
+          },
+          {
+            path: "/relatorio_sped/configuracoes",
+            label: "Config. SPED",
+            icon: <SettingsIcon />,
+            element: <SpedRulesConfigPage />,
+            requiredPermissions: ["sped:consultarRegras"],
             showInSidebar: true,
           },
         ],

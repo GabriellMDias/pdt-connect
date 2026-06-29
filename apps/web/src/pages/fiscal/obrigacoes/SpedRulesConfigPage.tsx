@@ -1,45 +1,65 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import AddIcon from "@mui/icons-material/Add";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditNoteIcon from "@mui/icons-material/EditNote";
-import HistoryIcon from "@mui/icons-material/History";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PublishedWithChangesIcon from "@mui/icons-material/PublishedWithChanges";
 import RestoreIcon from "@mui/icons-material/Restore";
 import SearchIcon from "@mui/icons-material/Search";
-import SettingsIcon from "@mui/icons-material/Settings";
+import TableRowsIcon from "@mui/icons-material/TableRows";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import { toast } from "react-toastify";
 
 import Layout from "../../../components/Layout";
 import ConfirmModal from "../../../components/modals/ConfirmModal";
-import { IconButton } from "../../../components/crud/primitives";
+import ContentLoader from "../../../components/loading/ContentLoader";
+import { EmptyState, IconButton } from "../../../components/crud/primitives";
 import DefaultButton from "../../../components/inputs/DefaultButton";
 import DefaultInput from "../../../components/inputs/DefaultInput";
 import {
   fieldControlBaseClass,
   fieldLabelClass,
 } from "../../../components/inputs/styles";
-import SimpleTable, { type Column } from "../../../components/table/SimpleTable";
+import SimpleTable, {
+  type Column,
+  type SortState,
+} from "../../../components/table/SimpleTable";
+import ExportButtons from "../../../components/table/ExportButtons";
+import PaginationBar from "../../../components/table/PaginationBar";
 import Tag from "../../../components/Tag";
 import { useAuth } from "../../../hooks/useAuth";
-import { hasPermission, type PermissionBag } from "../../../services/permission";
+import {
+  hasPermission,
+  type PermissionBag,
+} from "../../../services/permission";
+import { exportToPDF, exportToXLSX } from "../../../services/tableExport";
 import {
   spedRulesApi,
+  type EditablePredicateFieldPath,
   type ItemPredicateCondition,
   type ItemPredicateConditionGroup,
   type ItemPredicateDefinition,
-  type ItemPredicateFieldPath,
   type ItemPredicateOperator,
+  type LookupPredicateDefinition,
   type CreateSpedRulePayload,
   type SpedAnalysisGroup,
   type SpedArquivoAnalise,
   type SpedFieldCatalogItem,
   type SpedRuleAuditLog,
   type SpedRuleDetail,
+  type SpedRuleException,
+  type SpedRuleExceptionOperator,
+  type SpedRuleKind,
   type SpedRuleListItem,
   type SpedRuleOperationalMode,
   type SpedRuleTestRunResponse,
@@ -48,9 +68,23 @@ import {
 
 const EDIT_PERMISSION = "sped:editarRegras";
 const REPORT_PERMISSION = "sped:consultarRelatorioSPED";
-const EMPTY_ARRAY: never[] = [];
+const RULE_KIND_OPTIONS = [
+  "ITEM_PREDICATE",
+  "LOOKUP_PREDICATE",
+  "AGGREGATE_RECONCILIATION",
+  "REPORT_PROJECTION",
+  "FIXED_CODE",
+];
 
-type ModalTab = "details" | "edit" | "test" | "versions" | "history";
+type FormTab =
+  | "details"
+  | "edit"
+  | "exceptions"
+  | "test"
+  | "versions"
+  | "history";
+type PageMode = "table" | "form";
+type FormMode = "create" | "edit";
 
 type ConfirmAction = {
   title: string;
@@ -61,14 +95,36 @@ type ConfirmAction = {
   run: () => Promise<void>;
 };
 
+type PendingEditorNavigation =
+  | { kind: "close" }
+  | { kind: "tab"; tab: FormTab };
+
 type EditableCondition = {
   id: string;
-  field: ItemPredicateFieldPath;
+  field: EditablePredicateFieldPath;
   operator: ItemPredicateOperator;
   rawValue: string;
 };
 
-const FIELD_OPTIONS: Array<{ value: ItemPredicateFieldPath; label: string }> = [
+type EditableException = {
+  id?: number;
+  name: string;
+  description: string;
+  field: EditablePredicateFieldPath;
+  operator: SpedRuleExceptionOperator;
+  rawValue: string;
+  active: boolean;
+  order: string;
+};
+
+type RuleFilters = {
+  query: string;
+  group: string;
+  active: "ALL" | "ACTIVE" | "INACTIVE";
+  kind: string;
+};
+
+const FIELD_OPTIONS: Array<{ value: EditablePredicateFieldPath; label: string }> = [
   { value: "C170.COD_ITEM", label: "Código item" },
   { value: "C170.COD_NAT", label: "Código natureza" },
   { value: "C170.CFOP", label: "CFOP" },
@@ -76,21 +132,64 @@ const FIELD_OPTIONS: Array<{ value: ItemPredicateFieldPath; label: string }> = [
   { value: "C170.VL_ICMS", label: "Valor ICMS" },
 ];
 
-const STRING_OPERATORS: Array<{ value: ItemPredicateOperator; label: string }> = [
-  { value: "EQ", label: "igual a" },
-  { value: "NEQ", label: "diferente de" },
-  { value: "IN", label: "está em" },
-  { value: "NOT_IN", label: "não está em" },
+const LOOKUP_FIELD_OPTIONS: Array<{
+  value: EditablePredicateFieldPath;
+  label: string;
+}> = [
+  { value: "0200.COD_ITEM", label: "Codigo item 0200" },
+  { value: "0200.TIPO_ITEM", label: "Tipo item" },
+  { value: "0200.DESCR_ITEM", label: "Descricao item" },
+  { value: "0400.DESCR_NAT", label: "Descricao natureza" },
 ];
 
-const NUMBER_OPERATORS: Array<{ value: ItemPredicateOperator; label: string }> = [
+const ALL_EXCEPTION_FIELD_OPTIONS = [
+  ...FIELD_OPTIONS,
+  ...LOOKUP_FIELD_OPTIONS,
+];
+
+const STRING_OPERATORS: Array<{ value: ItemPredicateOperator; label: string }> =
+  [
+    { value: "EQ", label: "igual a" },
+    { value: "NEQ", label: "diferente de" },
+    { value: "IN", label: "está em" },
+    { value: "NOT_IN", label: "não está em" },
+  ];
+
+const NUMBER_OPERATORS: Array<{ value: ItemPredicateOperator; label: string }> =
+  [
+    { value: "EQ", label: "igual a" },
+    { value: "NEQ", label: "diferente de" },
+    { value: "GT", label: "maior que" },
+    { value: "GTE", label: "maior ou igual a" },
+    { value: "LT", label: "menor que" },
+    { value: "LTE", label: "menor ou igual a" },
+    { value: "IS_ZERO", label: "é zero" },
+  ];
+
+const EXCEPTION_STRING_OPERATORS: Array<{
+  value: SpedRuleExceptionOperator;
+  label: string;
+}> = [
   { value: "EQ", label: "igual a" },
   { value: "NEQ", label: "diferente de" },
-  { value: "GT", label: "maior que" },
-  { value: "GTE", label: "maior ou igual a" },
-  { value: "LT", label: "menor que" },
-  { value: "LTE", label: "menor ou igual a" },
-  { value: "IS_ZERO", label: "é zero" },
+  { value: "IN", label: "esta em" },
+  { value: "NOT_IN", label: "nao esta em" },
+  { value: "IS_EMPTY", label: "esta vazio" },
+  { value: "IS_NOT_EMPTY", label: "nao esta vazio" },
+  { value: "STARTS_WITH", label: "comeca com" },
+  { value: "CONTAINS", label: "contem" },
+];
+
+const EXCEPTION_NUMBER_OPERATORS: Array<{
+  value: SpedRuleExceptionOperator;
+  label: string;
+}> = [
+  { value: "EQ", label: "igual a" },
+  { value: "NEQ", label: "diferente de" },
+  { value: "IN", label: "esta em" },
+  { value: "NOT_IN", label: "nao esta em" },
+  { value: "IS_EMPTY", label: "esta vazio" },
+  { value: "IS_NOT_EMPTY", label: "nao esta vazio" },
 ];
 
 function tagClassName(
@@ -121,7 +220,8 @@ function formatDateTime(value?: string | null) {
 
 function formatIssueCell(value: unknown) {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (typeof value === "string" || typeof value === "number")
+    return String(value);
   if (typeof value === "boolean") return value ? "Sim" : "Não";
   return JSON.stringify(value);
 }
@@ -189,68 +289,131 @@ function BooleanTag({ value }: { value: boolean }) {
 
 function StatusTag({ value }: { value?: string | null }) {
   return (
-    <Tag className={tagClassName(versionStatusTone(value))}>
-      {value ?? "-"}
-    </Tag>
+    <Tag className={tagClassName(versionStatusTone(value))}>{value ?? "-"}</Tag>
   );
 }
 
 export default function SpedRulesConfigPage() {
   const { token, permissions, userId } = useAuth();
-  const perms = useMemo(() => (permissions ?? []) as PermissionBag, [permissions]);
+  const perms = useMemo(
+    () => (permissions ?? []) as PermissionBag,
+    [permissions],
+  );
   const isAdmin = userId === 0;
   const canEdit = isAdmin || hasPermission(perms, EDIT_PERMISSION);
-  const canRunTest = canEdit && (isAdmin || hasPermission(perms, REPORT_PERMISSION));
+  const canRunTest =
+    canEdit && (isAdmin || hasPermission(perms, REPORT_PERMISSION));
 
   const [rules, setRules] = useState<SpedRuleListItem[]>([]);
   const [analysisGroups, setAnalysisGroups] = useState<SpedAnalysisGroup[]>([]);
   const [fieldCatalog, setFieldCatalog] = useState<SpedFieldCatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [metadataLoading, setMetadataLoading] = useState(true);
+  const [hasConsulted, setHasConsulted] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
-  const [activeFilter, setActiveFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [activeFilter, setActiveFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >("ALL");
   const [kindFilter, setKindFilter] = useState("");
-  const [showCreateRule, setShowCreateRule] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<RuleFilters>({
+    query: "",
+    group: "",
+    active: "ALL",
+    kind: "",
+  });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortState, setSortState] = useState<SortState | null>({
+    key: "name",
+    direction: "asc",
+  });
+  const [pageMode, setPageMode] = useState<PageMode>("table");
+  const [formMode, setFormMode] = useState<FormMode>("edit");
+  const [selectedRuleId, setSelectedRuleId] = useState<number | null>(null);
 
   const [detail, setDetail] = useState<SpedRuleDetail | null>(null);
   const [versions, setVersions] = useState<SpedRuleVersion[]>([]);
   const [audit, setAudit] = useState<SpedRuleAuditLog[]>([]);
-  const [modalTab, setModalTab] = useState<ModalTab>("details");
+  const [formTab, setFormTab] = useState<FormTab>("details");
   const [detailLoading, setDetailLoading] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
+    null,
+  );
+  const [pendingEditorNavigation, setPendingEditorNavigation] =
+    useState<PendingEditorNavigation | null>(null);
 
-  const loadRules = useCallback(async () => {
-    setLoading(true);
+  const currentFilters = useMemo<RuleFilters>(
+    () => ({
+      query,
+      group: groupFilter,
+      active: activeFilter,
+      kind: kindFilter,
+    }),
+    [activeFilter, groupFilter, kindFilter, query],
+  );
+
+  const loadMetadata = useCallback(async () => {
+    setMetadataLoading(true);
     try {
-      const [nextRules, nextGroups, nextFieldCatalog] = await Promise.all([
-        spedRulesApi.list(token),
+      const [nextGroups, nextFieldCatalog] = await Promise.all([
         spedRulesApi.listGroups(token),
         spedRulesApi.fieldCatalog(token),
       ]);
-      setRules(nextRules);
       setAnalysisGroups(nextGroups);
       setFieldCatalog(nextFieldCatalog);
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Não foi possível carregar as regras SPED.",
+          : "Não foi possível carregar os metadados SPED.",
       );
     } finally {
-      setLoading(false);
+      setMetadataLoading(false);
     }
   }, [token]);
 
+  const loadRules = useCallback(
+    async (filters: RuleFilters) => {
+      setLoading(true);
+      try {
+        const nextRules = await spedRulesApi.list(token);
+        setRules(nextRules);
+        setAppliedFilters(filters);
+        setHasConsulted(true);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar as regras SPED.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [token],
+  );
+
   useEffect(() => {
-    void loadRules();
-  }, [loadRules]);
+    void loadMetadata();
+  }, [loadMetadata]);
+
+  function consultRules() {
+    setPage(1);
+    setSelectedRuleId(null);
+    void loadRules(currentFilters);
+  }
+
+  const refreshConsultedRules = useCallback(async () => {
+    if (!hasConsulted) return;
+    await loadRules(appliedFilters);
+  }, [appliedFilters, hasConsulted, loadRules]);
 
   const groups = useMemo(
     () =>
       analysisGroups
-        .filter((group) => group.active)
         .map((group) => group.name)
         .sort((a, b) => a.localeCompare(b)),
     [analysisGroups],
@@ -258,27 +421,48 @@ export default function SpedRulesConfigPage() {
 
   const kinds = useMemo(
     () =>
-      Array.from(new Set(rules.map((rule) => rule.kind).filter(Boolean))).sort(),
+      Array.from(
+        new Set([
+          ...RULE_KIND_OPTIONS,
+          ...rules.map((rule) => rule.kind).filter(Boolean),
+        ]),
+      ).sort(),
     [rules],
   );
 
   const filteredRules = useMemo(() => {
-    const normalizedQuery = normalizeSearch(query);
+    if (!hasConsulted) return [];
+
+    const normalizedQuery = normalizeSearch(appliedFilters.query);
     return rules.filter((rule) => {
       const matchesQuery =
         !normalizedQuery ||
-        normalizeSearch(`${rule.code} ${rule.name} ${rule.description ?? ""}`).includes(
-          normalizedQuery,
-        );
-      const matchesGroup = !groupFilter || rule.group === groupFilter;
-      const matchesKind = !kindFilter || rule.kind === kindFilter;
+        normalizeSearch(
+          `${rule.code} ${rule.name} ${rule.description ?? ""}`,
+        ).includes(normalizedQuery);
+      const matchesGroup =
+        !appliedFilters.group || rule.group === appliedFilters.group;
+      const matchesKind =
+        !appliedFilters.kind || rule.kind === appliedFilters.kind;
       const matchesActive =
-        activeFilter === "ALL" ||
-        (activeFilter === "ACTIVE" ? rule.active : !rule.active);
+        appliedFilters.active === "ALL" ||
+        (appliedFilters.active === "ACTIVE" ? rule.active : !rule.active);
 
       return matchesQuery && matchesGroup && matchesKind && matchesActive;
     });
-  }, [activeFilter, groupFilter, kindFilter, query, rules]);
+  }, [appliedFilters, hasConsulted, rules]);
+
+  const selectedRule = useMemo(
+    () => filteredRules.find((rule) => rule.id === selectedRuleId) ?? null,
+    [filteredRules, selectedRuleId],
+  );
+
+  useEffect(() => {
+    if (pageMode !== "table" || selectedRuleId === null) return;
+    if (!filteredRules.some((rule) => rule.id === selectedRuleId)) {
+      setSelectedRuleId(null);
+    }
+  }, [filteredRules, pageMode, selectedRuleId]);
 
   const refreshDetail = useCallback(
     async (ruleId: number) => {
@@ -306,14 +490,17 @@ export default function SpedRulesConfigPage() {
   );
 
   const openRule = useCallback(
-    async (rule: SpedRuleListItem, tab: ModalTab) => {
-      setModalTab(tab);
+    async (rule: SpedRuleListItem, tab: FormTab) => {
+      setPageMode("form");
+      setFormMode("edit");
+      setSelectedRuleId(rule.id);
+      setFormTab(tab);
       setEditorDirty(false);
       setDetail({
         ...rule,
         createdByUserId: null,
         createdAt: "",
-        updatedAt: "",
+        updatedAt: rule.updatedAt,
         currentVersionDetail: null,
         versions: [],
         recentShadowExecutions: [],
@@ -323,18 +510,66 @@ export default function SpedRulesConfigPage() {
     [refreshDetail],
   );
 
-  function tryCloseModal() {
-    if (editorDirty) {
-      const confirmed = window.confirm(
-        "Existem alterações não salvas no editor. Deseja sair mesmo assim?",
-      );
-      if (!confirmed) return;
+  function openSelectedRule() {
+    if (!selectedRule) {
+      toast.info("Selecione uma análise para abrir no modo formulário.");
+      return;
     }
 
+    void openRule(selectedRule, "details");
+  }
+
+  function openCreateRule() {
+    if (!canEdit) return;
+    setFormMode("create");
+    setPageMode("form");
     setDetail(null);
     setVersions([]);
     setAudit([]);
     setEditorDirty(false);
+    setFormTab("details");
+  }
+
+  function tryReturnToTable() {
+    if (editorDirty) {
+      setPendingEditorNavigation({ kind: "close" });
+      return;
+    }
+
+    returnToTable();
+  }
+
+  function returnToTable() {
+    setDetail(null);
+    setVersions([]);
+    setAudit([]);
+    setEditorDirty(false);
+    setPageMode("table");
+    setFormMode("edit");
+  }
+
+  function tryChangeFormTab(nextTab: FormTab) {
+    if (editorDirty && nextTab !== "edit") {
+      setPendingEditorNavigation({ kind: "tab", tab: nextTab });
+      return;
+    }
+
+    setFormTab(nextTab);
+  }
+
+  function confirmEditorNavigation() {
+    if (!pendingEditorNavigation) return;
+
+    const navigation = pendingEditorNavigation;
+    setPendingEditorNavigation(null);
+    setEditorDirty(false);
+
+    if (navigation.kind === "close") {
+      returnToTable();
+      return;
+    }
+
+    setFormTab(navigation.tab);
   }
 
   async function runConfirmedAction() {
@@ -344,237 +579,232 @@ export default function SpedRulesConfigPage() {
     try {
       await confirmAction.run();
       setConfirmAction(null);
-      await loadRules();
+      await refreshConsultedRules();
       if (detail && confirmAction.refreshDetailAfter !== false) {
         await refreshDetail(detail.id);
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "A ação não pôde ser concluída.",
+        error instanceof Error
+          ? error.message
+          : "A ação não pôde ser concluída.",
       );
     } finally {
       setBusyAction(null);
     }
   }
 
-  const confirmPublish = useCallback((
-    rule: Pick<SpedRuleListItem, "id" | "code">,
-    versionId?: number,
-    versionNumber?: number,
-  ) => {
-    setConfirmAction({
-      title: "Publicar versão",
-      message:
-        `Publicar ${
-          versionNumber ? `a versão ${versionNumber}` : "o draft mais recente"
-        } da regra ${rule.code}?\n\n` +
-        "Isso altera apenas a versão configurável usada em shadow mode. O resultado oficial continua vindo das regras fixas.",
-      confirmLabel: "Publicar",
-      run: async () => {
-        await spedRulesApi.publish(rule.id, versionId, "Publicado pela tela administrativa", token);
-        toast.success("Versão publicada em shadow mode.");
-      },
-    });
-  }, [token]);
+  const confirmPublish = useCallback(
+    (
+      rule: Pick<SpedRuleListItem, "id" | "code">,
+      versionId?: number,
+      versionNumber?: number,
+    ) => {
+      setConfirmAction({
+        title: "Publicar versão",
+        message:
+          `Publicar ${
+            versionNumber ? `a versão ${versionNumber}` : "o draft mais recente"
+          } da regra ${rule.code}?\n\n` +
+          "Publicar não torna a regra oficial automaticamente. Para aparecer em novos relatórios, ela também precisa estar ativa e no modo Configurável oficial.",
+        confirmLabel: "Publicar",
+        run: async () => {
+          await spedRulesApi.publish(
+            rule.id,
+            versionId,
+            "Publicado pela tela administrativa",
+            token,
+          );
+          toast.success(
+            "Versão publicada. Confira o modo operacional antes do próximo upload.",
+          );
+        },
+      });
+    },
+    [token],
+  );
 
-  const confirmRollback = useCallback((
-    rule: Pick<SpedRuleListItem, "id" | "code">,
-    versionId?: number,
-    versionNumber?: number,
-  ) => {
-    setConfirmAction({
-      title: "Executar rollback",
-      message:
-        `Deseja apontar a regra ${rule.code} para ${
-          versionNumber ? `a versão ${versionNumber}` : "a versão publicada anterior"
+  const confirmRollback = useCallback(
+    (
+      rule: Pick<SpedRuleListItem, "id" | "code">,
+      versionId?: number,
+      versionNumber?: number,
+    ) => {
+      setConfirmAction({
+        title: "Executar rollback",
+        message: `Deseja apontar a regra ${rule.code} para ${
+          versionNumber
+            ? `a versão ${versionNumber}`
+            : "a versão publicada anterior"
         }?\n\nO histórico será preservado e as análises oficiais fixas não serão alteradas.`,
-      confirmLabel: "Rollback",
-      tone: "danger",
-      run: async () => {
-        await spedRulesApi.rollback(rule.id, versionId, "Rollback pela tela administrativa", token);
-        toast.success("Rollback registrado.");
-      },
-    });
-  }, [token]);
-
-  const confirmToggleActive = useCallback((rule: SpedRuleListItem) => {
-    const nextActive = !rule.active;
-    setConfirmAction({
-      title: nextActive ? "Ativar regra" : "Desativar regra",
-      message:
-        `${nextActive ? "Ativar" : "Desativar"} a regra configurável ${rule.code}?\n\n` +
-        "Esta ação afeta somente a execução em shadow mode.",
-      confirmLabel: nextActive ? "Ativar" : "Desativar",
-      tone: nextActive ? "primary" : "danger",
-      run: async () => {
-        await spedRulesApi.updateActive(
-          rule.id,
-          nextActive,
-          nextActive
-            ? "Ativada pela tela administrativa"
-            : "Desativada pela tela administrativa",
-          token,
-        );
-        toast.success(nextActive ? "Regra ativada." : "Regra desativada.");
-      },
-    });
-  }, [token]);
-
-  const confirmChangeMode = useCallback((
-    rule: Pick<SpedRuleListItem, "id" | "code" | "operationalMode" | "currentVersionStatus">,
-    mode: SpedRuleOperationalMode,
-  ) => {
-    if (rule.operationalMode === mode) return;
-
-    const isOfficial = mode === "CONFIGURABLE_OFFICIAL";
-    setConfirmAction({
-      title: isOfficial ? "Tornar regra oficial" : "Alterar modo da regra",
-      message:
-        `Alterar a regra ${rule.code} de ${operationalModeLabel(rule.operationalMode)} para ${operationalModeLabel(mode)}?\n\n` +
-        (isOfficial
-          ? "A API só permitirá esta mudança se a versão atual estiver publicada e houver shadow/dry-run recente sem divergências. Se a regra configurável falhar durante o upload, a regra fixa equivalente será usada como fallback."
-          : "Esta alteração não apaga histórico e não remove a regra fixa equivalente."),
-      confirmLabel: isOfficial ? "Tornar oficial" : "Alterar modo",
-      tone: isOfficial ? "danger" : "primary",
-      run: async () => {
-        await spedRulesApi.updateMode(
-          rule.id,
-          mode,
-          `Modo alterado para ${mode} pela tela administrativa`,
-          token,
-        );
-        toast.success("Modo operacional atualizado.");
-      },
-    });
-  }, [token]);
-
-  const createGroup = useCallback(async (
-    payload: {
-      code: string;
-      name: string;
-      description?: string;
-      sortOrder?: number;
+        confirmLabel: "Rollback",
+        tone: "danger",
+        run: async () => {
+          await spedRulesApi.rollback(
+            rule.id,
+            versionId,
+            "Rollback pela tela administrativa",
+            token,
+          );
+          toast.success("Rollback registrado.");
+        },
+      });
     },
-  ) => {
-    await spedRulesApi.createGroup(payload, token);
-    toast.success("Grupo SPED criado.");
-    await loadRules();
-  }, [loadRules, token]);
+    [token],
+  );
 
-  const updateGroup = useCallback(async (
-    group: SpedAnalysisGroup,
-    patch: {
-      name?: string;
-      description?: string;
-      sortOrder?: number;
-      reason?: string;
+  const confirmToggleActive = useCallback(
+    (rule: SpedRuleListItem) => {
+      const nextActive = !rule.active;
+      setConfirmAction({
+        title: nextActive ? "Ativar regra" : "Desativar regra",
+        message:
+          `${nextActive ? "Ativar" : "Desativar"} a regra configurável ${rule.code}?\n\n` +
+          (nextActive
+            ? "Ativar coloca a regra em shadow mode. Ela ainda não aparecerá no relatório oficial."
+            : "A regra configurável deixará de executar; a regra fixa equivalente, quando existir, permanece disponível."),
+        confirmLabel: nextActive ? "Ativar" : "Desativar",
+        tone: nextActive ? "primary" : "danger",
+        run: async () => {
+          await spedRulesApi.updateActive(
+            rule.id,
+            nextActive,
+            nextActive
+              ? "Ativada pela tela administrativa"
+              : "Desativada pela tela administrativa",
+            token,
+          );
+          toast.success(nextActive ? "Regra ativada." : "Regra desativada.");
+        },
+      });
     },
-  ) => {
-    await spedRulesApi.updateGroup(group.id, patch, token);
-    toast.success("Grupo SPED atualizado.");
-    await loadRules();
-  }, [loadRules, token]);
+    [token],
+  );
 
-  const toggleGroupActive = useCallback(async (group: SpedAnalysisGroup) => {
-    await spedRulesApi.updateGroupActive(
-      group.id,
-      !group.active,
-      !group.active
-        ? "Grupo ativado pela tela administrativa"
-        : "Grupo inativado pela tela administrativa",
-      token,
-    );
-    toast.success(!group.active ? "Grupo ativado." : "Grupo inativado.");
-    await loadRules();
-  }, [loadRules, token]);
+  const confirmChangeMode = useCallback(
+    (
+      rule: Pick<
+        SpedRuleListItem,
+        "id" | "code" | "operationalMode" | "currentVersionStatus"
+      >,
+      mode: SpedRuleOperationalMode,
+    ) => {
+      if (rule.operationalMode === mode) return;
 
-  const confirmDeleteGroup = useCallback((group: SpedAnalysisGroup) => {
-    setConfirmAction({
-      title: "Excluir grupo",
-      message:
-        `Excluir o grupo ${group.name}?\n\n` +
-        "Se houver regras vinculadas, o backend arquivará o grupo para preservar histórico.",
-      confirmLabel: "Excluir",
-      tone: "danger",
-      refreshDetailAfter: false,
-      run: async () => {
-        const result = await spedRulesApi.deleteGroup(group.id, token);
-        toast.success(result.archived ? "Grupo arquivado." : "Grupo excluído.");
-      },
-    });
-  }, [token]);
-
-  const createRule = useCallback(async (payload: CreateSpedRulePayload) => {
-    const created = await spedRulesApi.create(payload, token);
-    toast.success("Análise SPED criada com versão inicial em draft.");
-    setShowCreateRule(false);
-    await loadRules();
-    await openRule(created, "versions");
-  }, [loadRules, openRule, token]);
-
-  const updateRuleMetadata = useCallback(async (
-    rule: SpedRuleDetail,
-    payload: {
-      name?: string;
-      description?: string;
-      severity?: SpedRuleListItem["severity"];
-      executionOrder?: number;
-      reason?: string;
+      const isOfficial = mode === "CONFIGURABLE_OFFICIAL";
+      setConfirmAction({
+        title: isOfficial ? "Tornar regra oficial" : "Alterar modo da regra",
+        message:
+          `Alterar a regra ${rule.code} de ${operationalModeLabel(rule.operationalMode)} para ${operationalModeLabel(mode)}?\n\n` +
+          (isOfficial
+            ? "A API exige versão publicada e shadow/dry-run recente com sucesso. Regras com equivalente fixa também precisam estar sem divergências. Depois desta mudança, a regra aparecerá nos novos relatórios; se houver equivalente fixa, ela continuará disponível como fallback."
+            : "Esta alteração não apaga histórico e não remove a regra fixa equivalente."),
+        confirmLabel: isOfficial ? "Tornar oficial" : "Alterar modo",
+        tone: isOfficial ? "danger" : "primary",
+        run: async () => {
+          await spedRulesApi.updateMode(
+            rule.id,
+            mode,
+            `Modo alterado para ${mode} pela tela administrativa`,
+            token,
+          );
+          toast.success("Modo operacional atualizado.");
+        },
+      });
     },
-  ) => {
-    await spedRulesApi.update(rule.id, payload, token);
-    toast.success("Metadados da análise atualizados.");
-    await loadRules();
-    await refreshDetail(rule.id);
-  }, [loadRules, refreshDetail, token]);
+    [token],
+  );
 
-  const updateRuleGroup = useCallback(async (
-    rule: SpedRuleDetail,
-    groupId: number | null,
-  ) => {
-    await spedRulesApi.updateRuleGroup(
-      rule.id,
-      groupId,
-      "Grupo alterado pela tela administrativa",
-      token,
-    );
-    toast.success("Grupo da análise atualizado.");
-    await loadRules();
-    await refreshDetail(rule.id);
-  }, [loadRules, refreshDetail, token]);
+  const createRule = useCallback(
+    async (payload: CreateSpedRulePayload) => {
+      const created = await spedRulesApi.create(payload, token);
+      toast.success(
+        payload.publish
+          ? "Análise criada em shadow mode. Execute um dry-run/upload e depois altere para Configurável oficial para aparecer no relatório."
+          : "Análise criada como draft inativo. Publique e defina o modo antes de executar.",
+      );
+      await loadRules(currentFilters);
+      await openRule(created, payload.publish ? "details" : "versions");
+    },
+    [currentFilters, loadRules, openRule, token],
+  );
 
-  const confirmDeleteRule = useCallback((rule: Pick<SpedRuleListItem, "id" | "code">) => {
-    setConfirmAction({
-      title: "Excluir análise",
-      message:
-        `Excluir a análise ${rule.code}?\n\n` +
-        "Se ela já tiver sido publicada ou executada, o backend fará arquivamento lógico para preservar rastreabilidade fiscal.",
-      confirmLabel: "Excluir",
-      tone: "danger",
-      refreshDetailAfter: false,
-      run: async () => {
-        const result = await spedRulesApi.remove(
-          rule.id,
-          "Exclusão solicitada pela tela administrativa",
-          token,
-        );
-        toast.success(result.archived ? "Análise arquivada." : "Análise excluída.");
-        if (detail?.id === rule.id) {
-          setDetail(null);
-          setVersions([]);
-          setAudit([]);
-        }
+  const updateRuleMetadata = useCallback(
+    async (
+      rule: SpedRuleDetail,
+      payload: {
+        name?: string;
+        description?: string;
+        severity?: SpedRuleListItem["severity"];
+        executionOrder?: number;
+        reason?: string;
       },
-    });
-  }, [detail?.id, token]);
+    ) => {
+      await spedRulesApi.update(rule.id, payload, token);
+      toast.success("Metadados da análise atualizados.");
+      await refreshConsultedRules();
+      await refreshDetail(rule.id);
+    },
+    [refreshConsultedRules, refreshDetail, token],
+  );
+
+  const updateRuleGroup = useCallback(
+    async (rule: SpedRuleDetail, groupId: number | null) => {
+      await spedRulesApi.updateRuleGroup(
+        rule.id,
+        groupId,
+        "Grupo alterado pela tela administrativa",
+        token,
+      );
+      toast.success("Grupo da análise atualizado.");
+      await refreshConsultedRules();
+      await refreshDetail(rule.id);
+    },
+    [refreshConsultedRules, refreshDetail, token],
+  );
+
+  const confirmDeleteRule = useCallback(
+    (rule: Pick<SpedRuleListItem, "id" | "code">) => {
+      setConfirmAction({
+        title: "Excluir análise",
+        message:
+          `Excluir a análise ${rule.code}?\n\n` +
+          "Se ela já tiver sido publicada ou executada, o backend fará arquivamento lógico para preservar rastreabilidade fiscal.",
+        confirmLabel: "Excluir",
+        tone: "danger",
+        refreshDetailAfter: false,
+        run: async () => {
+          const result = await spedRulesApi.remove(
+            rule.id,
+            "Exclusão solicitada pela tela administrativa",
+            token,
+          );
+          toast.success(
+            result.archived ? "Análise arquivada." : "Análise excluída.",
+          );
+          if (selectedRuleId === rule.id) {
+            setSelectedRuleId(null);
+          }
+          if (detail?.id === rule.id) {
+            setDetail(null);
+            setVersions([]);
+            setAudit([]);
+            setPageMode("table");
+            setFormMode("edit");
+          }
+        },
+      });
+    },
+    [detail?.id, selectedRuleId, token],
+  );
 
   const columns: Column<SpedRuleListItem>[] = useMemo(
     () => [
       {
         key: "code",
         header: "Código",
-        width: 210,
-        minWidth: 160,
+        width: 180,
+        minWidth: 140,
         resizable: true,
         sortable: true,
         sortAccessor: (row) => row.code,
@@ -583,23 +813,15 @@ export default function SpedRulesConfigPage() {
       {
         key: "name",
         header: "Nome",
-        width: 340,
-        minWidth: 220,
+        width: 360,
+        minWidth: 240,
         resizable: true,
         sortable: true,
         sortAccessor: (row) => row.name,
-        overflow: "wrap",
         cell: (row) => (
-          <div className="leading-tight">
-            <div className="font-semibold text-neutral-800 dark:text-neutral-100">
-              {row.name}
-            </div>
-            {row.description ? (
-              <div className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                {row.description}
-              </div>
-            ) : null}
-          </div>
+          <span className="font-semibold text-neutral-800 dark:text-neutral-100">
+            {row.name}
+          </span>
         ),
       },
       {
@@ -615,30 +837,31 @@ export default function SpedRulesConfigPage() {
       {
         key: "kind",
         header: "Tipo",
-        width: 165,
+        width: 190,
         minWidth: 140,
         resizable: true,
         sortable: true,
         sortAccessor: (row) => ruleKindLabel(row.kind),
-        cell: (row) => <Tag className={tagClassName("info")}>{ruleKindLabel(row.kind)}</Tag>,
-      },
-      {
-        key: "severity",
-        header: "Severidade",
-        width: 120,
-        align: "center",
-        sortable: true,
-        sortAccessor: (row) => row.severity,
-        cell: (row) => <Tag className={tagClassName("danger")}>{row.severity}</Tag>,
+        cell: (row) => (
+          <Tag className={tagClassName("info")}>{ruleKindLabel(row.kind)}</Tag>
+        ),
       },
       {
         key: "source",
         header: "Origem",
-        width: 130,
+        width: 135,
         align: "center",
         sortable: true,
         sortAccessor: (row) => sourceLabel(row.source),
-        cell: (row) => <Tag className={tagClassName("purple")}>{sourceLabel(row.source)}</Tag>,
+        cell: (row) => (
+          <Tag
+            className={tagClassName(
+              row.source === "CONFIGURABLE" ? "purple" : "neutral",
+            )}
+          >
+            {sourceLabel(row.source)}
+          </Tag>
+        ),
       },
       {
         key: "active",
@@ -650,327 +873,411 @@ export default function SpedRulesConfigPage() {
         cell: (row) => <BooleanTag value={row.active} />,
       },
       {
-        key: "currentVersion",
-        header: "Versão",
-        width: 95,
-        align: "center",
-        sortable: true,
-        sortAccessor: (row) => row.currentVersion ?? 0,
-        cell: (row) => row.currentVersion ?? "-",
-      },
-      {
-        key: "status",
-        header: "Status",
-        width: 120,
-        align: "center",
-        sortable: true,
-        sortAccessor: (row) => row.currentVersionStatus ?? "",
-        cell: (row) => <StatusTag value={row.currentVersionStatus} />,
-      },
-      {
-        key: "publishedAt",
-        header: "Última publicação",
-        width: 170,
-        sortable: true,
-        sortAccessor: (row) => row.publishedAt ?? "",
-        cell: (row) => formatDateTime(row.publishedAt),
-      },
-      {
         key: "operationalMode",
         header: "Modo",
-        width: 185,
+        width: 190,
         align: "center",
         sortable: true,
         sortAccessor: (row) => operationalModeLabel(row.operationalMode),
         cell: (row) => (
-          <Tag className={tagClassName(operationalModeTone(row.operationalMode))}>
+          <Tag
+            className={tagClassName(operationalModeTone(row.operationalMode))}
+          >
             {operationalModeLabel(row.operationalMode)}
           </Tag>
         ),
       },
       {
-        key: "shadowMode",
-        header: "Shadow",
-        width: 125,
+        key: "currentVersion",
+        header: "Versão",
+        width: 145,
         align: "center",
         sortable: true,
-        sortAccessor: (row) => (row.shadowModeActive ? 1 : 0),
+        sortAccessor: (row) => row.currentVersion ?? 0,
         cell: (row) => (
-          <Tag className={tagClassName(row.shadowModeActive ? "warning" : "neutral")}>
-            {row.shadowMode ? (row.shadowModeActive ? "Rodando" : "Pausado") : "Não"}
-          </Tag>
-        ),
-      },
-      {
-        key: "signals",
-        header: "Sinais",
-        width: 155,
-        align: "center",
-        cell: (row) => (
-          <div className="flex justify-center gap-1">
-            {row.hasRecentDivergence ? (
-              <Tag className={tagClassName("warning")}>Divergência</Tag>
-            ) : null}
-            {row.hasRecentShadowFailure ? (
-              <Tag className={tagClassName("danger")}>Falha</Tag>
-            ) : null}
-            {!row.hasRecentDivergence && !row.hasRecentShadowFailure ? (
-              <Tag className={tagClassName("neutral")}>OK</Tag>
-            ) : null}
+          <div className="flex items-center justify-center gap-2">
+            <span>{row.currentVersion ?? "-"}</span>
+            <StatusTag value={row.currentVersionStatus} />
           </div>
         ),
       },
       {
-        key: "actions",
-        header: "Ações",
-        width: 250,
-        minWidth: 220,
-        align: "center",
-        cell: (row) => (
-          <div className="flex flex-wrap justify-center gap-1">
-            <IconButton title="Visualizar" onClick={() => void openRule(row, "details")}>
-              <VisibilityIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title="Editar configuração / criar draft"
-              onClick={() => void openRule(row, "edit")}
-              disabled={!canEdit}
-              variant="primary"
-            >
-              <EditNoteIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title="Publicar draft mais recente"
-              onClick={() => confirmPublish(row)}
-              disabled={!canEdit}
-              variant="green"
-            >
-              <PublishedWithChangesIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title="Testar regra em arquivo SPED"
-              onClick={() => void openRule(row, "test")}
-              disabled={!canRunTest}
-              variant="primary"
-            >
-              <PlayArrowIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title="Rollback para versão publicada anterior"
-              onClick={() => confirmRollback(row)}
-              disabled={!canEdit}
-              variant="danger"
-            >
-              <RestoreIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title={row.active ? "Desativar shadow mode" : "Ativar shadow mode"}
-              onClick={() => confirmToggleActive(row)}
-              disabled={!canEdit}
-            >
-              {row.active ? (
-                <ToggleOnIcon fontSize="small" />
-              ) : (
-                <ToggleOffIcon fontSize="small" />
-              )}
-            </IconButton>
-            <IconButton title="Histórico" onClick={() => void openRule(row, "history")}>
-              <HistoryIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              title="Excluir ou arquivar"
-              onClick={() => confirmDeleteRule(row)}
-              disabled={!canEdit}
-              variant="danger"
-            >
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
-          </div>
-        ),
+        key: "updatedAt",
+        header: "Atualizado em",
+        width: 165,
+        sortable: true,
+        sortAccessor: (row) => row.updatedAt,
+        cell: (row) => formatDateTime(row.updatedAt),
       },
     ],
-    [
-      canEdit,
-      canRunTest,
-      confirmDeleteRule,
-      confirmPublish,
-      confirmRollback,
-      confirmToggleActive,
-      openRule,
-    ],
+    [],
   );
+
+  const sortedRules = useMemo(
+    () => sortRuleRows(filteredRules, columns, sortState),
+    [columns, filteredRules, sortState],
+  );
+  const pagedRules = useMemo(() => {
+    if (pageSize === 0) return sortedRules;
+    const start = (page - 1) * pageSize;
+    return sortedRules.slice(start, start + pageSize);
+  }, [page, pageSize, sortedRules]);
+  const selectedRuleIndex = useMemo(
+    () => sortedRules.findIndex((rule) => rule.id === selectedRuleId),
+    [selectedRuleId, sortedRules],
+  );
+  const canMovePrevious = selectedRuleIndex > 0;
+  const canMoveNext =
+    selectedRuleIndex >= 0 && selectedRuleIndex < sortedRules.length - 1;
+  const exportDisabled = !hasConsulted || loading || sortedRules.length === 0;
+
+  useEffect(() => {
+    setPage(1);
+  }, [appliedFilters, pageSize, sortState]);
+
+  useEffect(() => {
+    const totalPages =
+      pageSize === 0
+        ? 1
+        : Math.max(1, Math.ceil(sortedRules.length / pageSize));
+    if (page > totalPages) setPage(totalPages);
+  }, [page, pageSize, sortedRules.length]);
+
+  useEffect(() => {
+    if (pageMode !== "table" || selectedRuleId === null) return;
+    if (!sortedRules.some((rule) => rule.id === selectedRuleId)) {
+      setSelectedRuleId(null);
+      return;
+    }
+    if (
+      pageSize !== 0 &&
+      !pagedRules.some((rule) => rule.id === selectedRuleId)
+    ) {
+      setSelectedRuleId(null);
+    }
+  }, [pageMode, pageSize, pagedRules, selectedRuleId, sortedRules]);
+
+  function moveSelection(step: -1 | 1) {
+    if (selectedRuleIndex < 0) {
+      toast.info("Selecione uma análise para navegar.");
+      return;
+    }
+
+    const nextIndex = Math.min(
+      Math.max(selectedRuleIndex + step, 0),
+      sortedRules.length - 1,
+    );
+    const nextRule = sortedRules[nextIndex];
+    if (!nextRule) return;
+
+    setSelectedRuleId(nextRule.id);
+    if (pageSize !== 0) {
+      setPage(Math.floor(nextIndex / pageSize) + 1);
+    }
+  }
+
+  const handleExportExcel = useCallback(() => {
+    exportToXLSX(columns, sortedRules, {
+      filename: "regras-sped-configuraveis",
+      sheetName: "Regras SPED",
+      mapCell: (_value, row, col) => exportCell(row, col.key),
+    });
+  }, [columns, sortedRules]);
+
+  const handleExportPdf = useCallback(() => {
+    exportToPDF(columns, sortedRules, {
+      filename: "regras-sped-configuraveis",
+      mapCell: (_value, row, col) => exportCell(row, col.key),
+      pdf: {
+        title: "Regras SPED",
+        orientation: "landscape",
+        fontSize: 8,
+      },
+    });
+  }, [columns, sortedRules]);
 
   return (
     <Layout title="Configurações SPED">
-      <div className="h-full p-4 md:p-6">
-        <div className="mx-auto flex h-full max-w-[1700px] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/95 p-4 text-neutral-800 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100">
-          <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <SettingsIcon fontSize="small" />
-                <h1 className="text-xl font-semibold">Regras SPED configuráveis</h1>
+      <div className="flex h-full min-h-0 flex-col p-2 text-neutral-800 dark:text-neutral-100 md:p-3">
+        {pageMode === "table" ? (
+          <section className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden">
+            <div className="flex flex-wrap items-end gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/25">
+              <div className="min-w-[240px] flex-1">
+                <DefaultInput
+                  label="Buscar"
+                  iconLeft={<SearchIcon fontSize="small" />}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Nome, código ou descrição"
+                />
               </div>
-              <p className="mt-1 max-w-4xl text-sm text-neutral-600 dark:text-neutral-300">
-                Administração controlada das regras configuráveis em shadow mode. O
-                relatório oficial continua usando as análises fixas atuais.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
+              <div className="w-full sm:w-52">
+                <SelectField
+                  label="Grupo"
+                  value={groupFilter}
+                  onChange={setGroupFilter}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...groups.map((group) => ({ value: group, label: group })),
+                  ]}
+                />
+              </div>
+              <div className="w-full sm:w-40">
+                <SelectField
+                  label="Ativo"
+                  value={activeFilter}
+                  onChange={(value) =>
+                    setActiveFilter(value as "ALL" | "ACTIVE" | "INACTIVE")
+                  }
+                  options={[
+                    { value: "ALL", label: "Todos" },
+                    { value: "ACTIVE", label: "Ativos" },
+                    { value: "INACTIVE", label: "Inativos" },
+                  ]}
+                />
+              </div>
+              <div className="w-full sm:w-52">
+                <SelectField
+                  label="Tipo"
+                  value={kindFilter}
+                  onChange={setKindFilter}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...kinds.map((kind) => ({
+                      value: kind,
+                      label: ruleKindLabel(kind),
+                    })),
+                  ]}
+                />
+              </div>
+
               <DefaultButton
                 type="button"
-                onClick={() => setShowCreateRule((value) => !value)}
-                disabled={!canEdit}
+                onClick={consultRules}
+                disabled={loading || metadataLoading}
               >
-                <AddIcon fontSize="small" />
-                Nova anÃ¡lise
+                <SearchIcon fontSize="small" />
+                {loading ? "Consultando..." : "Consultar"}
               </DefaultButton>
-              <DefaultButton
-                type="button"
-                onClick={() => void loadRules()}
-                disabled={loading}
-                variant="secondary"
-              >
-                {loading ? "Atualizando..." : "Atualizar"}
-              </DefaultButton>
+
+              <span className="ml-auto pb-2 text-sm text-neutral-500 dark:text-neutral-400">
+                {hasConsulted
+                  ? `${sortedRules.length} registro(s)`
+                  : "Sem consulta"}
+              </span>
             </div>
-          </header>
 
-          <GroupsManagementPanel
-            groups={analysisGroups}
-            canEdit={canEdit}
-            onCreate={createGroup}
-            onUpdate={updateGroup}
-            onToggleActive={toggleGroupActive}
-            onDelete={confirmDeleteGroup}
-          />
+            <div className="relative flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/25 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
+                <IconButton
+                  title="Ir para o modo formulário"
+                  onClick={openSelectedRule}
+                  disabled={!selectedRule}
+                >
+                  <EditNoteIcon />
+                  <span className="sr-only">Ir para o modo formulário</span>
+                </IconButton>
+                <IconButton
+                  title="Incluir nova análise"
+                  variant="green"
+                  onClick={openCreateRule}
+                  disabled={!canEdit}
+                >
+                  <AddIcon />
+                  <span className="sr-only">Incluir</span>
+                </IconButton>
+                <IconButton
+                  title="Remover"
+                  variant="danger"
+                  disabled={!canEdit || !selectedRule}
+                  onClick={() => {
+                    if (!selectedRule) {
+                      toast.info("Selecione uma análise para remover.");
+                      return;
+                    }
+                    confirmDeleteRule(selectedRule);
+                  }}
+                >
+                  <DeleteIcon />
+                  <span className="sr-only">Remover</span>
+                </IconButton>
+                <IconButton
+                  title="Anterior"
+                  onClick={() => moveSelection(-1)}
+                  disabled={!canMovePrevious}
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+                <IconButton
+                  title="Próximo"
+                  onClick={() => moveSelection(1)}
+                  disabled={!canMoveNext}
+                >
+                  <ChevronRightIcon />
+                </IconButton>
+              </div>
 
-          {showCreateRule ? (
-            <CreateItemPredicateRulePanel
-              groups={analysisGroups}
-              fieldCatalog={fieldCatalog}
-              canEdit={canEdit}
-              onCreate={createRule}
-              onCancel={() => setShowCreateRule(false)}
-            />
-          ) : null}
+              <ExportButtons
+                onExcel={handleExportExcel}
+                onPDF={handleExportPdf}
+                disabled={exportDisabled}
+                className="sm:ml-auto"
+                excelTitle="Exportar Excel"
+                pdfTitle="Exportar PDF"
+              />
+            </div>
 
-          <section className="grid gap-3 rounded-2xl border border-neutral-200 bg-white/80 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 lg:grid-cols-[minmax(240px,1fr)_220px_180px_220px]">
-            <DefaultInput
-              label="Buscar"
-              iconLeft={<SearchIcon fontSize="small" />}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nome, código ou descrição"
-            />
-            <SelectField
-              label="Grupo"
-              value={groupFilter}
-              onChange={setGroupFilter}
-              options={[
-                { value: "", label: "Todos" },
-                ...groups.map((group) => ({ value: group, label: group })),
-              ]}
-            />
-            <SelectField
-              label="Ativo"
-              value={activeFilter}
-              onChange={(value) =>
-                setActiveFilter(value as "ALL" | "ACTIVE" | "INACTIVE")
-              }
-              options={[
-                { value: "ALL", label: "Todos" },
-                { value: "ACTIVE", label: "Ativos" },
-                { value: "INACTIVE", label: "Inativos" },
-              ]}
-            />
-            <SelectField
-              label="Tipo"
-              value={kindFilter}
-              onChange={setKindFilter}
-              options={[
-                { value: "", label: "Todos" },
-                ...kinds.map((kind) => ({ value: kind, label: ruleKindLabel(kind) })),
-              ]}
-            />
+            <div className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/20">
+              <ContentLoader open={loading} label="Consultando análises..." />
+
+              {!hasConsulted && !loading ? (
+                <div className="min-h-0 flex-1 overflow-auto p-4">
+                  <EmptyState
+                    title="Nenhuma consulta executada"
+                    description="Informe os filtros e clique em Consultar."
+                  />
+                </div>
+              ) : null}
+
+              {hasConsulted && !loading && sortedRules.length === 0 ? (
+                <div className="min-h-0 flex-1 overflow-auto p-4">
+                  <EmptyState
+                    title="Nenhuma análise encontrada"
+                    description="Ajuste os filtros e consulte novamente."
+                  />
+                </div>
+              ) : null}
+
+              {hasConsulted && sortedRules.length > 0 ? (
+                <SimpleTable<SpedRuleListItem>
+                  columns={columns}
+                  data={pagedRules}
+                  loading={false}
+                  emptyMessage="Nenhuma análise SPED encontrada."
+                  getRowKey={(row) => row.id}
+                  onRowClick={(row) => setSelectedRuleId(row.id)}
+                  onRowDoubleClick={(row) => void openRule(row, "details")}
+                  onRowKeyDown={(row, _index, event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    setSelectedRuleId(row.id);
+                    void openRule(row, "details");
+                  }}
+                  rowTabIndex={() => 0}
+                  rowAriaSelected={(row) => selectedRuleId === row.id}
+                  rowClassName={(row) =>
+                    selectedRuleId === row.id
+                      ? "bg-pilar-green/10 ring-1 ring-inset ring-pilar-green/40 dark:bg-pilar-green/20 dark:ring-pilar-green/50"
+                      : ""
+                  }
+                  wrapperClassName="min-h-0 flex-1 overflow-auto rounded-none"
+                  tableClassName="min-w-[1640px] text-sm text-neutral-700 dark:text-neutral-200"
+                  stickyHeader
+                  sortState={sortState}
+                  onSortChange={setSortState}
+                  disableLocalSort
+                  headerWrapperClassName="bg-neutral-100 text-left text-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200"
+                  headerCellClassName="p-3"
+                  cellBaseClassName="p-3"
+                  rowBaseClassName="cursor-pointer border-t border-neutral-200 outline-none hover:bg-neutral-50 focus:bg-pilar-green/10 focus:ring-1 focus:ring-inset focus:ring-pilar-green/40 dark:border-neutral-700 dark:hover:bg-neutral-800/70 dark:focus:bg-pilar-green/20"
+                />
+              ) : null}
+
+              {hasConsulted ? (
+                <PaginationBar
+                  total={sortedRules.length}
+                  page={page}
+                  pageSize={pageSize}
+                  loading={loading}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                  pageSizeOptions={[
+                    10,
+                    20,
+                    50,
+                    100,
+                    { value: 0, label: "Tudo" },
+                  ]}
+                  className="border-t border-neutral-200 bg-neutral-50/90 dark:border-neutral-700 dark:bg-neutral-900/45"
+                />
+              ) : null}
+            </div>
           </section>
-
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-            Shadow mode: alterações publicadas aqui servem para comparação e auditoria.
-            Elas não substituem os apontamentos oficiais exibidos ao usuário no upload
-            SPED.
-          </div>
-
-          <SimpleTable<SpedRuleListItem>
-            columns={columns}
-            data={filteredRules}
-            loading={loading}
-            emptyMessage="Nenhuma regra configurável encontrada."
-            getRowKey={(row) => row.id}
-            onRowDoubleClick={(row) => void openRule(row, "details")}
-            wrapperClassName="min-h-[380px] max-h-[calc(100vh-330px)] overflow-auto rounded-2xl border border-neutral-200 dark:border-neutral-700"
-            tableClassName="w-full min-w-[1830px] text-sm text-left"
-            stickyHeader
-            rowBaseClassName="border-b border-neutral-100 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"
-            exportOptions={{
-              enabled: true,
-              filename: "regras-sped-configuraveis",
-              sheetName: "Regras SPED",
-              mapCell: (_value, row, col) => exportCell(row, col.key),
-            }}
+        ) : formMode === "create" ? (
+          <CreateItemPredicateRuleForm
+            groups={analysisGroups}
+            fieldCatalog={fieldCatalog}
+            canEdit={canEdit}
+            onCreate={createRule}
+            onClose={tryReturnToTable}
           />
-        </div>
-      </div>
-
-      {detail ? (
-        <RuleDetailModal
-          rule={detail}
-          versions={versions}
-          audit={audit}
-          groups={analysisGroups}
-          loading={detailLoading}
-          tab={modalTab}
-          canEdit={canEdit}
-          canRunTest={canRunTest}
-          token={token}
-          onTabChange={(nextTab) => {
-            if (editorDirty && nextTab !== "edit") {
-              const confirmed = window.confirm(
-                "Existem alterações não salvas no editor. Deseja trocar de aba mesmo assim?",
+        ) : detail ? (
+          <SpedAnalysisForm
+            rule={detail}
+            versions={versions}
+            audit={audit}
+            groups={analysisGroups}
+            fieldCatalog={fieldCatalog}
+            loading={detailLoading}
+            tab={formTab}
+            canEdit={canEdit}
+            canRunTest={canRunTest}
+            token={token}
+            onTabChange={tryChangeFormTab}
+            onClose={tryReturnToTable}
+            onDirtyChange={setEditorDirty}
+            onCreateDraft={async (payload) => {
+              await spedRulesApi.createDraft(detail.id, payload, token);
+              toast.success(
+                "Draft criado. Publique a versão quando estiver validada.",
               );
-              if (!confirmed) return;
               setEditorDirty(false);
+              await refreshDetail(detail.id);
+              await refreshConsultedRules();
+              setFormTab("versions");
+            }}
+            onExceptionsChanged={async () => {
+              await refreshDetail(detail.id);
+              await refreshConsultedRules();
+            }}
+            onPublish={(version) =>
+              confirmPublish(detail, version?.id, version?.version)
             }
-            setModalTab(nextTab);
-          }}
-          onClose={tryCloseModal}
-          onDirtyChange={setEditorDirty}
-          onCreateDraft={async (payload) => {
-            await spedRulesApi.createDraft(detail.id, payload, token);
-            toast.success("Draft criado. Publique a versão quando estiver validada.");
-            setEditorDirty(false);
-            await refreshDetail(detail.id);
-            await loadRules();
-            setModalTab("versions");
-          }}
-          onPublish={(version) =>
-            confirmPublish(detail, version?.id, version?.version)
-          }
-          onRollback={(version) =>
-            confirmRollback(detail, version?.id, version?.version)
-          }
-          onToggleActive={() => confirmToggleActive(detail)}
-          onChangeMode={(mode) => confirmChangeMode(detail, mode)}
-          onUpdateMetadata={(payload) => updateRuleMetadata(detail, payload)}
-          onUpdateGroup={(groupId) => updateRuleGroup(detail, groupId)}
-          onDelete={() => confirmDeleteRule(detail)}
-        />
-      ) : null}
+            onRollback={(version) =>
+              confirmRollback(detail, version?.id, version?.version)
+            }
+            onToggleActive={() => confirmToggleActive(detail)}
+            onChangeMode={(mode) => confirmChangeMode(detail, mode)}
+            onUpdateMetadata={(payload) => updateRuleMetadata(detail, payload)}
+            onUpdateGroup={(groupId) => updateRuleGroup(detail, groupId)}
+            onDelete={() => confirmDeleteRule(detail)}
+          />
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark">
+            <div className="mb-3">
+              <DefaultButton
+                type="button"
+                variant="secondary"
+                onClick={tryReturnToTable}
+              >
+                <TableRowsIcon fontSize="small" />
+                Voltar para tabela
+              </DefaultButton>
+            </div>
+            <div className="rounded-xl border border-neutral-200 p-4 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-300">
+              Selecione uma análise para abrir o formulário.
+            </div>
+          </div>
+        )}
+      </div>
 
       <ConfirmModal
         open={Boolean(confirmAction)}
         title={confirmAction?.title ?? ""}
         message={confirmAction?.message ?? ""}
-        confirmLabel={busyAction ? "Processando..." : confirmAction?.confirmLabel}
+        confirmLabel={
+          busyAction ? "Processando..." : confirmAction?.confirmLabel
+        }
         confirmTone={confirmAction?.tone}
         loading={Boolean(busyAction)}
         onCancel={() => {
@@ -978,190 +1285,228 @@ export default function SpedRulesConfigPage() {
         }}
         onConfirm={() => void runConfirmedAction()}
       />
+      <ConfirmModal
+        open={Boolean(pendingEditorNavigation)}
+        title="Descartar alterações?"
+        message={
+          pendingEditorNavigation?.kind === "tab"
+            ? "Existem alterações não salvas no editor. Deseja trocar de aba mesmo assim?"
+            : "Existem alterações não salvas no editor. Deseja sair mesmo assim?"
+        }
+        confirmLabel="Descartar"
+        confirmTone="danger"
+        onCancel={() => setPendingEditorNavigation(null)}
+        onConfirm={confirmEditorNavigation}
+      />
     </Layout>
   );
 }
 
-function GroupsManagementPanel({
-  groups,
-  canEdit,
-  onCreate,
-  onUpdate,
-  onToggleActive,
-  onDelete,
+function SpedAnalysisFormShell({
+  title,
+  subtitle,
+  headerContent,
+  children,
+  onClose,
+  maxWidthClass = "",
 }: {
-  groups: SpedAnalysisGroup[];
-  canEdit: boolean;
-  onCreate: (payload: {
-    code: string;
-    name: string;
-    description?: string;
-    sortOrder?: number;
-  }) => Promise<void>;
-  onUpdate: (
-    group: SpedAnalysisGroup,
-    patch: {
-      name?: string;
-      description?: string;
-      sortOrder?: number;
-      reason?: string;
-    },
-  ) => Promise<void>;
-  onToggleActive: (group: SpedAnalysisGroup) => Promise<void>;
-  onDelete: (group: SpedAnalysisGroup) => void;
+  title: string;
+  subtitle?: string;
+  headerContent?: ReactNode;
+  children: ReactNode;
+  onClose: () => void;
+  maxWidthClass?: string;
 }) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [sortOrder, setSortOrder] = useState("0");
-  const [saving, setSaving] = useState(false);
-
-  async function create() {
-    if (!code.trim() || !name.trim()) {
-      toast.error("Informe código e nome do grupo.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await onCreate({
-        code: code.trim(),
-        name: name.trim(),
-        description: description.trim() || undefined,
-        sortOrder: Number(sortOrder) || 0,
-      });
-      setCode("");
-      setName("");
-      setDescription("");
-      setSortOrder("0");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function edit(group: SpedAnalysisGroup) {
-    const nextName = window.prompt("Nome do grupo", group.name);
-    if (nextName === null) return;
-    const nextDescription = window.prompt(
-      "Descrição do grupo",
-      group.description ?? "",
-    );
-    if (nextDescription === null) return;
-    const nextOrder = window.prompt("Ordem do grupo", String(group.sortOrder));
-    if (nextOrder === null) return;
-
-    await onUpdate(group, {
-      name: nextName.trim(),
-      description: nextDescription.trim() || undefined,
-      sortOrder: Number(nextOrder) || 0,
-      reason: "Grupo atualizado pela tela administrativa",
-    });
-  }
-
   return (
-    <InfoCard title="Grupos de análises SPED">
-      <div className="grid gap-3 lg:grid-cols-[160px_220px_minmax(220px,1fr)_120px_auto]">
-        <DefaultInput
-          label="Código"
-          value={code}
-          disabled={!canEdit || saving}
-          placeholder="c170"
-          onChange={(event) => setCode(event.target.value)}
-        />
-        <DefaultInput
-          label="Nome"
-          value={name}
-          disabled={!canEdit || saving}
-          placeholder="C170"
-          onChange={(event) => setName(event.target.value)}
-        />
-        <DefaultInput
-          label="Descrição"
-          value={description}
-          disabled={!canEdit || saving}
-          placeholder="Validações item a item"
-          onChange={(event) => setDescription(event.target.value)}
-        />
-        <DefaultInput
-          label="Ordem"
-          type="number"
-          value={sortOrder}
-          disabled={!canEdit || saving}
-          onChange={(event) => setSortOrder(event.target.value)}
-        />
-        <div className="flex items-end">
-          <DefaultButton
-            type="button"
-            disabled={!canEdit || saving}
-            onClick={() => void create()}
-            className="w-full"
-          >
-            {saving ? "Criando..." : "Criar grupo"}
-          </DefaultButton>
+    <section
+      className={`flex min-h-0 w-full flex-1 ${maxWidthClass} flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100`}
+    >
+      <div className="flex flex-col gap-2 border-b border-neutral-200 p-2 dark:border-neutral-700 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-base font-semibold">{title}</h2>
+            {headerContent}
+          </div>
+          {subtitle ? (
+            <p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">
+              {subtitle}
+            </p>
+          ) : null}
         </div>
+        <DefaultButton type="button" variant="secondary" onClick={onClose}>
+          <TableRowsIcon fontSize="small" />
+          Voltar para tabela
+        </DefaultButton>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {groups.map((group) => (
-          <div
-            key={group.id}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900/40"
-          >
-            <Tag className={tagClassName(group.active ? "success" : "neutral")}>
-              {group.name}
-            </Tag>
-            <span className="font-mono text-xs text-neutral-500">{group.code}</span>
-            <span className="text-xs text-neutral-500">{group.rulesCount} regra(s)</span>
-            <button
-              type="button"
-              className="cursor-pointer text-xs font-semibold text-pilar-green hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canEdit}
-              onClick={() => void edit(group)}
-            >
-              editar
-            </button>
-            <button
-              type="button"
-              className="cursor-pointer text-xs font-semibold text-amber-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canEdit}
-              onClick={() => void onToggleActive(group)}
-            >
-              {group.active ? "inativar" : "ativar"}
-            </button>
-            <button
-              type="button"
-              className="cursor-pointer text-xs font-semibold text-rose-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!canEdit}
-              onClick={() => onDelete(group)}
-            >
-              excluir
-            </button>
-          </div>
-        ))}
-      </div>
-    </InfoCard>
+      {children}
+    </section>
   );
 }
 
-function CreateItemPredicateRulePanel({
+function ItemPredicateRuleFormFields({
+  conditions,
+  message,
+  canEdit,
+  submitting,
+  fieldOptions = FIELD_OPTIONS,
+  messageLabel = "Mensagem exibida",
+  messagePlaceholder,
+  messageMinHeightClass = "min-h-20",
+  onConditionsChange,
+  onMessageChange,
+  onDirty,
+}: {
+  conditions: EditableCondition[];
+  message: string;
+  canEdit: boolean;
+  submitting: boolean;
+  fieldOptions?: Array<{ value: EditablePredicateFieldPath; label: string }>;
+  messageLabel?: string;
+  messagePlaceholder?: string;
+  messageMinHeightClass?: string;
+  onConditionsChange: (conditions: EditableCondition[]) => void;
+  onMessageChange: (message: string) => void;
+  onDirty?: () => void;
+}) {
+  function commitConditions(nextConditions: EditableCondition[]) {
+    onConditionsChange(nextConditions);
+    onDirty?.();
+  }
+
+  function updateCondition(id: string, patch: Partial<EditableCondition>) {
+    commitConditions(
+      conditions.map((condition) => {
+        if (condition.id !== id) return condition;
+        const nextField = patch.field ?? condition.field;
+        const fieldChanged = patch.field && patch.field !== condition.field;
+        const nextOperator = fieldChanged
+          ? defaultOperatorForField(nextField)
+          : (patch.operator ?? condition.operator);
+        return {
+          ...condition,
+          ...patch,
+          field: nextField,
+          operator: nextOperator,
+          rawValue:
+            isUnaryOperator(nextOperator)
+              ? ""
+              : fieldChanged
+                ? ""
+                : (patch.rawValue ?? condition.rawValue),
+        };
+      }),
+    );
+  }
+
+  return (
+    <>
+      <div className="space-y-2">
+        {conditions.map((condition) => (
+          <div
+            key={condition.id}
+            className="grid gap-2 rounded-lg border border-neutral-200 p-2 dark:border-neutral-700 lg:grid-cols-[190px_170px_1fr_auto]"
+          >
+            <SelectField
+              label="Campo"
+              value={condition.field}
+              onChange={(value) =>
+                updateCondition(condition.id, {
+                  field: value as EditablePredicateFieldPath,
+                })
+              }
+              options={fieldOptions.length ? fieldOptions : FIELD_OPTIONS}
+              disabled={!canEdit || submitting}
+            />
+            <SelectField
+              label="Operador"
+              value={condition.operator}
+              onChange={(value) =>
+                updateCondition(condition.id, {
+                  operator: value as ItemPredicateOperator,
+                })
+              }
+              options={operatorsForField(condition.field)}
+              disabled={!canEdit || submitting}
+            />
+            <DefaultInput
+              label={
+                condition.operator === "IN" || condition.operator === "NOT_IN"
+                  ? "Valores (separados por vírgula)"
+                  : "Valor"
+              }
+              value={condition.rawValue}
+              disabled={!canEdit || submitting || isUnaryOperator(condition.operator)}
+              placeholder={placeholderForCondition(condition)}
+              onChange={(event) =>
+                updateCondition(condition.id, { rawValue: event.target.value })
+              }
+            />
+            <div className="flex items-end">
+              <IconButton
+                title="Remover condição"
+                variant="danger"
+                disabled={!canEdit || submitting || conditions.length <= 1}
+                onClick={() =>
+                  commitConditions(
+                    conditions.filter((item) => item.id !== condition.id),
+                  )
+                }
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </div>
+          </div>
+        ))}
+
+        <DefaultButton
+          type="button"
+          variant="secondary"
+          disabled={!canEdit || submitting}
+          onClick={() =>
+            commitConditions([...conditions, newEditableCondition()])
+          }
+        >
+          Adicionar condição
+        </DefaultButton>
+      </div>
+
+      <div className="mt-3">
+        <label className={fieldLabelClass}>{messageLabel}</label>
+        <textarea
+          className={`${fieldControlBaseClass} ${messageMinHeightClass}`}
+          value={message}
+          disabled={!canEdit || submitting}
+          placeholder={messagePlaceholder}
+          onChange={(event) => {
+            onMessageChange(event.target.value);
+            onDirty?.();
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function CreateItemPredicateRuleForm({
   groups,
   fieldCatalog,
   canEdit,
   onCreate,
-  onCancel,
+  onClose,
 }: {
   groups: SpedAnalysisGroup[];
   fieldCatalog: SpedFieldCatalogItem[];
   canEdit: boolean;
   onCreate: (payload: CreateSpedRulePayload) => Promise<void>;
-  onCancel: () => void;
+  onClose: () => void;
 }) {
   const conditionFieldOptions = useMemo(
     () =>
       fieldCatalog
         .filter((field) => field.canUseInItemPredicateCondition)
         .map((field) => ({
-          value: field.key as ItemPredicateFieldPath,
+          value: field.key as EditablePredicateFieldPath,
           label: field.label,
         })),
     [fieldCatalog],
@@ -1171,6 +1516,9 @@ function CreateItemPredicateRulePanel({
   const [description, setDescription] = useState("");
   const [groupId, setGroupId] = useState("");
   const [executionOrder, setExecutionOrder] = useState("0");
+  const [initialStatus, setInitialStatus] = useState<
+    "DRAFT_DISABLED" | "PUBLISHED_SHADOW"
+  >("DRAFT_DISABLED");
   const [message, setMessage] = useState("");
   const [conditions, setConditions] = useState<EditableCondition[]>([
     newEditableCondition(),
@@ -1188,6 +1536,7 @@ function CreateItemPredicateRulePanel({
       return;
     }
 
+    const publishAndActivate = initialStatus === "PUBLISHED_SHADOW";
     setSubmitting(true);
     try {
       await onCreate({
@@ -1199,193 +1548,157 @@ function CreateItemPredicateRulePanel({
         kind: "ITEM_PREDICATE",
         severity: "ERROR",
         executionOrder: Number(executionOrder) || 0,
-        active: false,
-        operationalMode: "DISABLED",
+        active: publishAndActivate,
+        operationalMode: publishAndActivate ? "SHADOW" : "DISABLED",
         definition: {
           when: buildConditionGroup(conditions),
           message: message.trim(),
         },
-        resultDefinition: buildDefaultItemPredicateResultDefinition(message.trim()),
-        publish: false,
+        resultDefinition: buildDefaultItemPredicateResultDefinition(
+          message.trim(),
+        ),
+        publish: publishAndActivate,
         reason: "Análise criada pela tela administrativa",
       });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível criar a análise SPED.",
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <InfoCard title="Nova análise ITEM_PREDICATE">
-      <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
-        Esta criação usa somente a DSL limitada. A regra nasce como DRAFT e
-        desativada; publique e ative shadow mode depois de revisar.
-      </div>
+    <SpedAnalysisFormShell
+      title="Nova análise SPED"
+      subtitle="ITEM_PREDICATE"
+      onClose={onClose}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="space-y-3">
+            <InfoCard title="Cadastro">
+              <div className="grid gap-2 lg:grid-cols-2">
+                <DefaultInput
+                  label="Código"
+                  value={code}
+                  disabled={!canEdit || submitting}
+                  placeholder="NOVA_REGRA_C170"
+                  onChange={(event) => setCode(event.target.value)}
+                />
+                <DefaultInput
+                  label="Nome"
+                  value={name}
+                  disabled={!canEdit || submitting}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <SelectField
+                  label="Grupo"
+                  value={groupId}
+                  disabled={!canEdit || submitting}
+                  onChange={setGroupId}
+                  options={[
+                    { value: "", label: "Sem grupo" },
+                    ...groups.map((group) => ({
+                      value: String(group.id),
+                      label: `${group.name}${group.active ? "" : " (inativo)"}`,
+                    })),
+                  ]}
+                />
+                <DefaultInput
+                  label="Ordem"
+                  type="number"
+                  min={0}
+                  value={executionOrder}
+                  disabled={!canEdit || submitting}
+                  onChange={(event) => setExecutionOrder(event.target.value)}
+                />
+              </div>
 
-      <div className="grid gap-3 lg:grid-cols-4">
-        <DefaultInput
-          label="Código"
-          value={code}
-          disabled={!canEdit || submitting}
-          placeholder="NOVA_REGRA_C170"
-          onChange={(event) => setCode(event.target.value)}
-        />
-        <DefaultInput
-          label="Nome"
-          value={name}
-          disabled={!canEdit || submitting}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <SelectField
-          label="Grupo"
-          value={groupId}
-          disabled={!canEdit || submitting}
-          onChange={setGroupId}
-          options={[
-            { value: "", label: "Sem grupo" },
-            ...groups.map((group) => ({
-              value: String(group.id),
-              label: group.name,
-            })),
-          ]}
-        />
-        <DefaultInput
-          label="Ordem"
-          type="number"
-          min={0}
-          value={executionOrder}
-          disabled={!canEdit || submitting}
-          onChange={(event) => setExecutionOrder(event.target.value)}
-        />
-      </div>
+              <div className="mt-2">
+                <label className={fieldLabelClass}>Descrição</label>
+                <textarea
+                  className={`${fieldControlBaseClass} min-h-20`}
+                  value={description}
+                  disabled={!canEdit || submitting}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </div>
+            </InfoCard>
 
-      <div className="mt-3">
-        <label className={fieldLabelClass}>Descrição</label>
-        <textarea
-          className={`${fieldControlBaseClass} min-h-20`}
-          value={description}
-          disabled={!canEdit || submitting}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
+            <InfoCard title="Condição e mensagem">
+              <ItemPredicateRuleFormFields
+                conditions={conditions}
+                message={message}
+                canEdit={canEdit}
+                submitting={submitting}
+                fieldOptions={conditionFieldOptions}
+                messageLabel="Mensagem exibida"
+                messagePlaceholder="Ex.: CFOP {{C170.CFOP}} com CST inesperado {{C170.CST_ICMS}}"
+                onConditionsChange={setConditions}
+                onMessageChange={setMessage}
+              />
+            </InfoCard>
+          </section>
 
-      <div className="mt-4 space-y-3">
-        {conditions.map((condition) => (
-          <div
-            key={condition.id}
-            className="grid gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700 lg:grid-cols-[220px_180px_1fr_auto]"
-          >
-            <SelectField
-              label="Campo"
-              value={condition.field}
-              disabled={!canEdit || submitting}
-              onChange={(value) =>
-                setConditions((prev) =>
-                  prev.map((item) =>
-                    item.id === condition.id
-                      ? {
-                          ...item,
-                          field: value as ItemPredicateFieldPath,
-                          operator: defaultOperatorForField(value as ItemPredicateFieldPath),
-                          rawValue: "",
-                        }
-                      : item,
-                  ),
-                )
-              }
-              options={conditionFieldOptions.length ? conditionFieldOptions : FIELD_OPTIONS}
-            />
-            <SelectField
-              label="Operador"
-              value={condition.operator}
-              disabled={!canEdit || submitting}
-              onChange={(value) =>
-                setConditions((prev) =>
-                  prev.map((item) =>
-                    item.id === condition.id
-                      ? {
-                          ...item,
-                          operator: value as ItemPredicateOperator,
-                          rawValue: value === "IS_ZERO" ? "" : item.rawValue,
-                        }
-                      : item,
-                  ),
-                )
-              }
-              options={operatorsForField(condition.field)}
-            />
-            <DefaultInput
-              label="Valor"
-              value={condition.rawValue}
-              disabled={!canEdit || submitting || condition.operator === "IS_ZERO"}
-              placeholder={placeholderForCondition(condition)}
-              onChange={(event) =>
-                setConditions((prev) =>
-                  prev.map((item) =>
-                    item.id === condition.id
-                      ? { ...item, rawValue: event.target.value }
-                      : item,
-                  ),
-                )
-              }
-            />
-            <div className="flex items-end">
-              <IconButton
-                title="Remover condição"
-                variant="danger"
-                disabled={!canEdit || submitting || conditions.length <= 1}
-                onClick={() =>
-                  setConditions((prev) =>
-                    prev.filter((item) => item.id !== condition.id),
-                  )
-                }
-              >
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            </div>
-          </div>
-        ))}
-        <DefaultButton
-          type="button"
-          variant="secondary"
-          disabled={!canEdit || submitting}
-          onClick={() => setConditions((prev) => [...prev, newEditableCondition()])}
-        >
-          Adicionar condição
-        </DefaultButton>
+          <aside className="space-y-3">
+            <InfoCard title="Publicação inicial">
+              <div className="space-y-2">
+                <SelectField
+                  label="Status inicial"
+                  value={initialStatus}
+                  disabled={!canEdit || submitting}
+                  onChange={(value) =>
+                    setInitialStatus(
+                      value as "DRAFT_DISABLED" | "PUBLISHED_SHADOW",
+                    )
+                  }
+                  options={[
+                    {
+                      value: "DRAFT_DISABLED",
+                      label: "Rascunho inativo (não executa)",
+                    },
+                    {
+                      value: "PUBLISHED_SHADOW",
+                      label: "Publicada em shadow (não aparece no relatório)",
+                    },
+                  ]}
+                />
+                <DefaultButton
+                  type="button"
+                  disabled={!canEdit || submitting}
+                  onClick={() => void submit()}
+                  className="w-full"
+                >
+                  {submitting ? "Criando..." : "Salvar nova análise"}
+                </DefaultButton>
+                <DefaultButton
+                  type="button"
+                  variant="secondary"
+                  disabled={submitting}
+                  onClick={onClose}
+                  className="w-full"
+                >
+                  Cancelar
+                </DefaultButton>
+              </div>
+            </InfoCard>
+          </aside>
+        </div>
       </div>
-
-      <div className="mt-4">
-        <label className={fieldLabelClass}>Mensagem exibida</label>
-        <textarea
-          className={`${fieldControlBaseClass} min-h-20`}
-          value={message}
-          disabled={!canEdit || submitting}
-          placeholder="Ex.: CFOP {{C170.CFOP}} com CST inesperado {{C170.CST_ICMS}}"
-          onChange={(event) => setMessage(event.target.value)}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <DefaultButton
-          type="button"
-          disabled={!canEdit || submitting}
-          onClick={() => void submit()}
-        >
-          {submitting ? "Criando..." : "Criar análise em draft"}
-        </DefaultButton>
-        <DefaultButton type="button" variant="secondary" onClick={onCancel}>
-          Cancelar
-        </DefaultButton>
-      </div>
-    </InfoCard>
+    </SpedAnalysisFormShell>
   );
 }
 
-function RuleDetailModal({
+function SpedAnalysisForm({
   rule,
   versions,
   audit,
   groups,
+  fieldCatalog,
   loading,
   tab,
   canEdit,
@@ -1395,6 +1708,7 @@ function RuleDetailModal({
   onClose,
   onDirtyChange,
   onCreateDraft,
+  onExceptionsChanged,
   onPublish,
   onRollback,
   onToggleActive,
@@ -1407,12 +1721,13 @@ function RuleDetailModal({
   versions: SpedRuleVersion[];
   audit: SpedRuleAuditLog[];
   groups: SpedAnalysisGroup[];
+  fieldCatalog: SpedFieldCatalogItem[];
   loading: boolean;
-  tab: ModalTab;
+  tab: FormTab;
   canEdit: boolean;
   canRunTest: boolean;
   token?: string | null;
-  onTabChange: (tab: ModalTab) => void;
+  onTabChange: (tab: FormTab) => void;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
   onCreateDraft: (payload: {
@@ -1420,6 +1735,7 @@ function RuleDetailModal({
     message: string;
     reason?: string;
   }) => Promise<void>;
+  onExceptionsChanged: () => Promise<void>;
   onPublish: (version?: SpedRuleVersion) => void;
   onRollback: (version?: SpedRuleVersion) => void;
   onToggleActive: () => void;
@@ -1434,135 +1750,150 @@ function RuleDetailModal({
   onUpdateGroup: (groupId: number | null) => Promise<void>;
   onDelete: () => void;
 }) {
-  const currentVersion = rule.currentVersionDetail;
+  const currentVersion =
+    rule.currentVersionDetail ??
+    versions.find((version) => version.status === "DRAFT") ??
+    versions[0] ??
+    null;
+  const isConfigurableItemPredicate =
+    rule.source === "CONFIGURABLE" && rule.kind === "ITEM_PREDICATE";
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-3 py-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-2xl dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100">
-        <div className="flex items-start justify-between gap-3 border-b border-neutral-200 p-4 dark:border-neutral-700">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-lg font-semibold">{rule.name}</h2>
-              <Tag className={tagClassName("purple")}>{sourceLabel(rule.source)}</Tag>
-              <Tag className={tagClassName(operationalModeTone(rule.operationalMode))}>
-                {operationalModeLabel(rule.operationalMode)}
-              </Tag>
-            </div>
-            <p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">
-              {rule.code}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="cursor-pointer rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
-            onClick={onClose}
-            aria-label="Fechar"
+    <SpedAnalysisFormShell
+      title={rule.name}
+      subtitle={rule.code}
+      onClose={onClose}
+      headerContent={
+        <>
+          <Tag className={tagClassName("purple")}>
+            {sourceLabel(rule.source)}
+          </Tag>
+          <Tag
+            className={tagClassName(operationalModeTone(rule.operationalMode))}
           >
-            <CloseIcon fontSize="small" />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-b border-neutral-200 p-3 dark:border-neutral-700">
-          <TabButton active={tab === "details"} onClick={() => onTabChange("details")}>
-            Detalhes
-          </TabButton>
-          <TabButton active={tab === "edit"} onClick={() => onTabChange("edit")}>
-            Editar / draft
-          </TabButton>
-          <TabButton active={tab === "test"} onClick={() => onTabChange("test")}>
-            Teste dry-run
-          </TabButton>
-          <TabButton active={tab === "versions"} onClick={() => onTabChange("versions")}>
-            Versões
-          </TabButton>
-          <TabButton active={tab === "history"} onClick={() => onTabChange("history")}>
-            Histórico
-          </TabButton>
-          <div className="ml-auto flex gap-2">
-            <DefaultButton
-              type="button"
-              variant="secondary"
-              onClick={onToggleActive}
-              disabled={!canEdit || loading}
-            >
-              {rule.active ? "Desativar configurável" : "Ativar shadow"}
-            </DefaultButton>
-            <DefaultButton
-              type="button"
-              onClick={() => onPublish()}
-              disabled={!canEdit || loading}
-            >
-              Publicar draft
-            </DefaultButton>
-          </div>
-        </div>
-
-        <div className="overflow-y-auto p-4">
-          {loading ? (
-            <div className="rounded-2xl border border-neutral-200 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-300">
-              Carregando detalhes da regra...
-            </div>
-          ) : null}
-
-          {!loading && tab === "details" ? (
-            <RuleDetails
-              rule={rule}
-              currentVersion={currentVersion}
-              groups={groups}
-              canEdit={canEdit}
-              onChangeMode={onChangeMode}
-              onUpdateMetadata={onUpdateMetadata}
-              onUpdateGroup={onUpdateGroup}
-              onDelete={onDelete}
-            />
-          ) : null}
-
-          {!loading && tab === "edit" ? (
-            <ItemPredicateEditor
-              rule={rule}
-              currentVersion={currentVersion}
-              canEdit={canEdit}
-              onDirtyChange={onDirtyChange}
-              onCreateDraft={onCreateDraft}
-            />
-          ) : null}
-
-          {!loading && tab === "test" ? (
-            <TestRunPanel
-              rule={rule}
-              versions={versions}
-              token={token}
-              canRunTest={canRunTest}
-            />
-          ) : null}
-
-          {!loading && tab === "versions" ? (
-            <VersionsPanel
-              rule={rule}
-              versions={versions}
-              canEdit={canEdit}
-              onPublish={onPublish}
-              onRollback={onRollback}
-            />
-          ) : null}
-
-          {!loading && tab === "history" ? <AuditPanel audit={audit} /> : null}
+            {operationalModeLabel(rule.operationalMode)}
+          </Tag>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-2 border-b border-neutral-200 p-2 dark:border-neutral-700">
+        <TabButton
+          active={tab === "details"}
+          onClick={() => onTabChange("details")}
+        >
+          Detalhes
+        </TabButton>
+        <TabButton active={tab === "edit"} onClick={() => onTabChange("edit")}>
+          Editar / draft
+        </TabButton>
+        <TabButton
+          active={tab === "exceptions"}
+          onClick={() => onTabChange("exceptions")}
+        >
+          Exceções
+        </TabButton>
+        <TabButton active={tab === "test"} onClick={() => onTabChange("test")}>
+          Teste dry-run
+        </TabButton>
+        <TabButton
+          active={tab === "versions"}
+          onClick={() => onTabChange("versions")}
+        >
+          Versões
+        </TabButton>
+        <TabButton
+          active={tab === "history"}
+          onClick={() => onTabChange("history")}
+        >
+          Histórico
+        </TabButton>
+        <div className="ml-auto flex gap-2">
+          <DefaultButton
+            type="button"
+            variant="secondary"
+            onClick={onToggleActive}
+            disabled={!canEdit || loading || !isConfigurableItemPredicate}
+          >
+            {rule.active ? "Desativar configurável" : "Ativar shadow"}
+          </DefaultButton>
+          <DefaultButton
+            type="button"
+            onClick={() => onPublish()}
+            disabled={!canEdit || loading || !isConfigurableItemPredicate}
+          >
+            Publicar draft
+          </DefaultButton>
         </div>
       </div>
-    </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {loading ? (
+          <div className="rounded-xl border border-neutral-200 p-4 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-300">
+            Carregando detalhes da regra...
+          </div>
+        ) : null}
+
+        {!loading && tab === "details" ? (
+          <RuleDetails
+            rule={rule}
+            groups={groups}
+            canEdit={canEdit}
+            onChangeMode={onChangeMode}
+            onUpdateMetadata={onUpdateMetadata}
+            onUpdateGroup={onUpdateGroup}
+            onDelete={onDelete}
+          />
+        ) : null}
+
+        {!loading && tab === "edit" ? (
+          <ItemPredicateEditor
+            rule={rule}
+            currentVersion={currentVersion}
+            fieldCatalog={fieldCatalog}
+            canEdit={canEdit}
+            onDirtyChange={onDirtyChange}
+            onCreateDraft={onCreateDraft}
+          />
+        ) : null}
+
+        {!loading && tab === "exceptions" ? (
+          <ExceptionsPanel
+            rule={rule}
+            currentVersion={currentVersion}
+            fieldCatalog={fieldCatalog}
+            token={token}
+            canEdit={canEdit}
+            onChanged={onExceptionsChanged}
+          />
+        ) : null}
+
+        {!loading && tab === "test" ? (
+          <TestRunPanel
+            rule={rule}
+            versions={versions}
+            token={token}
+            canRunTest={canRunTest}
+          />
+        ) : null}
+
+        {!loading && tab === "versions" ? (
+          <VersionsPanel
+            rule={rule}
+            versions={versions}
+            canEdit={canEdit}
+            onPublish={onPublish}
+            onRollback={onRollback}
+          />
+        ) : null}
+
+        {!loading && tab === "history" ? <AuditPanel audit={audit} /> : null}
+      </div>
+    </SpedAnalysisFormShell>
   );
 }
 
 function RuleDetails({
   rule,
-  currentVersion,
   groups,
   canEdit,
   onChangeMode,
@@ -1571,7 +1902,6 @@ function RuleDetails({
   onDelete,
 }: {
   rule: SpedRuleDetail;
-  currentVersion: SpedRuleVersion | null;
   groups: SpedAnalysisGroup[];
   canEdit: boolean;
   onChangeMode: (mode: SpedRuleOperationalMode) => void;
@@ -1585,12 +1915,13 @@ function RuleDetails({
   onUpdateGroup: (groupId: number | null) => Promise<void>;
   onDelete: () => void;
 }) {
-  const definition = getItemPredicateDefinition(currentVersion?.definition);
   const [metadataName, setMetadataName] = useState(rule.name);
   const [metadataDescription, setMetadataDescription] = useState(
     rule.description ?? "",
   );
-  const [metadataOrder, setMetadataOrder] = useState(String(rule.executionOrder ?? 0));
+  const [metadataOrder, setMetadataOrder] = useState(
+    String(rule.executionOrder ?? 0),
+  );
   const [selectedGroupId, setSelectedGroupId] = useState(
     rule.groupId == null ? "" : String(rule.groupId),
   );
@@ -1637,69 +1968,16 @@ function RuleDetails({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <section className="space-y-4">
-        <InfoCard title="Resumo">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <InfoItem label="Grupo" value={rule.group || "-"} />
-            <InfoItem label="Tipo" value={ruleKindLabel(rule.kind)} />
-            <InfoItem label="Severidade" value={rule.severity} />
-            <InfoItem label="Ativo" value={rule.active ? "Sim" : "Não"} />
-            <InfoItem label="Modo" value={operationalModeLabel(rule.operationalMode)} />
-            <InfoItem label="Versão atual" value={String(rule.currentVersion ?? "-")} />
-            <InfoItem label="Status" value={rule.currentVersionStatus ?? "-"} />
-            <InfoItem label="Última publicação" value={formatDateTime(rule.publishedAt)} />
-            <InfoItem label="Criada em" value={formatDateTime(rule.createdAt)} />
-            <InfoItem label="Atualizada em" value={formatDateTime(rule.updatedAt)} />
-          </div>
-        </InfoCard>
-
-        <InfoCard title="Condição atual">
-          {definition ? (
-            <div className="space-y-3">
-              <p className="text-sm text-neutral-700 dark:text-neutral-200">
-                {definition.message}
-              </p>
-              <ConditionSummary group={definition.when} />
-            </div>
-          ) : (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              Definição não disponível ou fora do editor ITEM_PREDICATE.
-            </p>
-          )}
-        </InfoCard>
-
-        <InfoCard title="Últimas execuções shadow">
-          <SimpleTable
-            columns={executionColumns}
-            data={rule.recentShadowExecutions}
-            getRowKey={(row) => row.id}
-            emptyMessage="Nenhuma execução shadow recente."
-            wrapperClassName="max-h-72 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-700"
-            tableClassName="w-full min-w-[760px] text-sm"
-            stickyHeader
-          />
-        </InfoCard>
-      </section>
-
-      <aside className="space-y-4">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="space-y-3">
         <InfoCard title="Cadastro">
-          <div className="space-y-3">
+          <div className="grid gap-2 lg:grid-cols-2">
             <DefaultInput
               label="Nome"
               value={metadataName}
               disabled={!canEdit || savingMetadata}
               onChange={(event) => setMetadataName(event.target.value)}
             />
-            <div>
-              <label className={fieldLabelClass}>Descrição</label>
-              <textarea
-                className={`${fieldControlBaseClass} min-h-20`}
-                value={metadataDescription}
-                disabled={!canEdit || savingMetadata}
-                onChange={(event) => setMetadataDescription(event.target.value)}
-              />
-            </div>
             <DefaultInput
               label="Ordem"
               type="number"
@@ -1708,21 +1986,8 @@ function RuleDetails({
               disabled={!canEdit || savingMetadata}
               onChange={(event) => setMetadataOrder(event.target.value)}
             />
-            <DefaultButton
-              type="button"
-              className="w-full"
-              disabled={!canEdit || savingMetadata}
-              onClick={() => void saveMetadata()}
-            >
-              Salvar metadados
-            </DefaultButton>
-          </div>
-        </InfoCard>
-
-        <InfoCard title="Grupo">
-          <div className="space-y-3">
             <SelectField
-              label="Grupo configurável"
+              label="Grupo"
               value={selectedGroupId}
               disabled={!canEdit || savingMetadata}
               onChange={setSelectedGroupId}
@@ -1734,57 +1999,91 @@ function RuleDetails({
                 })),
               ]}
             />
+            <div className="lg:col-span-2">
+              <label className={fieldLabelClass}>Descrição</label>
+              <textarea
+                className={`${fieldControlBaseClass} min-h-20`}
+                value={metadataDescription}
+                disabled={!canEdit || savingMetadata}
+                onChange={(event) => setMetadataDescription(event.target.value)}
+              />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <DefaultButton
+              type="button"
+              disabled={!canEdit || savingMetadata}
+              onClick={() => void saveMetadata()}
+            >
+              Salvar cadastro
+            </DefaultButton>
             <DefaultButton
               type="button"
               variant="secondary"
-              className="w-full"
               disabled={!canEdit || savingMetadata}
               onClick={() => void saveGroup()}
             >
-              Mover análise
+              Mover grupo
             </DefaultButton>
           </div>
         </InfoCard>
+      </section>
 
-        <InfoCard title="Governança">
-          <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-200">
-            <p>Origem exibida: {sourceLabel(rule.source)}</p>
-            <p>Modo atual: {operationalModeLabel(rule.operationalMode)}</p>
-            <p>Execução oficial configurável: {rule.officialModeActive ? "ativa" : "inativa"}</p>
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-              Tornar uma regra configurável oficial exige versão publicada e paridade
-              recente em shadow/dry-run. Se ela falhar no upload, a análise fixa
-              equivalente será usada como fallback.
-            </p>
+      <aside className="space-y-3">
+        <InfoCard title="Status e modo">
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <InfoItem label="Tipo" value={ruleKindLabel(rule.kind)} />
+              <InfoItem label="Ativo" value={rule.active ? "Sim" : "Não"} />
+              <InfoItem
+                label="Versão"
+                value={String(rule.currentVersion ?? "-")}
+              />
+              <InfoItem
+                label="Status"
+                value={rule.currentVersionStatus ?? "-"}
+              />
+              <InfoItem
+                label="Atualizado"
+                value={formatDateTime(rule.updatedAt)}
+              />
+              <InfoItem label="Origem" value={sourceLabel(rule.source)} />
+              <InfoItem
+                label="No relatório oficial"
+                value={
+                  rule.active &&
+                  rule.currentVersionStatus === "PUBLISHED" &&
+                  rule.operationalMode === "CONFIGURABLE_OFFICIAL"
+                    ? "Sim"
+                    : "Não"
+                }
+              />
+            </div>
             <SelectField
               label="Modo operacional"
               value={rule.operationalMode}
-              disabled={!canEdit}
-              onChange={(value) => onChangeMode(value as SpedRuleOperationalMode)}
+              disabled={
+                !canEdit ||
+                rule.source !== "CONFIGURABLE" ||
+                rule.kind !== "ITEM_PREDICATE"
+              }
+              onChange={(value) =>
+                onChangeMode(value as SpedRuleOperationalMode)
+              }
               options={[
                 { value: "FIXED_ONLY", label: "Somente regra fixa" },
                 { value: "SHADOW", label: "Fixa + shadow mode" },
-                { value: "CONFIGURABLE_OFFICIAL", label: "Configurável oficial" },
+                {
+                  value: "CONFIGURABLE_OFFICIAL",
+                  label: "Configurável oficial",
+                },
                 { value: "DISABLED", label: "Configurável desativada" },
               ]}
             />
-            {rule.currentVersionStatus !== "PUBLISHED" ? (
-              <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
-                A regra só pode virar oficial depois que uma versão estiver publicada.
-              </p>
-            ) : null}
           </div>
         </InfoCard>
 
-        <InfoCard title="JSON somente leitura">
-          <ReadonlyJson value={currentVersion?.definition ?? {}} />
-        </InfoCard>
-
-        <InfoCard title="Exclusão segura">
-          <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">
-            Regras com publicação ou execução são arquivadas pelo backend para
-            preservar histórico fiscal.
-          </p>
+        <InfoCard title="Remoção">
           <DefaultButton
             type="button"
             variant="secondary"
@@ -1803,12 +2102,14 @@ function RuleDetails({
 function ItemPredicateEditor({
   rule,
   currentVersion,
+  fieldCatalog,
   canEdit,
   onDirtyChange,
   onCreateDraft,
 }: {
   rule: SpedRuleDetail;
   currentVersion: SpedRuleVersion | null;
+  fieldCatalog: SpedFieldCatalogItem[];
   canEdit: boolean;
   onDirtyChange: (dirty: boolean) => void;
   onCreateDraft: (payload: {
@@ -1817,8 +2118,28 @@ function ItemPredicateEditor({
     reason?: string;
   }) => Promise<void>;
 }) {
-  const definition = getItemPredicateDefinition(currentVersion?.definition);
-  const parsed = useMemo(() => parseEditableConditions(definition), [definition]);
+  const definition = getEditablePredicateDefinition(
+    currentVersion?.definition,
+    rule.kind,
+  );
+  const conditionFieldOptions = useMemo(
+    () =>
+      fieldCatalog
+        .filter((field) =>
+          rule.kind === "LOOKUP_PREDICATE"
+            ? field.canUseInLookupPredicateCondition
+            : field.canUseInItemPredicateCondition,
+        )
+        .map((field) => ({
+          value: field.key as EditablePredicateFieldPath,
+          label: field.label,
+        })),
+    [fieldCatalog, rule.kind],
+  );
+  const parsed = useMemo(
+    () => parseEditableConditions(definition),
+    [definition],
+  );
   const [conditions, setConditions] = useState<EditableCondition[]>(
     parsed.conditions,
   );
@@ -1833,43 +2154,11 @@ function ItemPredicateEditor({
     onDirtyChange(false);
   }, [definition, onDirtyChange, parsed.conditions]);
 
-  const generatedWhen = useMemo(() => buildConditionGroup(conditions), [conditions]);
-  const generatedDefinition = useMemo(() => {
-    if (!definition) return null;
-    return {
-      ...definition,
-      when: generatedWhen,
-      message,
-    };
-  }, [definition, generatedWhen, message]);
-
+  const generatedWhen = useMemo(
+    () => buildConditionGroup(conditions),
+    [conditions],
+  );
   const markDirty = () => onDirtyChange(true);
-
-  function updateCondition(id: string, patch: Partial<EditableCondition>) {
-    setConditions((prev) =>
-      prev.map((condition) => {
-        if (condition.id !== id) return condition;
-        const nextField = patch.field ?? condition.field;
-        const fieldChanged = patch.field && patch.field !== condition.field;
-        const nextOperator = fieldChanged
-          ? defaultOperatorForField(nextField)
-          : patch.operator ?? condition.operator;
-        return {
-          ...condition,
-          ...patch,
-          field: nextField,
-          operator: nextOperator,
-          rawValue:
-            nextOperator === "IS_ZERO"
-              ? ""
-              : fieldChanged
-                ? ""
-                : patch.rawValue ?? condition.rawValue,
-        };
-      }),
-    );
-    markDirty();
-  }
 
   async function submitDraft() {
     if (!definition || !parsed.supported) return;
@@ -1888,18 +2177,23 @@ function ItemPredicateEditor({
       });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Não foi possível criar o draft.",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível criar o draft.",
       );
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (rule.kind !== "ITEM_PREDICATE" || !definition) {
+  if (
+    (rule.kind !== "ITEM_PREDICATE" && rule.kind !== "LOOKUP_PREDICATE") ||
+    !definition
+  ) {
     return (
       <DisabledPanel title="Editor indisponível">
-        Nesta etapa, a edição guiada está limitada a regras configuráveis do tipo
-        ITEM_PREDICATE.
+        Nesta etapa, a edição guiada está limitada a regras configuráveis do
+        tipo ITEM_PREDICATE ou LOOKUP_PREDICATE.
       </DisabledPanel>
     );
   }
@@ -1915,117 +2209,27 @@ function ItemPredicateEditor({
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-4">
-        <InfoCard title="Editor guiado ITEM_PREDICATE">
-          <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
-            Edite apenas campos whitelistados de C170. Não há SQL, regex, código
-            livre ou JSON editável nesta tela.
-          </div>
-
-          <div className="space-y-3">
-            {conditions.map((condition, index) => (
-              <div
-                key={condition.id}
-                className="grid gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700 lg:grid-cols-[190px_180px_1fr_auto]"
-              >
-                <SelectField
-                  label={index === 0 ? "Campo" : "Campo"}
-                  value={condition.field}
-                  onChange={(value) =>
-                    updateCondition(condition.id, {
-                      field: value as ItemPredicateFieldPath,
-                    })
-                  }
-                  options={FIELD_OPTIONS}
-                  disabled={!canEdit || submitting}
-                />
-                <SelectField
-                  label="Operador"
-                  value={condition.operator}
-                  onChange={(value) =>
-                    updateCondition(condition.id, {
-                      operator: value as ItemPredicateOperator,
-                    })
-                  }
-                  options={operatorsForField(condition.field)}
-                  disabled={!canEdit || submitting}
-                />
-                <DefaultInput
-                  label={
-                    condition.operator === "IN" || condition.operator === "NOT_IN"
-                      ? "Valores (separados por vírgula)"
-                      : "Valor"
-                  }
-                  value={condition.rawValue}
-                  disabled={!canEdit || submitting || condition.operator === "IS_ZERO"}
-                  placeholder={placeholderForCondition(condition)}
-                  onChange={(event) =>
-                    updateCondition(condition.id, { rawValue: event.target.value })
-                  }
-                />
-                <div className="flex items-end">
-                  <IconButton
-                    title="Remover condição"
-                    variant="danger"
-                    disabled={!canEdit || submitting || conditions.length <= 1}
-                    onClick={() => {
-                      setConditions((prev) =>
-                        prev.filter((item) => item.id !== condition.id),
-                      );
-                      markDirty();
-                    }}
-                  >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                </div>
-              </div>
-            ))}
-
-            <DefaultButton
-              type="button"
-              variant="secondary"
-              disabled={!canEdit || submitting}
-              onClick={() => {
-                setConditions((prev) => [...prev, newEditableCondition()]);
-                markDirty();
-              }}
-            >
-              Adicionar condição
-            </DefaultButton>
-          </div>
-        </InfoCard>
-
-        <InfoCard title="Mensagem">
-          <label className={fieldLabelClass}>Mensagem exibida no apontamento</label>
-          <textarea
-            className={`${fieldControlBaseClass} min-h-24`}
-            value={message}
-            disabled={!canEdit || submitting}
-            onChange={(event) => {
-              setMessage(event.target.value);
-              markDirty();
-            }}
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="space-y-3">
+        <InfoCard title={`Editor guiado ${rule.kind}`}>
+          <ItemPredicateRuleFormFields
+            conditions={conditions}
+            message={message}
+            canEdit={canEdit}
+            submitting={submitting}
+            fieldOptions={conditionFieldOptions}
+            messageLabel="Mensagem exibida no apontamento"
+            messageMinHeightClass="min-h-24"
+            onConditionsChange={setConditions}
+            onMessageChange={setMessage}
+            onDirty={markDirty}
           />
-          <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-            Placeholders permitidos seguem a DSL limitada, por exemplo{" "}
-            <span className="font-mono">{"{{C170.CST_ICMS}}"}</span>.
-          </p>
-        </InfoCard>
-
-        <InfoCard title="Exceções">
-          <DisabledPanel title="Planejado para a próxima etapa">
-            A API ainda não edita nem executa exceções simples. Esta seção ficará
-            habilitada quando o backend validar e aplicar exceções em shadow mode.
-          </DisabledPanel>
         </InfoCard>
       </section>
 
-      <aside className="space-y-4">
+      <aside className="space-y-3">
         <InfoCard title="Publicação">
-          <div className="space-y-3">
-            <InfoItem label="Severidade" value="ERROR (fixa nesta fase)" />
-            <InfoItem label="Ativo" value={rule.active ? "Sim" : "Não"} />
+          <div className="space-y-2">
             <label className={fieldLabelClass}>Motivo do draft</label>
             <textarea
               className={`${fieldControlBaseClass} min-h-20`}
@@ -2044,12 +2248,410 @@ function ItemPredicateEditor({
             </DefaultButton>
           </div>
         </InfoCard>
-
-        <InfoCard title="JSON resultante (somente leitura)">
-          <ReadonlyJson value={generatedDefinition ?? {}} />
-        </InfoCard>
       </aside>
     </div>
+  );
+}
+
+function ExceptionsPanel({
+  rule,
+  currentVersion,
+  fieldCatalog,
+  token,
+  canEdit,
+  onChanged,
+}: {
+  rule: SpedRuleDetail;
+  currentVersion: SpedRuleVersion | null;
+  fieldCatalog: SpedFieldCatalogItem[];
+  token?: string | null;
+  canEdit: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const [exceptions, setExceptions] = useState<SpedRuleException[]>(
+    currentVersion?.exceptions ?? [],
+  );
+  const [form, setForm] = useState<EditableException>(newEditableException());
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<SpedRuleException | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
+
+  const operatorOptions = exceptionOperatorOptionsForField(form.field);
+  const editing = form.id !== undefined;
+  const supportsExceptions =
+    rule.source === "CONFIGURABLE" &&
+    (rule.kind === "ITEM_PREDICATE" || rule.kind === "LOOKUP_PREDICATE");
+  const exceptionFieldOptions = useMemo(
+    () =>
+      fieldCatalog
+        .filter((field) =>
+          rule.kind === "LOOKUP_PREDICATE"
+            ? field.canUseInLookupPredicateCondition
+            : field.canUseInItemPredicateCondition,
+        )
+        .map((field) => ({
+          value: field.key as EditablePredicateFieldPath,
+          label: field.label,
+        })),
+    [fieldCatalog, rule.kind],
+  );
+
+  const loadExceptions = useCallback(async () => {
+    if (!supportsExceptions || !currentVersion) {
+      setExceptions([]);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const nextExceptions = await spedRulesApi.listExceptions(rule.id, token);
+      setExceptions(nextExceptions);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel carregar as excecoes.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [currentVersion, rule.id, supportsExceptions, token]);
+
+  useEffect(() => {
+    setExceptions(currentVersion?.exceptions ?? []);
+    setForm(newEditableException());
+    void loadExceptions();
+  }, [currentVersion?.exceptions, currentVersion?.id, loadExceptions]);
+
+  function updateForm<K extends keyof EditableException>(
+    key: K,
+    value: EditableException[K],
+  ) {
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "field") {
+        const validOperators = exceptionOperatorOptionsForField(
+          value as EditablePredicateFieldPath,
+        ).map((option) => option.value);
+        if (!validOperators.includes(next.operator)) {
+          next.operator = validOperators[0] ?? "EQ";
+        }
+      }
+      if (key === "operator" && isExceptionUnaryOperator(value as SpedRuleExceptionOperator)) {
+        next.rawValue = "";
+      }
+
+      return next;
+    });
+  }
+
+  async function saveException() {
+    if (!currentVersion) {
+      toast.error("Crie ou publique uma versao antes de cadastrar excecoes.");
+      return;
+    }
+
+    const payload = buildExceptionPayload(form);
+    if (typeof payload === "string") {
+      toast.error(payload);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editing && form.id) {
+        await spedRulesApi.updateException(rule.id, form.id, payload, token);
+        toast.success("Excecao atualizada.");
+      } else {
+        await spedRulesApi.createException(rule.id, payload, token);
+        toast.success("Excecao criada.");
+      }
+
+      setForm(newEditableException());
+      await loadExceptions();
+      await onChanged();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel salvar a excecao.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const toggleException = useCallback(
+    async (exception: SpedRuleException) => {
+      setSaving(true);
+      try {
+        await spedRulesApi.updateExceptionActive(
+          rule.id,
+          exception.id,
+          !exception.active,
+          token,
+        );
+        toast.success(
+          exception.active ? "Excecao inativada." : "Excecao ativada.",
+        );
+        await loadExceptions();
+        await onChanged();
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Nao foi possivel alterar o status da excecao.",
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [loadExceptions, onChanged, rule.id, token],
+  );
+
+  async function confirmDeleteException() {
+    if (!deleteTarget) return;
+
+    setDeleting(true);
+    try {
+      await spedRulesApi.deleteException(rule.id, deleteTarget.id, token);
+      toast.success("Excecao excluida.");
+      setDeleteTarget(null);
+      if (form.id === deleteTarget.id) {
+        setForm(newEditableException());
+      }
+      await loadExceptions();
+      await onChanged();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel excluir a excecao.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const columns = useMemo<Column<SpedRuleException>[]>(
+    () => [
+      {
+        key: "name",
+        header: "Excecao",
+        cell: (exception) => (
+          <div>
+            <p className="font-medium text-neutral-800 dark:text-neutral-100">
+              {exception.name}
+            </p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              {exception.description || "-"}
+            </p>
+          </div>
+        ),
+      },
+      {
+        key: "condition",
+        header: "Condicao",
+        cell: (exception) => formatExceptionCondition(exception),
+      },
+      {
+        key: "active",
+        header: "Ativa",
+        cell: (exception) => <BooleanTag value={exception.active} />,
+      },
+      {
+        key: "actions",
+        header: "Acoes",
+        tdClassName: "text-right",
+        cell: (exception) => (
+          <div className="flex justify-end gap-2">
+            <IconButton
+              title="Editar excecao"
+              onClick={() => setForm(editableExceptionFromApi(exception))}
+              disabled={!canEdit || saving}
+            >
+              <EditNoteIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              title={exception.active ? "Inativar excecao" : "Ativar excecao"}
+              onClick={() => void toggleException(exception)}
+              disabled={!canEdit || saving}
+              variant={exception.active ? "default" : "green"}
+            >
+              {exception.active ? (
+                <ToggleOffIcon fontSize="small" />
+              ) : (
+                <ToggleOnIcon fontSize="small" />
+              )}
+            </IconButton>
+            <IconButton
+              title="Excluir excecao"
+              onClick={() => setDeleteTarget(exception)}
+              disabled={!canEdit || saving}
+              variant="danger"
+            >
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          </div>
+        ),
+      },
+    ],
+    [canEdit, saving, toggleException],
+  );
+
+  if (!supportsExceptions) {
+    return (
+      <div className="rounded-lg border border-neutral-200 bg-white p-3 text-sm text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+        Excecoes ainda nao estao disponiveis para este tipo de analise.
+      </div>
+    );
+  }
+
+  if (!currentVersion) {
+    return (
+      <InfoCard title="Excecoes">
+        <DisabledPanel title="Versao necessaria">
+          Salve uma versao draft ou publique a regra antes de cadastrar
+          excecoes.
+        </DisabledPanel>
+      </InfoCard>
+    );
+  }
+
+  return (
+    <InfoCard title="Excecoes">
+      <div className="mb-3 grid gap-2 lg:grid-cols-2">
+        <DefaultInput
+          label="Descricao curta"
+          value={form.name}
+          disabled={!canEdit || saving}
+          onChange={(event) => updateForm("name", event.target.value)}
+        />
+        <DefaultInput
+          label="Ordem"
+          type="number"
+          min={0}
+          value={form.order}
+          disabled={!canEdit || saving}
+          onChange={(event) => updateForm("order", event.target.value)}
+        />
+        <SelectField
+          label="Campo"
+          value={form.field}
+          disabled={!canEdit || saving}
+          onChange={(value) =>
+            updateForm("field", value as EditablePredicateFieldPath)
+          }
+          options={
+            exceptionFieldOptions.length
+              ? exceptionFieldOptions
+              : rule.kind === "LOOKUP_PREDICATE"
+                ? ALL_EXCEPTION_FIELD_OPTIONS
+                : FIELD_OPTIONS
+          }
+        />
+        <SelectField
+          label="Operador"
+          value={form.operator}
+          disabled={!canEdit || saving}
+          onChange={(value) =>
+            updateForm("operator", value as SpedRuleExceptionOperator)
+          }
+          options={operatorOptions}
+        />
+        <div className="lg:col-span-2">
+          <DefaultInput
+            label={
+              isExceptionUnaryOperator(form.operator)
+                ? "Valor (nao utilizado)"
+                : form.operator === "IN" || form.operator === "NOT_IN"
+                  ? "Valores separados por virgula"
+                  : "Valor"
+            }
+            value={form.rawValue}
+            disabled={
+              !canEdit || saving || isExceptionUnaryOperator(form.operator)
+            }
+            onChange={(event) => updateForm("rawValue", event.target.value)}
+          />
+        </div>
+        <div className="lg:col-span-2">
+          <label className={fieldLabelClass}>Descrição</label>
+          <textarea
+            className={`${fieldControlBaseClass} min-h-20`}
+            value={form.description}
+            disabled={!canEdit || saving}
+            onChange={(event) => updateForm("description", event.target.value)}
+          />
+        </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
+          <input
+            type="checkbox"
+            className="h-4 w-4 cursor-pointer"
+            checked={form.active}
+            disabled={!canEdit || saving}
+            onChange={(event) => updateForm("active", event.target.checked)}
+          />
+          Excecao ativa
+        </label>
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        <DefaultButton
+          type="button"
+          disabled={!canEdit || saving}
+          onClick={() => void saveException()}
+        >
+          {saving
+            ? "Salvando..."
+            : editing
+              ? "Salvar excecao"
+              : "Adicionar excecao"}
+        </DefaultButton>
+        {editing ? (
+          <DefaultButton
+            type="button"
+            variant="secondary"
+            disabled={saving}
+            onClick={() => setForm(newEditableException())}
+          >
+            Cancelar edicao
+          </DefaultButton>
+        ) : null}
+      </div>
+
+      <SimpleTable<SpedRuleException>
+        columns={columns}
+        data={exceptions}
+        getRowKey={(exception) => exception.id}
+        emptyMessage={
+          loading ? "Carregando excecoes..." : "Nenhuma excecao cadastrada."
+        }
+        wrapperClassName="max-h-72 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-700"
+        tableClassName="w-full min-w-[760px] text-sm"
+        stickyHeader
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Excluir excecao?"
+        message={
+          deleteTarget
+            ? `Excluir a excecao "${deleteTarget.name}" desta versao da regra?`
+            : ""
+        }
+        confirmLabel={deleting ? "Excluindo..." : "Excluir"}
+        confirmTone="danger"
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={() => void confirmDeleteException()}
+      />
+    </InfoCard>
   );
 }
 
@@ -2067,17 +2669,24 @@ function TestRunPanel({
   const runnableVersions = useMemo(
     () =>
       versions.filter(
-        (version) => version.status === "DRAFT" || version.status === "PUBLISHED",
+        (version) =>
+          version.status === "DRAFT" || version.status === "PUBLISHED",
       ),
     [versions],
   );
   const defaultVersionId = useMemo(() => {
-    const draft = runnableVersions.find((version) => version.status === "DRAFT");
-    return String(draft?.id ?? rule.currentVersionId ?? runnableVersions[0]?.id ?? "");
+    const draft = runnableVersions.find(
+      (version) => version.status === "DRAFT",
+    );
+    return String(
+      draft?.id ?? rule.currentVersionId ?? runnableVersions[0]?.id ?? "",
+    );
   }, [runnableVersions, rule.currentVersionId]);
 
   const [arquivos, setArquivos] = useState<SpedArquivoAnalise[]>([]);
   const [loadingArquivos, setLoadingArquivos] = useState(false);
+  const [initialDate, setInitialDate] = useState("");
+  const [finalDate, setFinalDate] = useState("");
   const [selectedArquivoId, setSelectedArquivoId] = useState("");
   const [selectedVersionId, setSelectedVersionId] = useState(defaultVersionId);
   const [running, setRunning] = useState(false);
@@ -2088,47 +2697,65 @@ function TestRunPanel({
   }, [defaultVersionId]);
 
   useEffect(() => {
-    let active = true;
-
     if (!canRunTest) {
       setArquivos([]);
       setSelectedArquivoId("");
       setLoadingArquivos(false);
-      return () => {
-        active = false;
-      };
+    }
+  }, [canRunTest]);
+
+  function changeInitialDate(value: string) {
+    setInitialDate(value);
+    setArquivos([]);
+    setSelectedArquivoId("");
+    setResult(null);
+  }
+
+  function changeFinalDate(value: string) {
+    setFinalDate(value);
+    setArquivos([]);
+    setSelectedArquivoId("");
+    setResult(null);
+  }
+
+  async function loadArquivos() {
+    const period = buildDryRunPeriodPayload(initialDate, finalDate);
+    if (typeof period === "string") {
+      toast.error(period);
+      return;
     }
 
-    async function loadArquivos() {
-      setLoadingArquivos(true);
-      try {
-        const response = await spedRulesApi.listArquivos(token);
-        if (!active) return;
-        setArquivos(response.items);
-        setSelectedArquivoId((current) => current || String(response.items[0]?.id ?? ""));
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Não foi possível carregar arquivos SPED enviados.",
-        );
-      } finally {
-        if (active) setLoadingArquivos(false);
+    setLoadingArquivos(true);
+    try {
+      const response = await spedRulesApi.listArquivos(period, token);
+      setArquivos(response.items);
+      setSelectedArquivoId(String(response.items[0]?.id ?? ""));
+      if (!response.items.length) {
+        toast.info("Nenhum arquivo SPED encontrado no período informado.");
       }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar arquivos SPED enviados.",
+      );
+    } finally {
+      setLoadingArquivos(false);
     }
-
-    void loadArquivos();
-    return () => {
-      active = false;
-    };
-  }, [canRunTest, token]);
+  }
 
   async function runTest() {
+    const period = buildDryRunPeriodPayload(initialDate, finalDate);
+    if (typeof period === "string") {
+      toast.error(period);
+      return;
+    }
+
     const arquivoAnaliseId = Number(selectedArquivoId);
     const versionId = Number(selectedVersionId);
 
     if (!arquivoAnaliseId) {
-      toast.error("Selecione um arquivo SPED para executar o teste.");
+      toast.error("Busque e selecione um arquivo SPED do período informado.");
       return;
     }
 
@@ -2146,10 +2773,14 @@ function TestRunPanel({
         token,
       );
       setResult(response);
-      toast.success("Teste da regra concluído. Nenhum resultado oficial foi alterado.");
+      toast.success(
+        "Teste da regra concluído. Nenhum resultado oficial foi alterado.",
+      );
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Não foi possível executar o teste.",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível executar o teste.",
       );
     } finally {
       setRunning(false);
@@ -2157,29 +2788,55 @@ function TestRunPanel({
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-4">
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <section className="space-y-3">
         <InfoCard title="Teste de regra em arquivo SPED">
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-            Dry-run executa a versão selecionada apenas para comparação. Ele grava
-            um resumo em `SpedRuleTestRun` e não altera `AnalysisResult`, o arquivo
-            SPED original nem o resultado oficial exibido ao usuário.
-          </div>
           {!canRunTest ? (
-            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
-              Você precisa das permissões de edição de regras e consulta de relatório
-              SPED para executar um dry-run.
+            <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-100">
+              Você precisa das permissões de edição de regras e consulta de
+              relatório SPED para executar um dry-run.
             </div>
           ) : null}
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px_auto]">
+          <div className="grid gap-3 lg:grid-cols-[180px_180px_auto]">
+            <DefaultInput
+              label="Data inicial"
+              type="date"
+              value={initialDate}
+              disabled={!canRunTest || running || loadingArquivos}
+              onChange={(event) => changeInitialDate(event.target.value)}
+            />
+            <DefaultInput
+              label="Data final"
+              type="date"
+              value={finalDate}
+              disabled={!canRunTest || running || loadingArquivos}
+              onChange={(event) => changeFinalDate(event.target.value)}
+            />
+            <div className="flex items-end">
+              <DefaultButton
+                type="button"
+                variant="secondary"
+                disabled={!canRunTest || running || loadingArquivos}
+                onClick={() => void loadArquivos()}
+                className="w-full"
+              >
+                {loadingArquivos ? "Buscando..." : "Buscar arquivos"}
+              </DefaultButton>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px_auto]">
             <SelectField
               label="Arquivo SPED enviado"
               value={selectedArquivoId}
               disabled={!canRunTest || running || loadingArquivos}
               onChange={(value) => setSelectedArquivoId(value)}
               options={[
-                { value: "", label: loadingArquivos ? "Carregando..." : "Selecione" },
+                {
+                  value: "",
+                  label: loadingArquivos ? "Carregando..." : "Selecione",
+                },
                 ...arquivos.map((arquivo) => ({
                   value: String(arquivo.id),
                   label: `${arquivo.id} - ${arquivo.arquivoNome} - ${
@@ -2217,13 +2874,19 @@ function TestRunPanel({
         {result ? (
           <>
             <InfoCard title="Resumo do dry-run">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
                 <InfoItem label="Status" value={result.status} />
                 <InfoItem label="Duração" value={`${result.durationMs} ms`} />
                 <InfoItem label="Fixo" value={result.fixedCount ?? "-"} />
-                <InfoItem label="Configurável" value={result.configurableCount} />
+                <InfoItem
+                  label="Configurável"
+                  value={result.configurableCount}
+                />
                 <InfoItem label="Diferença" value={result.difference ?? "-"} />
-                <InfoItem label="Divergências" value={result.divergenceCount ?? "-"} />
+                <InfoItem
+                  label="Divergências"
+                  value={result.divergenceCount ?? "-"}
+                />
                 <InfoItem
                   label="Contagem"
                   value={formatMatchStatus(result.countMatches)}
@@ -2234,8 +2897,9 @@ function TestRunPanel({
                 />
               </div>
               {result.fixedErrorMessage ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-                  Comparação com a regra fixa indisponível: {result.fixedErrorMessage}
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+                  Comparação com a regra fixa indisponível:{" "}
+                  {result.fixedErrorMessage}
                 </div>
               ) : null}
             </InfoCard>
@@ -2256,23 +2920,17 @@ function TestRunPanel({
         ) : null}
       </section>
 
-      <aside className="space-y-4">
+      <aside className="space-y-3">
         <InfoCard title="Arquivo selecionado">
           {selectedArquivoId ? (
             <ArquivoSummary
-              arquivo={arquivos.find((item) => String(item.id) === selectedArquivoId)}
+              arquivo={arquivos.find(
+                (item) => String(item.id) === selectedArquivoId,
+              )}
             />
           ) : (
             <p className="text-sm text-neutral-500 dark:text-neutral-400">
               Selecione um arquivo já enviado.
-            </p>
-          )}
-        </InfoCard>
-
-        <InfoCard title="Último resultado bruto">
-          {result ? <ReadonlyJson value={result} /> : (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              Execute um teste para visualizar a resposta completa.
             </p>
           )}
         </InfoCard>
@@ -2346,7 +3004,9 @@ function VersionsPanel({
         header: "Checksum",
         width: 280,
         overflow: "wrap",
-        cell: (row) => <span className="font-mono text-xs">{row.checksum}</span>,
+        cell: (row) => (
+          <span className="font-mono text-xs">{row.checksum}</span>
+        ),
       },
       {
         key: "actions",
@@ -2465,8 +3125,14 @@ function ArquivoSummary({ arquivo }: { arquivo?: SpedArquivoAnalise }) {
       <InfoItem label="ID" value={arquivo.id} />
       <InfoItem label="Arquivo" value={arquivo.arquivoNome} />
       <InfoItem label="Loja" value={arquivo.store?.storeName ?? "-"} />
-      <InfoItem label="Status" value={arquivo.statusAnalise?.descricao ?? "-"} />
-      <InfoItem label="Importação" value={formatDateTime(arquivo.dataImportacao)} />
+      <InfoItem
+        label="Status"
+        value={arquivo.statusAnalise?.descricao ?? "-"}
+      />
+      <InfoItem
+        label="Importação"
+        value={formatDateTime(arquivo.dataImportacao)}
+      />
       <InfoItem label="Referência" value={formatDateTime(arquivo.mesRef)} />
     </div>
   );
@@ -2528,16 +3194,10 @@ function TabButton({
   );
 }
 
-function InfoCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
+function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white/90 p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30">
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-300">
+    <section className="rounded-xl border border-neutral-200 bg-white/90 p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-300">
         {title}
       </h3>
       {children}
@@ -2548,10 +3208,12 @@ function InfoCard({
 function InfoItem({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
         {label}
       </div>
-      <div className="mt-1 text-sm text-neutral-800 dark:text-neutral-100">{value}</div>
+      <div className="mt-0.5 text-sm text-neutral-800 dark:text-neutral-100">
+        {value}
+      </div>
     </div>
   );
 }
@@ -2564,90 +3226,14 @@ function DisabledPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-300">
-      <p className="font-semibold text-neutral-800 dark:text-neutral-100">{title}</p>
+    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-300">
+      <p className="font-semibold text-neutral-800 dark:text-neutral-100">
+        {title}
+      </p>
       <p className="mt-1">{children}</p>
     </div>
   );
 }
-
-function ReadonlyJson({ value }: { value: unknown }) {
-  return (
-    <pre className="max-h-96 overflow-auto rounded-xl bg-neutral-950 p-3 text-xs leading-relaxed text-emerald-100">
-      {JSON.stringify(value, null, 2)}
-    </pre>
-  );
-}
-
-function ConditionSummary({ group }: { group: ItemPredicateConditionGroup }) {
-  const operator = group.all ? "AND" : "OR";
-  const nodes = group.all ?? group.any ?? EMPTY_ARRAY;
-
-  return (
-    <div className="space-y-2">
-      <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-        Lógica: {operator}
-      </div>
-      {nodes.map((node, index) =>
-        isCondition(node) ? (
-          <div
-            key={`${node.field}-${node.operator}-${index}`}
-            className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800/50"
-          >
-            {conditionToText(node)}
-          </div>
-        ) : (
-          <div
-            key={`group-${index}`}
-            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
-          >
-            Grupo aninhado
-          </div>
-        ),
-      )}
-    </div>
-  );
-}
-
-const executionColumns: Column<SpedRuleDetail["recentShadowExecutions"][number]>[] = [
-  {
-    key: "startedAt",
-    header: "Início",
-    width: 170,
-    cell: (row) => formatDateTime(row.startedAt),
-  },
-  {
-    key: "status",
-    header: "Status",
-    width: 120,
-    cell: (row) => (
-      <Tag className={tagClassName(row.status === "SUCCESS" ? "success" : "danger")}>
-        {row.status}
-      </Tag>
-    ),
-  },
-  {
-    key: "issueCount",
-    header: "Apontamentos",
-    width: 120,
-    align: "right",
-    cell: (row) => row.issueCount ?? "-",
-  },
-  {
-    key: "durationMs",
-    header: "Duração",
-    width: 120,
-    align: "right",
-    cell: (row) => (row.durationMs == null ? "-" : `${row.durationMs} ms`),
-  },
-  {
-    key: "summary",
-    header: "Resumo",
-    width: 260,
-    overflow: "wrap",
-    cell: (row) => summarizeShadow(row.summary),
-  },
-];
 
 const auditColumns: Column<SpedRuleAuditLog>[] = [
   {
@@ -2700,6 +3286,72 @@ function normalizeSearch(value: string) {
     .trim();
 }
 
+function sortRuleRows(
+  rows: SpedRuleListItem[],
+  columns: Column<SpedRuleListItem>[],
+  sortState: SortState | null,
+) {
+  if (!sortState) return rows;
+
+  const column = columns.find((item) => item.key === sortState.key);
+  if (!column) return rows;
+
+  const direction = sortState.direction === "asc" ? 1 : -1;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((current, next) => {
+      const currentValue = column.sortAccessor
+        ? column.sortAccessor(current.row)
+        : (current.row as Record<string, unknown>)[column.key];
+      const nextValue = column.sortAccessor
+        ? column.sortAccessor(next.row)
+        : (next.row as Record<string, unknown>)[column.key];
+
+      if (column.sortCompare) {
+        return (
+          column.sortCompare(currentValue, nextValue, sortState.direction) ||
+          current.index - next.index
+        );
+      }
+
+      return (
+        compareSortValues(currentValue, nextValue) * direction ||
+        current.index - next.index
+      );
+    })
+    .map((item) => item.row);
+}
+
+function compareSortValues(current: unknown, next: unknown) {
+  if (typeof current === "number" && typeof next === "number") {
+    return current - next;
+  }
+
+  const currentTime = toSortTime(current);
+  const nextTime = toSortTime(next);
+  if (currentTime != null && nextTime != null) {
+    return currentTime - nextTime;
+  }
+
+  return String(current ?? "").localeCompare(String(next ?? ""), "pt-BR", {
+    numeric: true,
+    sensitivity: "base",
+  });
+}
+
+function toSortTime(value: unknown) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.getTime();
+  }
+
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+
+  return null;
+}
+
 function exportCell(row: SpedRuleListItem, key: string) {
   switch (key) {
     case "source":
@@ -2709,18 +3361,30 @@ function exportCell(row: SpedRuleListItem, key: string) {
     case "active":
       return row.active ? "Sim" : "Não";
     case "shadowMode":
-      return row.shadowMode ? (row.shadowModeActive ? "Rodando" : "Pausado") : "Não";
+      return row.shadowMode
+        ? row.shadowModeActive
+          ? "Rodando"
+          : "Pausado"
+        : "Não";
+    case "currentVersion":
+      return [row.currentVersion ?? "-", row.currentVersionStatus ?? ""]
+        .filter(Boolean)
+        .join(" ");
     case "operationalMode":
       return operationalModeLabel(row.operationalMode);
     case "signals":
-      return [
-        row.hasRecentDivergence ? "Divergência" : "",
-        row.hasRecentShadowFailure ? "Falha" : "",
-      ]
-        .filter(Boolean)
-        .join(", ") || "OK";
+      return (
+        [
+          row.hasRecentDivergence ? "Divergência" : "",
+          row.hasRecentShadowFailure ? "Falha" : "",
+        ]
+          .filter(Boolean)
+          .join(", ") || "OK"
+      );
     case "publishedAt":
       return formatDateTime(row.publishedAt);
+    case "updatedAt":
+      return formatDateTime(row.updatedAt);
     case "status":
       return row.currentVersionStatus ?? "";
     case "actions":
@@ -2730,24 +3394,31 @@ function exportCell(row: SpedRuleListItem, key: string) {
   }
 }
 
-function getItemPredicateDefinition(
+type EditablePredicateDefinition =
+  | ItemPredicateDefinition
+  | LookupPredicateDefinition;
+
+function getEditablePredicateDefinition(
   value: SpedRuleVersion["definition"] | undefined,
-): ItemPredicateDefinition | null {
+  kind: SpedRuleKind,
+): EditablePredicateDefinition | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   if (
-    record.kind === "ITEM_PREDICATE" &&
+    (record.kind === "ITEM_PREDICATE" || record.kind === "LOOKUP_PREDICATE") &&
+    record.kind === kind &&
     record.root === "C170" &&
     record.dslVersion === 1 &&
     typeof record.message === "string"
   ) {
-    return record as ItemPredicateDefinition;
+    return record as EditablePredicateDefinition;
   }
   return null;
 }
 
-function parseEditableConditions(definition: ItemPredicateDefinition | null) {
-  if (!definition) return { supported: false, conditions: [] as EditableCondition[] };
+function parseEditableConditions(definition: EditablePredicateDefinition | null) {
+  if (!definition)
+    return { supported: false, conditions: [] as EditableCondition[] };
   const nodes = definition.when.all;
   if (!nodes || !nodes.length || !nodes.every(isCondition)) {
     return { supported: false, conditions: [] as EditableCondition[] };
@@ -2769,7 +3440,9 @@ function isCondition(value: unknown): value is ItemPredicateCondition {
   );
 }
 
-function conditionToEditable(condition: ItemPredicateCondition): EditableCondition {
+function conditionToEditable(
+  condition: ItemPredicateCondition,
+): EditableCondition {
   return {
     id: makeConditionId(),
     field: condition.field,
@@ -2783,10 +3456,12 @@ function conditionToEditable(condition: ItemPredicateCondition): EditableConditi
   };
 }
 
-function buildConditionGroup(conditions: EditableCondition[]): ItemPredicateConditionGroup {
+function buildConditionGroup(
+  conditions: EditableCondition[],
+): ItemPredicateConditionGroup {
   return {
     all: conditions.map((condition) => {
-      if (condition.operator === "IS_ZERO") {
+      if (isUnaryOperator(condition.operator)) {
         return {
           field: condition.field,
           operator: condition.operator,
@@ -2813,12 +3488,37 @@ function buildConditionGroup(conditions: EditableCondition[]): ItemPredicateCond
 function buildDefaultItemPredicateResultDefinition(message: string) {
   return {
     fields: [
-      { name: "chave", description: "Chave da nota", order: 1, dataType: "string" },
-      { name: "numDoc", description: "Número documento", order: 2, dataType: "string" },
-      { name: "codItem", description: "Código item", order: 3, dataType: "string" },
-      { name: "descrItem", description: "Descrição item", order: 4, dataType: "string" },
+      {
+        name: "chave",
+        description: "Chave da nota",
+        order: 1,
+        dataType: "string",
+      },
+      {
+        name: "numDoc",
+        description: "Número documento",
+        order: 2,
+        dataType: "string",
+      },
+      {
+        name: "codItem",
+        description: "Código item",
+        order: 3,
+        dataType: "string",
+      },
+      {
+        name: "descrItem",
+        description: "Descrição item",
+        order: 4,
+        dataType: "string",
+      },
       { name: "cfop", description: "CFOP", order: 5, dataType: "string" },
-      { name: "cstICMS", description: "CST ICMS", order: 6, dataType: "string" },
+      {
+        name: "cstICMS",
+        description: "CST ICMS",
+        order: 6,
+        dataType: "string",
+      },
       { name: "erro", description: "Erro", order: 7, dataType: "string" },
     ],
     issueFields: [
@@ -2839,7 +3539,7 @@ function valuesFromRaw(condition: EditableCondition) {
     .map((item) => item.trim())
     .filter(Boolean);
 
-  if (condition.field === "C170.VL_ICMS") {
+  if (isNumberConditionField(condition.field)) {
     return values.map((value) => Number(value.replace(",", ".")));
   }
 
@@ -2847,7 +3547,7 @@ function valuesFromRaw(condition: EditableCondition) {
 }
 
 function valueFromRaw(condition: EditableCondition) {
-  if (condition.field === "C170.VL_ICMS") {
+  if (isNumberConditionField(condition.field)) {
     return Number(condition.rawValue.replace(",", "."));
   }
 
@@ -2859,14 +3559,17 @@ function validateEditorState(conditions: EditableCondition[], message: string) {
   if (!conditions.length) return "Informe ao menos uma condição.";
 
   for (const condition of conditions) {
-    if (condition.operator === "IS_ZERO") continue;
+    if (isUnaryOperator(condition.operator)) continue;
 
     if (condition.operator === "IN" || condition.operator === "NOT_IN") {
       const values = valuesFromRaw(condition);
-      if (!values.length) return "Informe ao menos um valor nas condições IN/NOT_IN.";
+      if (!values.length)
+        return "Informe ao menos um valor nas condições IN/NOT_IN.";
       if (
-        condition.field === "C170.VL_ICMS" &&
-        values.some((value) => typeof value !== "number" || !Number.isFinite(value))
+        isNumberConditionField(condition.field) &&
+        values.some(
+          (value) => typeof value !== "number" || !Number.isFinite(value),
+        )
       ) {
         return "Valores numéricos devem ser números válidos.";
       }
@@ -2874,7 +3577,7 @@ function validateEditorState(conditions: EditableCondition[], message: string) {
     }
 
     const value = valueFromRaw(condition);
-    if (condition.field === "C170.VL_ICMS") {
+    if (isNumberConditionField(condition.field)) {
       if (typeof value !== "number" || !Number.isFinite(value)) {
         return "Informe um valor numérico válido.";
       }
@@ -2895,66 +3598,222 @@ function newEditableCondition(): EditableCondition {
   };
 }
 
+function newEditableException(): EditableException {
+  return {
+    name: "",
+    description: "",
+    field: "C170.COD_ITEM",
+    operator: "EQ",
+    rawValue: "",
+    active: true,
+    order: "0",
+  };
+}
+
+function editableExceptionFromApi(
+  exception: SpedRuleException,
+): EditableException {
+  return {
+    id: exception.id,
+    name: exception.name,
+    description: exception.description ?? "",
+    field: exception.field ?? "C170.COD_ITEM",
+    operator: exception.operator ?? "EQ",
+    rawValue: Array.isArray(exception.values)
+      ? exception.values.join(", ")
+      : String(exception.value ?? ""),
+    active: exception.active,
+    order: String(exception.order ?? 0),
+  };
+}
+
+function buildExceptionPayload(exception: EditableException) {
+  if (!exception.name.trim()) return "Informe a descricao curta da excecao.";
+
+  const base = {
+    name: exception.name.trim(),
+    description: exception.description.trim() || undefined,
+    field: exception.field,
+    operator: exception.operator,
+    active: exception.active,
+    order: Number(exception.order) || 0,
+  };
+
+  if (isExceptionUnaryOperator(exception.operator)) {
+    return base;
+  }
+
+  if (!exception.rawValue.trim()) return "Informe o valor da excecao.";
+
+  if (exception.operator === "IN" || exception.operator === "NOT_IN") {
+    const values = exceptionValuesFromRaw(exception);
+    if (!values.length) return "Informe ao menos um valor para IN/NOT_IN.";
+    if (
+      isNumberConditionField(exception.field) &&
+      values.some(
+        (value) => typeof value !== "number" || !Number.isFinite(value),
+      )
+    ) {
+      return "Valores numericos devem ser numeros validos.";
+    }
+
+    return {
+      ...base,
+      values,
+    };
+  }
+
+  const value = exceptionValueFromRaw(exception);
+  if (
+    isNumberConditionField(exception.field) &&
+    (typeof value !== "number" || !Number.isFinite(value))
+  ) {
+    return "Informe um valor numerico valido.";
+  }
+
+  return {
+    ...base,
+    value,
+  };
+}
+
+function exceptionValuesFromRaw(exception: EditableException) {
+  const values = exception.rawValue
+    .split(/[,;\n]/g)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (isNumberConditionField(exception.field)) {
+    return values.map((value) => Number(value.replace(",", ".")));
+  }
+
+  return values;
+}
+
+function exceptionValueFromRaw(exception: EditableException) {
+  if (isNumberConditionField(exception.field)) {
+    return Number(exception.rawValue.replace(",", "."));
+  }
+
+  return exception.rawValue.trim();
+}
+
+function exceptionOperatorOptionsForField(field: EditablePredicateFieldPath) {
+  return isNumberConditionField(field)
+    ? EXCEPTION_NUMBER_OPERATORS
+    : EXCEPTION_STRING_OPERATORS;
+}
+
+function isExceptionUnaryOperator(operator: SpedRuleExceptionOperator) {
+  return operator === "IS_EMPTY" || operator === "IS_NOT_EMPTY";
+}
+
+function formatExceptionCondition(exception: SpedRuleException) {
+  const field = ALL_EXCEPTION_FIELD_OPTIONS.find(
+    (option) => option.value === exception.field,
+  );
+  const operator = [
+    ...EXCEPTION_STRING_OPERATORS,
+    ...EXCEPTION_NUMBER_OPERATORS,
+  ].find((option) => option.value === exception.operator);
+  const value = Array.isArray(exception.values)
+    ? exception.values.join(", ")
+    : String(exception.value ?? "");
+
+  const label = `${field?.label ?? exception.field ?? "-"} ${
+    operator?.label ?? exception.operator ?? "-"
+  }`;
+  return value ? `${label} ${value}` : label;
+}
+
+function buildDryRunPeriodPayload(initialDate: string, finalDate: string) {
+  if (!initialDate || !finalDate) {
+    return "Informe a data inicial e a data final para executar o teste dry-run.";
+  }
+
+  const start = parseDateInputAsUtc(initialDate, false);
+  const end = parseDateInputAsUtc(finalDate, true);
+
+  if (!start || !end) {
+    return "Informe datas válidas para executar o teste dry-run.";
+  }
+
+  if (start.getTime() > end.getTime()) {
+    return "A data inicial não pode ser maior que a data final.";
+  }
+
+  return {
+    initialDate: start.toISOString(),
+    finalDate: end.toISOString(),
+  };
+}
+
+function parseDateInputAsUtc(value: string, endOfDay: boolean) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      endOfDay ? 23 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 999 : 0,
+    ),
+  );
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
 function makeConditionId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function defaultOperatorForField(field: ItemPredicateFieldPath): ItemPredicateOperator {
-  return field === "C170.VL_ICMS" ? "GT" : "EQ";
+function defaultOperatorForField(
+  field: EditablePredicateFieldPath,
+): ItemPredicateOperator {
+  return isNumberConditionField(field) ? "GT" : "EQ";
 }
 
-function operatorsForField(field: ItemPredicateFieldPath) {
-  return field === "C170.VL_ICMS" ? NUMBER_OPERATORS : STRING_OPERATORS;
+function operatorsForField(field: EditablePredicateFieldPath) {
+  return isNumberConditionField(field) ? NUMBER_OPERATORS : STRING_OPERATORS;
 }
 
 function placeholderForCondition(condition: EditableCondition) {
-  if (condition.operator === "IS_ZERO") return "Sem valor";
+  if (isUnaryOperator(condition.operator)) return "Sem valor";
   if (condition.field === "C170.COD_ITEM") return "ITEM001";
   if (condition.field === "C170.COD_NAT") return "1101";
   if (condition.field === "C170.CFOP") return "1406 ou 1406, 1407";
   if (condition.field === "C170.CST_ICMS") return "060 ou 000, 020";
+  if (condition.field === "0200.COD_ITEM") return "ITEM001";
+  if (condition.field === "0200.TIPO_ITEM") return "07 ou 01, 02";
+  if (condition.field === "0200.DESCR_ITEM") return "Descricao";
+  if (condition.field === "0400.DESCR_NAT") return "Natureza";
   return "0";
 }
 
-function conditionToText(condition: ItemPredicateCondition) {
-  const value =
-    condition.operator === "IS_ZERO"
-      ? ""
-      : Array.isArray(condition.values)
-        ? condition.values.join(", ")
-        : String(condition.value ?? "");
-  return `${fieldLabel(condition.field)} ${operatorLabel(condition.operator)} ${value}`.trim();
+function isNumberConditionField(field: EditablePredicateFieldPath) {
+  return field === "C170.VL_ICMS";
 }
 
-function fieldLabel(field: ItemPredicateFieldPath) {
-  return FIELD_OPTIONS.find((option) => option.value === field)?.label ?? field;
-}
-
-function operatorLabel(operator: ItemPredicateOperator) {
+function isUnaryOperator(operator: ItemPredicateOperator) {
   return (
-    [...STRING_OPERATORS, ...NUMBER_OPERATORS].find(
-      (option) => option.value === operator,
-    )?.label ?? operator
+    operator === "IS_EMPTY" ||
+    operator === "IS_NOT_EMPTY" ||
+    operator === "IS_ZERO" ||
+    operator === "IS_NOT_ZERO"
   );
-}
-
-function summarizeShadow(summary: Record<string, unknown> | null) {
-  if (!summary) return "-";
-  const fixed = summary.fixedIssueCount;
-  const configurable = summary.configurableIssueCount;
-  const countMatches = summary.countMatches;
-  const contentMatches = summary.contentMatches;
-  return `fixo=${fixed ?? "-"} configurável=${configurable ?? "-"} contagem=${
-    countMatches === null || countMatches === undefined
-      ? "-"
-      : countMatches
-        ? "OK"
-        : "diverge"
-  } conteúdo=${
-    contentMatches === null || contentMatches === undefined
-      ? "-"
-      : contentMatches
-        ? "OK"
-        : "diverge"
-  }`;
 }

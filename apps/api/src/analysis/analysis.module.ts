@@ -18,6 +18,7 @@ import { SpedRuleValidationService } from './sped-rule-validation.service';
 import { SpedRulesService } from './sped-rules.service';
 import { SpedFileContextService } from './sped-file-context.service';
 import { SpedAnalysisGroupsService } from './sped-analysis-groups.service';
+import { SpedEffectiveAnalysisCatalogService } from './sped-effective-analysis-catalog.service';
 
 @Module({
   imports: [PrismaModule, PgModule],
@@ -34,6 +35,7 @@ import { SpedAnalysisGroupsService } from './sped-analysis-groups.service';
     SpedRuleAuditService,
     SpedRuleTestRunService,
     SpedFileContextService,
+    SpedEffectiveAnalysisCatalogService,
     SpedService,
     SpedStorageService,
     SpedOfficialItemPredicateService,

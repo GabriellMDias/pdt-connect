@@ -6,12 +6,16 @@ import {
 } from '@nestjs/common';
 import { stat } from 'fs/promises';
 import {
+  SpedRuleKind,
   SpedRuleExecutionStatus,
   SpedRuleVersionStatus,
 } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { AnalisesDisponiveis } from './analisesSped/analises-disponiveis';
+import { AggregateReconciliationEvaluator } from './configurable-rules/aggregate-reconciliation-evaluator';
 import { ItemPredicateEvaluator } from './configurable-rules/item-predicate-evaluator';
+import { LookupPredicateEvaluator } from './configurable-rules/lookup-predicate-evaluator';
+import { ReportProjectionEvaluator } from './configurable-rules/report-projection-evaluator';
 import {
   normalizeJsonValue,
   stableStringify,
@@ -45,7 +49,11 @@ type DryRunSummary = {
 
 @Injectable()
 export class SpedRuleTestRunService {
-  private readonly evaluator = new ItemPredicateEvaluator();
+  private readonly itemPredicateEvaluator = new ItemPredicateEvaluator();
+  private readonly lookupPredicateEvaluator = new LookupPredicateEvaluator();
+  private readonly aggregateReconciliationEvaluator =
+    new AggregateReconciliationEvaluator();
+  private readonly reportProjectionEvaluator = new ReportProjectionEvaluator();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -105,11 +113,7 @@ export class SpedRuleTestRunService {
         this.contextService.parseFile(filePath),
         DRY_RUN_TIMEOUT_MS,
       );
-      const payload = this.evaluator.evaluate(
-        version.definition,
-        version.resultDefinition,
-        context,
-      );
+      const payload = this.evaluateRule(rule.kind, version, context);
       const comparison = this.compareWithFixedRule(
         getFixedAnalysisCode(version.definition),
         payload.errors,
@@ -123,7 +127,10 @@ export class SpedRuleTestRunService {
           ruleVersionId: version.id,
           arquivoAnaliseId: arquivo.id,
           status: SpedRuleExecutionStatus.SUCCESS,
-          summary: toPrismaJson(comparison.summary),
+          summary: toPrismaJson({
+            ...comparison.summary,
+            configurableSummary: payload.summary,
+          }),
           issues: toPrismaJson({
             sample,
             missingInConfigurableSample: comparison.missingInConfigurableSample,
@@ -149,6 +156,7 @@ export class SpedRuleTestRunService {
         fixedAnalysisCode: comparison.summary.fixedAnalysisCode,
         fixedCount: comparison.summary.fixedCount,
         configurableCount: comparison.summary.configurableCount,
+        configurableSummary: payload.summary,
         difference: comparison.summary.difference,
         divergenceCount: comparison.summary.divergenceCount,
         countMatches: comparison.summary.countMatches,
@@ -193,6 +201,11 @@ export class SpedRuleTestRunService {
     if (versionId) {
       const version = await this.prisma.spedRuleVersion.findFirst({
         where: { id: versionId, ruleId },
+        include: {
+          exceptions: {
+            orderBy: [{ order: 'asc' }, { id: 'asc' }],
+          },
+        },
       });
 
       if (!version) {
@@ -216,6 +229,11 @@ export class SpedRuleTestRunService {
         ruleId,
         status: SpedRuleVersionStatus.DRAFT,
       },
+      include: {
+        exceptions: {
+          orderBy: [{ order: 'asc' }, { id: 'asc' }],
+        },
+      },
       orderBy: [{ version: 'desc' }],
     });
 
@@ -223,7 +241,15 @@ export class SpedRuleTestRunService {
 
     const rule = await this.prisma.spedRule.findUnique({
       where: { id: ruleId },
-      include: { currentVersion: true },
+      include: {
+        currentVersion: {
+          include: {
+            exceptions: {
+              orderBy: [{ order: 'asc' }, { id: 'asc' }],
+            },
+          },
+        },
+      },
     });
 
     if (!rule?.currentVersion) {
@@ -346,6 +372,45 @@ export class SpedRuleTestRunService {
         MAX_DIVERGENCE_SAMPLE,
       ),
     };
+  }
+
+  private evaluateRule(
+    kind: SpedRuleKind,
+    version: Awaited<ReturnType<typeof this.findVersion>>,
+    context: SpedAnalysisContext,
+  ) {
+    switch (kind) {
+      case SpedRuleKind.ITEM_PREDICATE:
+        return this.itemPredicateEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+          { exceptions: version.exceptions },
+        );
+      case SpedRuleKind.LOOKUP_PREDICATE:
+        return this.lookupPredicateEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+          { exceptions: version.exceptions },
+        );
+      case SpedRuleKind.AGGREGATE_RECONCILIATION:
+        return this.aggregateReconciliationEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+        );
+      case SpedRuleKind.REPORT_PROJECTION:
+        return this.reportProjectionEvaluator.evaluate(
+          version.definition,
+          version.resultDefinition,
+          context,
+        );
+      default:
+        throw new BadRequestException(
+          'Tipo de regra SPED nao suportado no dry-run.',
+        );
+    }
   }
 }
 

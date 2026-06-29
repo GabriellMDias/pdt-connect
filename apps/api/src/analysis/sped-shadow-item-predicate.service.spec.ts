@@ -39,6 +39,7 @@ describe('SpedShadowItemPredicateService', () => {
       {
         id: 1,
         code: rule.code,
+        kind: rule.definition.kind,
         currentVersion: {
           id: 10,
           version: 1,
@@ -83,6 +84,7 @@ describe('SpedShadowItemPredicateService', () => {
       {
         id: 1,
         code: rule.code,
+        kind: rule.definition.kind,
         currentVersion: {
           id: 10,
           version: 1,

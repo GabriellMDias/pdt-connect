@@ -7,12 +7,24 @@ export class ArquivoAnaliseQueryDto {
   @IsString()
   storeIds?: string; // "1,2,3"
 
-  @ApiProperty({ example: '2025-07-29', description: 'Data inicial (YYYY-MM-DD)' })
-  @IsDateString()
+  @ApiProperty({
+    example: '2025-07-29T00:00:00.000Z',
+    description: 'Data inicial em ISO 8601.',
+  })
+  @IsDateString(
+    {},
+    { message: 'initialDate deve ser uma data valida em formato ISO 8601.' },
+  )
   initialDate!: string;
 
-  @ApiProperty({ example: '2025-07-31', description: 'Data final (YYYY-MM-DD)' })
-  @IsDateString()
+  @ApiProperty({
+    example: '2025-07-31T23:59:59.999Z',
+    description: 'Data final em ISO 8601.',
+  })
+  @IsDateString(
+    {},
+    { message: 'finalDate deve ser uma data valida em formato ISO 8601.' },
+  )
   finalDate!: string;
 
   @IsOptional()

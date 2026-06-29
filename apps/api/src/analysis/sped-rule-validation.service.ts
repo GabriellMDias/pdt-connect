@@ -11,9 +11,20 @@ import {
   ITEM_PREDICATE_DSL_VERSION,
   ItemPredicateValidationError,
   validateItemPredicateRule,
-  type ItemPredicateResultDefinition,
-  type ItemPredicateRuleDefinition,
 } from './configurable-rules/item-predicate-dsl';
+import {
+  AggregateReconciliationValidationError,
+  validateAggregateReconciliationRule,
+} from './configurable-rules/aggregate-reconciliation-dsl';
+import {
+  LookupPredicateValidationError,
+  validateLookupPredicateRule,
+} from './configurable-rules/lookup-predicate-dsl';
+import {
+  ReportProjectionValidationError,
+  validateReportProjectionRule,
+} from './configurable-rules/report-projection-dsl';
+import { supportsSpedRuleExceptions } from './configurable-rules/item-predicate-exceptions';
 import {
   buildSpedRuleChecksum,
   normalizeJsonValue,
@@ -27,26 +38,56 @@ type VersionDefinition = Pick<
 >;
 
 export type ValidatedSpedRuleDraft = {
-  definition: ItemPredicateRuleDefinition;
-  resultDefinition: ItemPredicateResultDefinition;
+  definition: Record<string, unknown>;
+  resultDefinition: Record<string, unknown>;
   checksum: string;
 };
 
 @Injectable()
 export class SpedRuleValidationService {
-  assertManageableRule(rule: RuleIdentity) {
-    if (
-      rule.source !== SpedRuleSource.CONFIGURABLE ||
-      rule.kind !== SpedRuleKind.ITEM_PREDICATE
-    ) {
+  assertConfigurableRule(rule: RuleIdentity) {
+    if (rule.source !== SpedRuleSource.CONFIGURABLE) {
       throw new BadRequestException(
-        'Nesta etapa, somente regras CONFIGURABLE do tipo ITEM_PREDICATE podem ser administradas.',
+        'Somente regras CONFIGURABLE podem possuir definicao versionada.',
       );
     }
 
-    if (rule.severity !== SpedRuleSeverity.ERROR) {
+    if (!isSupportedConfigurableKind(rule.kind)) {
       throw new BadRequestException(
-        'Nesta etapa, somente regras SPED com severidade ERROR sao suportadas.',
+        'Tipo de regra SPED configuravel nao suportado nesta etapa.',
+      );
+    }
+
+    if (
+      rule.kind === SpedRuleKind.REPORT_PROJECTION &&
+      rule.severity !== SpedRuleSeverity.INFO
+    ) {
+      throw new BadRequestException(
+        'Regras REPORT_PROJECTION devem usar severidade INFO.',
+      );
+    }
+
+    if (
+      rule.kind !== SpedRuleKind.REPORT_PROJECTION &&
+      rule.severity !== SpedRuleSeverity.ERROR
+    ) {
+      throw new BadRequestException(
+        'Regras de validacao SPED configuraveis devem usar severidade ERROR.',
+      );
+    }
+  }
+
+  assertManageableRule(rule: RuleIdentity) {
+    this.assertConfigurableRule(rule);
+  }
+
+  assertExceptionManageableRule(rule: RuleIdentity) {
+    if (
+      rule.source !== SpedRuleSource.CONFIGURABLE ||
+      !supportsSpedRuleExceptions(rule.kind)
+    ) {
+      throw new BadRequestException(
+        'Nesta etapa, excecoes simples sao suportadas somente para regras CONFIGURABLE dos tipos ITEM_PREDICATE e LOOKUP_PREDICATE.',
       );
     }
   }
@@ -56,7 +97,7 @@ export class SpedRuleValidationService {
     currentVersion: VersionDefinition,
     dto: CreateSpedRuleDraftDto,
   ): ValidatedSpedRuleDraft {
-    this.assertManageableRule(rule);
+    this.assertConfigurableRule(rule);
 
     if (!dto.definition && !dto.when && dto.message === undefined) {
       throw new BadRequestException(
@@ -92,10 +133,11 @@ export class SpedRuleValidationService {
     definitionInput: unknown,
     resultDefinitionInput: unknown,
   ): ValidatedSpedRuleDraft {
-    this.assertManageableRule(rule);
+    this.assertConfigurableRule(rule);
 
     try {
-      const validated = validateItemPredicateRule(
+      const validated = validateConfigurableRule(
+        rule,
         definitionInput,
         resultDefinitionInput,
       );
@@ -107,7 +149,11 @@ export class SpedRuleValidationService {
       }
 
       return {
-        ...validated,
+        definition: validated.definition as unknown as Record<string, unknown>,
+        resultDefinition: validated.resultDefinition as unknown as Record<
+          string,
+          unknown
+        >,
         checksum: buildSpedRuleChecksum(
           validated.definition,
           validated.resultDefinition,
@@ -116,7 +162,12 @@ export class SpedRuleValidationService {
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
 
-      if (error instanceof ItemPredicateValidationError) {
+      if (
+        error instanceof ItemPredicateValidationError ||
+        error instanceof LookupPredicateValidationError ||
+        error instanceof AggregateReconciliationValidationError ||
+        error instanceof ReportProjectionValidationError
+      ) {
         throw new BadRequestException(error.message);
       }
 
@@ -129,7 +180,7 @@ export class SpedRuleValidationService {
     definitionInput: unknown,
     resultDefinitionInput: unknown,
   ): ValidatedSpedRuleDraft {
-    this.assertManageableRule(rule);
+    this.assertConfigurableRule(rule);
     const clonedDefinition = cloneJson(definitionInput);
     const definitionInputRecord =
       clonedDefinition &&
@@ -139,11 +190,15 @@ export class SpedRuleValidationService {
         : {};
 
     const definition = {
-      dslVersion: ITEM_PREDICATE_DSL_VERSION,
-      kind: SpedRuleKind.ITEM_PREDICATE,
-      root: 'C170',
+      ...(rule.kind === SpedRuleKind.ITEM_PREDICATE
+        ? {
+            dslVersion: ITEM_PREDICATE_DSL_VERSION,
+            kind: SpedRuleKind.ITEM_PREDICATE,
+            root: 'C170',
+            severity: SpedRuleSeverity.ERROR,
+          }
+        : {}),
       fixedAnalysisCode: rule.code,
-      severity: SpedRuleSeverity.ERROR,
       ...definitionInputRecord,
     };
 
@@ -151,14 +206,56 @@ export class SpedRuleValidationService {
   }
 }
 
+function validateConfigurableRule(
+  rule: RuleIdentity,
+  definitionInput: unknown,
+  resultDefinitionInput: unknown,
+) {
+  switch (rule.kind) {
+    case SpedRuleKind.ITEM_PREDICATE:
+      return validateItemPredicateRule(definitionInput, resultDefinitionInput);
+    case SpedRuleKind.LOOKUP_PREDICATE:
+      return validateLookupPredicateRule(definitionInput, resultDefinitionInput);
+    case SpedRuleKind.AGGREGATE_RECONCILIATION:
+      return validateAggregateReconciliationRule(
+        definitionInput,
+        resultDefinitionInput,
+      );
+    case SpedRuleKind.REPORT_PROJECTION:
+      return validateReportProjectionRule(definitionInput, resultDefinitionInput);
+    default:
+      throw new BadRequestException(
+        'Tipo de regra SPED configuravel nao suportado nesta etapa.',
+      );
+  }
+}
+
+function isSupportedConfigurableKind(kind: SpedRuleKind) {
+  return (
+    kind === SpedRuleKind.ITEM_PREDICATE ||
+    kind === SpedRuleKind.LOOKUP_PREDICATE ||
+    kind === SpedRuleKind.AGGREGATE_RECONCILIATION ||
+    kind === SpedRuleKind.REPORT_PROJECTION
+  );
+}
+
 function syncErrorIssueTemplate(
   resultDefinition: Record<string, unknown>,
   message: string,
 ) {
   const issueFields = resultDefinition.issueFields;
-  if (!Array.isArray(issueFields)) return;
+  if (Array.isArray(issueFields)) {
+    syncTemplateField(issueFields, message);
+  }
 
-  for (const field of issueFields) {
+  const rowFields = resultDefinition.rowFields;
+  if (Array.isArray(rowFields)) {
+    syncTemplateField(rowFields, message);
+  }
+}
+
+function syncTemplateField(fields: unknown[], message: string) {
+  for (const field of fields) {
     if (!field || typeof field !== 'object' || Array.isArray(field)) continue;
 
     const fieldRecord = field as Record<string, unknown>;
