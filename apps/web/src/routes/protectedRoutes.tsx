@@ -15,6 +15,7 @@ import BackupTableIcon from "@mui/icons-material/BackupTable";
 import CalculateIcon from "@mui/icons-material/Calculate";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import BlockIcon from "@mui/icons-material/Block";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import HomePage from "../pages/HomePage";
 import UsersPage from "../pages/configuracoes/cadastro/users/UsersPage";
 import PermissionsPage from "../pages/configuracoes/permissions/PermissionsPage";
@@ -53,6 +54,7 @@ import MobileReleasesPage from "../pages/configuracoes/mobile-releases/MobileRel
 import MobileSyncLogsPage from "../pages/configuracoes/mobile-sync-logs/MobileSyncLogsPage";
 import DailyResultLineConfigPage from "../pages/configuracoes/cadastro/resultado-diario/DailyResultLineConfigPage";
 import SpedAnalysisGroupsPage from "../pages/configuracoes/fiscal/sped-analysis-groups/SpedAnalysisGroupsPage";
+import FluxoMensalPage from "../pages/financeiro/fluxo-mensal/FluxoMensalPage";
 
 export interface ProtectedRoute {
   path?: string;
@@ -199,6 +201,22 @@ export const protectedRoutes: ProtectedRoute[] = [
         showInSidebar: true,
         element: <ConcContabPage />,
         requiredPermissions: ["accounting-reconc:consultar"],
+      },
+    ],
+  },
+  {
+    label: "Financeiro",
+    icon: <AccountBalanceWalletIcon />,
+    showInSidebar: true,
+    children: [
+      {
+        path: "/financeiro/fluxo-mensal",
+        label: "Fluxo Mensal",
+        icon: <BackupTableIcon />,
+        element: <FluxoMensalPage />,
+        showInSidebar: true,
+        requiredPermissions: ["fluxo-mensal:consultar"],
+        keywords: ["fluxo de caixa", "financeiro", "mensal"],
       },
     ],
   },

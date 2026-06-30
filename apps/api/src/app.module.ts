@@ -35,6 +35,7 @@ import { ControleQuebrasModule } from "./adm/controle-quebras/controle-quebras.m
 import { MobileSyncModule } from "./mobile-sync/mobile-sync.module";
 import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
 import { EmailModule } from "./email/email.module";
+import { FinanceiroFluxoMensalModule } from "./financeiro/fluxo-mensal/fluxo-mensal.module";
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { EmailModule } from "./email/email.module";
     ControleQuebrasModule,
     NotificationsModule,
     EmailModule,
+    FinanceiroFluxoMensalModule,
     MobileSyncModule,
     MobileUpdatesModule,
   ],

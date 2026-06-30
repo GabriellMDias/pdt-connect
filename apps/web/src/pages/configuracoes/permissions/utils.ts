@@ -18,6 +18,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   sped: "fiscal/obrigacoes/sped",
   "top-restrictions": "fiscal/restricoes-top",
   "accounting-reconc": "contabil/conciliacao-contabil",
+  "fluxo-mensal": "financeiro/fluxo-mensal",
 };
 
 export function permissionPrefix(code: string): string {
@@ -30,7 +31,9 @@ export function groupPathFromCode(code: string): string {
   return PREFIX_GROUP_MAP[prefix] ?? `geral/${prefix || "outros"}`;
 }
 
-export function getGroupPath(item: Pick<PermissionCatalogEntry, "code" | "groupPath">): string {
+export function getGroupPath(
+  item: Pick<PermissionCatalogEntry, "code" | "groupPath">,
+): string {
   return item.groupPath?.trim() || groupPathFromCode(item.code);
 }
 
@@ -45,7 +48,7 @@ export function codeGroup(code: string): string {
 
 export function isEqualPerm(
   a?: { global: boolean; stores: number[] },
-  b?: { global: boolean; stores: number[] }
+  b?: { global: boolean; stores: number[] },
 ): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
@@ -59,8 +62,14 @@ export function isEqualPerm(
   return true;
 }
 
-export function diffPermissions(original: UserPermissionState, current: UserPermissionState): string[] {
-  const codes = new Set([...Object.keys(original || {}), ...Object.keys(current || {})]);
+export function diffPermissions(
+  original: UserPermissionState,
+  current: UserPermissionState,
+): string[] {
+  const codes = new Set([
+    ...Object.keys(original || {}),
+    ...Object.keys(current || {}),
+  ]);
   const changed: string[] = [];
   for (const c of codes) {
     if (!isEqualPerm(original[c], current[c])) changed.push(c);

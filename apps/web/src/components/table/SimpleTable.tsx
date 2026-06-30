@@ -22,7 +22,7 @@ export type Column<T> = {
   cell?: (row: T, rowIndex: number) => React.ReactNode;
   align?: Align;
   thClassName?: string;
-  tdClassName?: string;
+  tdClassName?: string | ((row: T, rowIndex: number) => string);
   width?: string | number;
 
   /** ---- Ordenação ---- */
@@ -531,9 +531,7 @@ export default function SimpleTable<T>({
                   className={cls}
                   tabIndex={rowTabIndex?.(row, i)}
                   aria-selected={rowAriaSelected?.(row, i)}
-                  onClick={
-                    onRowClick ? () => onRowClick(row, i) : undefined
-                  }
+                  onClick={onRowClick ? () => onRowClick(row, i) : undefined}
                   onDoubleClick={
                     onRowDoubleClick
                       ? () => onRowDoubleClick(row, i)
@@ -556,11 +554,15 @@ export default function SimpleTable<T>({
                       overflowMode === "wrap"
                         ? "whitespace-normal break-words"
                         : "truncate";
+                    const tdClassName =
+                      typeof c.tdClassName === "function"
+                        ? c.tdClassName(row, i)
+                        : c.tdClassName;
 
                     return (
                       <td
                         key={c.key}
-                        className={`px-4 py-2 ${cellBaseClassName || ""} ${c.tdClassName || ""} ${alignToClass(c.align)}`}
+                        className={`px-4 py-2 ${cellBaseClassName || ""} ${tdClassName || ""} ${alignToClass(c.align)}`}
                         onDoubleClick={(e) => {
                           if (!c.expandOnDblClick) return;
                           e.stopPropagation(); // não propaga para onRowDoubleClick
@@ -598,11 +600,13 @@ export default function SimpleTable<T>({
                 const footerStickyClass = footerRow.sticky
                   ? "sticky bottom-0 z-20"
                   : "";
+                const tdClassName =
+                  typeof c.tdClassName === "string" ? c.tdClassName : "";
 
                 return (
                   <td
                     key={c.key}
-                    className={`px-4 py-2 ${cellBaseClassName || ""} ${c.tdClassName || ""} ${alignToClass(c.align)} ${footerStickyClass} ${footerRow.cellClassName || ""}`}
+                    className={`px-4 py-2 ${cellBaseClassName || ""} ${tdClassName} ${alignToClass(c.align)} ${footerStickyClass} ${footerRow.cellClassName || ""}`}
                     title={titleForContent(content)}
                   >
                     <div className="block max-w-full truncate">{content}</div>

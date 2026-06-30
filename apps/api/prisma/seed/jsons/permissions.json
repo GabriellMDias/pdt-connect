@@ -119,6 +119,11 @@
     "useStorePermission": true
   },
   {
+    "code": "fluxo-mensal:consultar",
+    "label": "Consultar Relatorio Fluxo Mensal",
+    "useStorePermission": true
+  },
+  {
     "code": "mobile-sync-logs:consultar",
     "label": "Consultar logs de transmissao mobile",
     "useStorePermission": true

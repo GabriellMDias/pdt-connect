@@ -16,6 +16,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   sped: "fiscal/obrigacoes/sped",
   "top-restrictions": "fiscal/restricoes-top",
   "accounting-reconc": "contabil/conciliacao-contabil",
+  "fluxo-mensal": "financeiro/fluxo-mensal",
 };
 
 export function permissionPrefix(code: string): string {
