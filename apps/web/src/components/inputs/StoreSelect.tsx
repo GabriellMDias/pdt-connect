@@ -113,7 +113,11 @@ export default function StoreSelect({
     const ac = new AbortController();
     setLoading(true);
     setFetchError(null);
-    fetch(`${API_BASE}/api/stores`, {
+    const qs = new URLSearchParams();
+    if (permissionCode) qs.set("permissionCode", permissionCode);
+    const url = `${API_BASE}/api/stores/options${qs.toString() ? `?${qs.toString()}` : ""}`;
+
+    fetch(url, {
       signal: ac.signal,
       headers: authHeaders(token),
     })
@@ -127,7 +131,7 @@ export default function StoreSelect({
       })
       .finally(() => setLoading(false));
     return () => ac.abort();
-  }, [token]);
+  }, [permissionCode, token]);
 
   // 3) Calcula lojas permitidas
   const allowedIds: number[] | null = useMemo(() => {

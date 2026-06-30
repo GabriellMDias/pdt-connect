@@ -27,6 +27,51 @@ export class StoresService {
     });
   }
 
+  async findOptions(userId: number, permissionCode?: string) {
+    const stores = await this.findAll();
+    const normalizedPermissionCode = permissionCode?.trim();
+
+    if (!normalizedPermissionCode || userId === 0) {
+      return stores;
+    }
+
+    const permission = await this.prisma.permission.findUnique({
+      where: { code: normalizedPermissionCode },
+      select: { useStorePermission: true },
+    });
+
+    if (!permission) {
+      return [];
+    }
+
+    const grants = await this.prisma.userPermission.findMany({
+      where: {
+        userId,
+        permission: { code: normalizedPermissionCode },
+      },
+      select: { storeId: true },
+    });
+
+    if (grants.length === 0) {
+      return [];
+    }
+
+    if (
+      !permission.useStorePermission ||
+      grants.some((grant) => grant.storeId === null)
+    ) {
+      return stores;
+    }
+
+    const allowedStoreIds = new Set(
+      grants
+        .map((grant) => grant.storeId)
+        .filter((storeId): storeId is number => storeId !== null),
+    );
+
+    return stores.filter((store) => allowedStoreIds.has(store.id));
+  }
+
   findOne(id: number) {
     return this.prisma.store.findUnique({ where: { id } });
   }

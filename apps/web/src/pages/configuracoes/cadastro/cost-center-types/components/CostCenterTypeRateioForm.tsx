@@ -182,7 +182,7 @@ export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, 
           api<CostCenterOption[]>(`${API_BASE}/api/cost-centers`, {
             headers: authHeaders(token),
           }),
-          api<StoreOption[]>(`${API_BASE}/api/stores`, {
+          api<StoreOption[]>(`${API_BASE}/api/stores/options`, {
             headers: authHeaders(token),
           }),
         ]);
@@ -490,6 +490,5 @@ export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, 
     </form>
   );
 }
-
 
 

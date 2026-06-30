@@ -314,7 +314,7 @@ export function useDRE (token?: string | null) {
       }, [token])
 
       const fetchStores = useCallback(async () => {
-        return api<Store[]>(`${API_BASE}/api/stores`, { headers: authHeaders(token) })
+        return api<Store[]>(`${API_BASE}/api/stores/options`, { headers: authHeaders(token) })
       }, [token])
 
       const fetchDailyResultLineConfig = useCallback(async () => {

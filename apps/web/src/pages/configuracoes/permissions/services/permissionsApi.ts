@@ -1,6 +1,6 @@
 export const API = {
 USERS: "/api/users",
-STORES: "/api/stores",
+STORES: "/api/stores/options",
 CATALOG: "/api/permissions", // GET catálogo de permissões
 USER: (id: number) => `/api/permissions/${id}`, // GET/PATCH permissões de um usuário
 };

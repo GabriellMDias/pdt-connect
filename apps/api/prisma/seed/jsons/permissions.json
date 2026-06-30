@@ -5,6 +5,26 @@
   { "code": "users:excluir", "label": "Excluir usuários" },
   { "code": "permissions:consultar", "label": "Consultar permissões" },
   { "code": "permissions:editar", "label": "Editar permissões" },
+  { "code": "stores:consultar", "label": "Consultar Lojas" },
+  { "code": "stores:incluir", "label": "Incluir Lojas" },
+  { "code": "stores:editar", "label": "Editar Lojas" },
+  { "code": "stores:excluir", "label": "Excluir Lojas" },
+  {
+    "code": "cost-center-types:consultar",
+    "label": "Consultar Tipos de Centro de Custo"
+  },
+  {
+    "code": "cost-center-types:incluir",
+    "label": "Incluir Tipos de Centro de Custo"
+  },
+  {
+    "code": "cost-center-types:editar",
+    "label": "Editar Tipos de Centro de Custo"
+  },
+  {
+    "code": "cost-center-types:excluir",
+    "label": "Excluir Tipos de Centro de Custo"
+  },
   { "code": "sped:upload", "label": "Upload arquivo SPED" },
   {
     "code": "sped:consultarRelatorioSPED",

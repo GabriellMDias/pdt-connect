@@ -124,7 +124,8 @@ export default function StoreMultiSelect({
     const ac = new AbortController();
     setLoading(true);
     setFetchError(null);
-    fetch(`${API_BASE}/api/stores`, {
+    const qs = new URLSearchParams({ permissionCode });
+    fetch(`${API_BASE}/api/stores/options?${qs.toString()}`, {
       signal: ac.signal,
       headers: authHeaders(token),
     })
@@ -140,7 +141,7 @@ export default function StoreMultiSelect({
       })
       .finally(() => setLoading(false));
     return () => ac.abort();
-  }, [token]);
+  }, [permissionCode, token]);
 
   // ===== 3) Calcula lojas permitidas conforme permissão (admin ignora restrições) =====
   const allowedIds: number[] | null = useMemo(() => {

@@ -286,6 +286,12 @@ export const protectedRoutes: ProtectedRoute[] = [
             label: "Lojas",
             icon: <StorefrontIcon />,
             element: <StoresPage />,
+            requiredPermissions: [
+              "stores:consultar",
+              "stores:incluir",
+              "stores:editar",
+              "stores:excluir",
+            ],
             showInSidebar: true,
           },
           {
@@ -293,6 +299,12 @@ export const protectedRoutes: ProtectedRoute[] = [
             label: "Tipos de Centro de Custo",
             icon: <AccountTreeIcon />,
             element: <CostCenterTypesPage />,
+            requiredPermissions: [
+              "cost-center-types:consultar",
+              "cost-center-types:incluir",
+              "cost-center-types:editar",
+              "cost-center-types:excluir",
+            ],
             showInSidebar: true,
           },
           {

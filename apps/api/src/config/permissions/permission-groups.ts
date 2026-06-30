@@ -1,5 +1,7 @@
 const PREFIX_GROUP_MAP: Record<string, string> = {
   users: "configuracoes/cadastro/usuarios",
+  stores: "configuracoes/cadastro/lojas",
+  "cost-center-types": "configuracoes/cadastro/tipos-centro-custo",
   permissions: "configuracoes/permissoes",
   parameters: "configuracoes/parametros",
   dbScripts: "configuracoes/acoes-agendadas/scripts-bd",

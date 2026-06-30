@@ -11,6 +11,8 @@ import { CreateCostCenterTypeDto } from './dto/create-cost-center-type.dto';
 import { UpdateCostCenterTypeDto } from './dto/update-cost-center-type.dto';
 import { CostCenterTypeVrEntity } from './entities/cost-center-type-vr.entity';
 import { CostCenterSnkEntity } from './entities/cost-center-snk.entity';
+import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
+import { Permissions } from 'src/auth/decorators/permissions.decorator';
 
 @Controller('cost-centers')
 @ApiTags('cost-centers')
@@ -56,12 +58,18 @@ export class CostCentersController {
   }
 
   @Post('get-cost-center-snk')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:editar')
   @ApiOkResponse({type: CostCenterSnkEntity, isArray: true})
   async getCostCenterFromSnk() {
     return this.costCentersService.getCostCenterFromSankhya()
   }
 
   @Post('get-cost-center-type-vr')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:editar')
   @ApiOkResponse({type: CostCenterTypeVrEntity, isArray: true})
   async getCostCenterTypeFromVR() {
     return this.costCentersService.getCostCenterTypeFromVR()
@@ -69,7 +77,8 @@ export class CostCentersController {
 
   @Post('create-cost-center-type')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:incluir')
   @ApiCreatedResponse({type: CostCenterTypeEntity})
   async createCostCenterType(@Body() createCostCenterTypeDto: CreateCostCenterTypeDto) {
     return this.costCentersService.createCostCenterType(createCostCenterTypeDto);
@@ -77,7 +86,8 @@ export class CostCentersController {
 
   @Patch('update-cost-center-type/:id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:editar')
   @ApiCreatedResponse({type: CostCenterTypeEntity})
   async updateCostCenterType(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenterTypeDto: UpdateCostCenterTypeDto) {
     return this.costCentersService.updateCostCenterType(id, updateCostCenterTypeDto);
@@ -85,7 +95,8 @@ export class CostCentersController {
 
   @Delete('delete-cost-center-type/:id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:excluir')
   @ApiOkResponse({type: CostCenterTypeEntity})
   async removeCostCenterType(@Param('id', ParseIntPipe) id: number) {
     return this.costCentersService.removeCostCenterType(id);
@@ -93,7 +104,8 @@ export class CostCentersController {
 
   @Get('find-all-cost-center-types')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:consultar')
   @ApiOkResponse({type: CostCenterTypeEntity, isArray: true})
   async findAllCostCenterTypes() {
     return this.costCentersService.findAllCostCenterTypes();
@@ -101,7 +113,8 @@ export class CostCentersController {
 
   @Get('find-one-cost-center-type/:id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('cost-center-types:consultar')
   @ApiOkResponse({type: CostCenterTypeEntity})
   async findOneCostCenterType(@Param('id', ParseIntPipe) id: number) {
     return this.costCentersService.findOneCostCenterType(id);
