@@ -1,6 +1,7 @@
 import { AxiosError } from 'axios';
 import { clearToken } from '@/src/core/security/token-vault';
 import { clearSession } from '@/src/features/auth/data/auth-db';
+import { markSyncJobsWaitingForAuth } from '@/src/database/repositories';
 import type {
   ConnectivityStatus,
   LocalSessionWithUser,
@@ -72,6 +73,11 @@ export async function prepareAuthenticatedApp(payload: {
       };
     } catch (error) {
       if (isAuthError(error)) {
+        await markSyncJobsWaitingForAuth({
+          userId: user.id,
+          message: 'A sessao expirou durante a preparacao. Entre novamente para retomar a sincronizacao.',
+          updatedAt: new Date().toISOString(),
+        });
         await clearSession();
         clearToken();
         throw new InvalidSessionError();

@@ -15,7 +15,7 @@ import { Input } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
 import { exportOperationalRoutineTxt } from "@/src/features/shared/operational-export/services/operational-txt-export.service";
-import { flushPendingSyncOutbox } from "@/src/features/mobile-sync/services/mobile-sync-service";
+import { enqueuePendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
 import {
   countLocalRuptureEntries,
   getRuptureCatalogLastSyncedAt,
@@ -49,7 +49,6 @@ export function RuptureScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const availableStores = useAuthStore((state) => state.availableStores);
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const sessionMode = useAuthStore((state) => state.sessionMode);
 
   const [entries, setEntries] = useState<LocalRuptureEntry[]>([]);
@@ -69,8 +68,7 @@ export function RuptureScreen() {
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef("");
 
-  const canPushEvents =
-    sessionMode === "online" && connectivityStatus === "online";
+  const canPushEvents = sessionMode === "online";
   const currentStore =
     currentStoreId != null
       ? (availableStores.find((store) => store.id === currentStoreId) ?? null)
@@ -173,7 +171,7 @@ export function RuptureScreen() {
     try {
       setIsSyncingEntries(true);
 
-      const result = await flushPendingSyncOutbox({
+      const result = await enqueuePendingSyncOutbox({
         userId: currentUser.id,
         storeId: currentStoreId,
         eventTypePrefix: "rupture.",

@@ -146,6 +146,7 @@ export type CatalogProductRow = {
   shelf_code: string | null;
   active_status: number;
   decimal_allowed: number;
+  quantity_scale: number;
   sale_price: number | null;
   stock_quantity: number | null;
   exchange_quantity: number | null;
@@ -166,6 +167,7 @@ export type CatalogProductUpsertInput = {
   shelfCode?: string | null;
   activeStatus: boolean;
   decimalAllowed?: boolean;
+  quantityScale?: number;
   salePrice?: number | null;
   stockQuantity?: number | null;
   exchangeQuantity?: number | null;
@@ -347,6 +349,74 @@ export type RuptureEntryRow = {
 export type SyncOutboxEventStatus = 'pending' | 'sending' | 'success' | 'failed';
 export type SyncFailureClass = 'none' | 'temporary' | 'permanent';
 
+export type SyncJobType = 'full' | 'push';
+export type SyncJobStatus =
+  | 'pending'
+  | 'running'
+  | 'waiting_network'
+  | 'waiting_auth'
+  | 'retry'
+  | 'success'
+  | 'failed'
+  | 'cancelled';
+export type SyncJobErrorClass =
+  | 'none'
+  | 'network'
+  | 'timeout'
+  | 'http_transient'
+  | 'http_permanent'
+  | 'auth'
+  | 'conflict'
+  | 'validation'
+  | 'sqlite'
+  | 'unknown';
+export type SyncJobPhase =
+  | 'queued'
+  | 'users'
+  | 'push_outbox'
+  | 'bootstrap'
+  | 'products'
+  | 'exchange_reasons'
+  | 'consumption_reasons'
+  | 'production_recipes'
+  | 'balance_headers'
+  | 'finalize'
+  | 'complete';
+
+export type SyncJobRow = {
+  job_id: string;
+  job_type: SyncJobType;
+  reason: string;
+  user_id: number;
+  store_id: number | null;
+  status: SyncJobStatus;
+  phase: SyncJobPhase;
+  total_operations: number;
+  completed_operations: number;
+  created_at: string;
+  started_at: string | null;
+  updated_at: string;
+  completed_at: string | null;
+  attempt_count: number;
+  next_attempt_at: string | null;
+  last_error_message: string | null;
+  error_class: SyncJobErrorClass;
+  checkpoint_json: string | null;
+  execution_id: string | null;
+  lease_expires_at: string | null;
+};
+
+export type SyncJobInsertInput = {
+  jobId: string;
+  jobType: SyncJobType;
+  reason: string;
+  userId: number;
+  storeId?: number | null;
+  totalOperations: number;
+  checkpointJson?: string | null;
+  createdAt: string;
+};
+
 export type SyncOutboxEventRow = {
   event_id: string;
   batch_id: string | null;
@@ -366,6 +436,7 @@ export type SyncOutboxEventRow = {
   next_attempt_at: string | null;
   locked_at: string | null;
   locked_by: string | null;
+  lease_expires_at: string | null;
   last_http_status: number | null;
   last_error_code: string | null;
   last_error_message: string | null;
@@ -395,6 +466,7 @@ export type SyncOutboxEventInsertInput = {
   nextAttemptAt?: string | null;
   lockedAt?: string | null;
   lockedBy?: string | null;
+  leaseExpiresAt?: string | null;
   lastHttpStatus?: number | null;
   lastErrorCode?: string | null;
   lastErrorMessage?: string | null;
@@ -414,6 +486,7 @@ export type ClaimSyncOutboxBatchInput = {
   batchId: string;
   lockedBy: string;
   claimedAt: string;
+  leaseExpiresAt: string;
 };
 
 export type SyncOutboxEventSuccessInput = {

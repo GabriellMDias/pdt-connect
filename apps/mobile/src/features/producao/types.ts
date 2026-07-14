@@ -43,6 +43,7 @@ export type LocalProductionRecipeSelection = {
   productId: number;
   productDescription: string;
   decimalAllowed: boolean;
+  quantityScale: number;
   yieldQuantity: number | null;
   syncedAt: string;
   updatedAt: string;

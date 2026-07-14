@@ -24,6 +24,7 @@ export type MobileStockCatalogItem = {
   shelfCode: string | null;
   activeStatus: boolean;
   decimalAllowed: boolean;
+  quantityScale: number;
   salePrice: number | null;
   stockQuantity: number | null;
   exchangeQuantity: number | null;
@@ -100,6 +101,10 @@ export class TrocaService {
         pc.prateleira AS "shelfCode",
         (pc.id_situacaocadastro = 1) AS "activeStatus",
         (COALESCE(p.id_tipoembalagem, pa.id_tipoembalagem) IN (4, 6, 9)) AS "decimalAllowed",
+        CASE
+          WHEN COALESCE(p.id_tipoembalagem, pa.id_tipoembalagem) IN (4, 6, 9) THEN 3
+          ELSE 0
+        END AS "quantityScale",
         pc.precovenda AS "salePrice",
         pc.estoque AS "stockQuantity",
         pc.troca AS "exchangeQuantity",
@@ -131,6 +136,7 @@ export class TrocaService {
       shelfCode: row.shelfCode ?? null,
       activeStatus: Boolean(row.activeStatus),
       decimalAllowed: Boolean(row.decimalAllowed),
+      quantityScale: Number(row.quantityScale ?? 0),
       salePrice: row.salePrice != null ? Number(row.salePrice) : null,
       stockQuantity:
         row.stockQuantity != null ? Number(row.stockQuantity) : null,

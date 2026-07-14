@@ -51,6 +51,7 @@ describe('MobileSyncCatalogService', () => {
         shelfCode: '12',
         activeStatus: true,
         decimalAllowed: false,
+        quantityScale: 0,
         salePrice: 10.9,
         stockQuantity: 14,
         exchangeQuantity: 2,

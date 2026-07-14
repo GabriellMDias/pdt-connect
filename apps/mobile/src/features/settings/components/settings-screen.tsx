@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { Button, Card, Select, type SelectOption } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
@@ -8,7 +15,9 @@ import {
   StoreSelectorModal,
   getSelectableSyncStores,
 } from "@/src/features/sync/components/store-selector-modal";
+import { getSyncBackgroundDescription } from "@/src/features/sync/background/sync-scheduler";
 import { DEV_LOCAL_SEED_ENABLED } from "@/src/features/dev-seed/config";
+import { SyncJobStatusCard } from "@/src/features/sync/components/sync-job-status-card";
 import type { AppThemeMode } from "@/src/theme/colors";
 import { spacing, typography } from "@/src/theme/tokens";
 import {
@@ -22,12 +31,15 @@ export function SettingsScreen() {
   const { colors, isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const availableStores = useAuthStore((state) => state.availableStores);
+  const currentUserId = useAuthStore((state) => state.currentUser?.id ?? null);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const autoTransmitEnabled = useAuthStore(
     (state) => state.autoTransmitEnabled,
   );
+  const quantityAutoDecimalShift = useAuthStore(
+    (state) => state.quantityAutoDecimalShift,
+  );
   const appTheme = useAuthStore((state) => state.appTheme);
-  const appLastPreparedAt = useAuthStore((state) => state.appLastPreparedAt);
   const errorMessage = useAuthStore((state) => state.errorMessage);
   const isSyncingApp = useAuthStore((state) => state.isSyncingApp);
   const syncProgressScope = useAuthStore((state) => state.syncProgressScope);
@@ -38,8 +50,17 @@ export function SettingsScreen() {
     (state) => state.setAutoTransmitEnabled,
   );
   const setAppTheme = useAuthStore((state) => state.setAppTheme);
+  const setQuantityAutoDecimalShift = useAuthStore(
+    (state) => state.setQuantityAutoDecimalShift,
+  );
 
   const [storeModalVisible, setStoreModalVisible] = useState(false);
+  const [trackingSyncJob, setTrackingSyncJob] = useState(false);
+  const [savingQuantityPreference, setSavingQuantityPreference] =
+    useState(false);
+  const [quantityPreferenceError, setQuantityPreferenceError] = useState<
+    string | null
+  >(null);
   const [pendingStoreId, setPendingStoreId] = useState<number | null>(
     currentStoreId,
   );
@@ -77,7 +98,25 @@ export function SettingsScreen() {
 
     const synced = await syncAppData(pendingStoreId, "settings_sync");
     if (synced) {
-      setStoreModalVisible(false);
+      setTrackingSyncJob(true);
+    }
+  }
+
+  async function handleQuantityPreferenceChange(enabled: boolean) {
+    if (savingQuantityPreference) return;
+
+    setSavingQuantityPreference(true);
+    setQuantityPreferenceError(null);
+    try {
+      await setQuantityAutoDecimalShift(enabled);
+    } catch (error) {
+      setQuantityPreferenceError(
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel salvar a preferencia de quantidade.",
+      );
+    } finally {
+      setSavingQuantityPreference(false);
     }
   }
 
@@ -101,14 +140,7 @@ export function SettingsScreen() {
             </Text>
           </View>
 
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Ultima sincronizacao global</Text>
-            <Text style={styles.infoValue}>
-              {appLastPreparedAt
-                ? new Date(appLastPreparedAt).toLocaleString("pt-BR")
-                : "Ainda nao sincronizado"}
-            </Text>
-          </View>
+          <SyncJobStatusCard userId={currentUserId} />
 
           <Button
             block
@@ -119,6 +151,7 @@ export function SettingsScreen() {
               setPendingStoreId(
                 currentStoreId ?? selectableStores[0]?.id ?? null,
               );
+              setTrackingSyncJob(false);
               setStoreModalVisible(true);
             }}
           />
@@ -170,6 +203,65 @@ export function SettingsScreen() {
           </View>
         </Card>
 
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Digitacao de quantidades</Text>
+
+          <Pressable
+            accessibilityHint="Ativa ou desativa o posicionamento automatico dos digitos nas casas decimais."
+            accessibilityLabel="Preencher casas decimais automaticamente"
+            accessibilityRole="switch"
+            accessibilityState={{
+              checked: quantityAutoDecimalShift,
+              disabled: savingQuantityPreference || currentUserId == null,
+            }}
+            disabled={savingQuantityPreference || currentUserId == null}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.toggleRow,
+              pressed ? styles.toggleRowPressed : null,
+            ]}
+            onPress={() => {
+              void handleQuantityPreferenceChange(!quantityAutoDecimalShift);
+            }}
+          >
+            <View style={styles.toggleCopy}>
+              <Text style={styles.toggleTitle}>
+                Preencher casas decimais automaticamente
+              </Text>
+              <Text style={styles.toggleHelper}>
+                Quando ativado, os numeros digitados sao posicionados
+                automaticamente nas casas decimais. Exemplo: 1244 sera
+                interpretado como 1,244.
+              </Text>
+            </View>
+
+            {savingQuantityPreference ? (
+              <ActivityIndicator color={colors.brand.primary} size="small" />
+            ) : (
+              <Switch
+                accessible={false}
+                pointerEvents="none"
+                thumbColor={
+                  quantityAutoDecimalShift
+                    ? colors.text.onAccent
+                    : isDark
+                      ? "#F3F4F6"
+                      : "#FFFFFF"
+                }
+                trackColor={{
+                  false: isDark ? "#6B7280" : "#9CA3AF",
+                  true: colors.brand.primary,
+                }}
+                value={quantityAutoDecimalShift}
+              />
+            )}
+          </Pressable>
+
+          {quantityPreferenceError ? (
+            <Text style={styles.errorText}>{quantityPreferenceError}</Text>
+          ) : null}
+        </Card>
+
         {DEV_LOCAL_SEED_ENABLED ? (
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>Debug de performance</Text>
@@ -195,7 +287,7 @@ export function SettingsScreen() {
 
       <StoreSelectorModal
         confirmLabel="Sincronizar"
-        description="Escolha a loja que deve virar o contexto atual do app apos a sincronizacao."
+        description={getSyncBackgroundDescription()}
         errorMessage={errorMessage}
         loading={isSyncingApp}
         progressScope={syncProgressScope}
@@ -203,9 +295,12 @@ export function SettingsScreen() {
         progressLabel={syncProgressLabel}
         selectedStoreId={pendingStoreId}
         stores={selectableStores}
+        syncUserId={currentUserId}
         title="Selecionar loja"
+        trackPersistedJob={trackingSyncJob}
         visible={storeModalVisible}
         onClose={() => {
+          setTrackingSyncJob(false);
           setStoreModalVisible(false);
         }}
         onConfirm={() => {
@@ -251,6 +346,11 @@ const createStyles = (theme: AppTheme) =>
       alignItems: "center",
       justifyContent: "space-between",
       gap: spacing.md,
+      minHeight: 56,
+      borderRadius: 12,
+    },
+    toggleRowPressed: {
+      opacity: 0.75,
     },
     toggleCopy: {
       flex: 1,

@@ -1,7 +1,3 @@
-export function formatDecimalValue(value: number) {
-  return value.toFixed(3).replace('.', ',');
-}
-
 export const INTEGER_ONLY_QUANTITY_MESSAGE =
   'O produto selecionado aceita apenas quantidade inteira. Informe um novo valor.';
 
@@ -9,35 +5,6 @@ export function parseInputNumber(value: string): number {
   const normalized = value.trim().replace(/\s+/g, '').replace(',', '.');
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-export function normalizeManualNumberInput(rawValue: string, allowDecimal: boolean) {
-  if (!rawValue) {
-    return '';
-  }
-
-  if (!allowDecimal) {
-    const digits = rawValue.replace(/\D/g, '');
-    return digits ? String(Number(digits)) : '';
-  }
-
-  const normalized = rawValue.replace(/\./g, ',');
-  let nextValue = '';
-  let hasComma = false;
-
-  for (const char of normalized) {
-    if (/\d/.test(char)) {
-      nextValue += char;
-      continue;
-    }
-
-    if (char === ',' && !hasComma) {
-      nextValue += ',';
-      hasComma = true;
-    }
-  }
-
-  return nextValue;
 }
 
 export function revalidateQuantityInputForDecimalSupport(payload: {

@@ -6,6 +6,7 @@ const rootPackageJson = require("../../package.json");
 const PROD_API_URL = "https://connect.pilardaterra.com.br/api";
 const DEFAULT_DEV_API_URL = "http://192.168.110.30:4495/api";
 const ANDROID_PACKAGE = "com.gabrielmdias.pdtmobile";
+const IOS_BUNDLE_IDENTIFIER = "com.gabrielmdias.pdtmobile";
 const PRODUCTION_BUILD_PROFILES = new Set(["production", "android-apk"]);
 const REQUEST_INSTALL_PACKAGES_PERMISSION =
   "android.permission.REQUEST_INSTALL_PACKAGES";
@@ -61,6 +62,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ),
       versionCode: androidVersionCode,
       softwareKeyboardLayoutMode: "pan",
+    },
+    ios: {
+      ...baseConfig.ios,
+      bundleIdentifier: IOS_BUNDLE_IDENTIFIER,
     },
     extra: {
       ...baseConfig.extra,

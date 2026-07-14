@@ -11,12 +11,14 @@ const userPreferenceKeys = {
   autoTransmitEnabled: 'auto_transmit_enabled',
   legacyRuptureAutoTransmit: 'rupture_auto_transmit',
   appTheme: 'app_theme',
+  quantityAutoDecimalShift: 'quantity.autoDecimalShift',
 } as const;
 
 export type UserScopedSettings = {
   currentStoreId: number | null;
   autoTransmitEnabled: boolean;
   appTheme: AppThemeMode;
+  quantityAutoDecimalShift: boolean;
 };
 
 function parsePositiveInt(value: string | null | undefined): number | null {
@@ -37,11 +39,18 @@ export async function loadUserScopedSettings(
   userId: number,
   availableStores?: readonly Pick<LocalMasterStore, 'id'>[],
 ): Promise<UserScopedSettings> {
-  const [currentStoreRow, autoTransmitRow, legacyAutoTransmitRow, appThemeRow] = await Promise.all([
+  const [
+    currentStoreRow,
+    autoTransmitRow,
+    legacyAutoTransmitRow,
+    appThemeRow,
+    quantityAutoDecimalShiftRow,
+  ] = await Promise.all([
     getUserPreferenceRow(userId, userPreferenceKeys.currentStoreId),
     getUserPreferenceRow(userId, userPreferenceKeys.autoTransmitEnabled),
     getUserPreferenceRow(userId, userPreferenceKeys.legacyRuptureAutoTransmit),
     getUserPreferenceRow(userId, userPreferenceKeys.appTheme),
+    getUserPreferenceRow(userId, userPreferenceKeys.quantityAutoDecimalShift),
   ]);
 
   const storedStoreId = parsePositiveInt(currentStoreRow?.preference_value);
@@ -58,6 +67,10 @@ export async function loadUserScopedSettings(
       false,
     ),
     appTheme: parseAppTheme(appThemeRow?.preference_value),
+    quantityAutoDecimalShift: parseBoolean(
+      quantityAutoDecimalShiftRow?.preference_value,
+      false,
+    ),
   };
 }
 
@@ -122,4 +135,28 @@ export async function setAppThemeForUser(userId: number, theme: AppThemeMode): P
 export async function getAppThemeForUser(userId: number): Promise<AppThemeMode> {
   const row = await getUserPreferenceRow(userId, userPreferenceKeys.appTheme);
   return parseAppTheme(row?.preference_value);
+}
+
+export async function setQuantityAutoDecimalShiftForUser(
+  userId: number,
+  enabled: boolean,
+): Promise<void> {
+  const now = new Date().toISOString();
+  await upsertUserPreference({
+    userId,
+    preferenceKey: userPreferenceKeys.quantityAutoDecimalShift,
+    preferenceValue: enabled ? '1' : '0',
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+export async function getQuantityAutoDecimalShiftForUser(
+  userId: number,
+): Promise<boolean> {
+  const row = await getUserPreferenceRow(
+    userId,
+    userPreferenceKeys.quantityAutoDecimalShift,
+  );
+  return parseBoolean(row?.preference_value, false);
 }

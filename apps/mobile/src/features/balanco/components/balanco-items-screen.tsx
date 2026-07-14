@@ -19,7 +19,7 @@ import {
   exportOperationalRoutineTxt,
 } from '@/src/features/shared/operational-export/services/operational-txt-export.service';
 import { TransmissionHeader } from '@/src/features/shared/operational-entry/components/transmission-header';
-import { flushPendingSyncOutbox } from '@/src/features/mobile-sync/services/mobile-sync-service';
+import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import {
   countLocalBalancoEntriesByBalance,
   getBalanceCatalogLastSyncedAt,
@@ -58,7 +58,6 @@ export function BalancoItemsScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const availableStores = useAuthStore((state) => state.availableStores);
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const sessionMode = useAuthStore((state) => state.sessionMode);
 
   const balanceId = parsePositiveInt(params.balanceId);
@@ -82,7 +81,7 @@ export function BalancoItemsScreen() {
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef('');
 
-  const canPushEvents = sessionMode === 'online' && connectivityStatus === 'online';
+  const canPushEvents = sessionMode === 'online';
   const currentStore =
     storeId != null ? availableStores.find((store) => store.id === storeId) ?? null : null;
 
@@ -195,7 +194,7 @@ export function BalancoItemsScreen() {
     try {
       setIsSyncingEntries(true);
 
-      const result = await flushPendingSyncOutbox({
+      const result = await enqueuePendingSyncOutbox({
         userId: currentUser.id,
         storeId,
         eventTypePrefix: 'balance.',

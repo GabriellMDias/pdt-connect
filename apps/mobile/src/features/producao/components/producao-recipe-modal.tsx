@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { InteractionManager, StyleSheet, Text, type TextInput, View } from "react-native";
 import { Button, Select, type SelectOption } from "@/src/components/ui";
 import { OperationalModalShell } from "@/src/features/shared/operational-entry/components/operational-modal-shell";
-import { MovementMetricField } from "@/src/features/shared/stock-movement/components/movement-metric-field";
+import { QuantityInput } from "@/src/features/shared/quantity-input";
 import type {
   LocalProductionRecipeSelection,
 } from "@/src/features/producao/types";
@@ -14,6 +14,8 @@ type ProducaoRecipeModalProps = {
   recipeSelections: readonly LocalProductionRecipeSelection[];
   selectedRecipeKey: string | null;
   selectedRecipeAllowsDecimal: boolean;
+  selectedRecipeQuantityScale: number;
+  quantityAutoDecimalShift: boolean;
   quantityInput: string;
   feedbackMessage: string | null;
   feedbackTone: "info" | "success" | "warning" | "error";
@@ -30,6 +32,8 @@ export function ProducaoRecipeModal({
   recipeSelections,
   selectedRecipeKey,
   selectedRecipeAllowsDecimal,
+  selectedRecipeQuantityScale,
+  quantityAutoDecimalShift,
   quantityInput,
   feedbackMessage,
   feedbackTone,
@@ -110,12 +114,14 @@ export function ProducaoRecipeModal({
           }}
         />
 
-        <MovementMetricField
+        <QuantityInput
+          allowDecimal={selectedRecipeAllowsDecimal}
+          autoDecimalShift={quantityAutoDecimalShift}
+          decimalScale={selectedRecipeQuantityScale}
           inputRef={quantityInputRef}
-          keyboardType={selectedRecipeAllowsDecimal ? "decimal-pad" : "number-pad"}
           label="Quantidade Produzida"
           value={quantityInput}
-          onChangeText={onChangeQuantity}
+          onValueChange={onChangeQuantity}
           onSubmitEditing={onConfirm}
         />
 

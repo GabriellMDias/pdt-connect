@@ -14,7 +14,7 @@ import {
 import { Input } from '@/src/components/ui';
 import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
-import { flushPendingSyncOutbox } from '@/src/features/mobile-sync/services/mobile-sync-service';
+import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import { OperationalFab } from '@/src/features/shared/operational-entry/components/operational-fab';
 import {
   exportOperationalRoutineTxt,
@@ -41,10 +41,7 @@ import type {
   LocalProducaoEntry,
   LocalProductionRecipeSelection,
 } from '@/src/features/producao/types';
-import {
-  normalizeManualNumberInput,
-  parseInputNumber,
-} from '@/src/features/shared/stock-movement/utils';
+import { parseInputNumber } from '@/src/features/shared/stock-movement/utils';
 import { useQuantityDecimalRevalidation } from '@/src/features/shared/stock-movement/hooks/use-quantity-decimal-revalidation';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
@@ -62,9 +59,11 @@ export function ProducaoScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const availableStores = useAuthStore((state) => state.availableStores);
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const autoTransmitEnabled = useAuthStore((state) => state.autoTransmitEnabled);
+  const quantityAutoDecimalShift = useAuthStore(
+    (state) => state.quantityAutoDecimalShift,
+  );
 
   const [entries, setEntries] = useState<LocalProducaoEntry[]>([]);
   const [recipeSelections, setRecipeSelections] = useState<LocalProductionRecipeSelection[]>([]);
@@ -91,7 +90,7 @@ export function ProducaoScreen() {
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef('');
 
-  const canPushEvents = sessionMode === 'online' && connectivityStatus === 'online';
+  const canPushEvents = sessionMode === 'online';
   const currentStore =
     currentStoreId != null
       ? availableStores.find((store) => store.id === currentStoreId) ?? null
@@ -251,7 +250,7 @@ export function ProducaoScreen() {
     try {
       setIsSyncingEntries(true);
 
-      const result = await flushPendingSyncOutbox({
+      const result = await enqueuePendingSyncOutbox({
         userId: currentUser.id,
         storeId: currentStoreId,
         eventTypePrefix: 'production.',
@@ -410,7 +409,7 @@ export function ProducaoScreen() {
 
       if (autoTransmitEnabled && canPushEvents) {
         try {
-          const result = await flushPendingSyncOutbox({
+          const result = await enqueuePendingSyncOutbox({
             userId: currentUser.id,
             storeId: currentStoreId,
             eventTypePrefix: 'production.',
@@ -569,16 +568,16 @@ export function ProducaoScreen() {
         feedbackMessage={modalFeedbackMessage}
         feedbackTone={modalFeedbackTone}
         quantityInput={quantityInput}
+        quantityAutoDecimalShift={quantityAutoDecimalShift}
         recipeSelections={recipeSelections}
         saving={isSaving}
         selectedRecipeKey={selectedRecipeKey}
         selectedRecipeAllowsDecimal={selectedRecipe?.decimalAllowed ?? false}
+        selectedRecipeQuantityScale={selectedRecipe?.quantityScale ?? 0}
         selectAutoOpenToken={recipeSelectAutoOpenToken}
         visible={recipeModalVisible}
         onChangeQuantity={(value) => {
-          setQuantityInput(
-            normalizeManualNumberInput(value, selectedRecipe?.decimalAllowed ?? false),
-          );
+          setQuantityInput(value);
           setModalFeedbackMessage(null);
         }}
         onClose={handleCloseRecipeModal}

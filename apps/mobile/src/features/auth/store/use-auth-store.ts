@@ -3,20 +3,16 @@ import { jwtDecode } from 'jwt-decode';
 import * as Network from 'expo-network';
 import { bootstrapDatabase } from '@/src/database/migrator';
 import { clearToken, setToken } from '@/src/core/security/token-vault';
-import { USER_SYNC_VERSION } from '@/src/features/auth/constants';
 import { fetchCurrentAccount, loginOnline } from '@/src/features/auth/api/auth-api';
-import { fetchUsersSyncPayload } from '@/src/features/auth/api/sync-api';
 import {
   clearSession,
   getSessionWithUser,
   getUserById,
   getUserByIdentifier,
   getUsersSyncState,
-  markUsersSynced,
   saveSession,
   touchUserLastLogin,
   upsertSingleUser,
-  upsertUsersFromSync,
 } from '@/src/features/auth/data/auth-db';
 import { comparePassword, hashPassword } from '@/src/features/auth/data/password-hash';
 import type {
@@ -24,7 +20,6 @@ import type {
   ConnectivityStatus,
   JwtAccessToken,
   LocalAuthUser,
-  RemoteSyncUser,
   SessionMode,
   UsersSyncState,
 } from '@/src/features/auth/types';
@@ -49,12 +44,19 @@ import {
   InvalidSessionError as InvalidStoredSessionError,
 } from '@/src/features/bootstrap/types';
 import { runGlobalSync } from '@/src/features/sync/services/global-sync.service';
+import { syncOfflineUsers } from '@/src/features/auth/services/sync-users.service';
+import {
+  cancelNativeSync,
+  enqueuePersistedSync,
+} from '@/src/features/sync/background/sync-scheduler';
+import { suspendSyncJobsForLogout } from '@/src/database/repositories';
 import type { SyncProgressScope } from '@/src/features/sync/constants/sync-progress';
 import {
   loadUserScopedSettings,
   setAppThemeForUser,
   setCurrentStoreForUser,
   setAutoTransmitEnabledForUser,
+  setQuantityAutoDecimalShiftForUser,
 } from '@/src/features/settings/services/user-settings.service';
 import type { AppThemeMode } from '@/src/theme/colors';
 
@@ -90,6 +92,7 @@ type AuthStoreState = {
   permissionScopes: LocalPermissionScope[];
   currentStoreId: number | null;
   autoTransmitEnabled: boolean;
+  quantityAutoDecimalShift: boolean;
   appTheme: AppThemeMode;
   appReadinessStatus: AppReadinessStatus;
   appReadinessErrorKind: BootstrapErrorKind | null;
@@ -112,6 +115,7 @@ type AuthStoreState = {
   ) => Promise<boolean>;
   setCurrentStoreId: (storeId: number | null) => Promise<void>;
   setAutoTransmitEnabled: (enabled: boolean) => Promise<void>;
+  setQuantityAutoDecimalShift: (enabled: boolean) => Promise<void>;
   setAppTheme: (theme: AppThemeMode) => Promise<void>;
   startNetworkMonitor: () => Promise<void>;
   stopNetworkMonitor: () => void;
@@ -129,23 +133,6 @@ function resolveTokenExpiration(token: string): string | null {
   } catch {
     return null;
   }
-}
-
-function normalizeRemoteUser(remoteUser: RemoteSyncUser): RemoteSyncUser {
-  const permissions = Array.isArray(remoteUser.permissions)
-    ? remoteUser.permissions
-        .map((permission) => ({ code: String(permission.code ?? '').trim() }))
-        .filter((permission) => permission.code.length > 0)
-    : [];
-
-  return {
-    ...remoteUser,
-    login: String(remoteUser.login ?? '').trim(),
-    email: String(remoteUser.email ?? '').trim(),
-    passwordHash: String(remoteUser.passwordHash ?? '').trim(),
-    updatedAt: String(remoteUser.updatedAt ?? '').trim(),
-    permissions,
-  };
 }
 
 function normalizePreviewStore(store: RemoteMasterStore, syncedAt: string): LocalMasterStore {
@@ -180,6 +167,7 @@ function resetAuthenticatedContextState() {
     permissionScopes: [] as LocalPermissionScope[],
     currentStoreId: null as number | null,
     autoTransmitEnabled: false,
+    quantityAutoDecimalShift: false,
     appTheme: 'dark' as AppThemeMode,
     appReadinessStatus: 'idle' as AppReadinessStatus,
     appReadinessErrorKind: null as BootstrapErrorKind | null,
@@ -199,11 +187,20 @@ function buildEmptyUsersSyncState(): UsersSyncState {
 async function resolveUserScopedState(
   userId: number,
   stores: readonly LocalMasterStore[],
-): Promise<Pick<AuthStoreState, 'currentStoreId' | 'autoTransmitEnabled' | 'appTheme'>> {
+): Promise<
+  Pick<
+    AuthStoreState,
+    | 'currentStoreId'
+    | 'autoTransmitEnabled'
+    | 'quantityAutoDecimalShift'
+    | 'appTheme'
+  >
+> {
   const settings = await loadUserScopedSettings(userId, stores);
   return {
     currentStoreId: settings.currentStoreId,
     autoTransmitEnabled: settings.autoTransmitEnabled,
+    quantityAutoDecimalShift: settings.quantityAutoDecimalShift,
     appTheme: settings.appTheme,
   };
 }
@@ -268,6 +265,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   permissionScopes: [],
   currentStoreId: null,
   autoTransmitEnabled: false,
+  quantityAutoDecimalShift: false,
   appTheme: 'dark',
   appReadinessStatus: 'idle',
   appReadinessErrorKind: null,
@@ -317,6 +315,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         currentUser: sessionWithUser.user,
         sessionMode: sessionWithUser.session.mode,
         appTheme: earlyUserSettings.appTheme,
+        quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
         appReadinessStatus: 'loading',
         appReadinessErrorKind: null,
         appReadinessMessage: null,
@@ -370,21 +369,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ isSyncingUsers: true, errorMessage: null });
 
     try {
-      const payload = await fetchUsersSyncPayload();
-      const remoteUsers = Array.isArray(payload.users)
-        ? payload.users.map(normalizeRemoteUser)
-        : [];
-
-      const hasInvalidHash = remoteUsers.some((user) => !user.passwordHash);
-      if (hasInvalidHash) {
-        throw new Error('A API nao retornou hash de senha para todos os usuarios.');
-      }
-
-      const syncedAt = payload.syncedAt || new Date().toISOString();
-      const syncVersion = Number(payload.syncVersion ?? USER_SYNC_VERSION) || USER_SYNC_VERSION;
-
-      await upsertUsersFromSync(remoteUsers, syncedAt);
-      await markUsersSynced(syncVersion, syncedAt);
+      await syncOfflineUsers();
 
       const nextSyncState = await getUsersSyncState();
       set({
@@ -452,6 +437,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           permissionScopes: result.snapshot.permissionScopes,
           currentStoreId: userScopedState.currentStoreId,
           autoTransmitEnabled: userScopedState.autoTransmitEnabled,
+          quantityAutoDecimalShift: userScopedState.quantityAutoDecimalShift,
           appTheme: userScopedState.appTheme,
           appReadinessStatus: 'ready',
           appReadinessErrorKind: null,
@@ -486,6 +472,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           permissionScopes: [],
           currentStoreId: null,
           autoTransmitEnabled: false,
+          quantityAutoDecimalShift: false,
           appTheme: get().appTheme,
           appLastPreparedAt: null,
         });
@@ -504,9 +491,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   syncAppData: async (storeId, triggerSource = 'manual') => {
     const currentUser = get().currentUser;
     const sessionMode = get().sessionMode;
-    const hadReadySnapshot = Boolean(
-      get().currentUserContext || get().availableStores.length > 0 || get().permissionScopes.length > 0,
-    );
 
     if (!currentUser) {
       set({ errorMessage: 'Nenhum usuario autenticado para sincronizar.' });
@@ -518,101 +502,39 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return false;
     }
 
-    const connectivityStatus =
-      get().connectivityStatus === 'unknown'
-        ? await resolveConnectivityStatus().catch(() => 'unknown' as ConnectivityStatus)
-        : get().connectivityStatus;
-
-    if (sessionMode !== 'online' || connectivityStatus !== 'online') {
+    if (sessionMode !== 'online') {
       set({
-        connectivityStatus,
         errorMessage:
-          'A sincronizacao global exige sessao online e internet disponivel. Entre novamente com conexao ativa.',
+          'A sincronizacao exige uma sessao online valida. Entre novamente para continuar.',
       });
       return false;
     }
 
     set({
       isSyncingApp: true,
-      syncProgressScope: 'sync.users',
-      syncProgressLabel: 'Usuarios',
-      syncProgressDetail: 'Atualizando usuarios autorizados para acesso offline.',
+      syncProgressScope: null,
+      syncProgressLabel: 'Na fila',
+      syncProgressDetail: 'Persistindo o trabalho para execucao em segundo plano.',
       errorMessage: null,
-      connectivityStatus,
-      appReadinessStatus: 'loading',
-      appReadinessErrorKind: null,
-      appReadinessMessage: null,
     });
 
     try {
-      const syncStateBefore = await getUsersSyncState();
-      try {
-        await get().syncUsers();
-      } catch (syncError) {
-        if (!syncStateBefore.usersSynced) {
-          throw new Error(
-            `Falha na sincronizacao de usuarios. ${extractErrorMessage(syncError)}`,
-          );
-        }
-      }
-
-      const result = await runGlobalSync({
+      await enqueuePersistedSync({
         userId: currentUser.id,
         storeId,
-        triggerSource,
-        onProgress: ({ scope, label, detail }) => {
-          set({
-            syncProgressScope: scope,
-            syncProgressLabel: label,
-            syncProgressDetail: detail,
-          });
-        },
+        jobType: 'full',
+        reason: triggerSource,
       });
-
-      const latestLocalUser = await getUserById(currentUser.id);
-      const mergedUser = mergeUserContext(
-        latestLocalUser ?? currentUser,
-        result.bootstrapSnapshot.userContext,
-      );
-      const userScopedState = await resolveUserScopedState(currentUser.id, result.bootstrapSnapshot.stores);
-
-      set({
-        status: 'authenticated',
-        sessionMode: 'online',
-        currentUser: mergedUser,
-        currentUserContext: result.bootstrapSnapshot.userContext,
-        availableStores: result.bootstrapSnapshot.stores,
-        permissionScopes: result.bootstrapSnapshot.permissionScopes,
-        currentStoreId: userScopedState.currentStoreId,
-        autoTransmitEnabled: userScopedState.autoTransmitEnabled,
-        appTheme: userScopedState.appTheme,
-        appReadinessStatus: 'ready',
-        appReadinessErrorKind: null,
-        appReadinessMessage: null,
-        appLastPreparedAt: result.bootstrapSnapshot.metadata.lastPreparedAt,
-      });
-
       return true;
     } catch (error) {
-      set({
-        errorMessage: extractErrorMessage(error),
-        appReadinessStatus: hadReadySnapshot ? 'ready' : 'error',
-        appReadinessErrorKind: hadReadySnapshot ? null : 'backend',
-        appReadinessMessage: hadReadySnapshot
-          ? null
-          : extractErrorMessage(error),
-      });
+      set({ errorMessage: extractErrorMessage(error) });
       return false;
     } finally {
-      const syncState = await refreshUsersSyncState();
       set({
         isSyncingApp: false,
         syncProgressScope: null,
         syncProgressLabel: null,
         syncProgressDetail: null,
-        usersSynced: syncState.usersSynced,
-        usersSyncVersion: syncState.usersSyncVersion,
-        usersLastSyncedAt: syncState.usersLastSyncedAt,
       });
     }
   },
@@ -797,6 +719,18 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ autoTransmitEnabled: enabled });
   },
 
+  setQuantityAutoDecimalShift: async (enabled) => {
+    const currentUser = get().currentUser;
+    if (!currentUser) {
+      throw new Error(
+        'Nenhum usuario autenticado para alterar a digitacao de quantidades.',
+      );
+    }
+
+    await setQuantityAutoDecimalShiftForUser(currentUser.id, enabled);
+    set({ quantityAutoDecimalShift: enabled });
+  },
+
   setAppTheme: async (theme) => {
     const currentUser = get().currentUser;
     if (!currentUser) {
@@ -869,6 +803,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           sessionMode: 'online',
           currentUser: updatedUser ?? localUser,
           appTheme: earlyUserSettings.appTheme,
+          quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
           errorMessage: null,
           appReadinessStatus: 'loading',
           appReadinessErrorKind: null,
@@ -913,6 +848,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           sessionMode: 'offline',
           currentUser: updatedUser ?? localUser,
           appTheme: earlyUserSettings.appTheme,
+          quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
           errorMessage: null,
           appReadinessStatus: 'loading',
           appReadinessErrorKind: null,
@@ -944,6 +880,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   logout: async () => {
+    const currentUserId = get().currentUser?.id ?? null;
+    if (currentUserId) {
+      await suspendSyncJobsForLogout(currentUserId, new Date().toISOString());
+    }
+    await cancelNativeSync().catch(() => undefined);
     await clearSession();
     clearToken();
     set({

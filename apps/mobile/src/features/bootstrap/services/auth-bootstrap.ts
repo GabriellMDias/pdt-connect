@@ -6,6 +6,7 @@ import {
   getSessionWithUser,
   getUsersSyncState,
 } from '@/src/features/auth/data/auth-db';
+import { markSyncJobsWaitingForAuth } from '@/src/database/repositories';
 import type {
   ConnectivityStatus,
   LocalSessionWithUser,
@@ -66,6 +67,11 @@ export async function resolveStoredAuthBootstrap(): Promise<StoredAuthBootstrapR
   const { session } = sessionWithUser;
 
   if (session.mode === 'online' && !session.token) {
+    await markSyncJobsWaitingForAuth({
+      userId: session.userId,
+      message: 'A sessao nao possui token. Entre novamente para retomar a sincronizacao.',
+      updatedAt: new Date().toISOString(),
+    });
     await clearSession();
     clearToken();
     return {
@@ -76,6 +82,11 @@ export async function resolveStoredAuthBootstrap(): Promise<StoredAuthBootstrapR
   }
 
   if (session.mode === 'online' && isExpired(session.tokenExpiresAt)) {
+    await markSyncJobsWaitingForAuth({
+      userId: session.userId,
+      message: 'A sessao expirou. Entre novamente para retomar a sincronizacao.',
+      updatedAt: new Date().toISOString(),
+    });
     await clearSession();
     clearToken();
     return {

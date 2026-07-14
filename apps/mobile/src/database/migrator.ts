@@ -41,6 +41,26 @@ async function applyPendingMigrations(db: SQLiteDatabase): Promise<void> {
   }
 }
 
+async function repairKnownSchemaDrift(db: SQLiteDatabase): Promise<void> {
+  const syncJobsTable = await db.getFirstAsync<{ name: string }>(
+    `
+      SELECT name
+      FROM sqlite_master
+      WHERE type = 'table' AND name = 'sync_jobs'
+      LIMIT 1
+    `,
+  );
+  if (syncJobsTable) return;
+
+  const repairMigration = migrations.find((migration) => migration.version === 15);
+  if (!repairMigration) return;
+
+  console.warn(`${DB_LOG_PREFIX} repairing missing sync_jobs table`);
+  await runInTransaction(db, async () => {
+    await repairMigration.up(db);
+  });
+}
+
 export async function bootstrapDatabase(db?: SQLiteDatabase): Promise<void> {
   if (bootstrapPromise) {
     await bootstrapPromise;
@@ -52,6 +72,7 @@ export async function bootstrapDatabase(db?: SQLiteDatabase): Promise<void> {
 
     try {
       await applyPendingMigrations(targetDb);
+      await repairKnownSchemaDrift(targetDb);
 
       const finalVersion = await readSchemaVersion(targetDb);
       if (finalVersion !== LATEST_MIGRATION_VERSION) {

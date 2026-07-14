@@ -101,7 +101,11 @@ function mapRecipe(
 function mapSelection(
   recipe: LocalProductionRecipe,
   output: LocalProductionRecipeOutput,
-  product: { description: string; decimalAllowed: boolean },
+  product: {
+    description: string;
+    decimalAllowed: boolean;
+    quantityScale: number;
+  },
 ): LocalProductionRecipeSelection {
   return {
     key: buildSelectionKey(recipe.id, output.productId),
@@ -111,6 +115,7 @@ function mapSelection(
     productId: output.productId,
     productDescription: product.description,
     decimalAllowed: product.decimalAllowed,
+    quantityScale: product.quantityScale,
     yieldQuantity: output.yieldQuantity,
     syncedAt: recipe.syncedAt,
     updatedAt: recipe.updatedAt,

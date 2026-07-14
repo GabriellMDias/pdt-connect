@@ -31,6 +31,7 @@ function mapCatalogProduct(row: CatalogProductRow): LocalCatalogProduct {
     shelfCode: row.shelf_code,
     activeStatus: row.active_status === 1,
     decimalAllowed: row.decimal_allowed === 1,
+    quantityScale: row.quantity_scale,
     salePrice: row.sale_price,
     stockQuantity: row.stock_quantity,
     exchangeQuantity: row.exchange_quantity,
@@ -76,7 +77,7 @@ function extractWeightedBarcodeDerivedQuantity(
     return null;
   }
 
-  return Number(derivedQuantity.toFixed(3));
+  return Number(derivedQuantity.toFixed(product.quantityScale));
 }
 
 function dedupeProductsById(products: readonly LocalCatalogProduct[]) {

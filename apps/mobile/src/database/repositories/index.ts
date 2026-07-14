@@ -13,6 +13,7 @@ export * from '@/src/database/repositories/production-recipes.repository';
 export * from '@/src/database/repositories/producao.repository';
 export * from '@/src/database/repositories/rupture.repository';
 export * from '@/src/database/repositories/sync-outbox.repository';
+export * from '@/src/database/repositories/sync-jobs.repository';
 export * from '@/src/database/repositories/sync-runs.repository';
 export * from '@/src/database/repositories/troca.repository';
 export * from '@/src/database/repositories/user-preferences.repository';

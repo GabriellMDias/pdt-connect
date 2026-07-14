@@ -5,6 +5,7 @@ import {
   resolveSyncProgressSteps,
   type SyncProgressScope,
 } from '@/src/features/sync/constants/sync-progress';
+import { SyncJobStatusCard } from '@/src/features/sync/components/sync-job-status-card';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 
@@ -26,6 +27,8 @@ type StoreSelectorModalProps = {
   progressScope?: SyncProgressScope | null;
   progressLabel?: string | null;
   progressDetail?: string | null;
+  trackPersistedJob?: boolean;
+  syncUserId?: number | null;
   onSelectStore: (storeId: number) => void;
   onClose: () => void;
   onConfirm: () => void;
@@ -43,6 +46,8 @@ export function StoreSelectorModal({
   progressScope,
   progressLabel,
   progressDetail,
+  trackPersistedJob = false,
+  syncUserId = null,
   onSelectStore,
   onClose,
   onConfirm,
@@ -62,12 +67,40 @@ export function StoreSelectorModal({
   }));
 
   return (
-    <Modal animationType="fade" transparent visible={visible}>
+    <Modal
+      animationType="fade"
+      transparent
+      visible={visible}
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         {!loading ? <Pressable onPress={onClose} style={StyleSheet.absoluteFill} /> : null}
 
         <View style={styles.card}>
-          {loading ? (
+          {trackPersistedJob ? (
+            <>
+              <Text style={styles.title}>Status da sincronizacao</Text>
+              {selectedStore ? (
+                <Text style={styles.description}>
+                  Loja {selectedStore.id} - {selectedStore.description}
+                </Text>
+              ) : null}
+
+              <SyncJobStatusCard userId={syncUserId} />
+
+              <Text style={styles.progressHelper}>
+                A sincronizacao continua em segundo plano. No Android, o progresso
+                tambem pode ser acompanhado pela notificacao do sistema.
+              </Text>
+
+              <Button
+                block
+                label="Continuar usando o app"
+                variant="secondary"
+                onPress={onClose}
+              />
+            </>
+          ) : loading ? (
             <>
               <Text style={styles.title}>Sincronizando...</Text>
               {selectedStore ? (
@@ -123,7 +156,7 @@ export function StoreSelectorModal({
               </View>
 
               <Text style={styles.progressHelper}>
-                Mantenha o app aberto ate a conclusao desta etapa.
+                O job esta sendo preparado e podera continuar em segundo plano.
               </Text>
             </>
           ) : (

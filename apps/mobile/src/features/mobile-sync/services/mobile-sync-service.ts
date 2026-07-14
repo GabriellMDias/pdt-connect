@@ -3,16 +3,26 @@ import * as Crypto from 'expo-crypto';
 import { ENV } from '@/src/config/env';
 import {
   claimSyncOutboxBatch,
+  countPendingSyncOutboxEvents,
+  countPermanentSyncOutboxFailures,
   finishSyncRun,
   getAppMeta,
   insertSyncRun,
   markSyncOutboxEventFailure,
   markSyncOutboxEventSuccess,
+  recoverAbandonedSyncOutboxEvents,
   setAppMeta,
 } from '@/src/database/repositories';
 import type { SyncOutboxEventRow } from '@/src/database/types';
 import { pushMobileSyncEvents } from '@/src/features/mobile-sync/api/mobile-sync-api';
 import type { RemoteMobileSyncEventEnvelope, SyncDispatchResult } from '@/src/features/mobile-sync/types';
+import {
+  computeSyncBackoffMs,
+  normalizeSyncExecutionError,
+  SyncExecutionError,
+  SYNC_JOB_MAX_ATTEMPTS,
+  SYNC_OUTBOX_LEASE_MS,
+} from '@/src/features/sync/engine/sync-policy';
 
 const SYNC_DEVICE_ID_META_KEY = 'sync.device_id';
 
@@ -78,12 +88,7 @@ function mapOutboxEventToEnvelope(event: SyncOutboxEventRow): RemoteMobileSyncEv
 }
 
 function computeNextAttemptAt(attemptCount: number): string {
-  const scheduleInSeconds = [5, 15, 30, 60, 120, 300, 900, 1800, 3600];
-  const scheduleIndex = Math.max(0, Math.min(attemptCount - 1, scheduleInSeconds.length - 1));
-  const baseSeconds = scheduleInSeconds[scheduleIndex] ?? scheduleInSeconds[scheduleInSeconds.length - 1];
-  const jitterSeconds = Math.floor(Math.random() * 4);
-
-  return new Date(Date.now() + (baseSeconds + jitterSeconds) * 1000).toISOString();
+  return new Date(Date.now() + computeSyncBackoffMs(attemptCount)).toISOString();
 }
 
 function extractApiErrorMessage(data: unknown): string | null {
@@ -138,19 +143,6 @@ function logDevSyncRejection(payload: {
     return;
   }
 
-  const serializedEvents = payload.claimedEvents.map((event) => {
-    try {
-      return mapOutboxEventToEnvelope(event);
-    } catch {
-      return {
-        eventId: event.event_id,
-        eventType: event.event_type,
-        aggregateKey: event.aggregate_key,
-        payloadJson: event.payload_json,
-      };
-    }
-  });
-
   console.error(
     '[mobile-sync] API rejected sync batch',
     JSON.stringify(
@@ -160,8 +152,12 @@ function logDevSyncRejection(payload: {
         eventTypePrefix: payload.eventTypePrefix ?? null,
         aggregateKeyPrefix: payload.aggregateKeyPrefix ?? null,
         httpStatus: payload.error.response?.status ?? null,
-        responseData: payload.error.response?.data ?? null,
-        events: serializedEvents,
+        responseMessage: extractApiErrorMessage(payload.error.response?.data),
+        events: payload.claimedEvents.map((event) => ({
+          eventId: event.event_id,
+          eventType: event.event_type,
+          attemptCount: event.attempt_count,
+        })),
       },
       null,
       2,
@@ -174,7 +170,16 @@ function classifyTransportFailure(error: unknown): TransportFailureClassificatio
     const httpStatus = error.response?.status ?? null;
     const responseMessage = extractApiErrorMessage(error.response?.data);
 
-    if (httpStatus && httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408 && httpStatus !== 429) {
+    if (httpStatus === 401) {
+      return {
+        failureClass: 'temporary',
+        httpStatus,
+        errorCode: 'authentication_required',
+        errorMessage: responseMessage ?? 'A sessao expirou durante a sincronizacao.',
+      };
+    }
+
+    if (httpStatus && httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408 && httpStatus !== 425 && httpStatus !== 429) {
       return {
         failureClass: 'permanent',
         httpStatus,
@@ -231,6 +236,7 @@ export async function flushPendingSyncOutbox(payload: {
 }): Promise<SyncDispatchResult> {
   const startedAt = new Date().toISOString();
   const deviceId = await ensureSyncDeviceId();
+  await recoverAbandonedSyncOutboxEvents(startedAt);
 
   const runId = await insertSyncRun({
     runType: 'push',
@@ -265,6 +271,7 @@ export async function flushPendingSyncOutbox(payload: {
         batchId: Crypto.randomUUID(),
         lockedBy: deviceId,
         claimedAt: new Date().toISOString(),
+        leaseExpiresAt: new Date(Date.now() + SYNC_OUTBOX_LEASE_MS).toISOString(),
       });
 
       if (claimedEvents.length === 0) {
@@ -292,13 +299,16 @@ export async function flushPendingSyncOutbox(payload: {
 
           if (!acknowledgement) {
             totalTemporaryErrors += 1;
+            const exhausted = event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
             await markSyncOutboxEventFailure({
               eventId: event.event_id,
-              failureClass: 'temporary',
+              failureClass: exhausted ? 'permanent' : 'temporary',
               httpStatus: 200,
-              errorCode: 'ack_missing',
-              errorMessage: 'A API nao retornou ACK para o evento.',
-              nextAttemptAt: computeNextAttemptAt(event.attempt_count),
+              errorCode: exhausted ? 'retry_exhausted' : 'ack_missing',
+              errorMessage: exhausted
+                ? 'Limite de tentativas automaticas atingido sem ACK da API.'
+                : 'A API nao retornou ACK para o evento.',
+              nextAttemptAt: exhausted ? null : computeNextAttemptAt(event.attempt_count),
               updatedAt,
             });
             continue;
@@ -316,15 +326,23 @@ export async function flushPendingSyncOutbox(payload: {
             continue;
           }
 
+          const exhausted =
+            acknowledgement.status === 'temporary_error' &&
+            event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
           await markSyncOutboxEventFailure({
             eventId: event.event_id,
-            failureClass: acknowledgement.status === 'temporary_error' ? 'temporary' : 'permanent',
+            failureClass:
+              acknowledgement.status === 'temporary_error' && !exhausted
+                ? 'temporary'
+                : 'permanent',
             httpStatus: 200,
-            errorCode: acknowledgement.errorCode,
-            errorMessage: acknowledgement.errorMessage,
-            serverAckStatus: acknowledgement.status,
+            errorCode: exhausted ? 'retry_exhausted' : acknowledgement.errorCode,
+            errorMessage: exhausted
+              ? 'Limite de tentativas automaticas atingido para este evento.'
+              : acknowledgement.errorMessage,
+            serverAckStatus: exhausted ? 'permanent_error' : acknowledgement.status,
             nextAttemptAt:
-              acknowledgement.status === 'temporary_error'
+              acknowledgement.status === 'temporary_error' && !exhausted
                 ? computeNextAttemptAt(event.attempt_count)
                 : null,
             updatedAt,
@@ -343,6 +361,7 @@ export async function flushPendingSyncOutbox(payload: {
         }
 
         const classifiedFailure = classifyTransportFailure(error);
+        const executionError = normalizeSyncExecutionError(error);
         const updatedAt = new Date().toISOString();
 
         totalEventCount += 0;
@@ -353,22 +372,67 @@ export async function flushPendingSyncOutbox(payload: {
         }
 
         for (const event of claimedEvents) {
+          const exhausted =
+            executionError.errorClass !== 'auth' &&
+            event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
           await markSyncOutboxEventFailure({
             eventId: event.event_id,
-            failureClass: classifiedFailure.failureClass,
+            failureClass: exhausted ? 'permanent' : classifiedFailure.failureClass,
             httpStatus: classifiedFailure.httpStatus,
-            errorCode: classifiedFailure.errorCode,
-            errorMessage: classifiedFailure.errorMessage,
+            errorCode: exhausted ? 'retry_exhausted' : classifiedFailure.errorCode,
+            errorMessage: exhausted
+              ? 'Limite de tentativas automaticas atingido para este evento.'
+              : classifiedFailure.errorMessage,
             nextAttemptAt:
-              classifiedFailure.failureClass === 'temporary'
+              !exhausted && executionError.errorClass === 'auth'
+                ? null
+                : !exhausted && classifiedFailure.failureClass === 'temporary'
                 ? computeNextAttemptAt(event.attempt_count)
                 : null,
             updatedAt,
           });
         }
 
-        throw new Error(classifiedFailure.errorMessage);
+        throw new SyncExecutionError({
+          message: classifiedFailure.errorMessage,
+          errorClass: executionError.errorClass,
+          retryable: executionError.retryable,
+          httpStatus: classifiedFailure.httpStatus,
+          cause: error,
+        });
       }
+    }
+
+    const deferredEvents = await countPendingSyncOutboxEvents({
+      userId: payload.userId,
+      storeId: payload.storeId,
+      eventTypePrefix: payload.eventTypePrefix,
+      aggregateKeyPrefix: payload.aggregateKeyPrefix,
+    });
+    totalTemporaryErrors = Math.max(totalTemporaryErrors, deferredEvents);
+
+    if (totalTemporaryErrors > 0) {
+      throw new SyncExecutionError({
+        message: 'Existem eventos temporariamente pendentes de confirmacao.',
+        errorClass: 'http_transient',
+        retryable: true,
+      });
+    }
+
+    const permanentFailures = await countPermanentSyncOutboxFailures({
+      userId: payload.userId,
+      storeId: payload.storeId,
+      eventTypePrefix: payload.eventTypePrefix,
+      aggregateKeyPrefix: payload.aggregateKeyPrefix,
+    });
+    totalPermanentErrors = Math.max(totalPermanentErrors, permanentFailures);
+
+    if (totalPermanentErrors > 0) {
+      throw new SyncExecutionError({
+        message: 'A API rejeitou um ou mais eventos permanentemente.',
+        errorClass: 'http_permanent',
+        retryable: false,
+      });
     }
 
     await finishSyncRun(runId, {

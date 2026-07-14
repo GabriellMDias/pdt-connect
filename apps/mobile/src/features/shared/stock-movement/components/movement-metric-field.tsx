@@ -1,5 +1,10 @@
 import { type RefObject } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 import { radii, spacing, typography } from '@/src/theme/tokens';
 
@@ -11,6 +16,10 @@ type MovementMetricFieldProps = {
   onChangeText?: (value: string) => void;
   onSubmitEditing?: () => void;
   inputRef?: RefObject<TextInput | null>;
+  error?: string | null;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
 };
 
 export function MovementMetricField({
@@ -21,6 +30,10 @@ export function MovementMetricField({
   onChangeText,
   onSubmitEditing,
   inputRef,
+  error,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
 }: MovementMetricFieldProps) {
   const theme = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -30,6 +43,8 @@ export function MovementMetricField({
       <Text style={styles.metricLabel}>{label}</Text>
       <TextInput
         ref={inputRef}
+        accessibilityHint={accessibilityHint}
+        accessibilityLabel={accessibilityLabel ?? label}
         editable={editable}
         keyboardType={keyboardType}
         placeholder={label}
@@ -39,11 +54,14 @@ export function MovementMetricField({
         style={[
           styles.metricInput,
           editable ? styles.metricInputEditable : styles.metricInputReadonly,
+          error ? styles.metricInputError : null,
         ]}
+        testID={testID}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmitEditing}
       />
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 }
@@ -75,5 +93,12 @@ const createStyles = (theme: AppTheme) =>
       borderColor: theme.colors.border.default,
       backgroundColor: theme.colors.background.surfaceMuted,
       color: theme.colors.text.muted,
+    },
+    metricInputError: {
+      borderColor: theme.colors.status.error,
+    },
+    errorText: {
+      ...typography.textStyles.caption,
+      color: theme.colors.status.error,
     },
   });

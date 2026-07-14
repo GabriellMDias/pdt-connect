@@ -38,7 +38,7 @@ import {
   formatSignedQuantity,
   parsePositiveInt,
 } from '@/src/features/balanco/utils';
-import { flushPendingSyncOutbox } from '@/src/features/mobile-sync/services/mobile-sync-service';
+import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
 import { ProductLookupField } from '@/src/features/shared/products/components/product-lookup-field';
 import { useProductScanStore } from '@/src/features/shared/products/store/use-product-scan-store';
@@ -48,13 +48,13 @@ import {
   warmupOperationalFeedbackAsync,
 } from '@/src/features/shared/services/operational-feedback.service';
 import { MovementMetricField } from '@/src/features/shared/stock-movement/components/movement-metric-field';
+import {
+  QuantityInput,
+  quantityNumberToCanonical,
+} from '@/src/features/shared/quantity-input';
 import { MovementTypeToggle } from '@/src/features/shared/stock-movement/components/movement-type-toggle';
 import { useQuantityDecimalRevalidation } from '@/src/features/shared/stock-movement/hooks/use-quantity-decimal-revalidation';
-import {
-  formatDecimalValue,
-  normalizeManualNumberInput,
-  parseInputNumber,
-} from '@/src/features/shared/stock-movement/utils';
+import { parseInputNumber } from '@/src/features/shared/stock-movement/utils';
 import { useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 import { radii, spacing, typography } from '@/src/theme/tokens';
 
@@ -83,14 +83,16 @@ export function BalancoCollectScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const autoTransmitEnabled = useAuthStore((state) => state.autoTransmitEnabled);
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
+  const quantityAutoDecimalShift = useAuthStore(
+    (state) => state.quantityAutoDecimalShift,
+  );
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore((state) => state.consumeSelection);
   const consumeLookupFailure = useProductScanStore((state) => state.consumeLookupFailure);
 
   const balanceId = parsePositiveInt(params.balanceId);
   const storeId = parsePositiveInt(params.storeId) ?? currentStoreId;
-  const canPushEvents = sessionMode === 'online' && connectivityStatus === 'online';
+  const canPushEvents = sessionMode === 'online';
   const scanContextKey =
     storeId != null && balanceId != null ? buildBalancoScanContextKey(storeId, balanceId) : '';
 
@@ -325,7 +327,12 @@ export function BalancoCollectScreen() {
         setNoticeMessage(null);
 
         if (selection.derivedQuantity != null && selection.derivedQuantity > 0) {
-          setQuantityInput(formatDecimalValue(selection.derivedQuantity));
+          setQuantityInput(
+            quantityNumberToCanonical(
+              selection.derivedQuantity,
+              product.quantityScale,
+            ),
+          );
         }
 
         quantityInputRef.current?.focus();
@@ -407,7 +414,7 @@ export function BalancoCollectScreen() {
 
       if (autoTransmitEnabled && canPushEvents) {
         try {
-          const result = await flushPendingSyncOutbox({
+          const result = await enqueuePendingSyncOutbox({
             userId: currentUser.id,
             storeId,
             eventTypePrefix: 'balance.',
@@ -591,28 +598,26 @@ export function BalancoCollectScreen() {
         />
 
         <View style={styles.metricsRow}>
-          <MovementMetricField
+          <QuantityInput
+            allowDecimal={selectedProduct?.decimalAllowed ?? false}
+            autoDecimalShift={quantityAutoDecimalShift}
+            decimalScale={selectedProduct?.quantityScale ?? 0}
             inputRef={quantityInputRef}
-            keyboardType={selectedProduct?.decimalAllowed ? 'decimal-pad' : 'number-pad'}
             label="Quantidade"
             value={quantityInput}
-            onChangeText={(value) => {
-              setQuantityInput(
-                normalizeManualNumberInput(value, selectedProduct?.decimalAllowed ?? false),
-              );
-            }}
+            onValueChange={setQuantityInput}
             onSubmitEditing={() => {
               packageCountInputRef.current?.focus();
             }}
           />
-          <MovementMetricField
+          <QuantityInput
+            allowDecimal={false}
+            autoDecimalShift={quantityAutoDecimalShift}
+            decimalScale={0}
             inputRef={packageCountInputRef}
-            keyboardType="number-pad"
             label="Embalagem"
             value={packageCountInput}
-            onChangeText={(value) => {
-              setPackageCountInput(normalizeManualNumberInput(value, false));
-            }}
+            onValueChange={setPackageCountInput}
             onSubmitEditing={() => {
               void handleSave();
             }}

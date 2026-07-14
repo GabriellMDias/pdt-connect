@@ -34,6 +34,7 @@ export async function replaceCatalogProductsForStore(
             shelf_code,
             active_status,
             decimal_allowed,
+            quantity_scale,
             sale_price,
             stock_quantity,
             exchange_quantity,
@@ -42,7 +43,7 @@ export async function replaceCatalogProductsForStore(
             synced_at,
             updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
         [
           product.id,
@@ -55,6 +56,7 @@ export async function replaceCatalogProductsForStore(
           product.shelfCode ?? null,
           product.activeStatus ? 1 : 0,
           product.decimalAllowed ? 1 : 0,
+          product.quantityScale ?? (product.decimalAllowed ? 3 : 0),
           product.salePrice ?? null,
           product.stockQuantity ?? null,
           product.exchangeQuantity ?? null,

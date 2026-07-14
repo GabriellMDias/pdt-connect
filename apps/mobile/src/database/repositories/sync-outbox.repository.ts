@@ -42,6 +42,7 @@ export async function insertSyncOutboxEvent(
         next_attempt_at,
         locked_at,
         locked_by,
+        lease_expires_at,
         last_http_status,
         last_error_code,
         last_error_message,
@@ -51,7 +52,7 @@ export async function insertSyncOutboxEvent(
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
       input.eventId,
@@ -72,6 +73,7 @@ export async function insertSyncOutboxEvent(
       input.nextAttemptAt ?? null,
       input.lockedAt ?? null,
       input.lockedBy ?? null,
+      input.leaseExpiresAt ?? null,
       input.lastHttpStatus ?? null,
       input.lastErrorCode ?? null,
       input.lastErrorMessage ?? null,
@@ -125,6 +127,77 @@ export async function countSyncOutboxEventsByStatus(
   return Number(row?.total ?? 0);
 }
 
+export async function countPendingSyncOutboxEvents(
+  input: {
+    userId: number;
+    storeId?: number | null;
+    eventTypePrefix?: string | null;
+    aggregateKeyPrefix?: string | null;
+  },
+  db?: DatabaseExecutor,
+): Promise<number> {
+  const executor = await resolveExecutor(db);
+  const row = await executor.getFirstAsync<{ total: number }>(
+    `
+      SELECT COUNT(*) AS total
+      FROM sync_outbox_events
+      WHERE user_id = ?
+        AND (? IS NULL OR store_id = ?)
+        AND (? IS NULL OR event_type LIKE ?)
+        AND (? IS NULL OR aggregate_key LIKE ?)
+        AND (
+          status = 'pending'
+          OR (status = 'failed' AND failure_class = 'temporary')
+          OR status = 'sending'
+        )
+    `,
+    [
+      input.userId,
+      input.storeId ?? null,
+      input.storeId ?? null,
+      input.eventTypePrefix ?? null,
+      input.eventTypePrefix ? `${input.eventTypePrefix}%` : null,
+      input.aggregateKeyPrefix ?? null,
+      input.aggregateKeyPrefix ? `${input.aggregateKeyPrefix}%` : null,
+    ],
+  );
+  return Number(row?.total ?? 0);
+}
+
+export async function countPermanentSyncOutboxFailures(
+  input: {
+    userId: number;
+    storeId?: number | null;
+    eventTypePrefix?: string | null;
+    aggregateKeyPrefix?: string | null;
+  },
+  db?: DatabaseExecutor,
+): Promise<number> {
+  const executor = await resolveExecutor(db);
+  const row = await executor.getFirstAsync<{ total: number }>(
+    `
+      SELECT COUNT(*) AS total
+      FROM sync_outbox_events
+      WHERE user_id = ?
+        AND (? IS NULL OR store_id = ?)
+        AND (? IS NULL OR event_type LIKE ?)
+        AND (? IS NULL OR aggregate_key LIKE ?)
+        AND status = 'failed'
+        AND failure_class = 'permanent'
+    `,
+    [
+      input.userId,
+      input.storeId ?? null,
+      input.storeId ?? null,
+      input.eventTypePrefix ?? null,
+      input.eventTypePrefix ? `${input.eventTypePrefix}%` : null,
+      input.aggregateKeyPrefix ?? null,
+      input.aggregateKeyPrefix ? `${input.aggregateKeyPrefix}%` : null,
+    ],
+  );
+  return Number(row?.total ?? 0);
+}
+
 export async function claimSyncOutboxBatch(
   input: ClaimSyncOutboxBatchInput,
   db?: DatabaseExecutor,
@@ -175,6 +248,7 @@ export async function claimSyncOutboxBatch(
             last_attempt_at = ?,
             locked_at = ?,
             locked_by = ?,
+            lease_expires_at = ?,
             last_http_status = NULL,
             updated_at = ?
           WHERE event_id = ?
@@ -184,6 +258,7 @@ export async function claimSyncOutboxBatch(
           input.claimedAt,
           input.claimedAt,
           input.lockedBy,
+          input.leaseExpiresAt,
           input.claimedAt,
           event.event_id,
         ],
@@ -223,6 +298,7 @@ export async function markSyncOutboxEventSuccess(
         next_attempt_at = NULL,
         locked_at = NULL,
         locked_by = NULL,
+        lease_expires_at = NULL,
         last_http_status = ?,
         last_error_code = NULL,
         last_error_message = NULL,
@@ -258,6 +334,7 @@ export async function markSyncOutboxEventFailure(
         next_attempt_at = ?,
         locked_at = NULL,
         locked_by = NULL,
+        lease_expires_at = NULL,
         last_http_status = ?,
         last_error_code = ?,
         last_error_message = ?,
@@ -276,6 +353,32 @@ export async function markSyncOutboxEventFailure(
       input.eventId,
     ],
   );
+}
+
+export async function recoverAbandonedSyncOutboxEvents(
+  nowIso: string,
+  db?: DatabaseExecutor,
+): Promise<number> {
+  const executor = await resolveExecutor(db);
+  const result = await executor.runAsync(
+    `
+      UPDATE sync_outbox_events
+      SET
+        status = 'failed',
+        failure_class = 'temporary',
+        next_attempt_at = ?,
+        locked_at = NULL,
+        locked_by = NULL,
+        lease_expires_at = NULL,
+        last_error_code = 'outbox_lease_expired',
+        last_error_message = 'Envio interrompido; o evento sera reenviado com a mesma identificacao.',
+        updated_at = ?
+      WHERE status = 'sending'
+        AND (lease_expires_at IS NULL OR lease_expires_at <= ?)
+    `,
+    [nowIso, nowIso, nowIso],
+  );
+  return result.changes;
 }
 
 export async function deleteSyncOutboxEventById(

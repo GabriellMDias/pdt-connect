@@ -23,7 +23,7 @@ import {
 } from "react-native";
 import { Button, Card } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
-import { flushPendingSyncOutbox } from "@/src/features/mobile-sync/services/mobile-sync-service";
+import { enqueuePendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
 import { ProductLookupInput } from "@/src/features/rupture/components/product-lookup-input";
 import {
   createLocalRuptureEntry,
@@ -91,7 +91,6 @@ export function RuptureCollectScreen() {
   const autoTransmitEnabled = useAuthStore(
     (state) => state.autoTransmitEnabled,
   );
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore(
     (state) => state.consumeSelection,
@@ -134,8 +133,7 @@ export function RuptureCollectScreen() {
     storeId != null
       ? (availableStores.find((store) => store.id === storeId) ?? null)
       : null;
-  const canPushEvents =
-    sessionMode === "online" && connectivityStatus === "online";
+  const canPushEvents = sessionMode === "online";
   const scanContextKey =
     storeId != null ? buildRuptureScanContextKey(storeId, shelfCode) : "";
 
@@ -278,7 +276,7 @@ export function RuptureCollectScreen() {
 
         if (autoTransmitEnabled && canPushEvents) {
           try {
-            const result = await flushPendingSyncOutbox({
+            const result = await enqueuePendingSyncOutbox({
               userId: currentUser.id,
               storeId,
               eventTypePrefix: "rupture.",

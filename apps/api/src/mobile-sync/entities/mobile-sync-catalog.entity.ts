@@ -28,6 +28,9 @@ export class MobileSyncCatalogProductEntity {
   @ApiProperty({ required: false })
   decimalAllowed?: boolean;
 
+  @ApiProperty({ minimum: 0, maximum: 6 })
+  quantityScale: number;
+
   @ApiProperty({ nullable: true, required: false })
   salePrice?: number | null;
 

@@ -22,6 +22,7 @@ import {
   StoreSelectorModal,
   getSelectableSyncStores,
 } from '@/src/features/sync/components/store-selector-modal';
+import { getSyncBackgroundDescription } from '@/src/features/sync/background/sync-scheduler';
 import type { HomeNavigationItem } from '@/src/features/home/types';
 import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
@@ -58,6 +59,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [syncModalVisible, setSyncModalVisible] = useState(false);
+  const [trackingSyncJob, setTrackingSyncJob] = useState(false);
   const [pendingStoreId, setPendingStoreId] = useState<number | null>(null);
 
   const currentUser = useAuthStore((state) => state.currentUser);
@@ -149,10 +151,10 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
     closeDrawer();
     closeMenu();
 
-    if (sessionMode !== 'online' || connectivityStatus !== 'online') {
+    if (sessionMode !== 'online') {
       Alert.alert(
         'Sincronizacao exige sessao online',
-        'Entre novamente com internet disponivel para executar a sincronizacao global do app.',
+        'Entre novamente para executar a sincronizacao global do app.',
       );
       return;
     }
@@ -166,6 +168,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
     }
 
     setPendingStoreId(currentStoreId ?? selectableStores[0]?.id ?? null);
+    setTrackingSyncJob(false);
     setSyncModalVisible(true);
   };
 
@@ -174,7 +177,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
 
     const synced = await syncAppData(pendingStoreId, 'sidebar_sync');
     if (synced) {
-      setSyncModalVisible(false);
+      setTrackingSyncJob(true);
     }
   };
 
@@ -307,7 +310,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
 
       <StoreSelectorModal
         confirmLabel="Sincronizar"
-        description="Escolha a loja que deve virar o contexto atual do app apos a sincronizacao."
+        description={getSyncBackgroundDescription()}
         errorMessage={errorMessage}
         loading={isSyncingApp}
         progressScope={syncProgressScope}
@@ -315,9 +318,12 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
         progressLabel={syncProgressLabel}
         selectedStoreId={pendingStoreId}
         stores={selectableStores}
+        syncUserId={currentUser?.id ?? null}
         title="Selecionar loja"
+        trackPersistedJob={trackingSyncJob}
         visible={syncModalVisible}
         onClose={() => {
+          setTrackingSyncJob(false);
           setSyncModalVisible(false);
         }}
         onConfirm={() => {

@@ -51,6 +51,8 @@ export async function syncProductCatalog(payload: {
         shelfCode: item.shelfCode,
         activeStatus: item.activeStatus,
         decimalAllowed: item.decimalAllowed,
+        quantityScale:
+          item.quantityScale ?? (item.decimalAllowed ? 3 : 0),
         salePrice: item.salePrice,
         stockQuantity: item.stockQuantity,
         exchangeQuantity: item.exchangeQuantity,

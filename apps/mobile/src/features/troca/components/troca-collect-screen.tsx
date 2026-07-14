@@ -20,7 +20,7 @@ import {
 } from "react-native";
 import { Button, Card } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
-import { flushPendingSyncOutbox } from "@/src/features/mobile-sync/services/mobile-sync-service";
+import { enqueuePendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
 import { ProductLookupField } from "@/src/features/shared/products/components/product-lookup-field";
 import { useProductScanStore } from "@/src/features/shared/products/store/use-product-scan-store";
@@ -36,14 +36,14 @@ import {
 } from "@/src/theme/theme-provider";
 import { radii, spacing, typography } from "@/src/theme/tokens";
 import { MovementMetricField } from "@/src/features/shared/stock-movement/components/movement-metric-field";
+import { QuantityInput } from "@/src/features/shared/quantity-input";
 import { useQuantityDecimalRevalidation } from "@/src/features/shared/stock-movement/hooks/use-quantity-decimal-revalidation";
 import {
   formatCurrency,
-  formatDecimalValue,
   formatDisplayNumber,
-  normalizeManualNumberInput,
   parseInputNumber,
 } from "@/src/features/shared/stock-movement/utils";
+import { quantityNumberToCanonical } from "@/src/features/shared/quantity-input/quantity-input.utils";
 import {
   createLocalTrocaEntry,
   getLocalExchangeReasonById,
@@ -108,7 +108,9 @@ export function TrocaCollectScreen() {
   const autoTransmitEnabled = useAuthStore(
     (state) => state.autoTransmitEnabled,
   );
-  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
+  const quantityAutoDecimalShift = useAuthStore(
+    (state) => state.quantityAutoDecimalShift,
+  );
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore(
     (state) => state.consumeSelection,
@@ -153,8 +155,7 @@ export function TrocaCollectScreen() {
   const [isReasonModalVisible, setIsReasonModalVisible] = useState(false);
 
   const storeId = parsedStoreId ?? currentStoreId;
-  const canPushEvents =
-    sessionMode === "online" && connectivityStatus === "online";
+  const canPushEvents = sessionMode === "online";
   const scanContextKey =
     storeId != null && selectedReasonId != null
       ? buildTrocaScanContextKey(storeId, selectedReasonId)
@@ -382,7 +383,12 @@ export function TrocaCollectScreen() {
           selection.derivedQuantity != null &&
           selection.derivedQuantity > 0
         ) {
-          setQuantityInput(formatDecimalValue(selection.derivedQuantity));
+          setQuantityInput(
+            quantityNumberToCanonical(
+              selection.derivedQuantity,
+              product.quantityScale,
+            ),
+          );
         }
 
         quantityInputRef.current?.focus();
@@ -479,7 +485,7 @@ export function TrocaCollectScreen() {
 
       if (autoTransmitEnabled && canPushEvents) {
         try {
-          const result = await flushPendingSyncOutbox({
+          const result = await enqueuePendingSyncOutbox({
             userId: currentUser.id,
             storeId,
             eventTypePrefix: "exchange.",
@@ -653,34 +659,26 @@ export function TrocaCollectScreen() {
 
       <Card style={styles.formCard} variant="muted">
         <View style={styles.metricRow}>
-          <MovementMetricField
+          <QuantityInput
+            allowDecimal={selectedProduct?.decimalAllowed ?? false}
+            autoDecimalShift={quantityAutoDecimalShift}
+            decimalScale={selectedProduct?.quantityScale ?? 0}
             inputRef={quantityInputRef}
             label="Quantidade"
-            keyboardType={
-              selectedProduct?.decimalAllowed ? "decimal-pad" : "number-pad"
-            }
             value={quantityInput}
-            onChangeText={(value) => {
-              setQuantityInput(
-                normalizeManualNumberInput(
-                  value,
-                  selectedProduct?.decimalAllowed ?? false,
-                ),
-              );
-            }}
+            onValueChange={setQuantityInput}
             onSubmitEditing={() => {
               packageCountInputRef.current?.focus();
             }}
           />
-          <MovementMetricField
+          <QuantityInput
+            allowDecimal={false}
+            autoDecimalShift={quantityAutoDecimalShift}
+            decimalScale={0}
             inputRef={packageCountInputRef}
             label="Embalagem"
             value={packageCountInput}
-            onChangeText={(value) => {
-              setPackageCountInput(
-                normalizeManualNumberInput(value, false) || "",
-              );
-            }}
+            onValueChange={setPackageCountInput}
             onSubmitEditing={() => {
               void handleSave();
             }}

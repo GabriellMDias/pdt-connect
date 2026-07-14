@@ -1,0 +1,152 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/src/components/ui';
+import type { SyncJobPhase, SyncJobStatus } from '@/src/database/types';
+import { retryPersistedSync } from '@/src/features/sync/background/sync-scheduler';
+import { usePersistedSyncJob } from '@/src/features/sync/hooks/use-persisted-sync-job';
+import { spacing, typography } from '@/src/theme/tokens';
+import {
+  type AppTheme,
+  useThemedStyles,
+} from '@/src/theme/theme-provider';
+
+const STATUS_LABELS: Readonly<Record<SyncJobStatus, string>> = {
+  pending: 'Pendente',
+  running: 'Em andamento',
+  waiting_network: 'Aguardando internet',
+  waiting_auth: 'Aguardando autenticacao',
+  retry: 'Nova tentativa agendada',
+  success: 'Concluida',
+  failed: 'Falha',
+  cancelled: 'Cancelada',
+};
+
+const PHASE_LABELS: Readonly<Record<SyncJobPhase, string>> = {
+  queued: 'Na fila',
+  users: 'Usuarios',
+  push_outbox: 'Envio de dados locais',
+  bootstrap: 'Conta, lojas e permissoes',
+  products: 'Produtos',
+  exchange_reasons: 'Motivos de troca',
+  consumption_reasons: 'Tipos de consumo',
+  production_recipes: 'Receitas de producao',
+  balance_headers: 'Balancos',
+  finalize: 'Finalizando',
+  complete: 'Concluida',
+};
+
+export function SyncJobStatusCard({ userId }: { userId: number | null }) {
+  const styles = useThemedStyles(createStyles);
+  const { job, errorMessage, refresh } = usePersistedSyncJob(userId);
+  const [retrying, setRetrying] = useState(false);
+
+  if (!job && errorMessage) {
+    return <Text style={styles.error}>Estado da sincronizacao indisponivel: {errorMessage}</Text>;
+  }
+
+  if (!job) {
+    return <Text style={styles.empty}>Nenhum job de sincronizacao registrado.</Text>;
+  }
+
+  const total = Math.max(job.total_operations, 1);
+  const completed = Math.min(job.completed_operations, total);
+  const progress = Math.round((completed / total) * 100);
+  const canRetry = job.status === 'failed' || job.status === 'cancelled';
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.status}>{STATUS_LABELS[job.status]}</Text>
+        <Text style={styles.progress}>{progress}%</Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${progress}%` }]} />
+      </View>
+      <Text style={styles.phase}>{PHASE_LABELS[job.phase]}</Text>
+      <Text style={styles.meta}>
+        {completed} de {total} operacoes · atualizado em{' '}
+        {new Date(job.updated_at).toLocaleString('pt-BR')}
+      </Text>
+      {job.last_error_message ? (
+        <Text style={styles.error}>{job.last_error_message}</Text>
+      ) : null}
+      {job.status === 'waiting_auth' ? (
+        <Text style={styles.help}>Entre novamente; os dados pendentes foram preservados.</Text>
+      ) : null}
+      {job.status === 'waiting_network' ? (
+        <Text style={styles.help}>O sistema retomara o job quando a conexao voltar.</Text>
+      ) : null}
+      {canRetry ? (
+        <Button
+          label="Tentar novamente"
+          loading={retrying}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            setRetrying(true);
+            void retryPersistedSync(job.job_id, job.user_id)
+              .then(() => refresh())
+              .finally(() => setRetrying(false));
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const createStyles = (theme: AppTheme) => StyleSheet.create({
+  container: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border.default,
+    borderRadius: 12,
+    backgroundColor: theme.colors.background.surfaceMuted,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  status: {
+    color: theme.colors.text.primary,
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.semibold,
+  },
+  progress: {
+    color: theme.colors.brand.primary,
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.bold,
+  },
+  track: {
+    height: 6,
+    overflow: 'hidden',
+    borderRadius: 999,
+    backgroundColor: theme.colors.border.default,
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: theme.colors.brand.primary,
+  },
+  phase: {
+    color: theme.colors.text.primary,
+    fontSize: typography.size.sm,
+  },
+  meta: {
+    color: theme.colors.text.muted,
+    fontSize: typography.size.xs,
+  },
+  error: {
+    color: theme.colors.status.error,
+    fontSize: typography.size.sm,
+  },
+  help: {
+    color: theme.colors.text.secondary,
+    fontSize: typography.size.sm,
+  },
+  empty: {
+    color: theme.colors.text.muted,
+    fontSize: typography.size.sm,
+  },
+});

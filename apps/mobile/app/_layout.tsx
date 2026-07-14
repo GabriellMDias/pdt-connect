@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
@@ -11,6 +12,10 @@ import {
 } from '@/src/theme/theme-provider';
 import { AppUpdateCoordinator } from '@/src/features/app-update/components/app-update-coordinator';
 import { DEV_LOCAL_SEED_ENABLED } from '@/src/features/dev-seed/config';
+import {
+  registerPeriodicSyncTask,
+  resumePersistedSync,
+} from '@/src/features/sync/background/sync-scheduler';
 
 export default function RootLayout() {
   return (
@@ -32,11 +37,25 @@ function RootNavigation() {
   useEffect(() => {
     void bootstrap();
     void startNetworkMonitor();
+    void registerPeriodicSyncTask();
+
+    const appStateSubscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void resumePersistedSync();
+      }
+    });
 
     return () => {
+      appStateSubscription.remove();
       stopNetworkMonitor();
     };
   }, [bootstrap, startNetworkMonitor, stopNetworkMonitor]);
+
+  useEffect(() => {
+    if (status === 'authenticated') {
+      void resumePersistedSync();
+    }
+  }, [status]);
 
   if (status === 'bootstrapping') {
     return (

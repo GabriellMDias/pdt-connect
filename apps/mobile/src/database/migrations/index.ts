@@ -12,6 +12,9 @@ import { migration010CreateExchangeFoundation } from '@/src/database/migrations/
 import { migration011CreateConsumptionFoundation } from '@/src/database/migrations/011-consumption-foundation';
 import { migration012CreateProductionFoundation } from '@/src/database/migrations/012-production-foundation';
 import { migration013CreateBalanceFoundation } from '@/src/database/migrations/013-balance-foundation';
+import { migration014CreateResilientSyncJobs } from '@/src/database/migrations/014-resilient-sync-jobs';
+import { migration015RepairResilientSyncJobs } from '@/src/database/migrations/015-repair-resilient-sync-jobs';
+import { migration016AddCatalogProductQuantityScale } from '@/src/database/migrations/016-catalog-product-quantity-scale';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -27,6 +30,9 @@ export const migrations: readonly Migration[] = [
   migration011CreateConsumptionFoundation,
   migration012CreateProductionFoundation,
   migration013CreateBalanceFoundation,
+  migration014CreateResilientSyncJobs,
+  migration015RepairResilientSyncJobs,
+  migration016AddCatalogProductQuantityScale,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

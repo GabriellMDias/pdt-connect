@@ -7,7 +7,10 @@ export type AppBootstrapTrigger =
   | 'manual'
   | 'sidebar_sync'
   | 'settings_sync'
-  | 'login_sync';
+  | 'login_sync'
+  | 'background_task'
+  | 'android_worker'
+  | 'app_resume';
 export type BootstrapSource = 'remote' | 'cache';
 
 export type RemoteMasterStore = {

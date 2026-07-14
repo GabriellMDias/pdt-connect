@@ -211,6 +211,7 @@ export async function getLocalBalancoCatalogProductById(
     shelfCode: row.shelf_code,
     activeStatus: row.active_status === 1,
     decimalAllowed: row.decimal_allowed === 1,
+    quantityScale: row.quantity_scale,
     salePrice: row.sale_price,
     stockQuantity: row.stock_quantity,
     exchangeQuantity: row.exchange_quantity,

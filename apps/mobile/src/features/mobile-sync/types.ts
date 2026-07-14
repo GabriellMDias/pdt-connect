@@ -53,6 +53,7 @@ export type RemoteStockCatalogProduct = {
   shelfCode: string | null;
   activeStatus: boolean;
   decimalAllowed: boolean;
+  quantityScale?: number;
   salePrice: number | null;
   stockQuantity: number | null;
   exchangeQuantity: number | null;
