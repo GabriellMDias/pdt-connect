@@ -1,5 +1,7 @@
 import * as SQLite from 'expo-sqlite';
-import type { DatabaseExecutor, TransactionMode } from '@/src/database/types';
+import { Platform } from 'react-native';
+import { sqliteWriteCoordinator } from '@/src/database/database-write-coordinator';
+import type { DatabaseExecutor } from '@/src/database/types';
 
 const DATABASE_NAME = 'pdt-connect.db';
 const DB_LOG_PREFIX = '[mobile-db]';
@@ -32,38 +34,71 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   return databasePromise;
 }
 
-function buildBeginStatement(mode: TransactionMode): string {
-  switch (mode) {
-    case 'deferred':
-      return 'BEGIN DEFERRED TRANSACTION';
-    case 'exclusive':
-      return 'BEGIN EXCLUSIVE TRANSACTION';
-    case 'immediate':
-    default:
-      return 'BEGIN IMMEDIATE TRANSACTION';
+const transactionExecutors = new WeakSet<object>();
+
+function isTransactionExecutor(db: DatabaseExecutor): boolean {
+  return transactionExecutors.has(db as object);
+}
+
+function createTaggedTransactionExecutor(
+  db: DatabaseExecutor,
+): DatabaseExecutor {
+  const executor = new Proxy(db as object, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  }) as DatabaseExecutor;
+  transactionExecutors.add(executor as object);
+  return executor;
+}
+
+export async function runSerializedDatabaseWrite<T>(
+  db: DatabaseExecutor,
+  operation: (executor: DatabaseExecutor) => Promise<T>,
+): Promise<T> {
+  if (isTransactionExecutor(db)) {
+    return operation(db);
   }
+
+  return sqliteWriteCoordinator.runExclusive(() => operation(db));
 }
 
 export async function runInTransaction<T>(
   db: DatabaseExecutor,
-  scope: () => Promise<T>,
-  mode: TransactionMode = 'immediate',
+  scope: (transaction: DatabaseExecutor) => Promise<T>,
 ): Promise<T> {
-  await db.execAsync(buildBeginStatement(mode));
+  if (isTransactionExecutor(db)) {
+    return scope(db);
+  }
 
-  try {
-    const result = await scope();
-    await db.execAsync('COMMIT');
-    return result;
-  } catch (error) {
-    try {
-      await db.execAsync('ROLLBACK');
-    } catch (rollbackError) {
-      console.error(`${DB_LOG_PREFIX} transaction rollback failed`, rollbackError);
+  return sqliteWriteCoordinator.runExclusive(async () => {
+    const connection = db as SQLite.SQLiteDatabase;
+
+    if (Platform.OS === 'web') {
+      let result!: T;
+      await connection.withTransactionAsync(async () => {
+        const transaction = createTaggedTransactionExecutor(db);
+        try {
+          result = await scope(transaction);
+        } finally {
+          transactionExecutors.delete(transaction as object);
+        }
+      });
+      return result;
     }
 
-    throw error;
-  }
+    let result!: T;
+    await connection.withExclusiveTransactionAsync(async (transaction) => {
+      transactionExecutors.add(transaction as object);
+      try {
+        result = await scope(transaction);
+      } finally {
+        transactionExecutors.delete(transaction as object);
+      }
+    });
+    return result;
+  });
 }
 
 export async function closeDatabase(): Promise<void> {

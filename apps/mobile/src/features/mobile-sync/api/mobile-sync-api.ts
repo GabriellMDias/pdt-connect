@@ -1,4 +1,4 @@
-import { api } from '@/src/services/api';
+import { deviceRequest } from '@/src/features/device-auth/services/device-credential.service';
 import type {
   MobileSyncCatalogDomain,
   RemoteMobileSyncCatalogResponse,
@@ -8,15 +8,25 @@ import type {
 
 export async function pushMobileSyncEvents(payload: {
   events: RemoteMobileSyncEventEnvelope[];
+  signal?: AbortSignal;
 }): Promise<RemoteMobileSyncPushResponse> {
-  const response = await api.post<RemoteMobileSyncPushResponse>('/mobile-sync/events/push', payload);
-  return response.data;
+  return deviceRequest<RemoteMobileSyncPushResponse>({
+    method: 'POST',
+    url: '/mobile/sync/outbox',
+    data: { events: payload.events },
+    signal: payload.signal,
+  });
 }
 
 export async function pullMobileSyncCatalog(payload: {
   domain: MobileSyncCatalogDomain;
   storeId: number;
+  signal?: AbortSignal;
 }): Promise<RemoteMobileSyncCatalogResponse> {
-  const response = await api.post<RemoteMobileSyncCatalogResponse>('/mobile-sync/catalog/pull', payload);
-  return response.data;
+  return deviceRequest<RemoteMobileSyncCatalogResponse>({
+    method: 'POST',
+    url: '/mobile/sync/catalog/pull',
+    data: { domain: payload.domain, storeId: payload.storeId },
+    signal: payload.signal,
+  });
 }

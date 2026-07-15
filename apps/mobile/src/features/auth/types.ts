@@ -6,22 +6,6 @@ export type BasicPermission = {
   code: string;
 };
 
-export type RemoteSyncUser = {
-  id: number;
-  name: string;
-  email: string;
-  login: string;
-  passwordHash: string;
-  permissions: BasicPermission[];
-  updatedAt: string;
-};
-
-export type RemoteSyncPayload = {
-  users: RemoteSyncUser[];
-  syncVersion: number;
-  syncedAt: string;
-};
-
 export type LoginResponse = {
   accessToken: string;
 };
@@ -31,6 +15,7 @@ export type AccountMeResponse = {
   name: string;
   email: string;
   activeStatus: boolean;
+  mobileEnabled: boolean;
   notifyCostCenterType: boolean;
   createdAt: string;
   codigoUsuarioVrMaster?: number | null;
@@ -42,7 +27,15 @@ export type LocalAuthUser = {
   email: string | null;
   login: string;
   loginNormalized: string;
-  passwordHash: string;
+  active: boolean;
+  mobileEnabled: boolean;
+  credentialVersion: string | null;
+  credentialAlgorithm: string | null;
+  credentialParameters: string | null;
+  credentialSalt: string | null;
+  credentialVerifier: string | null;
+  credentialUpdatedAt: string | null;
+  deletedAt: string | null;
   permissions: BasicPermission[];
   updatedAt: string;
   syncedAt: string;

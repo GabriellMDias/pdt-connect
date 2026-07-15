@@ -23,10 +23,10 @@ internal object PdtSyncNotifications {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = NotificationChannel(
       CHANNEL_ID,
-      "Sincronizacao de dados",
+      "Operações em segundo plano",
       NotificationManager.IMPORTANCE_LOW,
     ).apply {
-      description = "Progresso da sincronizacao em segundo plano do PDT Connect"
+      description = "Progresso de sincronizações e transmissões do PDT Connect"
       setShowBadge(false)
     }
     manager(context).createNotificationChannel(channel)
@@ -34,6 +34,7 @@ internal object PdtSyncNotifications {
 
   fun build(
     context: Context,
+    jobType: String,
     detail: String,
     completed: Int = 0,
     total: Int = 0,
@@ -49,7 +50,9 @@ internal object PdtSyncNotifications {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     return NotificationCompat.Builder(context, CHANNEL_ID)
-      .setContentTitle("Sincronizando dados")
+      .setContentTitle(
+        if (jobType == "transmission") "Transmitindo lançamentos" else "Sincronizando dados",
+      )
       .setContentText(detail)
       .setSmallIcon(android.R.drawable.stat_notify_sync)
       .setContentIntent(contentIntent)
@@ -60,11 +63,14 @@ internal object PdtSyncNotifications {
       .build()
   }
 
-  fun update(context: Context, detail: String, completed: Int, total: Int) {
-    manager(context).notify(NOTIFICATION_ID, build(context, detail, completed, total))
+  fun update(context: Context, jobType: String, detail: String, completed: Int, total: Int) {
+    manager(context).notify(
+      NOTIFICATION_ID,
+      build(context, jobType, detail, completed, total),
+    )
   }
 
-  fun showStatus(context: Context, detail: String) {
+  fun showStatus(context: Context, jobType: String, detail: String) {
     ensureChannel(context)
     val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
       ?: Intent()
@@ -75,7 +81,9 @@ internal object PdtSyncNotifications {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setContentTitle("Sincronizacao de dados")
+      .setContentTitle(
+        if (jobType == "transmission") "Transmissão de lançamentos" else "Sincronização de dados",
+      )
       .setContentText(detail)
       .setSmallIcon(android.R.drawable.stat_notify_sync)
       .setContentIntent(contentIntent)
@@ -86,7 +94,7 @@ internal object PdtSyncNotifications {
     manager(context).notify(STATUS_NOTIFICATION_ID, notification)
   }
 
-  fun foregroundInfo(context: Context, detail: String): ForegroundInfo {
+  fun foregroundInfo(context: Context, jobType: String, detail: String): ForegroundInfo {
     val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
     } else {
@@ -94,7 +102,7 @@ internal object PdtSyncNotifications {
     }
     return ForegroundInfo(
       NOTIFICATION_ID,
-      build(context, detail),
+      build(context, jobType, detail),
       serviceType,
     )
   }

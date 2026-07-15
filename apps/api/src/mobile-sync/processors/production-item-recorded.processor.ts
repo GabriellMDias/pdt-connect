@@ -30,7 +30,7 @@ export class ProductionItemRecordedProcessor
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
         "production_store_required",
-        "Evento de producao exige storeId valido no envelope.",
+        "Evento de produção exige storeId válido no envelope.",
       );
     }
 
@@ -42,21 +42,21 @@ export class ProductionItemRecordedProcessor
     if (!Number.isInteger(recipeId) || recipeId <= 0) {
       throw new MobileSyncPermanentError(
         "production_invalid_recipe",
-        "RecipeId e obrigatorio para registrar producao.",
+        "RecipeId é obrigatório para registrar produção.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
         "production_invalid_product",
-        "ProductId e obrigatorio para registrar producao.",
+        "ProductId é obrigatório para registrar produção.",
       );
     }
 
     if (!Number.isFinite(quantityInput) || quantityInput <= 0) {
       throw new MobileSyncPermanentError(
         "production_invalid_quantity",
-        "Quantidade informada e obrigatória para registrar producao.",
+        "Quantidade informada é obrigatória para registrar produção.",
       );
     }
 

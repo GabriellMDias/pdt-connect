@@ -1,20 +1,21 @@
-import { AntDesign, Feather, MaterialIcons } from "@expo/vector-icons";
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useMemo, useState } from "react";
-import { useRouter } from "expo-router";
 import { Button, Card } from "@/src/components/ui";
+import type { ClearDataRoutineKey } from "@/src/database/repositories";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import { clearDataRoutineDefinitions } from "@/src/features/clear-data/config";
 import { clearSelectedOperationalData } from "@/src/features/clear-data/services/clear-data.service";
 import type { ClearDataRoutineDefinition } from "@/src/features/clear-data/types";
-import type { ClearDataRoutineKey } from "@/src/database/repositories";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
-import { spacing, typography } from "@/src/theme/tokens";
+import { formatPtBrCount } from "@/src/features/shared/text/pt-br";
 import {
   useAppTheme,
   useThemedStyles,
   type AppTheme,
 } from "@/src/theme/theme-provider";
+import { spacing, typography } from "@/src/theme/tokens";
+import { AntDesign, Feather, MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 function toggleRoutineKey(
   currentKeys: readonly ClearDataRoutineKey[],
@@ -33,13 +34,9 @@ function buildConfirmationMessage(payload: {
   userLabel: string;
 }) {
   return [
-    `As rotinas selecionadas serao limpas para ${payload.userLabel} na loja ${payload.storeLabel}.`,
+    `As rotinas selecionadas serão limpas para ${payload.userLabel} na loja ${payload.storeLabel}.`,
     "",
     `Rotinas: ${payload.selectedLabels.join(", ")}`,
-    "",
-    "Serao removidos os lancamentos locais pendentes e transmitidos dessas rotinas, junto com os eventos correspondentes da fila de transmissao.",
-    "",
-    "Nao serao apagados catalogos, sessao, loja atual, favoritos, tema ou outras configuracoes do app.",
   ].join("\n");
 }
 
@@ -50,19 +47,12 @@ export function ClearDataScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const currentUserContext = useAuthStore((state) => state.currentUserContext);
-  const availableStores = useAuthStore((state) => state.availableStores);
+  const currentStore = useAuthStore((state) => state.currentStore);
   const [selectedRoutineKeys, setSelectedRoutineKeys] = useState<
     ClearDataRoutineKey[]
   >([]);
   const [isClearing, setIsClearing] = useState(false);
 
-  const currentStore = useMemo(
-    () =>
-      currentStoreId != null
-        ? (availableStores.find((store) => store.id === currentStoreId) ?? null)
-        : null,
-    [availableStores, currentStoreId],
-  );
   const groupedDefinitions = useMemo(() => {
     const groupMap = new Map<string, ClearDataRoutineDefinition[]>();
 
@@ -83,7 +73,7 @@ export function ClearDataScreen() {
     .map((definition) => definition.label);
 
   const userLabel =
-    currentUserContext?.name ?? currentUser?.name ?? "o usuario atual";
+    currentUserContext?.name ?? currentUser?.name ?? "o usuário atual";
   const storeLabel = currentStore
     ? `${currentStore.id} - ${currentStore.description}`
     : "nenhuma loja selecionada";
@@ -92,7 +82,7 @@ export function ClearDataScreen() {
     if (!currentUser || !currentStoreId) {
       Alert.alert(
         "Loja atual obrigatória",
-        "Escolha a loja atual antes de limpar o historico local.",
+        "Escolha a loja atual antes de limpar o histórico local.",
       );
       return;
     }
@@ -100,7 +90,7 @@ export function ClearDataScreen() {
     if (selectedRoutineKeys.length === 0) {
       Alert.alert(
         "Selecione ao menos uma rotina",
-        "Marque quais historicos devem ser removidos antes de continuar.",
+        "Marque quais históricos devem ser removidos antes de continuar.",
       );
       return;
     }
@@ -116,10 +106,10 @@ export function ClearDataScreen() {
 
       const message =
         summary.deletedEntries > 0
-          ? `Historico local removido com sucesso. Foram apagados ${summary.deletedEntries} lancamento(s) e ${summary.deletedOutboxEvents} evento(s) da fila relacionados as rotinas selecionadas.`
-          : "Nao havia historico local das rotinas selecionadas para o usuario atual na loja atual.";
+          ? `Histórico local removido com sucesso. ${formatPtBrCount(summary.deletedEntries, "lançamento", "lançamentos")} e ${formatPtBrCount(summary.deletedOutboxEvents, "evento da fila", "eventos da fila")} relacionados às rotinas selecionadas foram removidos.`
+          : "Não havia histórico local das rotinas selecionadas para o usuário atual na loja atual.";
 
-      Alert.alert("Limpar Dados", message, [
+      Alert.alert("Limpar dados", message, [
         {
           text: "OK",
           onPress: () => {
@@ -132,7 +122,7 @@ export function ClearDataScreen() {
         "Erro ao limpar dados",
         error instanceof Error
           ? error.message
-          : "Nao foi possivel limpar os dados locais.",
+          : "Não foi possível limpar os dados locais.",
       );
     } finally {
       setIsClearing(false);
@@ -143,7 +133,7 @@ export function ClearDataScreen() {
     if (!currentStoreId) {
       Alert.alert(
         "Loja atual obrigatória",
-        "Escolha a loja atual antes de limpar o historico local.",
+        "Escolha a loja atual antes de limpar o histórico local.",
       );
       return;
     }
@@ -151,7 +141,7 @@ export function ClearDataScreen() {
     if (selectedRoutineKeys.length === 0) {
       Alert.alert(
         "Selecione ao menos uma rotina",
-        "Marque quais historicos devem ser removidos antes de continuar.",
+        "Marque quais históricos devem ser removidos antes de continuar.",
       );
       return;
     }
@@ -181,12 +171,12 @@ export function ClearDataScreen() {
       <FeatureScreenLayout
         onBackPress={() => router.back()}
         scrollable
-        title="Limpar Dados"
+        title="Limpar dados"
       >
         <Card>
-          <Text style={styles.cardTitle}>Sessao indisponivel</Text>
+          <Text style={styles.cardTitle}>Sessão indisponível</Text>
           <Text style={styles.bodyText}>
-            Entre novamente no app antes de usar a limpeza de historico local.
+            Entre novamente no app antes de usar a limpeza de histórico local.
           </Text>
         </Card>
       </FeatureScreenLayout>
@@ -199,13 +189,13 @@ export function ClearDataScreen() {
         contentContainerStyle={styles.screenContent}
         onBackPress={() => router.back()}
         scrollable
-        title="Limpar Dados"
+        title="Limpar dados"
       >
         <Card style={styles.infoCard}>
-          <Text style={styles.cardTitle}>Limpar Dados</Text>
+          <Text style={styles.cardTitle}>Limpar dados</Text>
 
           <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Usuario</Text>
+            <Text style={styles.metaLabel}>Usuário</Text>
             <Text style={styles.metaValue}>{userLabel}</Text>
           </View>
           <View style={styles.metaRow}>
@@ -280,7 +270,11 @@ export function ClearDataScreen() {
 
           <Text style={styles.footerHint}>
             {selectedRoutineKeys.length > 0
-              ? `${selectedRoutineKeys.length} rotina(s) selecionada(s)`
+              ? formatPtBrCount(
+                  selectedRoutineKeys.length,
+                  "rotina selecionada",
+                  "rotinas selecionadas",
+                )
               : "Selecione uma ou mais rotinas para continuar"}
           </Text>
         </View>
@@ -296,7 +290,7 @@ export function ClearDataScreen() {
             />
             <Text style={styles.progressTitle}>Limpando dados...</Text>
             <Text style={styles.progressText}>
-              Removendo historico local, aguarde!
+              Removendo histórico local, aguarde!
             </Text>
           </View>
         </View>

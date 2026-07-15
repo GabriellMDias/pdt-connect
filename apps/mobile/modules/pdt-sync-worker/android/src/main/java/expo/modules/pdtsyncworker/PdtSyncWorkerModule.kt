@@ -11,7 +11,17 @@ class PdtSyncWorkerModule : Module() {
       val context = requireNotNull(appContext.reactContext?.applicationContext) {
         "Android application context is unavailable"
       }
-      PdtSyncScheduler.enqueue(context, jobId)
+      PdtSyncScheduler.enqueue(context, "sync", jobId)
+    }
+
+    AsyncFunction("enqueueJob") { jobType: String, jobId: String ->
+      val context = requireNotNull(appContext.reactContext?.applicationContext) {
+        "Android application context is unavailable"
+      }
+      require(jobType == "sync" || jobType == "transmission") {
+        "Unsupported background job type"
+      }
+      PdtSyncScheduler.enqueue(context, jobType, jobId)
     }
 
     AsyncFunction("cancelSync") {
@@ -19,6 +29,19 @@ class PdtSyncWorkerModule : Module() {
         "Android application context is unavailable"
       }
       PdtSyncScheduler.cancel(context)
+      PdtSyncNotifications.showStatus(
+        context,
+        "sync",
+        "Sincronização cancelada. Os itens pendentes foram preservados.",
+      )
+    }
+
+    AsyncFunction("cancelJob") { jobType: String, detail: String ->
+      val context = requireNotNull(appContext.reactContext?.applicationContext) {
+        "Android application context is unavailable"
+      }
+      PdtSyncScheduler.cancel(context)
+      PdtSyncNotifications.showStatus(context, jobType, detail)
     }
 
     AsyncFunction("getSyncStatus") {
@@ -30,13 +53,14 @@ class PdtSyncWorkerModule : Module() {
 
     AsyncFunction("completeExecution") {
         executionId: String,
+        jobType: String,
         success: Boolean,
         retry: Boolean,
         detail: String ->
       val context = requireNotNull(appContext.reactContext?.applicationContext) {
         "Android application context is unavailable"
       }
-      PdtSyncNotifications.showStatus(context, detail)
+      PdtSyncNotifications.showStatus(context, jobType, detail)
       SyncExecutionRegistry.complete(
         executionId,
         SyncExecutionResult(success = success, retry = retry),
@@ -45,13 +69,14 @@ class PdtSyncWorkerModule : Module() {
 
     AsyncFunction("updateProgress") {
         executionId: String,
+        jobType: String,
         detail: String,
         completed: Int,
         total: Int ->
       val context = requireNotNull(appContext.reactContext?.applicationContext) {
         "Android application context is unavailable"
       }
-      PdtSyncNotifications.update(context, detail, completed, total)
+      PdtSyncNotifications.update(context, jobType, detail, completed, total)
     }
   }
 }

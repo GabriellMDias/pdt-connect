@@ -1,5 +1,5 @@
-import { Type } from 'class-transformer';
-import { ApiProperty } from '@nestjs/swagger';
+import { Type } from "class-transformer";
+import { ApiProperty } from "@nestjs/swagger";
 import {
   ArrayMinSize,
   IsArray,
@@ -12,29 +12,29 @@ import {
   MaxLength,
   Min,
   ValidateNested,
-} from 'class-validator';
+} from "class-validator";
 
 export class MobileSyncEventDto {
   @IsUUID()
-  @ApiProperty({ example: '6d35fc53-c87e-4766-b3f6-70d43f112f8c' })
+  @ApiProperty({ example: "6d35fc53-c87e-4766-b3f6-70d43f112f8c" })
   eventId: string;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  @ApiProperty({ example: 'mobile.noop' })
+  @ApiProperty({ example: "mobile.noop" })
   eventType: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(120)
-  @ApiProperty({ required: false, example: 'inventory' })
+  @ApiProperty({ required: false, example: "inventory" })
   aggregateType?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  @ApiProperty({ required: false, example: 'inventory:store:1' })
+  @ApiProperty({ required: false, example: "inventory:store:1" })
   aggregateKey?: string;
 
   @IsOptional()
@@ -47,8 +47,25 @@ export class MobileSyncEventDto {
   @IsOptional()
   @IsString()
   @MaxLength(120)
-  @ApiProperty({ required: false, example: 'device-android-01' })
+  @ApiProperty({ required: false, example: "device-android-01" })
   deviceId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @ApiProperty({
+    required: false,
+    description: "Usuario que criou o evento offline.",
+  })
+  actorUserId?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @ApiProperty({ required: false })
+  authorizationRevision?: number;
 
   @Type(() => Number)
   @IsInt()
@@ -58,9 +75,9 @@ export class MobileSyncEventDto {
 
   @IsObject()
   @ApiProperty({
-    type: 'object',
+    type: "object",
     additionalProperties: true,
-    example: { message: 'hello' },
+    example: { message: "hello" },
   })
   payload: Record<string, unknown>;
 }

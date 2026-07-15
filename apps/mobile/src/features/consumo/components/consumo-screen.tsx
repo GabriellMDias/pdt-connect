@@ -19,7 +19,9 @@ import {
   exportOperationalRoutineTxt,
 } from '@/src/features/shared/operational-export/services/operational-txt-export.service';
 import { TransmissionHeader } from '@/src/features/shared/operational-entry/components/transmission-header';
+import { formatPtBrCount } from '@/src/features/shared/text/pt-br';
 import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import {
   countLocalConsumoEntries,
   getConsumoCatalogLastSyncedAt,
@@ -36,7 +38,7 @@ import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-p
 const PAGE_SIZE = 80;
 
 function deriveErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Nao foi possivel concluir a operacao.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 export function ConsumoScreen() {
@@ -45,8 +47,7 @@ export function ConsumoScreen() {
   const styles = useThemedStyles(createStyles);
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
-  const availableStores = useAuthStore((state) => state.availableStores);
-  const sessionMode = useAuthStore((state) => state.sessionMode);
+  const currentStore = useAuthStore((state) => state.currentStore);
 
   const [entries, setEntries] = useState<LocalConsumoEntry[]>([]);
   const [reasons, setReasons] = useState<LocalConsumptionReason[]>([]);
@@ -63,12 +64,6 @@ export function ConsumoScreen() {
   const currentOffsetRef = useRef(0);
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef('');
-
-  const canPushEvents = sessionMode === 'online';
-  const currentStore =
-    currentStoreId != null
-      ? availableStores.find((store) => store.id === currentStoreId) ?? null
-      : null;
 
   const loadEntriesPage = useCallback(
     async (mode: 'reset' | 'append') => {
@@ -144,6 +139,7 @@ export function ConsumoScreen() {
     hasMoreRef.current = true;
     await loadEntriesPage('reset');
   }, [loadEntriesPage]);
+  useTransmissionDataRefresh('consumption', resetAndReloadEntries);
 
   useFocusEffect(
     useCallback(() => {
@@ -165,14 +161,6 @@ export function ConsumoScreen() {
   async function handleTransmit(triggerSource: string) {
     if (!currentUser || !currentStoreId) return;
 
-    if (!canPushEvents) {
-      Alert.alert(
-        'Transmissao indisponivel',
-        'Erro ao comunicar com o servidor. Verifique a internet e tente novamente.',
-      );
-      return;
-    }
-
     try {
       setIsSyncingEntries(true);
 
@@ -189,16 +177,16 @@ export function ConsumoScreen() {
 
       if (result.eventCount === 0) {
         Alert.alert(
-          'Sem pendencias',
-          'Nao ha pendencias de consumo para transmitir na loja atual.',
+          'Sem pendências',
+          'Não há pendências de consumo para transmitir na loja atual.',
         );
         return;
       }
 
       if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
         Alert.alert(
-          'Transmissao concluida com pendencias',
-          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporarios: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
+          'Transmissão concluída com pendências',
+          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporários: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
         );
       }
     } catch (error) {
@@ -211,7 +199,7 @@ export function ConsumoScreen() {
 
   async function handleExport() {
     if (!currentUser || !currentStoreId) {
-      Alert.alert('Exportacao indisponivel', 'Selecione a loja atual antes de exportar o TXT.');
+      Alert.alert('Exportação indisponível', 'Selecione a loja atual antes de exportar o TXT.');
       return;
     }
 
@@ -225,7 +213,7 @@ export function ConsumoScreen() {
 
       Alert.alert(
         'TXT exportado',
-        `${result.recordCount} registro(s) exportado(s) em ${result.fileName}.`,
+        `${formatPtBrCount(result.recordCount, 'registro exportado', 'registros exportados')} em ${result.fileName}.`,
       );
     } catch (error) {
       Alert.alert('Erro', deriveErrorMessage(error));
@@ -237,16 +225,16 @@ export function ConsumoScreen() {
   function handleOpenReasonModal() {
     if (!currentStoreId) {
       Alert.alert(
-        'Loja atual nao definida',
-        'Sincronize o app e escolha a loja atual na Home ou em Configuracoes antes de lancar consumos.',
+        'Loja atual não definida',
+        'Sincronize o app e escolha a loja atual na Home ou em Configurações antes de lançar consumos.',
       );
       return;
     }
 
     if (reasons.length === 0) {
       Alert.alert(
-        'Tipos indisponiveis',
-        'Nao ha tipos de consumo sincronizados para esta base local.',
+        'Tipos indisponíveis',
+        'Não há tipos de consumo sincronizados para esta base local.',
       );
       return;
     }
@@ -257,7 +245,7 @@ export function ConsumoScreen() {
 
   function handleConfirmReason() {
     if (!currentStoreId || !selectedReasonId) {
-      Alert.alert('Tipo obrigatorio', 'Selecione o tipo de consumo antes de continuar.');
+      Alert.alert('Tipo obrigatório', 'Selecione o tipo de consumo antes de continuar.');
       return;
     }
 
@@ -315,9 +303,9 @@ export function ConsumoScreen() {
         autoCapitalize="characters"
         autoCorrect={false}
         containerStyle={styles.searchField}
-        label="Filtrar lancamentos"
+        label="Filtrar lançamentos"
         leftSlot={<FontAwesome color={theme.colors.text.muted} name="search" size={16} />}
-        placeholder="Codigo, descricao, EAN ou tipo"
+        placeholder="Código, descrição, EAN ou tipo"
         returnKeyType="search"
         value={searchQuery}
         onChangeText={setSearchQuery}
@@ -325,8 +313,8 @@ export function ConsumoScreen() {
 
       <Text style={styles.searchSummary}>
         {searchQuery.trim()
-          ? `Exibindo ${entries.length} de ${totalCount} lancamento(s) filtrados`
-          : `Exibindo ${entries.length} de ${totalCount} lancamento(s)`}
+          ? `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, 'lançamento filtrado', 'lançamentos filtrados')}`
+          : `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, 'lançamento', 'lançamentos')}`}
       </Text>
     </View>
   );
@@ -355,16 +343,16 @@ export function ConsumoScreen() {
                 <Text style={styles.emptyTitle}>
                   {currentStore
                     ? searchQuery.trim()
-                      ? 'Nenhum lancamento encontrado'
-                      : 'Nenhum lancamento de consumo'
-                    : 'Selecione a loja na sincronizacao'}
+                      ? 'Nenhum lançamento encontrado'
+                      : 'Nenhum lançamento de consumo'
+                    : 'Selecione a loja na sincronização'}
                 </Text>
                 <Text style={styles.emptyText}>
                   {currentStore
                     ? searchQuery.trim()
-                      ? 'Nenhum lancamento corresponde ao filtro informado.'
-                      : 'Use o botao + para escolher o tipo e iniciar um novo lancamento.'
-                    : 'O consumo usa a loja atual do app. Sincronize pela Home ou pelas Configuracoes para definir a loja.'}
+                      ? 'Nenhum lançamento corresponde ao filtro informado.'
+                      : 'Use o botão + para escolher o tipo e iniciar um novo lançamento.'
+                    : 'O consumo usa a loja atual do app. Sincronize pela Home ou pelas Configurações para definir a loja.'}
                 </Text>
               </View>
             )

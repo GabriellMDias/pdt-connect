@@ -35,7 +35,7 @@ export class ConsumptionItemRecordedProcessor
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
         "consumption_store_required",
-        "Evento de consumo exige storeId valido no envelope.",
+        "Evento de consumo exige storeId válido no envelope.",
       );
     }
 
@@ -50,14 +50,14 @@ export class ConsumptionItemRecordedProcessor
     if (!Number.isInteger(reasonId) || reasonId <= 0) {
       throw new MobileSyncPermanentError(
         "consumption_invalid_reason",
-        "ReasonId e obrigatorio para registrar consumo.",
+        "ReasonId é obrigatório para registrar consumo.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
         "consumption_invalid_product",
-        "ProductId e obrigatorio para registrar consumo.",
+        "ProductId é obrigatório para registrar consumo.",
       );
     }
 
@@ -78,14 +78,14 @@ export class ConsumptionItemRecordedProcessor
     if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
       throw new MobileSyncPermanentError(
         "consumption_invalid_total_quantity",
-        "Quantidade total invalida para registrar consumo.",
+        "Quantidade total inválida para registrar consumo.",
       );
     }
 
     if (!Number.isFinite(signedQuantity) || signedQuantity === 0) {
       throw new MobileSyncPermanentError(
         "consumption_invalid_signed_quantity",
-        "Quantidade assinada invalida para registrar consumo.",
+        "Quantidade assinada inválida para registrar consumo.",
       );
     }
 

@@ -10,7 +10,7 @@ export function parsePositiveInt(value: string | string[] | undefined) {
 }
 
 export function buildBalancoScanContextKey(storeId: number, balanceId: number) {
-  return `balanco:${storeId}:${balanceId}`;
+  return `balanço:${storeId}:${balanceId}`;
 }
 
 export function isOpenBalanceStatus(statusCode: number | null | undefined) {
@@ -30,7 +30,7 @@ export function formatBalanceStatus(statusCode: number | null | undefined) {
     return 'Excluido';
   }
 
-  return 'Status nao informado';
+  return 'Status não informado';
 }
 
 export function formatBalanceOptionLabel(balance: Pick<LocalBalanceHeader, 'id' | 'description'>) {

@@ -14,9 +14,9 @@ export function BalancoBarcodeScannerScreen() {
   return (
     <ProductBarcodeScannerScreen
       contextKey={storeId && balanceId ? buildBalancoScanContextKey(storeId, balanceId) : 'balanco:unknown'}
-      description="Aponte a camera para o codigo de barras do produto do balanco."
+      description="Aponte a câmera para o código de barras do produto do balanço."
       storeId={storeId}
-      title="Ler codigo de barras"
+      title="Ler código de barras"
     />
   );
 }

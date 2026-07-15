@@ -28,9 +28,9 @@ async function applyPendingMigrations(db: SQLiteDatabase): Promise<void> {
       `${DB_LOG_PREFIX} applying migration v${migration.version} (${migration.name})`,
     );
 
-    await runInTransaction(db, async () => {
-      await migration.up(db);
-      await writeSchemaVersion(db, migration.version);
+    await runInTransaction(db, async (transaction) => {
+      await migration.up(transaction as SQLiteDatabase);
+      await writeSchemaVersion(transaction as SQLiteDatabase, migration.version);
     });
 
     currentVersion = migration.version;
@@ -52,12 +52,14 @@ async function repairKnownSchemaDrift(db: SQLiteDatabase): Promise<void> {
   );
   if (syncJobsTable) return;
 
-  const repairMigration = migrations.find((migration) => migration.version === 15);
+  const repairMigration = migrations.find(
+    (migration) => migration.version === LATEST_MIGRATION_VERSION,
+  );
   if (!repairMigration) return;
 
-  console.warn(`${DB_LOG_PREFIX} repairing missing sync_jobs table`);
-  await runInTransaction(db, async () => {
-    await repairMigration.up(db);
+  console.warn(`${DB_LOG_PREFIX} repairing missing sync_jobs table at latest schema`);
+  await runInTransaction(db, async (transaction) => {
+    await repairMigration.up(transaction as SQLiteDatabase);
   });
 }
 

@@ -162,7 +162,7 @@ export async function createLocalTrocaEntry(
   input: CreateTrocaEntryInput,
 ): Promise<CreateLocalTrocaEntryResult> {
   if (input.quantityInput <= 0 || input.packageCount <= 0 || input.totalQuantity <= 0) {
-    throw new Error('Informe quantidade e embalagem validas para salvar a troca.');
+    throw new Error('Informe quantidade e embalagem válidas para salvar a troca.');
   }
 
   const signedQuantity = computeSignedTrocaQuantity(input.movementType, input.totalQuantity);
@@ -210,7 +210,7 @@ export async function createLocalTrocaEntry(
     payload,
   });
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (transaction) => {
     await insertExchangeEntry(
       {
         eventId,
@@ -228,7 +228,7 @@ export async function createLocalTrocaEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
 
     await insertSyncOutboxEvent(
@@ -248,7 +248,7 @@ export async function createLocalTrocaEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
   });
 

@@ -27,8 +27,8 @@ export function TrocaBarcodeScannerScreen() {
     <ProductBarcodeScannerScreen
       contextKey={storeId && reasonId ? buildTrocaScanContextKey(storeId, reasonId) : 'troca:unknown'}
       storeId={storeId}
-      title="Ler codigo de barras"
-      description="Aponte a camera para o codigo de barras do produto da troca."
+      title="Ler código de barras"
+      description="Aponte a câmera para o código de barras do produto da troca."
     />
   );
 }

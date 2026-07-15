@@ -18,30 +18,33 @@ import java.util.concurrent.TimeUnit
 
 internal object PdtSyncScheduler {
   const val INPUT_JOB_ID = "pdt_sync_job_id"
-  private const val UNIQUE_WORK_NAME = "pdt-connect-immediate-sync"
+  const val INPUT_JOB_TYPE = "pdt_background_job_type"
+  private const val UNIQUE_WORK_NAME = "pdt-connect-heavy-background-job"
   private const val UIDT_JOB_ID = 0x504454
 
-  fun enqueue(context: Context, jobId: String): Map<String, Any> {
+  fun enqueue(context: Context, jobType: String, jobId: String): Map<String, Any> {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       try {
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
         val pending = scheduler.getPendingJob(UIDT_JOB_ID)
-        if (pending != null) {
-          return mapOf("mechanism" to "uidt", "scheduled" to false)
-        }
-        val extras = PersistableBundle().apply { putString(INPUT_JOB_ID, jobId) }
-        val jobInfo = JobInfo.Builder(
-          UIDT_JOB_ID,
-          ComponentName(context, PdtSyncTransferJobService::class.java),
-        )
-          .setExtras(extras)
-          .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-          .setBackoffCriteria(30_000L, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
-          .setPersisted(true)
-          .setUserInitiated(true)
-          .build()
-        if (scheduler.schedule(jobInfo) == JobScheduler.RESULT_SUCCESS) {
-          return mapOf("mechanism" to "uidt", "scheduled" to true)
+        if (pending == null) {
+          val extras = PersistableBundle().apply {
+            putString(INPUT_JOB_ID, jobId)
+            putString(INPUT_JOB_TYPE, jobType)
+          }
+          val jobInfo = JobInfo.Builder(
+            UIDT_JOB_ID,
+            ComponentName(context, PdtSyncTransferJobService::class.java),
+          )
+            .setExtras(extras)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setBackoffCriteria(30_000L, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
+            .setPersisted(true)
+            .setUserInitiated(true)
+            .build()
+          if (scheduler.schedule(jobInfo) == JobScheduler.RESULT_SUCCESS) {
+            return mapOf("mechanism" to "uidt", "scheduled" to true)
+          }
         }
       } catch (_: Throwable) {
         // The fallback below covers devices that reject UIDT scheduling.
@@ -49,7 +52,7 @@ internal object PdtSyncScheduler {
     }
 
     val request = OneTimeWorkRequestBuilder<PdtSyncWorker>()
-      .setInputData(workDataOf(INPUT_JOB_ID to jobId))
+      .setInputData(workDataOf(INPUT_JOB_ID to jobId, INPUT_JOB_TYPE to jobType))
       .setConstraints(
         Constraints.Builder()
           .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -60,7 +63,7 @@ internal object PdtSyncScheduler {
       .build()
     WorkManager.getInstance(context).enqueueUniqueWork(
       UNIQUE_WORK_NAME,
-      ExistingWorkPolicy.KEEP,
+      ExistingWorkPolicy.APPEND_OR_REPLACE,
       request,
     )
     return mapOf("mechanism" to "work_manager", "scheduled" to true)

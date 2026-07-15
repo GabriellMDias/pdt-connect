@@ -49,7 +49,7 @@ const ROUTINE_CONFIG: Record<
 
 function assertDevSeedEnabled(): void {
   if (!DEV_LOCAL_SEED_ENABLED) {
-    throw new Error('O debug de performance nao esta disponivel nesta build.');
+    throw new Error('O debug de performance não está disponível nesta build.');
   }
 }
 

@@ -1,38 +1,74 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
-import { useRouter } from "expo-router";
 import { Button, Card, Select, type SelectOption } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
+import { DEV_LOCAL_SEED_ENABLED } from "@/src/features/dev-seed/config";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
+import { getSyncBackgroundDescription } from "@/src/features/sync/background/sync-scheduler";
 import {
   StoreSelectorModal,
   getSelectableSyncStores,
 } from "@/src/features/sync/components/store-selector-modal";
-import { getSyncBackgroundDescription } from "@/src/features/sync/background/sync-scheduler";
-import { DEV_LOCAL_SEED_ENABLED } from "@/src/features/dev-seed/config";
 import { SyncJobStatusCard } from "@/src/features/sync/components/sync-job-status-card";
 import type { AppThemeMode } from "@/src/theme/colors";
-import { spacing, typography } from "@/src/theme/tokens";
 import {
   useAppTheme,
   useThemedStyles,
   type AppTheme,
 } from "@/src/theme/theme-provider";
+import { spacing, typography } from "@/src/theme/tokens";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { StyleSheet, Switch, Text, View } from "react-native";
+
+type SettingsToggleRowProps = {
+  title: string;
+  helper: string;
+  value: boolean;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  onValueChange: (value: boolean) => void;
+};
+
+function SettingsToggleRow({
+  title,
+  helper,
+  value,
+  disabled = false,
+  accessibilityLabel,
+  onValueChange,
+}: SettingsToggleRowProps) {
+  const { colors, isDark } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+
+  return (
+    <View style={styles.toggleRow}>
+      <View style={styles.toggleCopy}>
+        <Text style={styles.toggleTitle}>{title}</Text>
+        <Text style={styles.toggleHelper}>{helper}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={accessibilityLabel ?? title}
+        disabled={disabled}
+        thumbColor={
+          value ? colors.text.onAccent : isDark ? "#F3F4F6" : "#FFFFFF"
+        }
+        trackColor={{
+          false: isDark ? "#6B7280" : "#9CA3AF",
+          true: colors.brand.primary,
+        }}
+        value={value}
+        onValueChange={onValueChange}
+      />
+    </View>
+  );
+}
 
 export function SettingsScreen() {
   const router = useRouter();
-  const { colors, isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const availableStores = useAuthStore((state) => state.availableStores);
   const currentUserId = useAuthStore((state) => state.currentUser?.id ?? null);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
+  const currentStore = useAuthStore((state) => state.currentStore);
   const autoTransmitEnabled = useAuthStore(
     (state) => state.autoTransmitEnabled,
   );
@@ -41,10 +77,6 @@ export function SettingsScreen() {
   );
   const appTheme = useAuthStore((state) => state.appTheme);
   const errorMessage = useAuthStore((state) => state.errorMessage);
-  const isSyncingApp = useAuthStore((state) => state.isSyncingApp);
-  const syncProgressScope = useAuthStore((state) => state.syncProgressScope);
-  const syncProgressLabel = useAuthStore((state) => state.syncProgressLabel);
-  const syncProgressDetail = useAuthStore((state) => state.syncProgressDetail);
   const syncAppData = useAuthStore((state) => state.syncAppData);
   const setAutoTransmitEnabled = useAuthStore(
     (state) => state.setAutoTransmitEnabled,
@@ -55,7 +87,10 @@ export function SettingsScreen() {
   );
 
   const [storeModalVisible, setStoreModalVisible] = useState(false);
-  const [trackingSyncJob, setTrackingSyncJob] = useState(false);
+  const [savingTransmissionPreference, setSavingTransmissionPreference] =
+    useState(false);
+  const [transmissionPreferenceError, setTransmissionPreferenceError] =
+    useState<string | null>(null);
   const [savingQuantityPreference, setSavingQuantityPreference] =
     useState(false);
   const [quantityPreferenceError, setQuantityPreferenceError] = useState<
@@ -69,10 +104,6 @@ export function SettingsScreen() {
     setPendingStoreId(currentStoreId);
   }, [currentStoreId]);
 
-  const currentStore = useMemo(
-    () => availableStores.find((store) => store.id === currentStoreId) ?? null,
-    [availableStores, currentStoreId],
-  );
   const selectableStores = useMemo(
     () => getSelectableSyncStores(availableStores),
     [availableStores],
@@ -82,12 +113,10 @@ export function SettingsScreen() {
       {
         value: "dark",
         label: "Dark",
-        description: "Padrao operacional do app",
       },
       {
         value: "light",
         label: "Light",
-        description: "Modo claro para teste e uso alternativo",
       },
     ],
     [],
@@ -96,10 +125,9 @@ export function SettingsScreen() {
   async function handleConfirmSync() {
     if (!pendingStoreId) return;
 
-    const synced = await syncAppData(pendingStoreId, "settings_sync");
-    if (synced) {
-      setTrackingSyncJob(true);
-    }
+    const storeId = pendingStoreId;
+    setStoreModalVisible(false);
+    await syncAppData(storeId, "settings_sync");
   }
 
   async function handleQuantityPreferenceChange(enabled: boolean) {
@@ -113,10 +141,28 @@ export function SettingsScreen() {
       setQuantityPreferenceError(
         error instanceof Error
           ? error.message
-          : "Nao foi possivel salvar a preferencia de quantidade.",
+          : "Não foi possível salvar a preferência de quantidade.",
       );
     } finally {
       setSavingQuantityPreference(false);
+    }
+  }
+
+  async function handleTransmissionPreferenceChange(enabled: boolean) {
+    if (savingTransmissionPreference) return;
+
+    setSavingTransmissionPreference(true);
+    setTransmissionPreferenceError(null);
+    try {
+      await setAutoTransmitEnabled(enabled);
+    } catch (error) {
+      setTransmissionPreferenceError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar a preferência de transmissão.",
+      );
+    } finally {
+      setSavingTransmissionPreference(false);
     }
   }
 
@@ -126,10 +172,10 @@ export function SettingsScreen() {
         contentContainerStyle={styles.screenContent}
         onBackPress={() => router.back()}
         scrollable
-        title="Configuracoes"
+        title="Configurações"
       >
         <Card style={styles.card}>
-          <Text style={styles.cardTitle}>Sincronizacao</Text>
+          <Text style={styles.cardTitle}>Sincronização</Text>
 
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Loja atual</Text>
@@ -146,12 +192,10 @@ export function SettingsScreen() {
             block
             disabled={selectableStores.length === 0}
             label="Sincronizar"
-            loading={isSyncingApp}
             onPress={() => {
               setPendingStoreId(
                 currentStoreId ?? selectableStores[0]?.id ?? null,
               );
-              setTrackingSyncJob(false);
               setStoreModalVisible(true);
             }}
           />
@@ -160,7 +204,7 @@ export function SettingsScreen() {
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Tema</Text>
           <Select
-            helper="Dark e o padrao. Use Light para testar a base nova de tema."
+            helper="Dark é o padrão. Use Light para testar a base nova de tema."
             options={themeOptions}
             value={appTheme}
             onChange={(value) => {
@@ -170,92 +214,37 @@ export function SettingsScreen() {
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.cardTitle}>Transmissao</Text>
+          <Text style={styles.cardTitle}>Transmissão</Text>
 
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleCopy}>
-              <Text style={styles.toggleTitle}>
-                Transmissao automatica do app
-              </Text>
-              <Text style={styles.toggleHelper}>
-                Quando ativado, cada rotina pode tentar transmitir logo após
-                salvar, sem depender exclusivamente do botao Transmitir.
-              </Text>
-            </View>
+          <SettingsToggleRow
+            accessibilityLabel="Transmissão automática do app"
+            disabled={savingTransmissionPreference || currentUserId == null}
+            helper="Quando ativado, cada rotina pode tentar transmitir logo após salvar, sem depender exclusivamente do botão Transmitir."
+            title="Transmissão automática do app"
+            value={autoTransmitEnabled}
+            onValueChange={(value) => {
+              void handleTransmissionPreferenceChange(value);
+            }}
+          />
 
-            <Switch
-              thumbColor={
-                autoTransmitEnabled
-                  ? colors.text.onAccent
-                  : isDark
-                    ? "#F3F4F6"
-                    : "#FFFFFF"
-              }
-              trackColor={{
-                false: isDark ? "#6B7280" : "#9CA3AF",
-                true: colors.brand.primary,
-              }}
-              value={autoTransmitEnabled}
-              onValueChange={(value) => {
-                void setAutoTransmitEnabled(value);
-              }}
-            />
-          </View>
+          {transmissionPreferenceError ? (
+            <Text style={styles.errorText}>{transmissionPreferenceError}</Text>
+          ) : null}
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.cardTitle}>Digitacao de quantidades</Text>
+          <Text style={styles.cardTitle}>Digitação de quantidades</Text>
 
-          <Pressable
-            accessibilityHint="Ativa ou desativa o posicionamento automatico dos digitos nas casas decimais."
+          <SettingsToggleRow
             accessibilityLabel="Preencher casas decimais automaticamente"
-            accessibilityRole="switch"
-            accessibilityState={{
-              checked: quantityAutoDecimalShift,
-              disabled: savingQuantityPreference || currentUserId == null,
-            }}
             disabled={savingQuantityPreference || currentUserId == null}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.toggleRow,
-              pressed ? styles.toggleRowPressed : null,
-            ]}
-            onPress={() => {
-              void handleQuantityPreferenceChange(!quantityAutoDecimalShift);
+            helper="Quando ativado, os números digitados são posicionados automaticamente nas casas decimais."
+            title="Preencher casas decimais automaticamente"
+            value={quantityAutoDecimalShift}
+            onValueChange={(value) => {
+              void handleQuantityPreferenceChange(value);
             }}
-          >
-            <View style={styles.toggleCopy}>
-              <Text style={styles.toggleTitle}>
-                Preencher casas decimais automaticamente
-              </Text>
-              <Text style={styles.toggleHelper}>
-                Quando ativado, os numeros digitados sao posicionados
-                automaticamente nas casas decimais. Exemplo: 1244 sera
-                interpretado como 1,244.
-              </Text>
-            </View>
-
-            {savingQuantityPreference ? (
-              <ActivityIndicator color={colors.brand.primary} size="small" />
-            ) : (
-              <Switch
-                accessible={false}
-                pointerEvents="none"
-                thumbColor={
-                  quantityAutoDecimalShift
-                    ? colors.text.onAccent
-                    : isDark
-                      ? "#F3F4F6"
-                      : "#FFFFFF"
-                }
-                trackColor={{
-                  false: isDark ? "#6B7280" : "#9CA3AF",
-                  true: colors.brand.primary,
-                }}
-                value={quantityAutoDecimalShift}
-              />
-            )}
-          </Pressable>
+          />
 
           {quantityPreferenceError ? (
             <Text style={styles.errorText}>{quantityPreferenceError}</Text>
@@ -266,8 +255,8 @@ export function SettingsScreen() {
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>Debug de performance</Text>
             <Text style={styles.cardText}>
-              Gere massa local, acompanhe contagens, transmita por rotina e
-              abra rapidamente as telas operacionais para testar volume.
+              Gere massa local, acompanhe contagens, transmita por rotina e abra
+              rapidamente as telas operacionais para testar volume.
             </Text>
 
             <Button
@@ -289,18 +278,11 @@ export function SettingsScreen() {
         confirmLabel="Sincronizar"
         description={getSyncBackgroundDescription()}
         errorMessage={errorMessage}
-        loading={isSyncingApp}
-        progressScope={syncProgressScope}
-        progressDetail={syncProgressDetail}
-        progressLabel={syncProgressLabel}
         selectedStoreId={pendingStoreId}
         stores={selectableStores}
-        syncUserId={currentUserId}
         title="Selecionar loja"
-        trackPersistedJob={trackingSyncJob}
         visible={storeModalVisible}
         onClose={() => {
-          setTrackingSyncJob(false);
           setStoreModalVisible(false);
         }}
         onConfirm={() => {
@@ -348,9 +330,6 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.md,
       minHeight: 56,
       borderRadius: 12,
-    },
-    toggleRowPressed: {
-      opacity: 0.75,
     },
     toggleCopy: {
       flex: 1,

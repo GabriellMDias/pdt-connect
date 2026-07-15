@@ -25,8 +25,8 @@ export function BalancoSelectorModal({
 }: BalancoSelectorModalProps) {
   return (
     <OperationalSelectModal
-      emptyMessage="Nenhum balanco em aberto encontrado para a loja atual."
-      eyebrow="Balanco"
+      emptyMessage="Nenhum balanço em aberto encontrado para a loja atual."
+      eyebrow="Balanço"
       options={balances.map((balance) => ({
         value: balance.id,
         label: formatBalanceOptionLabel(balance),
@@ -34,11 +34,11 @@ export function BalancoSelectorModal({
         searchText: `${balance.id} ${balance.description} ${balance.stockLabel}`,
       }))}
       searchable
-      searchPlaceholder="Pesquisar por numero, descricao ou estoque"
-      selectLabel="Balanco"
-      selectPlaceholder="Selecionar balanco"
-      subtitle="Escolha o balanco em aberto que recebera a coleta."
-      title="Novo lancamento"
+      searchPlaceholder="Pesquisar por número, descrição ou estoque"
+      selectLabel="Balanço"
+      selectPlaceholder="Selecionar balanço"
+      subtitle="Escolha o balanço em aberto que receberá a coleta."
+      title="Novo lançamento"
       value={selectedBalanceId}
       visible={visible}
       onChange={onChange}

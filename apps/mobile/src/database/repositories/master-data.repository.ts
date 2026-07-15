@@ -86,9 +86,9 @@ export async function replaceMasterStores(
   const executor = await resolveExecutor(db);
   const syncedStoreIds = stores.map((store) => store.id);
 
-  const persistStores = async () => {
+  const persistStores = async (target: DatabaseExecutor = executor) => {
     for (const store of stores) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO master_stores (
             id,
@@ -122,7 +122,7 @@ export async function replaceMasterStores(
 
     if (syncedStoreIds.length > 0) {
       const placeholders = syncedStoreIds.map(() => '?').join(', ');
-      await executor.runAsync(
+      await target.runAsync(
         `DELETE FROM master_stores WHERE id NOT IN (${placeholders})`,
         syncedStoreIds,
       );
@@ -166,11 +166,11 @@ export async function replaceUserPermissionScopes(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persistScopes = async () => {
-    await executor.runAsync('DELETE FROM user_permission_scopes WHERE user_id = ?', [userId]);
+  const persistScopes = async (target: DatabaseExecutor = executor) => {
+    await target.runAsync('DELETE FROM user_permission_scopes WHERE user_id = ?', [userId]);
 
     for (const scope of scopes) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO user_permission_scopes (
             user_id,

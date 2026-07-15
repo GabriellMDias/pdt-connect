@@ -21,12 +21,12 @@ export function ConsumoReasonModal({
   return (
     <MovementReasonModal
       eyebrow="Consumo"
-      emptyMessage="Execute a sincronizacao global antes de lancar consumos."
+      emptyMessage="Execute a sincronização global antes de lançar consumos."
       reasons={reasons}
       selectLabel="Tipo de consumo"
       selectPlaceholder="Selecionar tipo de consumo"
       selectedReasonId={selectedReasonId}
-      subtitle="Escolha o tipo de consumo antes de iniciar o lancamento."
+      subtitle="Escolha o tipo de consumo antes de iniciar o lançamento."
       title="Selecionar tipo"
       visible={visible}
       onClose={onClose}

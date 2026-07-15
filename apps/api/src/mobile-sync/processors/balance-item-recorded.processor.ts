@@ -38,7 +38,7 @@ export class BalanceItemRecordedProcessor implements MobileSyncEventProcessor {
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
         "balance_store_required",
-        "Evento de balanco exige storeId valido no envelope.",
+        "Evento de balanço exige storeId válido no envelope.",
       );
     }
 
@@ -53,42 +53,42 @@ export class BalanceItemRecordedProcessor implements MobileSyncEventProcessor {
     if (!Number.isInteger(balanceId) || balanceId <= 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_balance",
-        "BalanceId e obrigatorio para registrar balanco.",
+        "BalanceId é obrigatório para registrar balanço.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_product",
-        "ProductId e obrigatorio para registrar balanco.",
+        "ProductId é obrigatório para registrar balanço.",
       );
     }
 
     if (!Number.isFinite(quantityInput) || quantityInput <= 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_quantity_input",
-        "Quantidade informada e obrigatória para registrar balanco.",
+        "Quantidade informada é obrigatória para registrar balanço.",
       );
     }
 
     if (!Number.isFinite(packageCount) || packageCount <= 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_package_count",
-        "Embalagem informada e obrigatória para registrar balanco.",
+        "Embalagem informada é obrigatória para registrar balanço.",
       );
     }
 
     if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_total_quantity",
-        "Quantidade total invalida para registrar balanco.",
+        "Quantidade total inválida para registrar balanço.",
       );
     }
 
     if (!Number.isFinite(signedQuantity) || signedQuantity === 0) {
       throw new MobileSyncPermanentError(
         "balance_invalid_signed_quantity",
-        "Quantidade assinada invalida para registrar balanco.",
+        "Quantidade assinada inválida para registrar balanço.",
       );
     }
 

@@ -79,7 +79,7 @@ function buildExportFileName(request: ExportRoutineRequest): string {
   const storeSegment = `loja-${request.storeId}`;
 
   if (request.routineKey === 'balanco') {
-    return `${routineSegment}-${storeSegment}-balanco-${request.balanceId}-${timestamp}.txt`;
+    return `${routineSegment}-${storeSegment}-balanço-${request.balanceId}-${timestamp}.txt`;
   }
 
   return `${routineSegment}-${storeSegment}-${timestamp}.txt`;
@@ -186,7 +186,7 @@ async function saveTxtToDocuments(payload: {
     );
 
   if (!permission.granted) {
-    throw new Error('Exportacao cancelada. Nenhuma pasta foi autorizada para salvar o TXT.');
+    throw new Error('Exportação cancelada. Nenhuma pasta foi autorizada para salvar o TXT.');
   }
 
   const targetDirectoryUri = permission.directoryUri ?? rootDocumentsUri;
@@ -210,11 +210,11 @@ function resolveRoutineLabel(routineKey: ExportRoutineKey): string {
     case 'consumo':
       return 'Consumo';
     case 'producao':
-      return 'Producao';
+      return 'Produção';
     case 'balanco':
-      return 'Balanco';
+      return 'Balanço';
     default:
-      return 'Exportacao';
+      return 'Exportação';
   }
 }
 
@@ -416,7 +416,7 @@ export async function exportOperationalRoutineTxt(
   const records = await loadExportRecords(request);
 
   if (records.length === 0) {
-    throw new Error('Nao ha dados coletados para exportar nesta rotina.');
+    throw new Error('Não há dados coletados para exportar nesta rotina.');
   }
 
   const fileName = buildExportFileName(request);

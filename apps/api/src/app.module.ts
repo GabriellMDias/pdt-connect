@@ -36,6 +36,7 @@ import { MobileSyncModule } from "./mobile-sync/mobile-sync.module";
 import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
 import { EmailModule } from "./email/email.module";
 import { FinanceiroFluxoMensalModule } from "./financeiro/fluxo-mensal/fluxo-mensal.module";
+import { MobileDeviceModule } from "./mobile-device/mobile-device.module";
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { FinanceiroFluxoMensalModule } from "./financeiro/fluxo-mensal/fluxo-men
     FinanceiroFluxoMensalModule,
     MobileSyncModule,
     MobileUpdatesModule,
+    MobileDeviceModule,
   ],
   controllers: [AppController],
   providers: [AppService],

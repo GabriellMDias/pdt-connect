@@ -283,7 +283,7 @@ export async function createLocalProducaoEntry(
   input: CreateProducaoEntryInput,
 ): Promise<CreateLocalProducaoEntryResult> {
   if (!Number.isFinite(input.quantityInput) || input.quantityInput <= 0) {
-    throw new Error('Informe uma quantidade valida para salvar a producao.');
+    throw new Error('Informe uma quantidade válida para salvar a produção.');
   }
 
   const now = new Date().toISOString();
@@ -311,7 +311,7 @@ export async function createLocalProducaoEntry(
     payload,
   });
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (transaction) => {
     await insertProductionEntry(
       {
         eventId,
@@ -325,7 +325,7 @@ export async function createLocalProducaoEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
 
     await insertSyncOutboxEvent(
@@ -345,7 +345,7 @@ export async function createLocalProducaoEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
   });
 

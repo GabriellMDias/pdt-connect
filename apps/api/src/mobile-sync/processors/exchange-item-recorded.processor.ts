@@ -33,7 +33,7 @@ export class ExchangeItemRecordedProcessor implements MobileSyncEventProcessor {
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
         "exchange_store_required",
-        "Evento de troca exige storeId valido no envelope.",
+        "Evento de troca exige storeId válido no envelope.",
       );
     }
 
@@ -48,14 +48,14 @@ export class ExchangeItemRecordedProcessor implements MobileSyncEventProcessor {
     if (!Number.isInteger(reasonId) || reasonId <= 0) {
       throw new MobileSyncPermanentError(
         "exchange_invalid_reason",
-        "ReasonId e obrigatorio para registrar troca.",
+        "ReasonId é obrigatório para registrar troca.",
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
         "exchange_invalid_product",
-        "ProductId e obrigatorio para registrar troca.",
+        "ProductId é obrigatório para registrar troca.",
       );
     }
 
@@ -76,14 +76,14 @@ export class ExchangeItemRecordedProcessor implements MobileSyncEventProcessor {
     if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
       throw new MobileSyncPermanentError(
         "exchange_invalid_total_quantity",
-        "Quantidade total invalida para registrar troca.",
+        "Quantidade total inválida para registrar troca.",
       );
     }
 
     if (!Number.isFinite(signedQuantity) || signedQuantity === 0) {
       throw new MobileSyncPermanentError(
         "exchange_invalid_signed_quantity",
-        "Quantidade assinada invalida para registrar troca.",
+        "Quantidade assinada inválida para registrar troca.",
       );
     }
 

@@ -148,6 +148,11 @@
     "label": "Consultar logs de transmissao mobile",
     "useStorePermission": true
   },
+  {
+    "code": "mobile:provisionarDispositivo",
+    "label": "Provisionar dispositivos mobile",
+    "useStorePermission": true
+  },
   { "code": "mobile-releases:consultar", "label": "Consultar versoes Mobile" },
   { "code": "mobile-releases:publicar", "label": "Publicar versoes Mobile" },
   { "code": "mobile-releases:baixar", "label": "Baixar versoes Mobile" }

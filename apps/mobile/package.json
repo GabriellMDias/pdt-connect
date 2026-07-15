@@ -1,7 +1,7 @@
 {
   "name": "pdt-mobile",
   "main": "index.js",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -10,11 +10,14 @@
     "web": "expo start --web",
     "build:android:apk": "npx eas build -p android --profile android-apk",
     "lint": "expo lint",
+    "check:texts": "node scripts/review-visible-texts.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
+    "@noble/ciphers": "^1.3.0",
+    "@noble/hashes": "^1.8.0",
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
@@ -35,6 +38,7 @@
     "expo-linking": "~8.0.11",
     "expo-network": "~8.0.8",
     "expo-router": "~6.0.23",
+    "expo-secure-store": "~15.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",

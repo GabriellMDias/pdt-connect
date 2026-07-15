@@ -16,6 +16,7 @@ import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
 import { exportOperationalRoutineTxt } from "@/src/features/shared/operational-export/services/operational-txt-export.service";
 import { enqueuePendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import {
   countLocalRuptureEntries,
   getRuptureCatalogLastSyncedAt,
@@ -26,6 +27,7 @@ import { RuptureFab } from "@/src/features/rupture/components/rupture-fab";
 import { RuptureListItem } from "@/src/features/rupture/components/rupture-list-item";
 import { RuptureShelfModal } from "@/src/features/rupture/components/rupture-shelf-modal";
 import { TransmissionHeader } from "@/src/features/shared/operational-entry/components/transmission-header";
+import { formatPtBrCount } from "@/src/features/shared/text/pt-br";
 import type { LocalRuptureEntry } from "@/src/features/rupture/types";
 import { spacing, typography } from "@/src/theme/tokens";
 import {
@@ -39,7 +41,7 @@ const PAGE_SIZE = 80;
 function deriveErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
-    : "Nao foi possivel concluir a operacao.";
+    : "Não foi possível concluir a operação.";
 }
 
 export function RuptureScreen() {
@@ -48,8 +50,7 @@ export function RuptureScreen() {
   const styles = useThemedStyles(createStyles);
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
-  const availableStores = useAuthStore((state) => state.availableStores);
-  const sessionMode = useAuthStore((state) => state.sessionMode);
+  const currentStore = useAuthStore((state) => state.currentStore);
 
   const [entries, setEntries] = useState<LocalRuptureEntry[]>([]);
   const [catalogLastSyncedAt, setCatalogLastSyncedAt] = useState<string | null>(
@@ -67,12 +68,6 @@ export function RuptureScreen() {
   const currentOffsetRef = useRef(0);
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef("");
-
-  const canPushEvents = sessionMode === "online";
-  const currentStore =
-    currentStoreId != null
-      ? (availableStores.find((store) => store.id === currentStoreId) ?? null)
-      : null;
 
   const loadEntriesPage = useCallback(
     async (mode: "reset" | "append") => {
@@ -139,6 +134,7 @@ export function RuptureScreen() {
     hasMoreRef.current = true;
     await loadEntriesPage("reset");
   }, [loadEntriesPage]);
+  useTransmissionDataRefresh('rupture', resetAndReloadEntries);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,14 +156,6 @@ export function RuptureScreen() {
   async function handleTransmit(triggerSource: string) {
     if (!currentUser || !currentStoreId) return;
 
-    if (!canPushEvents) {
-      Alert.alert(
-        "Transmissao indisponivel",
-        "Erro ao comunicar com o servidor. Verifique a internet e tente novamente.",
-      );
-      return;
-    }
-
     try {
       setIsSyncingEntries(true);
 
@@ -184,16 +172,16 @@ export function RuptureScreen() {
 
       if (result.eventCount === 0) {
         Alert.alert(
-          "Sem pendencias",
-          "Nao ha pendencias de ruptura para transmitir na loja atual.",
+          "Sem pendências",
+          "Não há pendências de ruptura para transmitir na loja atual.",
         );
         return;
       }
 
       if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
         Alert.alert(
-          "Transmissao concluida com pendencias",
-          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporarios: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
+          "Transmissão concluída com pendências",
+          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporários: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
         );
       }
     } catch (error) {
@@ -207,7 +195,7 @@ export function RuptureScreen() {
   async function handleExport() {
     if (!currentUser || !currentStoreId) {
       Alert.alert(
-        "Exportacao indisponivel",
+        "Exportação indisponível",
         "Selecione a loja atual antes de exportar o TXT.",
       );
       return;
@@ -223,7 +211,7 @@ export function RuptureScreen() {
 
       Alert.alert(
         "TXT exportado",
-        `${result.recordCount} registro(s) exportado(s) em ${result.fileName}.`,
+        `${formatPtBrCount(result.recordCount, "registro exportado", "registros exportados")} em ${result.fileName}.`,
       );
     } catch (error) {
       Alert.alert("Erro", deriveErrorMessage(error));
@@ -235,8 +223,8 @@ export function RuptureScreen() {
   function handleOpenShelfModal() {
     if (!currentStoreId) {
       Alert.alert(
-        "Loja atual nao definida",
-        "Sincronize o app e escolha a loja atual na Home ou em Configuracoes antes de coletar ruptura.",
+        "Loja atual não definida",
+        "Sincronize o app e escolha a loja atual na Home ou em Configurações antes de coletar ruptura.",
       );
       return;
     }
@@ -323,7 +311,7 @@ export function RuptureScreen() {
             size={16}
           />
         }
-        placeholder="Codigo, descricao, EAN ou prateleira"
+        placeholder="Código, descrição, EAN ou prateleira"
         returnKeyType="search"
         value={searchQuery}
         onChangeText={setSearchQuery}
@@ -331,8 +319,8 @@ export function RuptureScreen() {
 
       <Text style={styles.searchSummary}>
         {searchQuery.trim()
-          ? `Exibindo ${entries.length} de ${totalCount} coleta(s) filtradas`
-          : `Exibindo ${entries.length} de ${totalCount} coleta(s)`}
+          ? `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, "coleta filtrada", "coletas filtradas")}`
+          : `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, "coleta", "coletas")}`}
       </Text>
     </View>
   );
@@ -366,14 +354,14 @@ export function RuptureScreen() {
                     ? searchQuery.trim()
                       ? "Nenhuma coleta encontrada"
                       : "Nenhuma coleta de ruptura"
-                    : "Selecione a loja na sincronizacao"}
+                    : "Selecione a loja na sincronização"}
                 </Text>
                 <Text style={styles.emptyText}>
                   {currentStore
                     ? searchQuery.trim()
                       ? "Nenhuma coleta corresponde ao filtro informado."
-                      : "Use o botao + para informar a prateleira e iniciar a coleta de produtos."
-                    : "A ruptura usa a loja atual do app. Sincronize pela Home ou pelas Configuracoes para definir a loja."}
+                      : "Use o botão + para informar a prateleira e iniciar a coleta de produtos."
+                    : "A ruptura usa a loja atual do app. Sincronize pela Home ou pelas Configurações para definir a loja."}
                 </Text>
               </View>
             )

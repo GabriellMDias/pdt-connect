@@ -22,6 +22,8 @@ import {
   type AppTheme,
 } from "@/src/theme/theme-provider";
 import { spacing, typography } from "@/src/theme/tokens";
+import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
+import { hasLocalPermission } from '@/src/features/auth/permissions/permission-access';
 
 type HomeGroupScreenProps = {
   groupId: number;
@@ -67,8 +69,21 @@ export function HomeGroupScreen({ groupId }: HomeGroupScreenProps) {
   const { height } = useWindowDimensions();
   const menuAnimation = useRef(new Animated.Value(0)).current;
   const [menuOpen, setMenuOpen] = useState(false);
+  const userId = useAuthStore((state) => state.currentUser?.id ?? -1);
+  const scopes = useAuthStore((state) => state.permissionScopes);
+  const storeId = useAuthStore((state) => state.currentStoreId);
 
   const group = getHomeNavigationGroupById(groupId);
+  const visibleItems = group?.items.filter(
+    (item) =>
+      !item.permissionCode ||
+      hasLocalPermission({
+        userId,
+        scopes,
+        permissionCode: item.permissionCode,
+        storeId,
+      }),
+  ) ?? [];
   const sheetHeight = Math.min(Math.max(height * 0.7, 380), 560);
 
   useEffect(() => {
@@ -88,7 +103,7 @@ export function HomeGroupScreen({ groupId }: HomeGroupScreenProps) {
         <HomeHeader
           leading="back"
           onLeadingPress={() => router.replace("/home")}
-          title="Grupo invalido"
+          title="Grupo inválido"
         />
       </SafeAreaView>
     );
@@ -121,7 +136,7 @@ export function HomeGroupScreen({ groupId }: HomeGroupScreenProps) {
         </View>
 
         <View style={styles.grid}>
-          {group.items.map((item) => (
+          {visibleItems.map((item) => (
             <View key={item.key} style={styles.gridItem}>
               <HomeMenuCard
                 item={item}

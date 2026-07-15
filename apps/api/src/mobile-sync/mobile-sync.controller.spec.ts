@@ -40,6 +40,7 @@ describe('MobileSyncController', () => {
       storeId: 1,
       syncedAt: '2026-03-18T12:00:00.000Z',
       cursor: null,
+      total: 0,
       items: [],
     }),
   };

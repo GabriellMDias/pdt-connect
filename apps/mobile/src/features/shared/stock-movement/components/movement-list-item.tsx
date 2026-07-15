@@ -33,8 +33,8 @@ function formatSignedQuantity(entry: MovementListEntry) {
 export function MovementListItem<TEntry extends MovementListEntry>({
   entry,
   reasonLabel,
-  deleteTitle = 'Excluir lancamento',
-  deleteHelper = 'Deslize para a direita para remover este lancamento.',
+  deleteTitle = 'Excluir lançamento',
+  deleteHelper = 'Deslize para a direita para remover este lançamento.',
   onRemove,
 }: MovementListItemProps<TEntry>) {
   const styles = useThemedStyles(createStyles);
@@ -51,17 +51,17 @@ export function MovementListItem<TEntry extends MovementListEntry>({
           {reasonLabel}: <Text style={styles.infoValue}>{entry.reasonDescription}</Text>
         </Text>
         <Text style={styles.infoText}>
-          Codigo Interno: <Text style={styles.infoValue}>{entry.productId}</Text>
+          Código interno: <Text style={styles.infoValue}>{entry.productId}</Text>
         </Text>
         <Text style={styles.infoText}>
           Produto: <Text style={styles.infoValue}>{entry.productDescription}</Text>
         </Text>
         <Text style={styles.infoText}>
-          Codigo de Barras:{' '}
+          Código de barras:{' '}
           <Text style={styles.infoValue}>{entry.barcode?.trim() ? entry.barcode : '-'}</Text>
         </Text>
         <Text style={styles.infoText}>
-          Quantidade Coletada: <Text style={styles.infoValue}>{formatSignedQuantity(entry)}</Text>
+          Quantidade coletada: <Text style={styles.infoValue}>{formatSignedQuantity(entry)}</Text>
         </Text>
         {entry.lastErrorMessage ? <Text style={styles.errorText}>{entry.lastErrorMessage}</Text> : null}
       </View>

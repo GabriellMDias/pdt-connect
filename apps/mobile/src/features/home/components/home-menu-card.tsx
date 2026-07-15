@@ -26,7 +26,7 @@ export function HomeMenuCard({ item, onPress }: HomeMenuCardProps) {
       </Text>
 
       <Badge variant={item.status === 'available' ? 'success' : 'warning'}>
-        {item.status === 'available' ? 'Disponivel' : 'Pendente'}
+        {item.status === 'available' ? 'Disponível' : 'Pendente'}
       </Badge>
     </Pressable>
   );

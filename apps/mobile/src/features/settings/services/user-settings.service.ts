@@ -1,6 +1,8 @@
 import {
   deleteUserPreference,
+  getAppMeta,
   getUserPreferenceRow,
+  setAppMeta,
   upsertUserPreference,
 } from '@/src/database/repositories';
 import type { LocalMasterStore } from '@/src/features/bootstrap/types';
@@ -12,6 +14,10 @@ const userPreferenceKeys = {
   legacyRuptureAutoTransmit: 'rupture_auto_transmit',
   appTheme: 'app_theme',
   quantityAutoDecimalShift: 'quantity.autoDecimalShift',
+} as const;
+
+const devicePreferenceKeys = {
+  appTheme: 'ui.app_theme',
 } as const;
 
 export type UserScopedSettings = {
@@ -31,13 +37,18 @@ function parseBoolean(value: string | null | undefined, fallback = false): boole
   return value === '1' || value.toLowerCase() === 'true';
 }
 
-function parseAppTheme(value: string | null | undefined): AppThemeMode {
-  return value === 'light' ? 'light' : 'dark';
+function parseAppTheme(
+  value: string | null | undefined,
+  fallback: AppThemeMode = 'dark',
+): AppThemeMode {
+  if (value === 'light' || value === 'dark') return value;
+  return fallback;
 }
 
 export async function loadUserScopedSettings(
   userId: number,
   availableStores?: readonly Pick<LocalMasterStore, 'id'>[],
+  fallbackTheme: AppThemeMode = 'dark',
 ): Promise<UserScopedSettings> {
   const [
     currentStoreRow,
@@ -66,7 +77,7 @@ export async function loadUserScopedSettings(
       (autoTransmitRow ?? legacyAutoTransmitRow)?.preference_value,
       false,
     ),
-    appTheme: parseAppTheme(appThemeRow?.preference_value),
+    appTheme: parseAppTheme(appThemeRow?.preference_value, fallbackTheme),
     quantityAutoDecimalShift: parseBoolean(
       quantityAutoDecimalShiftRow?.preference_value,
       false,
@@ -135,6 +146,15 @@ export async function setAppThemeForUser(userId: number, theme: AppThemeMode): P
 export async function getAppThemeForUser(userId: number): Promise<AppThemeMode> {
   const row = await getUserPreferenceRow(userId, userPreferenceKeys.appTheme);
   return parseAppTheme(row?.preference_value);
+}
+
+export async function getDeviceAppTheme(): Promise<AppThemeMode> {
+  const row = await getAppMeta(devicePreferenceKeys.appTheme);
+  return parseAppTheme(row?.value);
+}
+
+export async function setDeviceAppTheme(theme: AppThemeMode): Promise<void> {
+  await setAppMeta(devicePreferenceKeys.appTheme, theme, new Date().toISOString());
 }
 
 export async function setQuantityAutoDecimalShiftForUser(

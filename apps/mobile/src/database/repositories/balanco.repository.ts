@@ -316,9 +316,9 @@ export async function getBalanceSignedBalanceByProduct(payload: {
 export async function deleteBalanceEntryWithOutboxByEventId(eventId: string): Promise<void> {
   const db = await getReadyDatabase();
 
-  await runInTransaction(db, async () => {
-    await db.runAsync('DELETE FROM balance_entries WHERE event_id = ?', [eventId]);
-    await db.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
+  await runInTransaction(db, async (transaction) => {
+    await transaction.runAsync('DELETE FROM balance_entries WHERE event_id = ?', [eventId]);
+    await transaction.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
   });
 }
 
@@ -329,8 +329,8 @@ export async function deleteBalanceEntriesByBalanceWithOutbox(payload: {
 }): Promise<void> {
   const db = await getReadyDatabase();
 
-  await runInTransaction(db, async () => {
-    const rows = await db.getAllAsync<{ event_id: string }>(
+  await runInTransaction(db, async (transaction) => {
+    const rows = await transaction.getAllAsync<{ event_id: string }>(
       `
         SELECT event_id
         FROM balance_entries
@@ -348,11 +348,11 @@ export async function deleteBalanceEntriesByBalanceWithOutbox(payload: {
     const placeholders = rows.map(() => '?').join(', ');
     const eventIds = rows.map((row) => row.event_id);
 
-    await db.runAsync(
+    await transaction.runAsync(
       `DELETE FROM balance_entries WHERE event_id IN (${placeholders})`,
       eventIds,
     );
-    await db.runAsync(
+    await transaction.runAsync(
       `DELETE FROM sync_outbox_events WHERE event_id IN (${placeholders})`,
       eventIds,
     );

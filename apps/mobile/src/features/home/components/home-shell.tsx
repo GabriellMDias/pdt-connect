@@ -2,7 +2,6 @@ import { AntDesign, Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   StyleSheet,
   Text,
@@ -59,7 +58,6 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [syncModalVisible, setSyncModalVisible] = useState(false);
-  const [trackingSyncJob, setTrackingSyncJob] = useState(false);
   const [pendingStoreId, setPendingStoreId] = useState<number | null>(null);
 
   const currentUser = useAuthStore((state) => state.currentUser);
@@ -67,28 +65,21 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
   const sessionMode = useAuthStore((state) => state.sessionMode);
   const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
-  const isSyncingApp = useAuthStore((state) => state.isSyncingApp);
-  const syncProgressScope = useAuthStore((state) => state.syncProgressScope);
-  const syncProgressLabel = useAuthStore((state) => state.syncProgressLabel);
-  const syncProgressDetail = useAuthStore((state) => state.syncProgressDetail);
+  const currentStore = useAuthStore((state) => state.currentStore);
   const errorMessage = useAuthStore((state) => state.errorMessage);
   const usersSynced = useAuthStore((state) => state.usersSynced);
   const usersLastSyncedAt = useAuthStore((state) => state.usersLastSyncedAt);
   const availableStores = useAuthStore((state) => state.availableStores);
   const appLastPreparedAt = useAuthStore((state) => state.appLastPreparedAt);
   const syncAppData = useAuthStore((state) => state.syncAppData);
+  const startSyncWithoutSession = useAuthStore(
+    (state) => state.startSyncWithoutSession,
+  );
   const logout = useAuthStore((state) => state.logout);
 
   const drawerWidth = Math.min(width * 0.75, 360);
   const sheetHeight = Math.min(Math.max(height * 0.7, 380), 560);
-  const currentUserName = currentUserContext?.name ?? currentUser?.name ?? 'Usuario';
-  const currentStore = useMemo(
-    () =>
-      currentStoreId != null
-        ? availableStores.find((store) => store.id === currentStoreId) ?? null
-        : null,
-    [availableStores, currentStoreId],
-  );
+  const currentUserName = currentUserContext?.name ?? currentUser?.name ?? 'Usuário';
   const selectableStores = useMemo(
     () => getSelectableSyncStores(availableStores),
     [availableStores],
@@ -151,34 +142,21 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
     closeDrawer();
     closeMenu();
 
-    if (sessionMode !== 'online') {
-      Alert.alert(
-        'Sincronizacao exige sessao online',
-        'Entre novamente para executar a sincronizacao global do app.',
-      );
-      return;
-    }
-
     if (selectableStores.length === 0) {
-      Alert.alert(
-        'Sincronizacao indisponivel',
-        'Nenhuma loja foi carregada para este usuario. Refaça o login online e tente novamente.',
-      );
+      void startSyncWithoutSession();
       return;
     }
 
     setPendingStoreId(currentStoreId ?? selectableStores[0]?.id ?? null);
-    setTrackingSyncJob(false);
     setSyncModalVisible(true);
   };
 
   const handleSync = async () => {
     if (!pendingStoreId) return;
 
-    const synced = await syncAppData(pendingStoreId, 'sidebar_sync');
-    if (synced) {
-      setTrackingSyncJob(true);
-    }
+    const storeId = pendingStoreId;
+    setSyncModalVisible(false);
+    await syncAppData(storeId, 'sidebar_sync');
   };
 
   const handleGroupSelect = (groupId: number) => {
@@ -239,7 +217,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
         actions={[
           {
             key: 'config',
-            label: 'Configuracoes',
+            label: 'Configurações',
             onPress: () => {
               openSettings();
             },
@@ -262,7 +240,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
           },
           {
             key: 'clear-data',
-            label: 'Limpar Dados',
+            label: 'Limpar dados',
             icon: <AntDesign color={colors.text.muted} name="delete" size={30} />,
             onPress: () => {
               closeDrawer();
@@ -286,7 +264,7 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
         codigoUsuarioVrMaster={currentUserContext?.codigoUsuarioVrMaster ?? null}
         connectivityStatus={connectivityStatus}
         currentStoreLabel={
-          currentStore ? `${currentStore.id} - ${currentStore.description}` : 'Nao definida'
+          currentStore ? `${currentStore.id} - ${currentStore.description}` : 'Não definida'
         }
         lastPreparedAt={usersSynced ? usersLastSyncedAt ?? appLastPreparedAt : appLastPreparedAt}
         onClose={closeDrawer}
@@ -312,18 +290,11 @@ export function HomeShell({ isRefreshing = false }: HomeShellProps) {
         confirmLabel="Sincronizar"
         description={getSyncBackgroundDescription()}
         errorMessage={errorMessage}
-        loading={isSyncingApp}
-        progressScope={syncProgressScope}
-        progressDetail={syncProgressDetail}
-        progressLabel={syncProgressLabel}
         selectedStoreId={pendingStoreId}
         stores={selectableStores}
-        syncUserId={currentUser?.id ?? null}
         title="Selecionar loja"
-        trackPersistedJob={trackingSyncJob}
         visible={syncModalVisible}
         onClose={() => {
-          setTrackingSyncJob(false);
           setSyncModalVisible(false);
         }}
         onConfirm={() => {

@@ -16,6 +16,7 @@ import { FeatureScreenLayout } from '@/src/features/shared/components/feature-sc
 import { OperationalFab } from '@/src/features/shared/operational-entry/components/operational-fab';
 import { TransmissionHeader } from '@/src/features/shared/operational-entry/components/transmission-header';
 import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import {
   getBalanceCatalogLastSyncedAt,
   listLocalBalancoGroups,
@@ -28,7 +29,7 @@ import type { LocalBalancoGroup, LocalBalanceHeader } from '@/src/features/balan
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 
 function deriveErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Nao foi possivel concluir a operacao.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 async function loadBalancoSnapshot(userId: number, storeId: number) {
@@ -51,8 +52,7 @@ export function BalancoScreen() {
   const styles = useThemedStyles(createStyles);
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
-  const availableStores = useAuthStore((state) => state.availableStores);
-  const sessionMode = useAuthStore((state) => state.sessionMode);
+  const currentStore = useAuthStore((state) => state.currentStore);
 
   const [groups, setGroups] = useState<LocalBalancoGroup[]>([]);
   const [openBalances, setOpenBalances] = useState<LocalBalanceHeader[]>([]);
@@ -61,12 +61,6 @@ export function BalancoScreen() {
   const [isSyncingEntries, setIsSyncingEntries] = useState(false);
   const [selectorVisible, setSelectorVisible] = useState(false);
   const [selectedBalanceId, setSelectedBalanceId] = useState<number | null>(null);
-
-  const canPushEvents = sessionMode === 'online';
-  const currentStore =
-    currentStoreId != null
-      ? availableStores.find((store) => store.id === currentStoreId) ?? null
-      : null;
 
   const selectedBalance = useMemo(
     () => openBalances.find((balance) => balance.id === selectedBalanceId) ?? null,
@@ -98,6 +92,7 @@ export function BalancoScreen() {
       setIsLoading(false);
     }
   }, [currentStoreId, currentUser]);
+  useTransmissionDataRefresh('balance', refreshSnapshot);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,14 +102,6 @@ export function BalancoScreen() {
 
   async function handleTransmit(triggerSource: string) {
     if (!currentUser || !currentStoreId) return;
-
-    if (!canPushEvents) {
-      Alert.alert(
-        'Transmissao indisponivel',
-        'Erro ao comunicar com o servidor. Verifique a internet e tente novamente.',
-      );
-      return;
-    }
 
     try {
       setIsSyncingEntries(true);
@@ -132,16 +119,16 @@ export function BalancoScreen() {
 
       if (result.eventCount === 0) {
         Alert.alert(
-          'Sem pendencias',
-          'Nao ha pendencias de balanco para transmitir na loja atual.',
+          'Sem pendências',
+          'Não há pendências de balanço para transmitir na loja atual.',
         );
         return;
       }
 
       if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
         Alert.alert(
-          'Transmissao concluida com pendencias',
-          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporarios: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
+          'Transmissão concluída com pendências',
+          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporários: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
         );
       }
     } catch (error) {
@@ -155,16 +142,16 @@ export function BalancoScreen() {
   function handleOpenSelector() {
     if (!currentStoreId) {
       Alert.alert(
-        'Loja atual nao definida',
-        'Sincronize o app e escolha a loja atual na Home ou em Configuracoes antes de coletar balanco.',
+        'Loja atual não definida',
+        'Sincronize o app e escolha a loja atual na Home ou em Configurações antes de coletar balanço.',
       );
       return;
     }
 
     if (openBalances.length === 0) {
       Alert.alert(
-        'Balancos indisponiveis',
-        'Nao ha balancos em aberto sincronizados para a loja atual.',
+        'Balanços indisponíveis',
+        'Não há balanços em aberto sincronizados para a loja atual.',
       );
       return;
     }
@@ -175,7 +162,7 @@ export function BalancoScreen() {
 
   function handleConfirmBalance() {
     if (!currentStoreId || !selectedBalance) {
-      Alert.alert('Balanco obrigatorio', 'Selecione um balanco em aberto para continuar.');
+      Alert.alert('Balanço obrigatório', 'Selecione um balanço em aberto para continuar.');
       return;
     }
 
@@ -204,8 +191,8 @@ export function BalancoScreen() {
 
   function handleRemoveGroup(group: LocalBalancoGroup) {
     Alert.alert(
-      'Excluir lancamentos locais',
-      `Deseja remover todos os lancamentos locais do balanco ${group.balanceId}?`,
+      'Excluir lançamentos locais',
+      `Deseja remover todos os lançamentos locais do balanço ${group.balanceId}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -254,7 +241,7 @@ export function BalancoScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Balanco"
+        title="Balanço"
       >
         <FlatList
           contentContainerStyle={styles.listContent}
@@ -268,12 +255,12 @@ export function BalancoScreen() {
             ) : (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyTitle}>
-                  {currentStore ? 'Nenhum balanco coletado' : 'Selecione a loja na sincronizacao'}
+                  {currentStore ? 'Nenhum balanço coletado' : 'Selecione a loja na sincronização'}
                 </Text>
                 <Text style={styles.emptyText}>
                   {currentStore
-                    ? 'Use o botao + para escolher um balanco em aberto e iniciar a coleta.'
-                    : 'O balanco usa a loja atual do app. Sincronize pela Home ou pelas Configuracoes para definir a loja.'}
+                    ? 'Use o botão + para escolher um balanço em aberto e iniciar a coleta.'
+                    : 'O balanço usa a loja atual do app. Sincronize pela Home ou pelas Configurações para definir a loja.'}
                 </Text>
               </View>
             )

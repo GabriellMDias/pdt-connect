@@ -27,13 +27,13 @@ export function RuptureListItem({ entry, onRemove }: RuptureListItemProps) {
               Prateleira: <Text style={styles.infoValue}>{entry.shelfCode}</Text>
             </Text>
             <Text style={styles.infoText}>
-              Codigo Interno: <Text style={styles.infoValue}>{entry.productId}</Text>
+              Código interno: <Text style={styles.infoValue}>{entry.productId}</Text>
             </Text>
             <Text style={styles.infoText}>
               Produto: <Text style={styles.infoValue}>{entry.productDescription}</Text>
             </Text>
             <Text style={styles.infoText}>
-              Codigo de Barras:{' '}
+              Código de barras:{' '}
               <Text style={styles.infoValue}>{entry.barcode?.trim() ? entry.barcode : '-'}</Text>
             </Text>
             <Text style={styles.infoText}>

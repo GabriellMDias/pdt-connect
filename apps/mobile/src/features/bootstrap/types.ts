@@ -5,11 +5,6 @@ export type AppBootstrapTrigger =
   | 'post_login'
   | 'retry'
   | 'manual'
-  | 'sidebar_sync'
-  | 'settings_sync'
-  | 'login_sync'
-  | 'background_task'
-  | 'android_worker'
   | 'app_resume';
 export type BootstrapSource = 'remote' | 'cache';
 
@@ -100,7 +95,7 @@ export class AppBootstrapError extends Error {
 }
 
 export class InvalidSessionError extends Error {
-  constructor(message = 'Sua sessao nao e mais valida. Entre novamente.') {
+  constructor(message = 'Sua sessão não é mais válida. Entre novamente.') {
     super(message);
     this.name = 'InvalidSessionError';
   }

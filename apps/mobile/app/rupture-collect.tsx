@@ -1,13 +1,8 @@
-import { Redirect } from 'expo-router';
-import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
+import { ProtectedFeatureRoute } from '@/src/features/auth/components/protected-feature-route';
 import { RuptureCollectScreen } from '@/src/features/rupture/components/rupture-collect-screen';
 
 export default function RuptureCollectRoute() {
-  const status = useAuthStore((state) => state.status);
-
-  if (status !== 'authenticated') {
-    return <Redirect href="/" />;
-  }
-
-  return <RuptureCollectScreen />;
+  return <ProtectedFeatureRoute permissionCode="ruptura:atualizar-prateleira">
+    <RuptureCollectScreen />
+  </ProtectedFeatureRoute>;
 }

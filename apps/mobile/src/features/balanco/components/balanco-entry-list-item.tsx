@@ -23,20 +23,20 @@ export const BalancoEntryListItem = memo(function BalancoEntryListItem({
 
   return (
     <OperationalEntryCardShell
-      deleteHelper="Deslize para a direita para remover este lancamento."
-      deleteTitle="Excluir lancamento"
+      deleteHelper="Deslize para a direita para remover este lançamento."
+      deleteTitle="Excluir lançamento"
       entry={entry}
       onDelete={onRemove}
     >
       <View>
         <Text style={styles.infoText}>
-          Codigo Interno: <Text style={styles.infoValue}>{entry.productId}</Text>
+          Código interno: <Text style={styles.infoValue}>{entry.productId}</Text>
         </Text>
         <Text style={styles.infoText}>
           Produto: <Text style={styles.infoValue}>{entry.productDescription}</Text>
         </Text>
         <Text style={styles.infoText}>
-          Codigo de Barras:{' '}
+          Código de barras:{' '}
           <Text style={styles.infoValue}>{entry.barcode?.trim() ? entry.barcode : '-'}</Text>
         </Text>
         <Text style={styles.infoText}>

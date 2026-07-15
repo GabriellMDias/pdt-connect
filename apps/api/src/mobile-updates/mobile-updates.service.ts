@@ -90,7 +90,7 @@ export class MobileUpdatesService {
 
     if (existing) {
       throw new ConflictException(
-        `Ja existe uma release Android com build ${params.dto.buildNumber}.`,
+        `Já existe uma release Android com build ${params.dto.buildNumber}.`,
       );
     }
 
@@ -168,7 +168,7 @@ export class MobileUpdatesService {
     });
 
     if (!current || current.platform !== MobileAppPlatform.ANDROID) {
-      throw new NotFoundException('Release Android nao encontrada.');
+      throw new NotFoundException('Release Android não encontrada.');
     }
 
     const nextIsPublished = dto.isPublished ?? current.isPublished;
@@ -250,7 +250,7 @@ export class MobileUpdatesService {
     });
 
     if (!release || release.platform !== MobileAppPlatform.ANDROID) {
-      throw new NotFoundException('Release Android nao encontrada.');
+      throw new NotFoundException('Release Android não encontrada.');
     }
 
     return release;

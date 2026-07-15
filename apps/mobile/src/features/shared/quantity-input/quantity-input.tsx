@@ -75,9 +75,9 @@ export function QuantityInput({
     <MovementMetricField
       accessibilityHint={
         automaticMode
-          ? `Os digitos sao posicionados automaticamente em ${scale} casas decimais.`
+          ? `Os dígitos são posicionados automaticamente em ${scale} casas decimais.`
           : allowDecimal
-            ? `Use virgula ou ponto para informar ate ${scale} casas decimais.`
+            ? `Use vírgula ou ponto para informar até ${scale} casas decimais.`
             : 'Este item aceita apenas quantidade inteira.'
       }
       accessibilityLabel={label}

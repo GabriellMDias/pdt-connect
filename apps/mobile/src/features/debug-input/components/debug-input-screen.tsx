@@ -40,7 +40,7 @@ const STAGE_ORDER: DebugStage[] = ['minimal', 'a', 'b', 'c', 'd', 'e', 'f'];
 
 const STAGE_CONFIGS: Record<DebugStage, DebugStageConfig> = {
   minimal: {
-    label: 'Minimo',
+    label: 'Mínimo',
     description: 'SafeAreaView + 2 TextInput puros. Sem wrappers customizados e sem store.',
     useHeaderCopy: false,
     useCard: false,
@@ -85,7 +85,7 @@ const STAGE_CONFIGS: Record<DebugStage, DebugStageConfig> = {
   },
   d: {
     label: 'Etapa D',
-    description: 'Reativa autoComplete no par usuario/senha, sem secureTextEntry.',
+    description: 'Reativa autoComplete no par usuário/senha, sem secureTextEntry.',
     useHeaderCopy: true,
     useCard: true,
     useCustomInput: true,
@@ -293,9 +293,9 @@ function StoreFormStage({ flags, logFocusEvent }: FormStageProps) {
 
   const syncLabel = usersSynced
     ? usersLastSyncedAt
-      ? `Usuarios sincronizados em ${new Date(usersLastSyncedAt).toLocaleString()}`
-      : `Usuarios sincronizados (versao ${usersSyncVersion})`
-    : 'Usuarios ainda nao sincronizados';
+      ? `Usuários sincronizados em ${new Date(usersLastSyncedAt).toLocaleString()}`
+      : `Usuários sincronizados (versão ${usersSyncVersion})`
+    : 'Usuários ainda não sincronizados';
 
   return (
     <Card style={styles.formCard} variant="accent">

@@ -38,11 +38,12 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Permita que o PDT Mobile acesse a camera para ler codigos de barras.",
+          "cameraPermission": "Permita que o PDT Mobile acesse a câmera para ler códigos de barras.",
           "recordAudioAndroid": false
         }
       ],
       "expo-sqlite",
+      "expo-secure-store",
       "expo-background-task"
     ],
     "experiments": {

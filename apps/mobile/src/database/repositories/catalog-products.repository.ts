@@ -13,15 +13,23 @@ async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor>
 export async function replaceCatalogProductsForStore(
   storeId: number,
   products: readonly CatalogProductUpsertInput[],
-  db?: DatabaseExecutor,
+  options?: {
+    batchSize?: number;
+    syncedAt?: string;
+    beforeBatch?: () => void | Promise<void>;
+    onBatchCommitted?: (processed: number, total: number) => void | Promise<void>;
+  },
 ): Promise<void> {
-  const executor = await resolveExecutor(db);
+  const executor = await resolveExecutor();
+  const batchSize = Math.max(1, options?.batchSize ?? 500);
+  const syncedAt = options?.syncedAt ?? products[0]?.syncedAt ?? new Date().toISOString();
 
-  const persist = async () => {
-    await executor.runAsync('DELETE FROM catalog_products WHERE store_id = ?', [storeId]);
-
-    for (const product of products) {
-      await executor.runAsync(
+  for (let offset = 0; offset < products.length; offset += batchSize) {
+    await options?.beforeBatch?.();
+    const batch = products.slice(offset, offset + batchSize);
+    await runInTransaction(executor, async (transaction) => {
+      for (const product of batch) {
+        await transaction.runAsync(
         `
           INSERT INTO catalog_products (
             id,
@@ -44,6 +52,23 @@ export async function replaceCatalogProductsForStore(
             updated_at
           )
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(store_id, id) DO UPDATE SET
+            barcode = excluded.barcode,
+            description = excluded.description,
+            package_quantity = excluded.package_quantity,
+            packaging_type_id = excluded.packaging_type_id,
+            packaging_description = excluded.packaging_description,
+            shelf_code = excluded.shelf_code,
+            active_status = excluded.active_status,
+            decimal_allowed = excluded.decimal_allowed,
+            quantity_scale = excluded.quantity_scale,
+            sale_price = excluded.sale_price,
+            stock_quantity = excluded.stock_quantity,
+            exchange_quantity = excluded.exchange_quantity,
+            average_cost_with_tax = excluded.average_cost_with_tax,
+            gross_weight = excluded.gross_weight,
+            synced_at = excluded.synced_at,
+            updated_at = excluded.updated_at
         `,
         [
           product.id,
@@ -65,16 +90,22 @@ export async function replaceCatalogProductsForStore(
           product.syncedAt,
           product.updatedAt,
         ],
-      );
-    }
-  };
-
-  if (db) {
-    await persist();
-    return;
+        );
+      }
+    });
+    await options?.onBatchCommitted?.(
+      Math.min(offset + batch.length, products.length),
+      products.length,
+    );
   }
 
-  await runInTransaction(executor, persist);
+  await options?.beforeBatch?.();
+  await runInTransaction(executor, async (transaction) => {
+    await transaction.runAsync(
+      'DELETE FROM catalog_products WHERE store_id = ? AND synced_at <> ?',
+      [storeId, syncedAt],
+    );
+  });
 }
 
 export async function countCatalogProductsForStore(

@@ -33,7 +33,7 @@ type HomeSidebarProps = {
 };
 
 function formatDateTime(value: string | null) {
-  if (!value) return "Nao sincronizado";
+  if (!value) return "Não sincronizado";
   return new Date(value).toLocaleString();
 }
 
@@ -106,7 +106,7 @@ export function HomeSidebar({
                   name={sessionOnline ? 'cloud' : 'slash'}
                   size={14}
                 />
-                <Text style={styles.statusLabel}>Sessao</Text>
+                <Text style={styles.statusLabel}>Sessão</Text>
                 <View
                   style={[
                     styles.statusDot,
@@ -141,9 +141,9 @@ export function HomeSidebar({
             </View>
             <Text style={styles.metaLine}>Loja atual: {currentStoreLabel}</Text>
             <Text style={styles.metaLine}>
-              Ultima sincronizacao: {formatDateTime(lastPreparedAt)}
+              Última sincronização: {formatDateTime(lastPreparedAt)}
             </Text>
-            <Text style={styles.metaLine}>Versao: {appVersion}</Text>
+            <Text style={styles.metaLine}>Versão: {appVersion}</Text>
           </View>
         </View>
 

@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import * as Crypto from 'expo-crypto';
+import { runInTransaction } from '@/src/database/client';
 import { ENV } from '@/src/config/env';
 import {
   claimSyncOutboxBatch,
@@ -11,8 +12,10 @@ import {
   markSyncOutboxEventFailure,
   markSyncOutboxEventSuccess,
   recoverAbandonedSyncOutboxEvents,
+  releaseSyncOutboxBatchForCancellation,
   setAppMeta,
 } from '@/src/database/repositories';
+import { getReadyDatabase } from '@/src/database/repositories/shared';
 import type { SyncOutboxEventRow } from '@/src/database/types';
 import { pushMobileSyncEvents } from '@/src/features/mobile-sync/api/mobile-sync-api';
 import type { RemoteMobileSyncEventEnvelope, SyncDispatchResult } from '@/src/features/mobile-sync/types';
@@ -82,6 +85,8 @@ function mapOutboxEventToEnvelope(event: SyncOutboxEventRow): RemoteMobileSyncEv
     aggregateKey: event.aggregate_key,
     storeId: event.store_id,
     deviceId: event.device_id,
+    actorUserId: event.user_id,
+    authorizationRevision: event.authorization_revision,
     schemaVersion: event.schema_version,
     payload,
   };
@@ -175,7 +180,7 @@ function classifyTransportFailure(error: unknown): TransportFailureClassificatio
         failureClass: 'temporary',
         httpStatus,
         errorCode: 'authentication_required',
-        errorMessage: responseMessage ?? 'A sessao expirou durante a sincronizacao.',
+        errorMessage: responseMessage ?? 'A sessão expirou durante a sincronização.',
       };
     }
 
@@ -184,7 +189,7 @@ function classifyTransportFailure(error: unknown): TransportFailureClassificatio
         failureClass: 'permanent',
         httpStatus,
         errorCode: 'push_request_rejected',
-        errorMessage: responseMessage ?? 'A API rejeitou o lote de sincronizacao.',
+        errorMessage: responseMessage ?? 'A API rejeitou o lote de sincronização.',
       };
     }
 
@@ -201,7 +206,7 @@ function classifyTransportFailure(error: unknown): TransportFailureClassificatio
       failureClass: 'temporary',
       httpStatus,
       errorCode: 'push_request_failed',
-      errorMessage: responseMessage ?? 'A API nao conseguiu processar o lote neste momento.',
+      errorMessage: responseMessage ?? 'A API não conseguiu processar o lote neste momento.',
     };
   }
 
@@ -226,23 +231,37 @@ function resolveRunStatus(summary: Pick<SyncDispatchResult, 'processed' | 'dupli
 }
 
 export async function flushPendingSyncOutbox(payload: {
-  userId: number;
+  userId?: number | null;
   storeId?: number | null;
   eventTypePrefix?: string | null;
   aggregateKeyPrefix?: string | null;
   scope: string;
   triggerSource: string;
   batchLimit?: number;
+  onTotalAvailable?: (total: number) => void | Promise<void>;
+  onBatchCommitted?: (processed: number, total: number) => void | Promise<void>;
+  cancellation?: {
+    signal?: AbortSignal;
+    isRequested: () => Promise<boolean>;
+    throwIfRequested: () => Promise<void>;
+  };
 }): Promise<SyncDispatchResult> {
   const startedAt = new Date().toISOString();
   const deviceId = await ensureSyncDeviceId();
   await recoverAbandonedSyncOutboxEvents(startedAt);
+  const totalExpected = await countPendingSyncOutboxEvents({
+    userId: payload.userId,
+    storeId: payload.storeId,
+    eventTypePrefix: payload.eventTypePrefix,
+    aggregateKeyPrefix: payload.aggregateKeyPrefix,
+  });
+  await payload.onTotalAvailable?.(totalExpected);
 
   const runId = await insertSyncRun({
     runType: 'push',
     scope: payload.scope,
     storeId: payload.storeId ?? null,
-    userId: payload.userId,
+    userId: payload.userId ?? null,
     triggerSource: payload.triggerSource,
     startedAt,
     requestPayloadJson: JSON.stringify({
@@ -262,13 +281,15 @@ export async function flushPendingSyncOutbox(payload: {
 
   try {
     while (true) {
+      await payload.cancellation?.throwIfRequested();
+      const batchId = Crypto.randomUUID();
       const claimedEvents = await claimSyncOutboxBatch({
         userId: payload.userId,
         storeId: payload.storeId ?? null,
         eventTypePrefix: payload.eventTypePrefix ?? null,
         aggregateKeyPrefix: payload.aggregateKeyPrefix ?? null,
         limit: payload.batchLimit ?? 25,
-        batchId: Crypto.randomUUID(),
+        batchId,
         lockedBy: deviceId,
         claimedAt: new Date().toISOString(),
         leaseExpiresAt: new Date(Date.now() + SYNC_OUTBOX_LEASE_MS).toISOString(),
@@ -278,77 +299,130 @@ export async function flushPendingSyncOutbox(payload: {
         break;
       }
 
+      try {
+        await payload.cancellation?.throwIfRequested();
+      } catch (error) {
+        await releaseSyncOutboxBatchForCancellation(
+          batchId,
+          new Date().toISOString(),
+        );
+        throw error;
+      }
+
       totalBatchCount += 1;
       totalEventCount += claimedEvents.length;
 
       try {
         const response = await pushMobileSyncEvents({
           events: claimedEvents.map(mapOutboxEventToEnvelope),
+          signal: payload.cancellation?.signal,
         });
 
         const ackByEventId = new Map(response.acknowledgements.map((ack) => [ack.eventId, ack]));
 
+        let missingTemporaryAcknowledgements = 0;
+        let missingPermanentAcknowledgements = 0;
+        const db = await getReadyDatabase();
+        await runInTransaction(db, async (transaction) => {
+          for (const event of claimedEvents) {
+            const acknowledgement = ackByEventId.get(event.event_id);
+            const updatedAt = new Date().toISOString();
+
+            if (!acknowledgement) {
+              const exhausted = event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
+              if (exhausted) {
+                missingPermanentAcknowledgements += 1;
+              } else {
+                missingTemporaryAcknowledgements += 1;
+              }
+              await markSyncOutboxEventFailure(
+                {
+                  eventId: event.event_id,
+                  failureClass: exhausted ? 'permanent' : 'temporary',
+                  httpStatus: 200,
+                  errorCode: exhausted ? 'retry_exhausted' : 'ack_missing',
+                  errorMessage: exhausted
+                    ? 'Limite de tentativas automáticas atingido sem ACK da API.'
+                    : 'A API não retornou ACK para o evento.',
+                  nextAttemptAt: exhausted
+                    ? null
+                    : computeNextAttemptAt(event.attempt_count),
+                  updatedAt,
+                },
+                transaction,
+              );
+              continue;
+            }
+
+            if (
+              acknowledgement.status === 'processed' ||
+              acknowledgement.status === 'duplicate'
+            ) {
+              await markSyncOutboxEventSuccess(
+                {
+                  eventId: event.event_id,
+                  ackStatus: acknowledgement.status,
+                  receiptId: acknowledgement.receiptId,
+                  processedAt: acknowledgement.processedAt,
+                  httpStatus: 200,
+                  updatedAt,
+                },
+                transaction,
+              );
+              continue;
+            }
+
+            const exhausted =
+              acknowledgement.status === 'temporary_error' &&
+              event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
+            await markSyncOutboxEventFailure(
+              {
+                eventId: event.event_id,
+                failureClass:
+                  acknowledgement.status === 'temporary_error' && !exhausted
+                    ? 'temporary'
+                    : 'permanent',
+                httpStatus: 200,
+                errorCode: exhausted ? 'retry_exhausted' : acknowledgement.errorCode,
+                errorMessage: exhausted
+                  ? 'Limite de tentativas automáticas atingido para este evento.'
+                  : acknowledgement.errorMessage,
+                serverAckStatus: exhausted
+                  ? 'permanent_error'
+                  : acknowledgement.status,
+                nextAttemptAt:
+                  acknowledgement.status === 'temporary_error' && !exhausted
+                    ? computeNextAttemptAt(event.attempt_count)
+                    : null,
+                updatedAt,
+              },
+              transaction,
+            );
+          }
+        });
+
         totalProcessed += response.summary.processed;
         totalDuplicates += response.summary.duplicates;
-        totalTemporaryErrors += response.summary.temporaryErrors;
-        totalPermanentErrors += response.summary.permanentErrors;
-
-        for (const event of claimedEvents) {
-          const acknowledgement = ackByEventId.get(event.event_id);
-          const updatedAt = new Date().toISOString();
-
-          if (!acknowledgement) {
-            totalTemporaryErrors += 1;
-            const exhausted = event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
-            await markSyncOutboxEventFailure({
-              eventId: event.event_id,
-              failureClass: exhausted ? 'permanent' : 'temporary',
-              httpStatus: 200,
-              errorCode: exhausted ? 'retry_exhausted' : 'ack_missing',
-              errorMessage: exhausted
-                ? 'Limite de tentativas automaticas atingido sem ACK da API.'
-                : 'A API nao retornou ACK para o evento.',
-              nextAttemptAt: exhausted ? null : computeNextAttemptAt(event.attempt_count),
-              updatedAt,
-            });
-            continue;
-          }
-
-          if (acknowledgement.status === 'processed' || acknowledgement.status === 'duplicate') {
-            await markSyncOutboxEventSuccess({
-              eventId: event.event_id,
-              ackStatus: acknowledgement.status,
-              receiptId: acknowledgement.receiptId,
-              processedAt: acknowledgement.processedAt,
-              httpStatus: 200,
-              updatedAt,
-            });
-            continue;
-          }
-
-          const exhausted =
-            acknowledgement.status === 'temporary_error' &&
-            event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
-          await markSyncOutboxEventFailure({
-            eventId: event.event_id,
-            failureClass:
-              acknowledgement.status === 'temporary_error' && !exhausted
-                ? 'temporary'
-                : 'permanent',
-            httpStatus: 200,
-            errorCode: exhausted ? 'retry_exhausted' : acknowledgement.errorCode,
-            errorMessage: exhausted
-              ? 'Limite de tentativas automaticas atingido para este evento.'
-              : acknowledgement.errorMessage,
-            serverAckStatus: exhausted ? 'permanent_error' : acknowledgement.status,
-            nextAttemptAt:
-              acknowledgement.status === 'temporary_error' && !exhausted
-                ? computeNextAttemptAt(event.attempt_count)
-                : null,
-            updatedAt,
-          });
-        }
+        totalTemporaryErrors +=
+          response.summary.temporaryErrors + missingTemporaryAcknowledgements;
+        totalPermanentErrors +=
+          response.summary.permanentErrors + missingPermanentAcknowledgements;
+        await payload.onBatchCommitted?.(
+          Math.min(
+            totalExpected,
+            totalProcessed + totalDuplicates + totalPermanentErrors,
+          ),
+          totalExpected,
+        );
+        await payload.cancellation?.throwIfRequested();
       } catch (error) {
+        if (await payload.cancellation?.isRequested()) {
+          await releaseSyncOutboxBatchForCancellation(
+            batchId,
+            new Date().toISOString(),
+          );
+          throw error;
+        }
         if (error instanceof AxiosError) {
           logDevSyncRejection({
             scope: payload.scope,
@@ -371,27 +445,37 @@ export async function flushPendingSyncOutbox(payload: {
           totalPermanentErrors += claimedEvents.length;
         }
 
-        for (const event of claimedEvents) {
-          const exhausted =
-            executionError.errorClass !== 'auth' &&
-            event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
-          await markSyncOutboxEventFailure({
-            eventId: event.event_id,
-            failureClass: exhausted ? 'permanent' : classifiedFailure.failureClass,
-            httpStatus: classifiedFailure.httpStatus,
-            errorCode: exhausted ? 'retry_exhausted' : classifiedFailure.errorCode,
-            errorMessage: exhausted
-              ? 'Limite de tentativas automaticas atingido para este evento.'
-              : classifiedFailure.errorMessage,
-            nextAttemptAt:
-              !exhausted && executionError.errorClass === 'auth'
-                ? null
-                : !exhausted && classifiedFailure.failureClass === 'temporary'
-                ? computeNextAttemptAt(event.attempt_count)
-                : null,
-            updatedAt,
-          });
-        }
+        const db = await getReadyDatabase();
+        await runInTransaction(db, async (transaction) => {
+          for (const event of claimedEvents) {
+            const exhausted =
+              executionError.errorClass !== 'auth' &&
+              event.attempt_count >= SYNC_JOB_MAX_ATTEMPTS;
+            await markSyncOutboxEventFailure(
+              {
+                eventId: event.event_id,
+                failureClass: exhausted
+                  ? 'permanent'
+                  : classifiedFailure.failureClass,
+                httpStatus: classifiedFailure.httpStatus,
+                errorCode: exhausted
+                  ? 'retry_exhausted'
+                  : classifiedFailure.errorCode,
+                errorMessage: exhausted
+                  ? 'Limite de tentativas automáticas atingido para este evento.'
+                  : classifiedFailure.errorMessage,
+                nextAttemptAt:
+                  !exhausted && executionError.errorClass === 'auth'
+                    ? null
+                    : !exhausted && classifiedFailure.failureClass === 'temporary'
+                      ? computeNextAttemptAt(event.attempt_count)
+                      : null,
+                updatedAt,
+              },
+              transaction,
+            );
+          }
+        });
 
         throw new SyncExecutionError({
           message: classifiedFailure.errorMessage,
@@ -413,7 +497,7 @@ export async function flushPendingSyncOutbox(payload: {
 
     if (totalTemporaryErrors > 0) {
       throw new SyncExecutionError({
-        message: 'Existem eventos temporariamente pendentes de confirmacao.',
+        message: 'Existem eventos temporariamente pendentes de confirmação.',
         errorClass: 'http_transient',
         retryable: true,
       });

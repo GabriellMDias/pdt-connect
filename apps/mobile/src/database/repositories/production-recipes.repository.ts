@@ -19,13 +19,13 @@ export async function replaceProductionRecipesForStore(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async () => {
-    await executor.runAsync('DELETE FROM production_recipe_inputs WHERE store_id = ?', [storeId]);
-    await executor.runAsync('DELETE FROM production_recipe_outputs WHERE store_id = ?', [storeId]);
-    await executor.runAsync('DELETE FROM production_recipes WHERE store_id = ?', [storeId]);
+  const persist = async (target: DatabaseExecutor = executor) => {
+    await target.runAsync('DELETE FROM production_recipe_inputs WHERE store_id = ?', [storeId]);
+    await target.runAsync('DELETE FROM production_recipe_outputs WHERE store_id = ?', [storeId]);
+    await target.runAsync('DELETE FROM production_recipes WHERE store_id = ?', [storeId]);
 
     for (const recipe of recipes) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO production_recipes (
             id,
@@ -48,7 +48,7 @@ export async function replaceProductionRecipesForStore(
       );
 
       for (const output of recipe.outputs) {
-        await executor.runAsync(
+        await target.runAsync(
           `
             INSERT INTO production_recipe_outputs (
               recipe_output_id,
@@ -74,7 +74,7 @@ export async function replaceProductionRecipesForStore(
       }
 
       for (const input of recipe.inputs) {
-        await executor.runAsync(
+        await target.runAsync(
           `
             INSERT INTO production_recipe_inputs (
               recipe_input_id,

@@ -9,11 +9,15 @@ import {
   measureSyncPhase,
 } from '@/src/features/sync/services/sync-performance';
 import { setProductCatalogLastSyncedAt } from '@/src/features/shared/products/data/product-catalog-db';
+import { throwIfSyncSignalAborted } from '@/src/features/sync/engine/sync-cancellation';
 
 export async function syncProductCatalog(payload: {
   userId: number;
   storeId: number;
   triggerSource: string;
+  signal?: AbortSignal;
+  onTotalAvailable?: (total: number) => void | Promise<void>;
+  onBatchCommitted?: (processed: number, total: number) => void | Promise<void>;
 }): Promise<{ syncedAt: string; itemsCount: number }> {
   const startedAt = new Date().toISOString();
   const totalStartedAtMs = Date.now();
@@ -31,13 +35,17 @@ export async function syncProductCatalog(payload: {
       pullMobileSyncCatalog({
         domain: 'stock.products',
         storeId: payload.storeId,
+        signal: payload.signal,
       }),
     );
     const response = requestMetric.result;
+    throwIfSyncSignalAborted(payload.signal);
 
     if (response.domain !== 'stock.products' && response.domain !== 'rupture.products') {
-      throw new Error(`Catalogo inesperado retornado pela API: ${response.domain}.`);
+      throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
+    const total = Number.isFinite(response.total) ? response.total : response.items.length;
+    await payload.onTotalAvailable?.(total);
 
     const normalizationMetric = await measureSyncPhase('normalize.catalog_items', () =>
       response.items.map((item) => ({
@@ -63,13 +71,21 @@ export async function syncProductCatalog(payload: {
       })),
     );
 
+    throwIfSyncSignalAborted(payload.signal);
     const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
-      replaceCatalogProductsForStore(payload.storeId, normalizationMetric.result),
+      replaceCatalogProductsForStore(payload.storeId, normalizationMetric.result, {
+        batchSize: 500,
+        syncedAt: response.syncedAt,
+        beforeBatch: () => throwIfSyncSignalAborted(payload.signal),
+        onBatchCommitted: (processed) => payload.onBatchCommitted?.(processed, total),
+      }),
     );
 
+    throwIfSyncSignalAborted(payload.signal);
     const metaMetric = await measureSyncPhase('persist.catalog_meta', () =>
       setProductCatalogLastSyncedAt(payload.userId, payload.storeId, response.syncedAt),
     );
+    throwIfSyncSignalAborted(payload.signal);
     const metrics = [
       {
         ...requestMetric.metric,
@@ -115,7 +131,7 @@ export async function syncProductCatalog(payload: {
       finishedAt: new Date().toISOString(),
       errorCode: 'product_catalog_sync_failed',
       errorMessage:
-        error instanceof Error ? error.message : 'Falha ao sincronizar o catalogo de produtos.',
+        error instanceof Error ? error.message : 'Falha ao sincronizar o catálogo de produtos.',
     });
 
     throw error;

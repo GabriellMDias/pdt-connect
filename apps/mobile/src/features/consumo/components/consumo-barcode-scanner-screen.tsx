@@ -27,8 +27,8 @@ export function ConsumoBarcodeScannerScreen() {
     <ProductBarcodeScannerScreen
       contextKey={storeId && reasonId ? buildConsumoScanContextKey(storeId, reasonId) : 'consumo:unknown'}
       storeId={storeId}
-      title="Ler codigo de barras"
-      description="Aponte a camera para o codigo de barras do produto do consumo."
+      title="Ler código de barras"
+      description="Aponte a câmera para o código de barras do produto do consumo."
     />
   );
 }

@@ -20,8 +20,8 @@ export function ProducaoListItem({ entry, onRemove }: ProducaoListItemProps) {
 
   return (
     <OperationalEntryCardShell
-      deleteHelper="Deslize para a direita para remover este lancamento."
-      deleteTitle="Excluir lancamento"
+      deleteHelper="Deslize para a direita para remover este lançamento."
+      deleteTitle="Excluir lançamento"
       entry={entry}
       onDelete={onRemove}
     >
@@ -30,7 +30,7 @@ export function ProducaoListItem({ entry, onRemove }: ProducaoListItemProps) {
           Receita: <Text style={styles.infoValue}>{entry.recipeDescription}</Text>
         </Text>
         <Text style={styles.infoText}>
-          Codigo Interno: <Text style={styles.infoValue}>{entry.productId}</Text>
+          Código interno: <Text style={styles.infoValue}>{entry.productId}</Text>
         </Text>
         <Text style={styles.infoText}>
           Produto: <Text style={styles.infoValue}>{entry.productDescription}</Text>

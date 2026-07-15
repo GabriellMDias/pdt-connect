@@ -34,7 +34,7 @@ import type {
   LocalConsumoCatalogProduct,
   LocalConsumptionReason,
 } from '@/src/features/consumo/types';
-import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import { enqueueAutomaticPendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
 import { ProductLookupField } from '@/src/features/shared/products/components/product-lookup-field';
 import { useProductScanStore } from '@/src/features/shared/products/store/use-product-scan-store';
@@ -107,7 +107,6 @@ export function ConsumoCollectScreen() {
   const quantityAutoDecimalShift = useAuthStore(
     (state) => state.quantityAutoDecimalShift,
   );
-  const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore((state) => state.consumeSelection);
   const consumeLookupFailure = useProductScanStore((state) => state.consumeLookupFailure);
 
@@ -135,7 +134,6 @@ export function ConsumoCollectScreen() {
   const [isReasonModalVisible, setIsReasonModalVisible] = useState(false);
 
   const storeId = parsedStoreId ?? currentStoreId;
-  const canPushEvents = sessionMode === 'online';
   const scanContextKey =
     storeId != null && selectedReasonId != null
       ? buildConsumoScanContextKey(storeId, selectedReasonId)
@@ -330,7 +328,7 @@ export function ConsumoCollectScreen() {
 
         if (!product) {
           setNoticeTone('warning');
-          setNoticeMessage('Produto lido nao foi encontrado na base local atual.');
+          setNoticeMessage('Produto lido não foi encontrado na base local atual.');
           await playOperationalErrorAsync();
           return;
         }
@@ -348,7 +346,7 @@ export function ConsumoCollectScreen() {
         setNoticeTone('success');
         setNoticeMessage(
           selection.resolutionKind === 'weighted_barcode_internal_code'
-            ? `Produto ${product.id} selecionado automaticamente a partir do codigo lido.`
+            ? `Produto ${product.id} selecionado automaticamente a partir do código lido.`
             : `Produto ${product.id} selecionado automaticamente pela leitura.`,
         );
 
@@ -390,7 +388,7 @@ export function ConsumoCollectScreen() {
 
     setIsSuggestionBoxVisible(true);
     setNoticeTone('warning');
-    setNoticeMessage('Nenhum produto compativel foi encontrado para o valor digitado.');
+    setNoticeMessage('Nenhum produto compatível foi encontrado para o valor digitado.');
     await playOperationalErrorAsync();
   }
 
@@ -401,7 +399,7 @@ export function ConsumoCollectScreen() {
 
     if (!selectedProduct) {
       setNoticeTone('warning');
-      setNoticeMessage('Selecione um produto antes de salvar o lancamento.');
+      setNoticeMessage('Selecione um produto antes de salvar o lançamento.');
       await playOperationalErrorAsync();
       return;
     }
@@ -416,7 +414,7 @@ export function ConsumoCollectScreen() {
 
     if (quantityValue <= 0 || packageCountValue <= 0 || totalValue <= 0) {
       setNoticeTone('warning');
-      setNoticeMessage('Informe quantidade e embalagem validas para salvar o consumo.');
+      setNoticeMessage('Informe quantidade e embalagem válidas para salvar o consumo.');
       await playOperationalErrorAsync();
       return;
     }
@@ -438,36 +436,17 @@ export function ConsumoCollectScreen() {
 
       await playOperationalSuccessAsync();
 
-      let nextTone: 'success' | 'warning' = 'success';
-      let nextMessage = `Lancamento de consumo salvo para o produto ${selectedProduct.id}.`;
+      let nextMessage = `Lançamento de consumo salvo para o produto ${selectedProduct.id}.`;
 
-      if (autoTransmitEnabled && canPushEvents) {
-        try {
-          const result = await enqueuePendingSyncOutbox({
-            userId: currentUser.id,
-            storeId,
-            eventTypePrefix: 'consumption.',
-            scope: 'consumption.push',
-            triggerSource: 'auto_after_create',
-          });
-
-          if (result.processed > 0 || result.duplicates > 0) {
-            nextMessage = `${nextMessage} Tentativa de envio executada.`;
-          }
-
-          if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
-            nextTone = 'warning';
-            nextMessage = `${nextMessage} Alguns itens ainda seguem pendentes na outbox.`;
-          }
-        } catch (error) {
-          nextTone = 'warning';
-          nextMessage = `${nextMessage} ${error instanceof Error ? error.message : 'Falha ao sincronizar agora.'}`;
-        }
-      } else if (autoTransmitEnabled && !canPushEvents) {
-        nextTone = 'warning';
-        nextMessage = `${nextMessage} O lancamento ficou pendente para transmissao porque a sessao online ou a internet nao estao disponiveis.`;
+      if (autoTransmitEnabled) {
+        enqueueAutomaticPendingSyncOutbox({
+          userId: currentUser.id,
+          storeId,
+          eventTypePrefix: 'consumption.',
+          scope: 'consumption.push',
+        });
       } else {
-        nextMessage = `${nextMessage} O lancamento ficou pendente para transmissao manual.`;
+        nextMessage = `${nextMessage} O lançamento ficou pendente para transmissão manual.`;
       }
 
       setQuery('');
@@ -475,7 +454,7 @@ export function ConsumoCollectScreen() {
       setQuantityInput('');
       setPackageCountInput('1');
       setIsSuggestionBoxVisible(false);
-      setNoticeTone(nextTone);
+      setNoticeTone('success');
       setNoticeMessage(nextMessage);
       inputRef.current?.focus();
     } catch (error) {
@@ -483,7 +462,7 @@ export function ConsumoCollectScreen() {
       setNoticeMessage(
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel salvar o lancamento de consumo.',
+          : 'Não foi possível salvar o lançamento de consumo.',
       );
       await playOperationalErrorAsync();
     } finally {
@@ -499,7 +478,7 @@ export function ConsumoCollectScreen() {
         padded={false}
         title="Consumo"
       >
-        <Text style={styles.noticeText}>Nao foi possivel resolver a coleta de consumo.</Text>
+        <Text style={styles.noticeText}>Não foi possível resolver a coleta de consumo.</Text>
       </FeatureScreenLayout>
     );
   }
@@ -638,7 +617,7 @@ export function ConsumoCollectScreen() {
         <View style={styles.metricRow}>
           <MovementMetricField
             editable={false}
-            label="Quantidade Caixa"
+            label="Quantidade da caixa"
             value={
               selectedProduct?.packageQuantity != null
                 ? formatDisplayNumber(selectedProduct.packageQuantity)
@@ -647,7 +626,7 @@ export function ConsumoCollectScreen() {
           />
           <MovementMetricField
             editable={false}
-            label="Peso Caixa"
+            label="Peso da caixa"
             value={
               selectedProduct?.grossWeight != null
                 ? formatDisplayNumber(selectedProduct.grossWeight)
@@ -661,7 +640,7 @@ export function ConsumoCollectScreen() {
 
       <View style={styles.productInfoWrap}>
         <Text style={styles.productName}>
-          {selectedProduct?.description ?? 'Selecione um produto para salvar o lancamento.'}
+          {selectedProduct?.description ?? 'Selecione um produto para salvar o lançamento.'}
         </Text>
 
         <Card style={styles.productInfoCard} variant="muted">
@@ -689,12 +668,12 @@ export function ConsumoCollectScreen() {
           <View style={styles.metricRow}>
             <MovementMetricField
               editable={false}
-              label="Preco Venda"
+              label="Preço de venda"
               value={formatCurrency(selectedProduct?.salePrice)}
             />
             <MovementMetricField
               editable={false}
-              label="Preco Custo"
+              label="Preço de custo"
               value={formatCurrency(selectedProduct?.averageCostWithTax)}
             />
             <MovementMetricField
@@ -714,13 +693,13 @@ export function ConsumoCollectScreen() {
       >
         <View style={styles.lookupModalOverlay}>
           <View style={styles.lookupModalCard}>
-            <Text style={styles.lookupModalEyebrow}>Leitor de codigo</Text>
-            <Text style={styles.lookupModalTitle}>Produto nao encontrado</Text>
+            <Text style={styles.lookupModalEyebrow}>Leitor de código</Text>
+            <Text style={styles.lookupModalTitle}>Produto não encontrado</Text>
             <Text style={styles.lookupModalMessage}>
-              Produto nao encontrado para o codigo informado.
+              Produto não encontrado para o código informado.
             </Text>
             {scannerLookupModalCode ? (
-              <Text style={styles.lookupModalCode}>Codigo lido: {scannerLookupModalCode}</Text>
+              <Text style={styles.lookupModalCode}>Código lido: {scannerLookupModalCode}</Text>
             ) : null}
 
             <Button

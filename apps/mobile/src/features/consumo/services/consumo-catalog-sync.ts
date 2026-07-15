@@ -8,11 +8,15 @@ import {
   emitSyncMetricsLog,
   measureSyncPhase,
 } from '@/src/features/sync/services/sync-performance';
+import { throwIfSyncSignalAborted } from '@/src/features/sync/engine/sync-cancellation';
 
 export async function syncConsumptionReasonsCatalog(payload: {
   userId: number;
   storeId: number;
   triggerSource: string;
+  signal?: AbortSignal;
+  onTotalAvailable?: (total: number) => void | Promise<void>;
+  onCommitted?: (processed: number, total: number) => void | Promise<void>;
 }): Promise<{ syncedAt: string; itemsCount: number }> {
   const startedAt = new Date().toISOString();
   const totalStartedAtMs = Date.now();
@@ -30,13 +34,17 @@ export async function syncConsumptionReasonsCatalog(payload: {
       pullMobileSyncCatalog({
         domain: 'consumption.reasons',
         storeId: payload.storeId,
+        signal: payload.signal,
       }),
     );
     const response = requestMetric.result;
+    throwIfSyncSignalAborted(payload.signal);
 
     if (response.domain !== 'consumption.reasons') {
-      throw new Error(`Catalogo inesperado retornado pela API: ${response.domain}.`);
+      throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
+    const total = Number.isFinite(response.total) ? response.total : response.items.length;
+    await payload.onTotalAvailable?.(total);
 
     const normalizationMetric = await measureSyncPhase('normalize.catalog_items', () =>
       response.items.map((item) => ({
@@ -47,9 +55,12 @@ export async function syncConsumptionReasonsCatalog(payload: {
         updatedAt: response.syncedAt,
       })),
     );
+    throwIfSyncSignalAborted(payload.signal);
     const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
       replaceConsumptionReasons(normalizationMetric.result),
     );
+    await payload.onCommitted?.(normalizationMetric.result.length, total);
+    throwIfSyncSignalAborted(payload.signal);
     const metrics = [
       {
         ...requestMetric.metric,

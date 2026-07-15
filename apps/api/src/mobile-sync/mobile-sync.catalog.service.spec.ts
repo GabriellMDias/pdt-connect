@@ -69,6 +69,7 @@ describe('MobileSyncCatalogService', () => {
     expect(response.domain).toBe('rupture.products');
     expect(response.storeId).toBe(5);
     expect(response.items).toHaveLength(1);
+    expect(response.total).toBe(1);
   });
 
   it('deve retornar o catalogo de motivos de troca', async () => {
@@ -88,6 +89,7 @@ describe('MobileSyncCatalogService', () => {
     expect(trocaServiceMock.listReasonsForMobile).toHaveBeenCalledTimes(1);
     expect(response.domain).toBe('exchange.reasons');
     expect(response.items).toHaveLength(1);
+    expect(response.total).toBe(1);
   });
 
   it('deve retornar o catalogo de tipos de consumo', async () => {

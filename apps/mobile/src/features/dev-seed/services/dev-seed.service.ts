@@ -62,7 +62,7 @@ const DEV_SEED_REGISTRY_CHUNK_SIZE = 200;
 
 function assertDevSeedEnabled(): void {
   if (!DEV_LOCAL_SEED_ENABLED) {
-    throw new Error('O seed local de desenvolvimento nao esta disponivel nesta build.');
+    throw new Error('O seed local de desenvolvimento não está disponível nesta build.');
   }
 }
 
@@ -170,7 +170,7 @@ async function deleteSeedRowsByEventIds(payload: {
   let deletedEntries = 0;
   let deletedOutboxEvents = 0;
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (db) => {
     for (const chunk of splitIntoChunks(payload.eventIds, DEV_SEED_REGISTRY_CHUNK_SIZE)) {
       if (chunk.length === 0) {
         continue;
@@ -325,7 +325,7 @@ async function listSeedProducts(storeId: number): Promise<LocalCatalogProduct[]>
 
   if (products.length === 0) {
     throw new Error(
-      'Nao ha produtos ativos suficientes no catalogo local. Sincronize a loja antes de gerar seed.',
+      'Não há produtos ativos suficientes no catálogo local. Sincronize a loja antes de gerar seed.',
     );
   }
 
@@ -343,7 +343,7 @@ async function generateRuptureSeed(payload: {
   const baseTimeMs = Date.now();
   const createdEventIds: string[] = [];
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (db) => {
     for (let index = 0; index < payload.volume; index += 1) {
       const product = pickByIndex(products, index);
       const createdAt = buildEntryTimestamp(baseTimeMs, index, payload.volume);
@@ -428,13 +428,13 @@ async function generateTrocaSeed(payload: {
   const createdEventIds: string[] = [];
 
   if (reasons.length === 0) {
-    throw new Error('Nao ha motivos de troca ativos no banco local para gerar seed.');
+    throw new Error('Não há motivos de troca ativos no banco local para gerar seed.');
   }
 
   const baseTimeMs = Date.now();
   const balances = new Map<string, number>();
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (db) => {
     for (let index = 0; index < payload.volume; index += 1) {
       const product = pickByIndex(products, index);
       const reason = pickByIndex(reasons, index + 1);
@@ -544,13 +544,13 @@ async function generateConsumoSeed(payload: {
   const createdEventIds: string[] = [];
 
   if (reasons.length === 0) {
-    throw new Error('Nao ha tipos de consumo ativos no banco local para gerar seed.');
+    throw new Error('Não há tipos de consumo ativos no banco local para gerar seed.');
   }
 
   const baseTimeMs = Date.now();
   const balances = new Map<string, number>();
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (db) => {
     for (let index = 0; index < payload.volume; index += 1) {
       const product = pickByIndex(products, index);
       const reason = pickByIndex(reasons, index + 2);
@@ -657,7 +657,7 @@ async function generateProducaoSeed(payload: {
   const createdEventIds: string[] = [];
 
   if (selections.length === 0) {
-    throw new Error('Nao ha receitas de producao validas no banco local para gerar seed.');
+    throw new Error('Não há receitas de produção válidas no banco local para gerar seed.');
   }
 
   const products = await listSeedProducts(payload.storeId);
@@ -666,13 +666,13 @@ async function generateProducaoSeed(payload: {
 
   if (validSelections.length === 0) {
     throw new Error(
-      'As receitas locais nao possuem produto de destino ativo no catalogo para gerar seed.',
+      'As receitas locais não possuem produto de destino ativo no catálogo para gerar seed.',
     );
   }
 
   const baseTimeMs = Date.now();
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (db) => {
     for (let index = 0; index < payload.volume; index += 1) {
       const selection = pickByIndex(validSelections, index);
       const product = productsById.get(selection.productId);
@@ -773,7 +773,7 @@ async function generateBalancoSeed(payload: {
   const headers = await resolveBalanceSeedHeaders(payload.storeId);
 
   if (headers.length === 0) {
-    throw new Error('Nao ha balancos locais disponiveis para gerar seed.');
+    throw new Error('Não há balanços locais disponíveis para gerar seed.');
   }
 
   const balances = new Map<string, number>();
@@ -838,7 +838,7 @@ async function generateSeedForRoutine(payload: {
     case 'balanco':
       return generateBalancoSeed(payload);
     default:
-      throw new Error('Rotina de seed nao suportada.');
+      throw new Error('Rotina de seed não suportada.');
   }
 }
 
@@ -869,7 +869,7 @@ async function clearSeedForRoutine(payload: {
   const eventPattern = `${buildSeedEventPrefix(payload.routineKey)}%`;
   const registeredEventIds = await readSeedRegistry(payload);
 
-  const legacyCleanup = await runInTransaction(db, async () => {
+  const legacyCleanup = await runInTransaction(db, async (db) => {
     const entryCountRow = await db.getFirstAsync<{ total: number | null }>(
       `
         SELECT COUNT(*) AS total

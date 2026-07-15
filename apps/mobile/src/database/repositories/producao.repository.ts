@@ -158,9 +158,9 @@ export async function countProductionEntriesByStore(payload: {
 export async function deleteProductionEntryWithOutboxByEventId(eventId: string): Promise<void> {
   const db = await getReadyDatabase();
 
-  await runInTransaction(db, async () => {
-    await db.runAsync('DELETE FROM production_entries WHERE event_id = ?', [eventId]);
-    await db.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
+  await runInTransaction(db, async (transaction) => {
+    await transaction.runAsync('DELETE FROM production_entries WHERE event_id = ?', [eventId]);
+    await transaction.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
   });
 }
 

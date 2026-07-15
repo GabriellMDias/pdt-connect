@@ -11,6 +11,8 @@ export type RemoteMobileSyncEventEnvelope = {
   aggregateKey?: string | null;
   storeId?: number | null;
   deviceId?: string | null;
+  actorUserId: number;
+  authorizationRevision: number;
   schemaVersion: number;
   payload: Record<string, unknown>;
 };
@@ -104,6 +106,7 @@ export type RemoteStockCatalogResponse = {
   storeId: number;
   syncedAt: string;
   cursor: string | null;
+  total: number;
   items: RemoteStockCatalogProduct[];
 };
 
@@ -112,6 +115,7 @@ export type RemoteExchangeReasonCatalogResponse = {
   storeId: number;
   syncedAt: string;
   cursor: string | null;
+  total: number;
   items: RemoteExchangeReason[];
 };
 
@@ -120,6 +124,7 @@ export type RemoteConsumptionReasonCatalogResponse = {
   storeId: number;
   syncedAt: string;
   cursor: string | null;
+  total: number;
   items: RemoteConsumptionReason[];
 };
 
@@ -128,6 +133,7 @@ export type RemoteProductionRecipeCatalogResponse = {
   storeId: number;
   syncedAt: string;
   cursor: string | null;
+  total: number;
   items: RemoteProductionRecipe[];
 };
 
@@ -136,6 +142,7 @@ export type RemoteBalanceHeaderCatalogResponse = {
   storeId: number;
   syncedAt: string;
   cursor: string | null;
+  total: number;
   items: RemoteBalanceHeader[];
 };
 

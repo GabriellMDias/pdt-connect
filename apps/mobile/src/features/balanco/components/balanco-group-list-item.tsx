@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { OperationalEntryCardShell } from '@/src/features/shared/operational-entry/components/operational-entry-card-shell';
+import { formatPtBrCount } from '@/src/features/shared/text/pt-br';
 import type { LocalBalancoGroup } from '@/src/features/balanco/types';
 import { formatBalanceStatus } from '@/src/features/balanco/utils';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
@@ -13,7 +14,7 @@ type BalancoGroupListItemProps = {
 };
 
 function formatEntriesSummary(group: LocalBalancoGroup) {
-  return `${group.notTransmittedEntries} pendente(s) - ${group.totalEntries} coletado(s)`;
+  return `${formatPtBrCount(group.notTransmittedEntries, 'pendente', 'pendentes')} - ${formatPtBrCount(group.totalEntries, 'coletado', 'coletados')}`;
 }
 
 export function BalancoGroupListItem({
@@ -26,8 +27,8 @@ export function BalancoGroupListItem({
 
   return (
     <OperationalEntryCardShell
-      deleteHelper="Deslize para a direita para excluir os lancamentos locais deste balanco."
-      deleteTitle="Excluir balanco local"
+      deleteHelper="Deslize para a direita para excluir os lançamentos locais deste balanço."
+      deleteTitle="Excluir balanço local"
       entry={group}
       onDelete={onRemove}
     >
@@ -40,7 +41,7 @@ export function BalancoGroupListItem({
       >
         <View style={styles.headerRow}>
           <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>Balanco {group.balanceId}</Text>
+            <Text style={styles.eyebrow}>Balanço {group.balanceId}</Text>
             <Text style={styles.title}>{group.balanceDescription}</Text>
             <Text style={styles.subtitle}>Estoque: {group.stockLabel}</Text>
           </View>
@@ -63,7 +64,7 @@ export function BalancoGroupListItem({
         <Text style={styles.footer}>
           {formatEntriesSummary(group)}
           {group.lastEntryCreatedAt
-            ? ` - Ultimo em ${new Date(group.lastEntryCreatedAt).toLocaleString('pt-BR')}`
+            ? ` - Último em ${new Date(group.lastEntryCreatedAt).toLocaleString('pt-BR')}`
             : ''}
         </Text>
       </Pressable>

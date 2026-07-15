@@ -19,6 +19,7 @@ class PdtSyncTransferJobService : JobService() {
   override fun onStartJob(params: JobParameters): Boolean {
     val jobId = params.extras.getString(PdtSyncScheduler.INPUT_JOB_ID)
       ?: return false
+    val jobType = params.extras.getString(PdtSyncScheduler.INPUT_JOB_TYPE) ?: "sync"
     val executionId = UUID.randomUUID().toString()
     activeExecutionId = executionId
     val completion = SyncExecutionRegistry.register(executionId)
@@ -27,14 +28,25 @@ class PdtSyncTransferJobService : JobService() {
       setNotification(
         params,
         PdtSyncNotifications.NOTIFICATION_ID,
-        PdtSyncNotifications.build(this, "Preparando a sincronizacao..."),
+        PdtSyncNotifications.build(
+          this,
+          jobType,
+          if (jobType == "transmission") "Preparando a transmissão..." else "Preparando a sincronização...",
+        ),
         JOB_END_NOTIFICATION_POLICY_REMOVE,
       )
     }
 
     activeJob = scope.launch {
       try {
-        startService(PdtSyncHeadlessTaskService.createIntent(this@PdtSyncTransferJobService, jobId, executionId))
+        startService(
+          PdtSyncHeadlessTaskService.createIntent(
+            this@PdtSyncTransferJobService,
+            jobType,
+            jobId,
+            executionId,
+          ),
+        )
         val result = completion.await()
         jobFinished(params, result.retry)
       } catch (_: Throwable) {

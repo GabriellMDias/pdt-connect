@@ -28,6 +28,7 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
@@ -38,6 +39,7 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
@@ -48,6 +50,7 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
@@ -58,6 +61,7 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
@@ -68,6 +72,7 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
@@ -78,11 +83,12 @@ export class MobileSyncCatalogService {
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
           cursor: null,
+          total: items.length,
           items,
         };
       }
       default:
-        throw new BadRequestException(`Catalogo mobile nao suportado: ${dto.domain}.`);
+        throw new BadRequestException(`Catálogo mobile não suportado: ${dto.domain}.`);
     }
   }
 }

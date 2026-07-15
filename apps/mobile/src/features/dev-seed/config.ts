@@ -18,26 +18,26 @@ export const devSeedRoutineDefinitions: readonly {
   {
     key: 'rupture',
     label: 'Ruptura',
-    description: 'Gera itens pendentes por prateleira para testar lista, scroll e transmissao.',
+    description: 'Gera itens pendentes por prateleira para testar lista, scroll e transmissão.',
   },
   {
     key: 'troca',
     label: 'Troca',
-    description: 'Gera lancamentos coerentes com motivos, produtos e saldo local pendente.',
+    description: 'Gera lançamentos coerentes com motivos, produtos e saldo local pendente.',
   },
   {
     key: 'consumo',
     label: 'Consumo',
-    description: 'Gera lancamentos pendentes usando tipos de consumo e produtos locais validos.',
+    description: 'Gera lançamentos pendentes usando tipos de consumo e produtos locais válidos.',
   },
   {
     key: 'producao',
-    label: 'Producao',
-    description: 'Gera producoes pendentes usando receitas e produtos de destino ja sincronizados.',
+    label: 'Produção',
+    description: 'Gera produções pendentes usando receitas e produtos de destino já sincronizados.',
   },
   {
     key: 'balanco',
-    label: 'Balanco',
-    description: 'Gera itens pendentes agrupados por balanco para testar volume e transmissao.',
+    label: 'Balanço',
+    description: 'Gera itens pendentes agrupados por balanço para testar volume e transmissão.',
   },
 ] as const;

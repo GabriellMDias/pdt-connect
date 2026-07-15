@@ -3,14 +3,14 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
-} from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
-import { PgService } from '../../db/pg/pg.service';
-import { PrismaService } from '../../db/prisma/prisma.service';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { VrMasterUser } from './entities/vrmaster-user.entity';
-import { MobileSyncUsersPayloadEntity } from './entities/mobile-sync-user.entity';
+} from "@nestjs/common";
+import * as bcrypt from "bcrypt";
+import { PgService } from "../../db/pg/pg.service";
+import { PrismaService } from "../../db/prisma/prisma.service";
+import { CreateUserDto } from "./dto/create-user.dto";
+import { UpdateUserDto } from "./dto/update-user.dto";
+import { VrMasterUser } from "./entities/vrmaster-user.entity";
+import { MobileSyncUsersPayloadEntity } from "./entities/mobile-sync-user.entity";
 
 export const roundsOfHashing = 10;
 
@@ -83,7 +83,7 @@ export class UsersService {
           },
         },
       },
-      orderBy: { id: 'asc' },
+      orderBy: { id: "asc" },
     });
 
     const vrMasterIds = users
@@ -134,10 +134,10 @@ export class UsersService {
       where id = any($1::int[])
     `;
 
-    const result = await this.pg.query<{ id: number; login: string }, [number[]]>(
-      sql,
-      [vrMasterIds],
-    );
+    const result = await this.pg.query<
+      { id: number; login: string },
+      [number[]]
+    >(sql, [vrMasterIds]);
 
     return new Map(
       result.rows
@@ -149,10 +149,11 @@ export class UsersService {
   async update(id: number, updateUserDto: UpdateUserDto) {
     if (id === 0 && updateUserDto.activeStatus === false) {
       throw new ForbiddenException(
-        'Nao e permitido inativar o usuario administrador (id = 0).',
+        "Nao e permitido inativar o usuario administrador (id = 0).",
       );
     }
 
+    const passwordChanged = Boolean(updateUserDto.password);
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(
         updateUserDto.password,
@@ -162,14 +163,22 @@ export class UsersService {
 
     return this.prisma.user.update({
       where: { id },
-      data: updateUserDto,
+      data: {
+        ...updateUserDto,
+        ...(passwordChanged
+          ? {
+              credentialVersion: { increment: 1 },
+              credentialUpdatedAt: new Date(),
+            }
+          : {}),
+      },
     });
   }
 
   async remove(id: number) {
     if (id === 0) {
       throw new ForbiddenException(
-        'Nao e permitido excluir o usuario administrador (id = 0).',
+        "Nao e permitido excluir o usuario administrador (id = 0).",
       );
     }
 
@@ -191,18 +200,25 @@ export class UsersService {
       throw new NotFoundException(`User with ${userId} does not exist.`);
     }
 
-    const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Senha atual invalida');
+      throw new UnauthorizedException("Senha atual invalida");
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, roundsOfHashing);
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        credentialVersion: { increment: 1 },
+        credentialUpdatedAt: new Date(),
+      },
     });
 
-    return { message: 'Senha alterada com sucesso' };
+    return { message: "Senha alterada com sucesso" };
   }
 }

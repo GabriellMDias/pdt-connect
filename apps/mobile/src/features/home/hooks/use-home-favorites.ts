@@ -16,7 +16,7 @@ export function useHomeFavorites(userId: number | null): UseHomeFavoritesResult 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadFavorites = useCallback(async () => {
-    if (!userId) {
+    if (userId == null) {
       setFavorites([]);
       setErrorMessage(null);
       setLoading(false);
@@ -30,7 +30,7 @@ export function useHomeFavorites(userId: number | null): UseHomeFavoritesResult 
       const nextFavorites = await listHomeFavoritesForUser(userId);
       setFavorites(nextFavorites);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Nao foi possivel carregar os favoritos.';
+      const message = error instanceof Error ? error.message : 'Não foi possível carregar os favoritos.';
       setErrorMessage(message);
       setFavorites([]);
     } finally {

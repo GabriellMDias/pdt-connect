@@ -1,5 +1,6 @@
 import { runInTransaction } from '@/src/database/client';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
+import type { DatabaseExecutor } from '@/src/database/types';
 
 export type ClearDataRoutineKey =
   | 'rupture'
@@ -41,7 +42,7 @@ function chunkValues<T>(values: readonly T[], chunkSize: number): T[][] {
 
 async function countOutboxEventsByIds(
   eventIds: readonly string[],
-  db: Awaited<ReturnType<typeof getReadyDatabase>>,
+  db: DatabaseExecutor,
 ): Promise<number> {
   let total = 0;
 
@@ -64,7 +65,7 @@ async function countOutboxEventsByIds(
 
 async function deleteOutboxEventsByIds(
   eventIds: readonly string[],
-  db: Awaited<ReturnType<typeof getReadyDatabase>>,
+  db: DatabaseExecutor,
 ): Promise<void> {
   for (const batch of chunkValues(eventIds, 250)) {
     const placeholders = batch.map(() => '?').join(', ');
@@ -82,12 +83,12 @@ export async function clearOperationalDataByScope(payload: {
 }): Promise<ClearDataRoutineSummary[]> {
   const db = await getReadyDatabase();
 
-  return runInTransaction(db, async () => {
+  return runInTransaction(db, async (transaction) => {
     const summaries: ClearDataRoutineSummary[] = [];
 
     for (const routine of payload.routines) {
       const tableName = routineTableMap[routine];
-      const rows = await db.getAllAsync<{ event_id: string }>(
+      const rows = await transaction.getAllAsync<{ event_id: string }>(
         `
           SELECT event_id
           FROM ${tableName}
@@ -100,7 +101,7 @@ export async function clearOperationalDataByScope(payload: {
       const eventIds = rows.map((row) => row.event_id);
       const deletedEntries = eventIds.length;
 
-      await db.runAsync(
+      await transaction.runAsync(
         `
           DELETE FROM ${tableName}
           WHERE user_id = ?
@@ -110,10 +111,10 @@ export async function clearOperationalDataByScope(payload: {
       );
 
       const deletedOutboxEvents =
-        eventIds.length > 0 ? await countOutboxEventsByIds(eventIds, db) : 0;
+        eventIds.length > 0 ? await countOutboxEventsByIds(eventIds, transaction) : 0;
 
       if (eventIds.length > 0) {
-        await deleteOutboxEventsByIds(eventIds, db);
+        await deleteOutboxEventsByIds(eventIds, transaction);
       }
 
       summaries.push({

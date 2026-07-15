@@ -14,22 +14,22 @@ export function ShowcaseScreen() {
         <Badge variant="accent">Base visual interna</Badge>
         <Text style={styles.title}>Showcase de componentes</Text>
         <Text style={styles.subtitle}>
-          Referencia interna para as proximas telas do app mobile, alinhada ao tema do web.
+          Referência interna para as próximas telas do app mobile, alinhada ao tema do web.
         </Text>
         <Button label="Voltar para home" size="sm" variant="ghost" onPress={() => router.back()} />
       </View>
 
       <Card>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Botoes</Text>
+          <Text style={styles.sectionTitle}>Botões</Text>
           <Text style={styles.sectionDescription}>
-            Variantes base para chamadas primarias, contraste em superficies verdes e acoes neutras.
+            Variantes base para chamadas primárias, contraste em superfícies verdes e ações neutras.
           </Text>
         </View>
 
         <View style={styles.stack}>
-          <Button block label="Primario" />
-          <Button block label="Secundario" variant="secondary" />
+          <Button block label="Primário" />
+          <Button block label="Secundário" variant="secondary" />
           <Button block label="Ghost" variant="ghost" />
           <Button block label="Warning" variant="warning" />
         </View>
@@ -39,22 +39,22 @@ export function ShowcaseScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Inputs</Text>
           <Text style={styles.sectionDescription}>
-            Campos legiveis em ambiente escuro, com foco evidente e suporte a ajuda ou erro.
+            Campos legíveis em ambiente escuro, com foco evidente e suporte a ajuda ou erro.
           </Text>
         </View>
 
         <View style={styles.stack}>
           <Input
-            helperText="Helper padrao para instrucoes curtas."
+            helperText="Helper padrão para instruções curtas."
             label="Campo base"
             placeholder="Digite um valor"
             value={sampleValue}
             onChangeText={setSampleValue}
           />
           <Input
-            errorText="Mensagem de validacao para fluxo de formulario."
+            errorText="Mensagem de validação para fluxo de formulário."
             label="Campo com erro"
-            placeholder="Valor invalido"
+            placeholder="Valor inválido"
             value=""
           />
         </View>
@@ -82,10 +82,10 @@ export function ShowcaseScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.accentTitle}>Card de acento</Text>
           <Text style={styles.accentDescription}>
-            Superficie inspirada no login do web para blocos de autenticacao e pontos de entrada.
+            Superfície inspirada no login do web para blocos de autenticação e pontos de entrada.
           </Text>
         </View>
-        <Button block label="Acao secundaria no acento" variant="secondary" />
+        <Button block label="Ação secundária no acento" variant="secondary" />
       </Card>
     </Screen>
   );

@@ -43,7 +43,7 @@ function createPlaceholderItem(
 export const homeNavigationGroups: HomeNavigationGroup[] = [
   {
     id: 1,
-    label: "Menu Principal",
+    label: "Menu principal",
     renderIcon: (size, color) => (
       <Entypo color={color} name="home" size={size} />
     ),
@@ -59,7 +59,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "cotacao-fornecedor",
         1,
-        "Cotacao Fornecedor",
+        "Cotação fornecedor",
         "/developing",
         null,
         (size, color) => (
@@ -69,7 +69,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "cotacao-cliente",
         2,
-        "Cotacao Cliente",
+        "Cotação cliente",
         "/developing",
         null,
         (size, color) => (
@@ -95,6 +95,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
         legacyRoute: "/administrativo/ruptura/transmissionScreen",
         legacyTable: "logruptura",
         status: "available",
+        permissionCode: "ruptura:atualizar-prateleira",
         renderIcon: (size, color) => (
           <FontAwesome6 color={color} name="boxes-stacked" size={size} />
         ),
@@ -116,7 +117,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "venda-periodo",
         7,
-        "Venda Periodo",
+        "Venda Período",
         "/developing",
         null,
         (size, color) => (
@@ -126,7 +127,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "analise-oferta",
         8,
-        "Analise de Oferta",
+        "Análise de oferta",
         "/developing",
         null,
         (size, color) => (
@@ -136,7 +137,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "administracao-preco",
         9,
-        "Administracao de Preco",
+        "Administração de preço",
         "/developing",
         null,
         (size, color) => (
@@ -146,7 +147,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "agenda-fornecedor",
         11,
-        "Agenda Fornecedor",
+        "Agenda fornecedor",
         "/developing",
         null,
         (size, color) => (
@@ -156,7 +157,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "pedido-compras",
         12,
-        "Pedido de Compras",
+        "Pedido de compras",
         "/developing",
         null,
         (size, color) => (
@@ -175,9 +176,9 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       {
         key: "balanco",
         legacyId: 13,
-        label: "Balanco",
+        label: "Balanço",
         description:
-          "Rotina de balanco migrada com agrupamento por numero, itens coletados e coleta dedicada.",
+          "Rotina de balanço migrada com agrupamento por número, itens coletados e coleta dedicada.",
         legacyRoute: "/estoque/balanco/transmissionScreen",
         legacyTable: "logbalancoitem",
         status: "available",
@@ -192,7 +193,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "cesta-basica",
         14,
-        "Cesta Basica",
+        "Cesta básica",
         "/developing",
         null,
         (size, color) => <FontAwesome5 color={color} name="box" size={size} />,
@@ -206,6 +207,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
         legacyRoute: "/estoque/consumo/transmissionScreen",
         legacyTable: "logconsumo",
         status: "available",
+        permissionCode: "stock-consumption:consultar",
         renderIcon: (size, color) => (
           <FontAwesome5 color={color} name="coffee" size={size} />
         ),
@@ -227,9 +229,9 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       {
         key: "producao",
         legacyId: 17,
-        label: "Producao",
+        label: "Produção",
         description:
-          "Rotina de producao migrada para a arquitetura offline-first do app novo.",
+          "Rotina de produção migrada para a arquitetura offline-first do app novo.",
         legacyRoute: "/estoque/producao/transmissionScreen",
         legacyTable: "logproducao",
         status: "available",
@@ -254,7 +256,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "transferencia-interna",
         19,
-        "Transferencia Interna",
+        "Transferência interna",
         "/developing",
         null,
         (size, color) => (
@@ -281,7 +283,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "estoque-loja",
         21,
-        "Estoque Loja",
+        "Estoque da loja",
         "/developing",
         null,
         (size, color) => (
@@ -314,7 +316,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "contas-pagar",
         23,
-        "Contas a Pagar",
+        "Contas a pagar",
         "/developing",
         null,
         (size, color) => (
@@ -328,7 +330,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "contas-receber",
         24,
-        "Contas a Receber",
+        "Contas a receber",
         "/developing",
         null,
         (size, color) => (
@@ -343,7 +345,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
   },
   {
     id: 5,
-    label: "Nota Fiscal",
+    label: "Nota fiscal",
     renderIcon: (size, color) => (
       <MaterialCommunityIcons
         color={color}
@@ -355,7 +357,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "conferencia-nf",
         25,
-        "Conferencia NF Entrada",
+        "Conferência de NF de entrada",
         "/developing",
         null,
         (size, color) => (
@@ -365,7 +367,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "saida",
         26,
-        "Saida",
+        "Saída",
         "/developing",
         null,
         (size, color) => <AntDesign color={color} name="export" size={size} />,
@@ -383,7 +385,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "bonificacao",
         28,
-        "Bonificacao",
+        "Bonificação",
         "/developing",
         null,
         (size, color) => (
@@ -394,7 +396,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
   },
   {
     id: 6,
-    label: "Logistica",
+    label: "Logística",
     renderIcon: (size, color) => (
       <FontAwesome6 color={color} name="truck-ramp-box" size={size} />
     ),
@@ -402,7 +404,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "reposicao",
         29,
-        "Reposicao",
+        "Reposição",
         "/developing",
         null,
         (size, color) => (
@@ -416,7 +418,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "controle-cargas",
         30,
-        "Controle de Cargas",
+        "Controle de cargas",
         "/developing",
         null,
         (size, color) => (
@@ -427,7 +429,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
   },
   {
     id: 7,
-    label: "Utilitario",
+    label: "Utilitário",
     renderIcon: (size, color) => (
       <FontAwesome5 color={color} name="calculator" size={size} />
     ),
@@ -435,7 +437,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "emissor-etiqueta",
         31,
-        "Emissor Etiqueta",
+        "Emissor de etiqueta",
         "/developing",
         null,
         (size, color) => (
@@ -445,7 +447,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "estoque-online",
         32,
-        "Estoque Online",
+        "Estoque online",
         "/developing",
         null,
         (size, color) => (
@@ -455,7 +457,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "consultar-preco",
         33,
-        "Consultar Preco",
+        "Consultar preço",
         "/developing",
         null,
         (size, color) => (
@@ -465,7 +467,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "ddv-minimo",
         34,
-        "DDV Minimo",
+        "DDV Mínimo",
         "/developing",
         null,
         (size, color) => (
@@ -498,7 +500,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "consistencia",
         36,
-        "Consistencia",
+        "Consistência",
         "/developing",
         null,
         (size, color) => (
@@ -512,7 +514,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "motivo-cancelamento",
         37,
-        "Motivo Cancelamento",
+        "Motivo de cancelamento",
         "/developing",
         null,
         (size, color) => (
@@ -522,7 +524,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       createPlaceholderItem(
         "motivo-desconto",
         38,
-        "Motivo Desconto",
+        "Motivo de desconto",
         "/developing",
         null,
         (size, color) => (
@@ -539,9 +541,9 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
 
 export const defaultFavoriteShortcuts: HomeFavoriteShortcut[] = [
   { key: "favorite-ruptura", label: "Ruptura", itemKey: "ruptura" },
-  { key: "favorite-balanco", label: "Balanco", itemKey: "balanco" },
+  { key: "favorite-balanco", label: "Balanço", itemKey: "balanco" },
   { key: "favorite-consumo", label: "Consumo", itemKey: "consumo" },
-  { key: "favorite-producao", label: "Producao", itemKey: "producao" },
+  { key: "favorite-producao", label: "Produção", itemKey: "producao" },
   { key: "favorite-troca", label: "Troca", itemKey: "troca" },
 ];
 

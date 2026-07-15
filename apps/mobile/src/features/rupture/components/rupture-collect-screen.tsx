@@ -23,7 +23,7 @@ import {
 } from "react-native";
 import { Button, Card } from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
-import { enqueuePendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
+import { enqueueAutomaticPendingSyncOutbox } from "@/src/features/sync/services/sync-enqueue.service";
 import { ProductLookupInput } from "@/src/features/rupture/components/product-lookup-input";
 import {
   createLocalRuptureEntry,
@@ -91,7 +91,6 @@ export function RuptureCollectScreen() {
   const autoTransmitEnabled = useAuthStore(
     (state) => state.autoTransmitEnabled,
   );
-  const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore(
     (state) => state.consumeSelection,
   );
@@ -133,7 +132,6 @@ export function RuptureCollectScreen() {
     storeId != null
       ? (availableStores.find((store) => store.id === storeId) ?? null)
       : null;
-  const canPushEvents = sessionMode === "online";
   const scanContextKey =
     storeId != null ? buildRuptureScanContextKey(storeId, shelfCode) : "";
 
@@ -150,7 +148,7 @@ export function RuptureCollectScreen() {
   const openScanner = useCallback(() => {
     if (!storeId) {
       setNoticeTone("warning");
-      setNoticeMessage("Selecione uma loja antes de abrir o leitor de codigo.");
+      setNoticeMessage("Selecione uma loja antes de abrir o leitor de código.");
       void playOperationalErrorAsync();
       return;
     }
@@ -271,36 +269,17 @@ export function RuptureCollectScreen() {
 
         await playOperationalSuccessAsync();
 
-        let nextTone: "success" | "warning" = "success";
         let nextMessage = `Produto ${productToSave.id} salvo na prateleira ${shelfCode}.`;
 
-        if (autoTransmitEnabled && canPushEvents) {
-          try {
-            const result = await enqueuePendingSyncOutbox({
-              userId: currentUser.id,
-              storeId,
-              eventTypePrefix: "rupture.",
-              scope: "rupture.push",
-              triggerSource: "auto_after_create",
-            });
-
-            if (result.processed > 0 || result.duplicates > 0) {
-              nextMessage = `${nextMessage} Tentativa de envio executada.`;
-            }
-
-            if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
-              nextTone = "warning";
-              nextMessage = `${nextMessage} Alguns itens ainda seguem pendentes na outbox.`;
-            }
-          } catch (error) {
-            nextTone = "warning";
-            nextMessage = `${nextMessage} ${error instanceof Error ? error.message : "Falha ao sincronizar agora."}`;
-          }
-        } else if (autoTransmitEnabled && !canPushEvents) {
-          nextTone = "warning";
-          nextMessage = `${nextMessage} A coleta ficou pendente para transmissao porque a sessao online ou a internet nao estao disponiveis.`;
+        if (autoTransmitEnabled) {
+          enqueueAutomaticPendingSyncOutbox({
+            userId: currentUser.id,
+            storeId,
+            eventTypePrefix: "rupture.",
+            scope: "rupture.push",
+          });
         } else {
-          nextMessage = `${nextMessage} A coleta ficou pendente para transmissao manual.`;
+          nextMessage = `${nextMessage} A coleta ficou pendente para transmissão manual.`;
         }
 
         const shouldReopenScanner =
@@ -309,13 +288,13 @@ export function RuptureCollectScreen() {
           continuousScanEnabled;
 
         if (shouldReopenScanner) {
-          nextMessage = `${nextMessage} Reabrindo leitor para a proxima coleta.`;
+          nextMessage = `${nextMessage} Reabrindo leitor para a próxima coleta.`;
         }
 
         setQuery("");
         setSelectedProduct(null);
         setIsSuggestionBoxVisible(false);
-        setNoticeTone(nextTone);
+        setNoticeTone("success");
         setNoticeMessage(nextMessage);
 
         if (shouldReopenScanner) {
@@ -328,7 +307,7 @@ export function RuptureCollectScreen() {
         setNoticeMessage(
           error instanceof Error
             ? error.message
-            : "Nao foi possivel salvar a coleta.",
+            : "Não foi possível salvar a coleta.",
         );
         await playOperationalErrorAsync();
       } finally {
@@ -337,7 +316,6 @@ export function RuptureCollectScreen() {
     },
     [
       autoTransmitEnabled,
-      canPushEvents,
       continuousScanEnabled,
       currentUser,
       isSaving,
@@ -388,7 +366,7 @@ export function RuptureCollectScreen() {
         if (!product) {
           setNoticeTone("warning");
           setNoticeMessage(
-            "Produto lido nao foi encontrado na base local atual.",
+            "Produto lido não foi encontrado na base local atual.",
           );
           await playOperationalErrorAsync();
           return;
@@ -420,7 +398,7 @@ export function RuptureCollectScreen() {
         setNoticeTone("success");
         setNoticeMessage(
           resolvedSelection.resolutionKind === "weighted_barcode_internal_code"
-            ? `Produto ${product.id} selecionado automaticamente a partir do codigo lido.`
+            ? `Produto ${product.id} selecionado automaticamente a partir do código lido.`
             : `Produto ${product.id} selecionado automaticamente pela leitura.`,
         );
         inputRef.current?.focus();
@@ -456,7 +434,7 @@ export function RuptureCollectScreen() {
     setIsSuggestionBoxVisible(true);
     setNoticeTone("warning");
     setNoticeMessage(
-      "Nenhum produto compativel foi encontrado para o valor digitado.",
+      "Nenhum produto compatível foi encontrado para o valor digitado.",
     );
     await playOperationalErrorAsync();
   }
@@ -470,7 +448,7 @@ export function RuptureCollectScreen() {
         title="Ruptura"
       >
         <Text style={styles.noticeText}>
-          Nao foi possivel resolver a coleta de ruptura.
+          Não foi possível resolver a coleta de ruptura.
         </Text>
       </FeatureScreenLayout>
     );
@@ -596,8 +574,8 @@ export function RuptureCollectScreen() {
           <View style={styles.toggleCopy}>
             <Text style={styles.toggleTitle}>Coleta contínua pelo scanner</Text>
             <Text style={styles.toggleText}>
-              Quando ativado, uma leitura valida salva automaticamente e reabre
-              a camera para o proximo item.
+              Quando ativado, uma leitura válida salva automaticamente e reabre
+              a câmera para o próximo item.
             </Text>
           </View>
 
@@ -622,14 +600,14 @@ export function RuptureCollectScreen() {
 
         <View style={styles.productMetaGrid}>
           <View style={styles.productMetaItem}>
-            <Text style={styles.productMetaLabel}>Codigo interno</Text>
+            <Text style={styles.productMetaLabel}>Código interno</Text>
             <Text style={styles.productMetaValue}>
               {selectedProduct ? selectedProduct.id : "-"}
             </Text>
           </View>
 
           <View style={styles.productMetaItem}>
-            <Text style={styles.productMetaLabel}>Codigo de barras</Text>
+            <Text style={styles.productMetaLabel}>Código de barras</Text>
             <Text numberOfLines={1} style={styles.productMetaValue}>
               {selectedProduct?.barcode?.trim() ? selectedProduct.barcode : "-"}
             </Text>
@@ -654,14 +632,14 @@ export function RuptureCollectScreen() {
       >
         <View style={styles.lookupModalOverlay}>
           <View style={styles.lookupModalCard}>
-            <Text style={styles.lookupModalEyebrow}>Leitor de codigo</Text>
-            <Text style={styles.lookupModalTitle}>Produto nao encontrado</Text>
+            <Text style={styles.lookupModalEyebrow}>Leitor de código</Text>
+            <Text style={styles.lookupModalTitle}>Produto não encontrado</Text>
             <Text style={styles.lookupModalMessage}>
-              Produto nao encontrado para o codigo informado.
+              Produto não encontrado para o código informado.
             </Text>
             {scannerLookupModalCode ? (
               <Text style={styles.lookupModalCode}>
-                Codigo lido: {scannerLookupModalCode}
+                Código lido: {scannerLookupModalCode}
               </Text>
             ) : null}
 

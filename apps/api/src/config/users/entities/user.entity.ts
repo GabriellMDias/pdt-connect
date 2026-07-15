@@ -2,35 +2,44 @@ import { User } from "@prisma/client";
 import { ApiProperty } from "@nestjs/swagger";
 import { Exclude } from "class-transformer";
 
-export class UserEntity implements User{
-    constructor(partial: Partial<UserEntity>) {
-        Object.assign(this, partial);
-      }
-    
-    @ApiProperty()
-    id: number;
+export class UserEntity implements User {
+  constructor(partial: Partial<UserEntity>) {
+    Object.assign(this, partial);
+  }
 
-    @ApiProperty()
-    name: string;
+  @ApiProperty()
+  id: number;
 
-    @ApiProperty()
-    email: string;
+  @ApiProperty()
+  name: string;
 
-    @Exclude()
-    password: string;
+  @ApiProperty()
+  email: string;
 
-    @ApiProperty()
-    notifyCostCenterType: boolean;
+  @Exclude()
+  password: string;
 
-    @ApiProperty()
-    recebeNotificacaoAcoesAgendadas: boolean;
+  @ApiProperty()
+  notifyCostCenterType: boolean;
 
-    @ApiProperty()
-    activeStatus: boolean;
+  @ApiProperty()
+  recebeNotificacaoAcoesAgendadas: boolean;
 
-    @ApiProperty({ required: false, nullable: true })
-    codigoUsuarioVrMaster: number | null;
+  @ApiProperty()
+  activeStatus: boolean;
 
-    @ApiProperty()
-    createdAt: Date;
+  @ApiProperty()
+  mobileEnabled: boolean;
+
+  @ApiProperty()
+  credentialVersion: number;
+
+  @ApiProperty()
+  credentialUpdatedAt: Date;
+
+  @ApiProperty({ required: false, nullable: true })
+  codigoUsuarioVrMaster: number | null;
+
+  @ApiProperty()
+  createdAt: Date;
 }

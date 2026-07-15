@@ -67,7 +67,7 @@ export class MobileUpdatesStorage {
     const signature = fileBuffer.subarray(0, 2).toString('utf8');
     if (signature !== 'PK') {
       throw new BadRequestException(
-        'O arquivo enviado nao parece ser uma APK valida.',
+        'O arquivo enviado não parece ser uma APK válida.',
       );
     }
 
@@ -82,7 +82,7 @@ export class MobileUpdatesStorage {
       await rename(params.file.path, absoluteTargetPath);
     } catch (error) {
       throw new InternalServerErrorException(
-        `Nao foi possivel mover a APK enviada para o armazenamento final. ${
+        `Não foi possível mover a APK enviada para o armazenamento final. ${
           error instanceof Error ? error.message : ''
         }`.trim(),
       );
@@ -118,11 +118,11 @@ export class MobileUpdatesStorage {
   private assertLooksLikeApk(file: Express.Multer.File) {
     const originalName = String(file.originalname ?? '').trim().toLowerCase();
     if (!originalName.endsWith('.apk')) {
-      throw new BadRequestException('Envie um arquivo APK valido.');
+      throw new BadRequestException('Envie um arquivo APK válido.');
     }
 
     if (file.size <= 0) {
-      throw new BadRequestException('O arquivo APK enviado esta vazio.');
+      throw new BadRequestException('O arquivo APK enviado está vazio.');
     }
   }
 }

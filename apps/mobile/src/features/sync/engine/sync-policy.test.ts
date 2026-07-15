@@ -11,6 +11,7 @@ import {
   getRemainingPhases,
   isActiveSyncJobStatus,
   isRunnableSyncJob,
+  phasesForJobType,
   selectNextRunnableSyncJob,
 } from '@/src/features/sync/engine/sync-policy';
 
@@ -36,7 +37,11 @@ function job(overrides: Partial<SyncJobRow> = {}): SyncJobRow {
     checkpoint_json: null,
     execution_id: null,
     lease_expires_at: null,
+    cancel_requested_at: null,
+    result_acknowledged_at: null,
     ...overrides,
+    trigger_source: overrides.trigger_source ?? 'user',
+    operation_progress_json: overrides.operation_progress_json ?? '[]',
   };
 }
 
@@ -57,6 +62,11 @@ test('seleciona o proximo job elegivel na ordem persistida', () => {
 test('valida transicoes de estado e impede reabrir sucesso automaticamente', () => {
   assert.equal(canTransitionSyncJob('pending', 'running'), true);
   assert.equal(canTransitionSyncJob('running', 'waiting_network'), true);
+  assert.equal(canTransitionSyncJob('running', 'cancelling'), true);
+  assert.equal(canTransitionSyncJob('waiting_network', 'cancelling'), true);
+  assert.equal(canTransitionSyncJob('retry', 'cancelling'), true);
+  assert.equal(canTransitionSyncJob('cancelling', 'cancelled'), true);
+  assert.equal(canTransitionSyncJob('cancelling', 'running'), false);
   assert.equal(canTransitionSyncJob('success', 'running'), false);
 });
 
@@ -70,7 +80,14 @@ test('recupera job running abandonado quando o lease expira', () => {
 });
 
 test('reutilizacao idempotente reconhece todos os estados ativos', () => {
-  for (const status of ['pending', 'running', 'waiting_network', 'waiting_auth', 'retry'] as const) {
+  for (const status of [
+    'pending',
+    'running',
+    'waiting_network',
+    'waiting_auth',
+    'retry',
+    'cancelling',
+  ] as const) {
     assert.equal(isActiveSyncJobStatus(status), true);
   }
   assert.equal(isActiveSyncJobStatus('success'), false);
@@ -121,4 +138,9 @@ test('retoma pelo checkpoint sem repetir fases confirmadas', () => {
   assert.equal(remaining.includes('users'), false);
   assert.equal(remaining.includes('push_outbox'), false);
   assert.equal(remaining[0], 'bootstrap');
+});
+
+test('sincronizacao nunca inclui a fase de transmissao da outbox', () => {
+  assert.equal(phasesForJobType('full').includes('push_outbox'), false);
+  assert.deepEqual(phasesForJobType('push'), []);
 });

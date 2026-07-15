@@ -117,6 +117,9 @@ export class MobileSyncCatalogPullResponseEntity {
   @ApiProperty({ nullable: true, required: false })
   cursor: string | null;
 
+  @ApiProperty({ minimum: 0 })
+  total: number;
+
   @ApiProperty({ type: 'object', isArray: true, additionalProperties: true })
   items: Array<
     MobileSyncCatalogProductEntity |

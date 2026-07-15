@@ -8,7 +8,10 @@ import type {
   SyncOutboxEventSuccessInput,
   SyncOutboxEventStatus,
 } from '@/src/database/types';
-import { runInTransaction } from '@/src/database/client';
+import {
+  runInTransaction,
+  runSerializedDatabaseWrite,
+} from '@/src/database/client';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -20,8 +23,14 @@ export async function insertSyncOutboxEvent(
   db?: DatabaseExecutor,
 ): Promise<void> {
   const executor = await resolveExecutor(db);
+  const revisionRow =
+    input.authorizationRevision == null
+      ? await executor.getFirstAsync<{ authorization_revision: number }>(
+          'SELECT authorization_revision FROM device_auth_state WHERE id = 1 LIMIT 1',
+        )
+      : null;
 
-  await executor.runAsync(
+  await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       INSERT INTO sync_outbox_events (
         event_id,
@@ -32,6 +41,7 @@ export async function insertSyncOutboxEvent(
         store_id,
         user_id,
         device_id,
+        authorization_revision,
         schema_version,
         payload_json,
         payload_hash,
@@ -52,7 +62,7 @@ export async function insertSyncOutboxEvent(
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
       input.eventId,
@@ -63,6 +73,7 @@ export async function insertSyncOutboxEvent(
       input.storeId,
       input.userId,
       input.deviceId,
+      input.authorizationRevision ?? revisionRow?.authorization_revision ?? 0,
       input.schemaVersion,
       input.payloadJson,
       input.payloadHash,
@@ -83,7 +94,7 @@ export async function insertSyncOutboxEvent(
       input.createdAt,
       input.updatedAt,
     ],
-  );
+  ));
 }
 
 export async function getSyncOutboxEventById(
@@ -129,7 +140,7 @@ export async function countSyncOutboxEventsByStatus(
 
 export async function countPendingSyncOutboxEvents(
   input: {
-    userId: number;
+    userId?: number | null;
     storeId?: number | null;
     eventTypePrefix?: string | null;
     aggregateKeyPrefix?: string | null;
@@ -141,7 +152,7 @@ export async function countPendingSyncOutboxEvents(
     `
       SELECT COUNT(*) AS total
       FROM sync_outbox_events
-      WHERE user_id = ?
+      WHERE (? IS NULL OR user_id = ?)
         AND (? IS NULL OR store_id = ?)
         AND (? IS NULL OR event_type LIKE ?)
         AND (? IS NULL OR aggregate_key LIKE ?)
@@ -152,7 +163,8 @@ export async function countPendingSyncOutboxEvents(
         )
     `,
     [
-      input.userId,
+      input.userId ?? null,
+      input.userId ?? null,
       input.storeId ?? null,
       input.storeId ?? null,
       input.eventTypePrefix ?? null,
@@ -166,7 +178,7 @@ export async function countPendingSyncOutboxEvents(
 
 export async function countPermanentSyncOutboxFailures(
   input: {
-    userId: number;
+    userId?: number | null;
     storeId?: number | null;
     eventTypePrefix?: string | null;
     aggregateKeyPrefix?: string | null;
@@ -178,7 +190,7 @@ export async function countPermanentSyncOutboxFailures(
     `
       SELECT COUNT(*) AS total
       FROM sync_outbox_events
-      WHERE user_id = ?
+      WHERE (? IS NULL OR user_id = ?)
         AND (? IS NULL OR store_id = ?)
         AND (? IS NULL OR event_type LIKE ?)
         AND (? IS NULL OR aggregate_key LIKE ?)
@@ -186,7 +198,8 @@ export async function countPermanentSyncOutboxFailures(
         AND failure_class = 'permanent'
     `,
     [
-      input.userId,
+      input.userId ?? null,
+      input.userId ?? null,
       input.storeId ?? null,
       input.storeId ?? null,
       input.eventTypePrefix ?? null,
@@ -203,12 +216,12 @@ export async function claimSyncOutboxBatch(
   db?: DatabaseExecutor,
 ): Promise<SyncOutboxEventRow[]> {
   const executor = await resolveExecutor(db);
-  const claimBatch = async () => {
-    const events = await executor.getAllAsync<SyncOutboxEventRow>(
+  const claimBatch = async (target: DatabaseExecutor = executor) => {
+    const events = await target.getAllAsync<SyncOutboxEventRow>(
       `
         SELECT *
         FROM sync_outbox_events
-        WHERE user_id = ?
+        WHERE (? IS NULL OR user_id = ?)
           AND (? IS NULL OR store_id = ?)
           AND (? IS NULL OR event_type LIKE ?)
           AND (? IS NULL OR aggregate_key LIKE ?)
@@ -221,7 +234,8 @@ export async function claimSyncOutboxBatch(
         LIMIT ?
       `,
       [
-        input.userId,
+        input.userId ?? null,
+        input.userId ?? null,
         input.storeId ?? null,
         input.storeId ?? null,
         input.eventTypePrefix ?? null,
@@ -238,7 +252,7 @@ export async function claimSyncOutboxBatch(
     }
 
     for (const event of events) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           UPDATE sync_outbox_events
           SET
@@ -265,7 +279,7 @@ export async function claimSyncOutboxBatch(
       );
     }
 
-    return executor.getAllAsync<SyncOutboxEventRow>(
+    return target.getAllAsync<SyncOutboxEventRow>(
       `
         SELECT *
         FROM sync_outbox_events
@@ -289,7 +303,7 @@ export async function markSyncOutboxEventSuccess(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  await executor.runAsync(
+  await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       UPDATE sync_outbox_events
       SET
@@ -316,7 +330,7 @@ export async function markSyncOutboxEventSuccess(
       input.updatedAt,
       input.eventId,
     ],
-  );
+  ));
 }
 
 export async function markSyncOutboxEventFailure(
@@ -325,7 +339,7 @@ export async function markSyncOutboxEventFailure(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  await executor.runAsync(
+  await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       UPDATE sync_outbox_events
       SET
@@ -352,7 +366,33 @@ export async function markSyncOutboxEventFailure(
       input.updatedAt,
       input.eventId,
     ],
-  );
+  ));
+}
+
+export async function releaseSyncOutboxBatchForCancellation(
+  batchId: string,
+  updatedAt: string,
+  db?: DatabaseExecutor,
+): Promise<number> {
+  const executor = await resolveExecutor(db);
+  const result = await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
+    `
+      UPDATE sync_outbox_events
+      SET
+        status = 'pending',
+        batch_id = NULL,
+        locked_at = NULL,
+        locked_by = NULL,
+        lease_expires_at = NULL,
+        next_attempt_at = NULL,
+        last_error_code = 'sync_cancelled_before_upload',
+        last_error_message = 'O envio foi cancelado antes da confirmação do lote.',
+        updated_at = ?
+      WHERE batch_id = ? AND status = 'sending'
+    `,
+    [updatedAt, batchId],
+  ));
+  return result.changes;
 }
 
 export async function recoverAbandonedSyncOutboxEvents(
@@ -360,7 +400,7 @@ export async function recoverAbandonedSyncOutboxEvents(
   db?: DatabaseExecutor,
 ): Promise<number> {
   const executor = await resolveExecutor(db);
-  const result = await executor.runAsync(
+  const result = await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       UPDATE sync_outbox_events
       SET
@@ -371,13 +411,13 @@ export async function recoverAbandonedSyncOutboxEvents(
         locked_by = NULL,
         lease_expires_at = NULL,
         last_error_code = 'outbox_lease_expired',
-        last_error_message = 'Envio interrompido; o evento sera reenviado com a mesma identificacao.',
+        last_error_message = 'Envio interrompido; o evento será reenviado com a mesma identificação.',
         updated_at = ?
       WHERE status = 'sending'
         AND (lease_expires_at IS NULL OR lease_expires_at <= ?)
     `,
     [nowIso, nowIso, nowIso],
-  );
+  ));
   return result.changes;
 }
 
@@ -387,11 +427,11 @@ export async function deleteSyncOutboxEventById(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  await executor.runAsync(
+  await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       DELETE FROM sync_outbox_events
       WHERE event_id = ?
     `,
     [eventId],
-  );
+  ));
 }

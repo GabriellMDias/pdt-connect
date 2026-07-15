@@ -14,7 +14,7 @@ export default function MenuPlaceholderRoute() {
   const description =
     typeof params.description === 'string' && params.description.length > 0
       ? params.description
-      : 'Essa opcao da Home antiga ainda nao recebeu implementacao na arquitetura nova.';
+      : 'Essa opção da Home antiga ainda não recebeu implementação na arquitetura nova.';
 
   return <HomePlaceholderScreen description={description} title={title} />;
 }

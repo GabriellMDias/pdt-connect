@@ -56,7 +56,7 @@ export function BarcodeScannerOverlay({
           </View>
 
           <Pressable
-            accessibilityLabel="Fechar leitor de codigo"
+            accessibilityLabel="Fechar leitor de código"
             accessibilityRole="button"
             onPress={onCancel}
             style={({ pressed }) => [styles.topCloseButton, pressed && styles.actionButtonPressed]}
@@ -79,7 +79,7 @@ export function BarcodeScannerOverlay({
             <View style={[styles.corner, styles.cornerBottomRight]} />
             <View style={styles.scanLine} />
           </View>
-          <Text style={styles.scanHint}>Centralize o codigo dentro da moldura.</Text>
+          <Text style={styles.scanHint}>Centralize o código dentro da moldura.</Text>
         </View>
         <View style={styles.sideShade} />
       </View>
@@ -93,7 +93,7 @@ export function BarcodeScannerOverlay({
 
         {lastScannedCode ? (
           <View style={styles.lastCodeBox}>
-            <Text style={styles.lastCodeLabel}>Ultimo codigo lido</Text>
+            <Text style={styles.lastCodeLabel}>Último código lido</Text>
             <Text numberOfLines={1} style={styles.lastCodeValue}>
               {lastScannedCode}
             </Text>
@@ -101,7 +101,7 @@ export function BarcodeScannerOverlay({
         ) : null}
 
         <Text style={styles.footerHint}>
-          A leitura e automatica. Se o produto existir na base local, ele sera selecionado na
+          A leitura é automática. Se o produto existir na base local, ele será selecionado na
           coleta.
         </Text>
 
@@ -113,7 +113,7 @@ export function BarcodeScannerOverlay({
           >
             <Ionicons color="white" name="camera-reverse-outline" size={22} />
             <Text style={styles.actionText}>
-              {cameraFacing === 'back' ? 'Camera traseira' : 'Camera frontal'}
+              {cameraFacing === 'back' ? 'Câmera traseira' : 'Câmera frontal'}
             </Text>
           </Pressable>
 
@@ -137,7 +137,7 @@ export function BarcodeScannerOverlay({
                 ? torchEnabled
                   ? 'Lanterna ligada'
                   : 'Lanterna'
-                : 'Lanterna indisponivel'}
+                : 'Lanterna indisponível'}
             </Text>
           </Pressable>
         </View>

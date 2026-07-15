@@ -22,7 +22,7 @@ export async function fetchLatestAndroidReleaseMetadata(
     }
 
     if (!response.ok) {
-      throw new Error(`Falha ao consultar a ultima APK (${response.status}).`);
+      throw new Error(`Falha ao consultar a última APK (${response.status}).`);
     }
 
     const payload = (await response.json()) as Partial<AndroidReleaseMetadata>;

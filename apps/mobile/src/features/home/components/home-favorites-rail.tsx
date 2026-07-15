@@ -4,6 +4,8 @@ import { getHomeNavigationItemByKey } from '@/src/features/home/home-navigation'
 import type { HomeFavoriteShortcut } from '@/src/features/home/types';
 import { radii, spacing, typography } from '@/src/theme/tokens';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
+import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
+import { hasLocalPermission } from '@/src/features/auth/permissions/permission-access';
 
 type HomeFavoritesRailProps = {
   shortcuts: HomeFavoriteShortcut[];
@@ -20,6 +22,9 @@ export function HomeFavoritesRail({
 }: HomeFavoritesRailProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const userId = useAuthStore((state) => state.currentUser?.id ?? -1);
+  const storeId = useAuthStore((state) => state.currentStoreId);
+  const scopes = useAuthStore((state) => state.permissionScopes);
   if (loading) {
     return (
       <View style={styles.container}>
@@ -62,6 +67,17 @@ export function HomeFavoritesRail({
         {shortcuts.map((shortcut) => {
           const target = getHomeNavigationItemByKey(shortcut.itemKey)?.item;
           if (!target) return null;
+          if (
+            target.permissionCode &&
+            !hasLocalPermission({
+              userId,
+              storeId,
+              scopes,
+              permissionCode: target.permissionCode,
+            })
+          ) {
+            return null;
+          }
 
           return (
             <Pressable

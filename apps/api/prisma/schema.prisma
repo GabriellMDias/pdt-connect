@@ -8,28 +8,33 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  password  String
-  codigoUsuarioVrMaster Int? @unique
-  activeStatus Boolean @default(true)
-  createdAt DateTime @default(now())
-  notifyCostCenterType Boolean @default(false)
-  recebeNotificacaoAcoesAgendadas Boolean @default(false)
+  id                              Int      @id @default(autoincrement())
+  name                            String
+  email                           String   @unique
+  password                        String
+  codigoUsuarioVrMaster           Int?     @unique
+  activeStatus                    Boolean  @default(true)
+  mobileEnabled                   Boolean  @default(true)
+  credentialVersion               Int      @default(1)
+  credentialUpdatedAt             DateTime @default(now())
+  createdAt                       DateTime @default(now())
+  notifyCostCenterType            Boolean  @default(false)
+  recebeNotificacaoAcoesAgendadas Boolean  @default(false)
 
-  UserPermission UserPermission[]
-  ArquivoAnalise ArquivoAnalise[]
-  NotificationRecipient NotificationRecipient[]
-  mobileAppReleasesCreated MobileAppRelease[] @relation("MobileReleaseCreator")
+  UserPermission              UserPermission[]
+  ArquivoAnalise              ArquivoAnalise[]
+  NotificationRecipient       NotificationRecipient[]
+  mobileAppReleasesCreated    MobileAppRelease[]           @relation("MobileReleaseCreator")
   monthlyResultConsolidations MonthlyResultConsolidation[] @relation("MonthlyResultConsolidatedByUser")
-  monthlyResultReversals MonthlyResultConsolidation[] @relation("MonthlyResultReversedByUser")
-  spedRulesCreated SpedRule[] @relation("SpedRuleCreatedBy")
-  spedRuleVersionsCreated SpedRuleVersion[] @relation("SpedRuleVersionCreatedBy")
-  spedRuleVersionsApproved SpedRuleVersion[] @relation("SpedRuleVersionApprovedBy")
-  spedRuleAuditLogs SpedRuleAuditLog[]
-  spedAnalysisGroupAuditLogs SpedAnalysisGroupAuditLog[] @relation("SpedAnalysisGroupAuditUser")
-  spedRuleTestRuns SpedRuleTestRun[]
+  monthlyResultReversals      MonthlyResultConsolidation[] @relation("MonthlyResultReversedByUser")
+  spedRulesCreated            SpedRule[]                   @relation("SpedRuleCreatedBy")
+  spedRuleVersionsCreated     SpedRuleVersion[]            @relation("SpedRuleVersionCreatedBy")
+  spedRuleVersionsApproved    SpedRuleVersion[]            @relation("SpedRuleVersionApprovedBy")
+  spedRuleAuditLogs           SpedRuleAuditLog[]
+  spedAnalysisGroupAuditLogs  SpedAnalysisGroupAuditLog[]  @relation("SpedAnalysisGroupAuditUser")
+  spedRuleTestRuns            SpedRuleTestRun[]
+  mobileDevicesProvisioned    MobileDevice[]               @relation("MobileDeviceProvisioner")
+  mobileDeviceAuditEvents     MobileDeviceAuditEvent[]     @relation("MobileDeviceAuditActor")
 }
 
 model Store {
@@ -47,10 +52,90 @@ model Store {
   ArquivoAnalise          ArquivoAnalise[]
   UserPermission          UserPermission[]
 
-  AnalysisResult      AnalysisResult[]
-  Parameters          ParameterValue[]
-  costCenterTypeItems CostCenterTypeItem[]
+  AnalysisResult             AnalysisResult[]
+  Parameters                 ParameterValue[]
+  costCenterTypeItems        CostCenterTypeItem[]
   MonthlyResultConsolidation MonthlyResultConsolidation[]
+  mobileDevices              MobileDeviceStore[]
+}
+
+enum MobileDeviceStatus {
+  ACTIVE
+  REVOKED
+  BLOCKED
+}
+
+model MobileDevice {
+  id                    String             @id @default(uuid()) @db.Uuid
+  installationId        String             @unique @db.Uuid
+  name                  String
+  platform              String
+  appVersion            String?
+  deviceModel           String?
+  status                MobileDeviceStatus @default(ACTIVE)
+  provisionedByUserId   Int?
+  registrationKeyHash   String?
+  registrationSource    String             @default("user")
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  lastSeenAt            DateTime?
+  lastSyncAt            DateTime?
+  revokedAt             DateTime?
+  tokenVersion          Int                @default(1)
+  authorizationRevision Int                @default(1)
+
+  provisionedByUser User?                      @relation("MobileDeviceProvisioner", fields: [provisionedByUserId], references: [id])
+  stores            MobileDeviceStore[]
+  refreshTokens     MobileDeviceRefreshToken[]
+  auditEvents       MobileDeviceAuditEvent[]
+
+  @@index([status, updatedAt])
+  @@index([registrationSource, status])
+}
+
+model MobileDeviceStore {
+  deviceId  String   @db.Uuid
+  storeId   Int
+  createdAt DateTime @default(now())
+
+  device MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  store  Store        @relation(fields: [storeId], references: [id])
+
+  @@id([deviceId, storeId])
+  @@index([storeId])
+}
+
+model MobileDeviceRefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  deviceId          String    @db.Uuid
+  tokenHash         String    @unique
+  familyId          String    @db.Uuid
+  createdAt         DateTime  @default(now())
+  expiresAt         DateTime
+  rotatedAt         DateTime?
+  revokedAt         DateTime?
+  reusedAt          DateTime?
+  replacedByTokenId String?   @db.Uuid
+
+  device MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, expiresAt])
+  @@index([familyId])
+}
+
+model MobileDeviceAuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  deviceId    String   @db.Uuid
+  actorUserId Int?
+  eventType   String
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  device    MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  actorUser User?        @relation("MobileDeviceAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, createdAt])
+  @@index([eventType, createdAt])
 }
 
 model CostCenter {
@@ -262,7 +347,7 @@ model Notification {
 }
 
 model NotificationRecipient {
-  id             Int          @id @default(autoincrement())
+  id             Int       @id @default(autoincrement())
   notificationId Int
   userId         Int
   readAt         DateTime?
@@ -281,8 +366,8 @@ model AnalysisType {
   active      Boolean @default(true)
   groupName   String  @default("")
 
-  fields  AnalysisField[]
-  results AnalysisResult[]
+  fields   AnalysisField[]
+  results  AnalysisResult[]
   spedRule SpedRule?
 }
 
@@ -293,26 +378,26 @@ model StatusAnalise {
 }
 
 model ArquivoAnalise {
-  id              Int      @id @default(autoincrement())
-  dataImportacao  DateTime @default(now())
-  mesRef          DateTime
-  arquivoNome     String
+  id                    Int      @id @default(autoincrement())
+  dataImportacao        DateTime @default(now())
+  mesRef                DateTime
+  arquivoNome           String
   arquivoNomeArmazenado String?
   caminhoRelativo       String?
   tamanhoBytes          Int?
   mimeType              String?
   hashSha256            String?
-  userId          Int
-  statusAnaliseId Int
-  storeId         Int
+  userId                Int
+  statusAnaliseId       Int
+  storeId               Int
 
   store         Store         @relation(fields: [storeId], references: [id])
   user          User          @relation(fields: [userId], references: [id])
   statusAnalise StatusAnalise @relation(fields: [statusAnaliseId], references: [id])
 
-  AnalysisResult AnalysisResult[]
+  AnalysisResult     AnalysisResult[]
   spedRuleExecutions SpedRuleExecution[]
-  spedRuleTestRuns SpedRuleTestRun[]
+  spedRuleTestRuns   SpedRuleTestRun[]
 }
 
 enum AnalysisDataType {
@@ -361,8 +446,8 @@ model AnalysisResult {
   arquivoAnaliseId Int?
   arquivoAnalise   ArquivoAnalise? @relation(fields: [arquivoAnaliseId], references: [id])
 
-  analysisType AnalysisType @relation(fields: [analysisTypeId], references: [id])
-  store        Store?       @relation(fields: [storeId], references: [id])
+  analysisType      AnalysisType       @relation(fields: [analysisTypeId], references: [id])
+  store             Store?             @relation(fields: [storeId], references: [id])
   spedRuleExecution SpedRuleExecution?
 
   @@index([storeId, bucket, granularity])
@@ -431,29 +516,29 @@ enum SpedRuleOperationalMode {
 }
 
 model SpedRule {
-  id                Int                  @id @default(autoincrement())
-  analysisTypeId    Int?                 @unique
-  groupId           Int?
-  currentVersionId  Int?                 @unique
-  code              String               @unique
-  name              String
-  description       String?              @db.Text
-  source            SpedRuleSource       @default(CONFIGURABLE)
-  kind              SpedRuleKind
-  severity          SpedRuleSeverity     @default(ERROR)
-  active            Boolean              @default(false)
-  operationalMode   SpedRuleOperationalMode @default(SHADOW)
-  executionOrder    Int                  @default(0)
-  createdByUserId   Int?
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  deletedAt         DateTime?
+  id               Int                     @id @default(autoincrement())
+  analysisTypeId   Int?                    @unique
+  groupId          Int?
+  currentVersionId Int?                    @unique
+  code             String                  @unique
+  name             String
+  description      String?                 @db.Text
+  source           SpedRuleSource          @default(CONFIGURABLE)
+  kind             SpedRuleKind
+  severity         SpedRuleSeverity        @default(ERROR)
+  active           Boolean                 @default(false)
+  operationalMode  SpedRuleOperationalMode @default(SHADOW)
+  executionOrder   Int                     @default(0)
+  createdByUserId  Int?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  deletedAt        DateTime?
 
-  analysisType   AnalysisType?     @relation(fields: [analysisTypeId], references: [id], onDelete: SetNull)
-  group          SpedAnalysisGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  currentVersion SpedRuleVersion?  @relation("CurrentSpedRuleVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
-  createdBy      User?             @relation("SpedRuleCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  versions       SpedRuleVersion[] @relation("SpedRuleVersions")
+  analysisType   AnalysisType?       @relation(fields: [analysisTypeId], references: [id], onDelete: SetNull)
+  group          SpedAnalysisGroup?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  currentVersion SpedRuleVersion?    @relation("CurrentSpedRuleVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  createdBy      User?               @relation("SpedRuleCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  versions       SpedRuleVersion[]   @relation("SpedRuleVersions")
   auditLogs      SpedRuleAuditLog[]
   executions     SpedRuleExecution[]
 
@@ -475,7 +560,7 @@ model SpedAnalysisGroup {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  rules SpedRule[]
+  rules     SpedRule[]
   auditLogs SpedAnalysisGroupAuditLog[]
 
   @@index([active, sortOrder])
@@ -500,17 +585,17 @@ model SpedAnalysisGroupAuditLog {
 }
 
 model SpedRuleVersion {
-  id                Int                   @id @default(autoincrement())
-  ruleId            Int
-  version           Int
-  status            SpedRuleVersionStatus @default(DRAFT)
-  definition        Json
-  resultDefinition  Json
-  checksum          String
-  createdByUserId   Int?
-  approvedByUserId  Int?
-  createdAt         DateTime              @default(now())
-  publishedAt       DateTime?
+  id               Int                   @id @default(autoincrement())
+  ruleId           Int
+  version          Int
+  status           SpedRuleVersionStatus @default(DRAFT)
+  definition       Json
+  resultDefinition Json
+  checksum         String
+  createdByUserId  Int?
+  approvedByUserId Int?
+  createdAt        DateTime              @default(now())
+  publishedAt      DateTime?
 
   rule           SpedRule            @relation("SpedRuleVersions", fields: [ruleId], references: [id], onDelete: Cascade)
   currentForRule SpedRule?           @relation("CurrentSpedRuleVersion")
@@ -527,17 +612,17 @@ model SpedRuleVersion {
 }
 
 model SpedRuleException {
-  id             Int      @id @default(autoincrement())
-  ruleVersionId  Int
-  name           String
-  description    String?  @db.Text
-  condition      Json
-  active         Boolean  @default(true)
-  order          Int      @default(0)
-  validFrom      DateTime?
-  validUntil     DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            Int       @id @default(autoincrement())
+  ruleVersionId Int
+  name          String
+  description   String?   @db.Text
+  condition     Json
+  active        Boolean   @default(true)
+  order         Int       @default(0)
+  validFrom     DateTime?
+  validUntil    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   ruleVersion SpedRuleVersion @relation(fields: [ruleVersionId], references: [id], onDelete: Cascade)
 
@@ -545,15 +630,15 @@ model SpedRuleException {
 }
 
 model SpedRuleAuditLog {
-  id             BigInt              @id @default(autoincrement())
-  ruleId         Int
-  ruleVersionId  Int?
-  action         SpedRuleAuditAction
-  before         Json?
-  after          Json?
-  reason         String?             @db.Text
-  userId         Int?
-  createdAt      DateTime            @default(now())
+  id            BigInt              @id @default(autoincrement())
+  ruleId        Int
+  ruleVersionId Int?
+  action        SpedRuleAuditAction
+  before        Json?
+  after         Json?
+  reason        String?             @db.Text
+  userId        Int?
+  createdAt     DateTime            @default(now())
 
   rule        SpedRule         @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   ruleVersion SpedRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
@@ -565,25 +650,25 @@ model SpedRuleAuditLog {
 }
 
 model SpedRuleExecution {
-  id                BigInt                  @id @default(autoincrement())
-  ruleId            Int
-  ruleVersionId     Int?
-  arquivoAnaliseId  Int
-  analysisResultId  BigInt?                 @unique
-  mode              SpedRuleExecutionMode   @default(SHADOW)
-  status            SpedRuleExecutionStatus
-  issueCount        Int?
-  durationMs        Int?
-  errorMessage      String?                 @db.Text
-  summary           Json?
-  sampleIssues      Json?
-  startedAt         DateTime                @default(now())
-  finishedAt        DateTime?
+  id               BigInt                  @id @default(autoincrement())
+  ruleId           Int
+  ruleVersionId    Int?
+  arquivoAnaliseId Int
+  analysisResultId BigInt?                 @unique
+  mode             SpedRuleExecutionMode   @default(SHADOW)
+  status           SpedRuleExecutionStatus
+  issueCount       Int?
+  durationMs       Int?
+  errorMessage     String?                 @db.Text
+  summary          Json?
+  sampleIssues     Json?
+  startedAt        DateTime                @default(now())
+  finishedAt       DateTime?
 
-  rule            SpedRule         @relation(fields: [ruleId], references: [id], onDelete: Restrict)
-  ruleVersion     SpedRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
-  arquivoAnalise  ArquivoAnalise   @relation(fields: [arquivoAnaliseId], references: [id], onDelete: Cascade)
-  analysisResult  AnalysisResult?  @relation(fields: [analysisResultId], references: [id], onDelete: SetNull)
+  rule           SpedRule         @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  ruleVersion    SpedRuleVersion? @relation(fields: [ruleVersionId], references: [id], onDelete: SetNull)
+  arquivoAnalise ArquivoAnalise   @relation(fields: [arquivoAnaliseId], references: [id], onDelete: Cascade)
+  analysisResult AnalysisResult?  @relation(fields: [analysisResultId], references: [id], onDelete: SetNull)
 
   @@index([arquivoAnaliseId, status])
   @@index([arquivoAnaliseId, mode, status])
@@ -592,21 +677,21 @@ model SpedRuleExecution {
 }
 
 model SpedRuleTestRun {
-  id                BigInt                  @id @default(autoincrement())
-  ruleVersionId     Int
-  arquivoAnaliseId  Int
-  status            SpedRuleExecutionStatus
-  summary           Json?
-  issues            Json?
-  durationMs        Int?
-  errorMessage      String?                 @db.Text
-  createdByUserId   Int?
-  startedAt         DateTime                @default(now())
-  finishedAt        DateTime?
+  id               BigInt                  @id @default(autoincrement())
+  ruleVersionId    Int
+  arquivoAnaliseId Int
+  status           SpedRuleExecutionStatus
+  summary          Json?
+  issues           Json?
+  durationMs       Int?
+  errorMessage     String?                 @db.Text
+  createdByUserId  Int?
+  startedAt        DateTime                @default(now())
+  finishedAt       DateTime?
 
   ruleVersion    SpedRuleVersion @relation(fields: [ruleVersionId], references: [id], onDelete: Cascade)
   arquivoAnalise ArquivoAnalise  @relation(fields: [arquivoAnaliseId], references: [id], onDelete: Cascade)
-  createdBy       User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdBy      User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
 
   @@index([arquivoAnaliseId, status])
   @@index([ruleVersionId, startedAt])
@@ -706,14 +791,14 @@ model DailyResultLineConfig {
 }
 
 model CodeJob {
-  id          Int     @id @default(autoincrement())
-  name        String
-  description String?
-  handler     String
-  enabled     Boolean @default(true)
+  id               Int     @id @default(autoincrement())
+  name             String
+  description      String?
+  handler          String
+  enabled          Boolean @default(true)
   notificarSucesso Boolean @default(false)
   notificarFalha   Boolean @default(false)
-  timezone    String? @default("America/Sao_Paulo")
+  timezone         String? @default("America/Sao_Paulo")
 
   scheduleType    ScriptScheduleType
   cronExpression  String?
@@ -748,15 +833,15 @@ model CodeJobRun {
 }
 
 model CostCenterApportionmentPreviewRun {
-  id           Int      @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   codeJobRunId Int?
-  source       String   @default("JOB")
+  source       String    @default("JOB")
   status       String
-  startedAt    DateTime @default(now())
+  startedAt    DateTime  @default(now())
   finishedAt   DateTime?
   durationMs   Int?
   summary      Json?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   items CostCenterApportionmentPreviewItem[]
 
@@ -765,9 +850,9 @@ model CostCenterApportionmentPreviewRun {
 }
 
 model CostCenterApportionmentPreviewItem {
-  id                          Int      @id @default(autoincrement())
+  id                          Int       @id @default(autoincrement())
   previewRunId                Int
-  documentSource              String   @default("NOTA_DESPESA")
+  documentSource              String    @default("NOTA_DESPESA")
   noteExpenseId               Int?
   noteEntryId                 Int?
   otherExpenseId              Int?
@@ -782,7 +867,7 @@ model CostCenterApportionmentPreviewItem {
   effectiveCostCenterTypeId   Int?
   warnings                    Json?
   details                     Json
-  createdAt                   DateTime @default(now())
+  createdAt                   DateTime  @default(now())
 
   previewRun CostCenterApportionmentPreviewRun @relation(fields: [previewRunId], references: [id], onDelete: Cascade)
 

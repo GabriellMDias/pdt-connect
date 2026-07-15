@@ -45,7 +45,7 @@ export const ProductLookupField = forwardRef<TextInput, ProductLookupFieldProps>
       selectedProductId,
       suggestionsVisible = false,
       label = 'Produto',
-      helper = 'Descricao, EAN ou codigo interno',
+      helper = 'Descrição, EAN ou código interno',
       placeholder = 'Produto',
       onChangeText,
       onSubmitEditing,
@@ -96,7 +96,7 @@ export const ProductLookupField = forwardRef<TextInput, ProductLookupFieldProps>
           ) : null}
 
           <Pressable
-            accessibilityLabel="Ler codigo de barras"
+            accessibilityLabel="Ler código de barras"
             accessibilityRole="button"
             onPress={onCameraPress}
             style={styles.cameraButton}
@@ -150,7 +150,7 @@ export const ProductLookupField = forwardRef<TextInput, ProductLookupFieldProps>
               <View style={styles.emptyState}>
                 <Text style={styles.emptyStateTitle}>Nenhum produto encontrado</Text>
                 <Text style={styles.emptyStateText}>
-                  Tente buscar por descricao, EAN ou codigo interno.
+                  Tente buscar por descrição, EAN ou código interno.
                 </Text>
               </View>
             )}

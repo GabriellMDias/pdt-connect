@@ -14,25 +14,26 @@ const STATUS_LABELS: Readonly<Record<SyncJobStatus, string>> = {
   pending: 'Pendente',
   running: 'Em andamento',
   waiting_network: 'Aguardando internet',
-  waiting_auth: 'Aguardando autenticacao',
+  waiting_auth: 'Aguardando autenticação',
   retry: 'Nova tentativa agendada',
-  success: 'Concluida',
+  cancelling: 'Cancelando',
+  success: 'Concluída',
   failed: 'Falha',
   cancelled: 'Cancelada',
 };
 
 const PHASE_LABELS: Readonly<Record<SyncJobPhase, string>> = {
   queued: 'Na fila',
-  users: 'Usuarios',
-  push_outbox: 'Envio de dados locais',
-  bootstrap: 'Conta, lojas e permissoes',
+  users: 'Usuários',
+  push_outbox: 'Etapa antiga ignorada',
+  bootstrap: 'Conta, lojas e permissões',
   products: 'Produtos',
   exchange_reasons: 'Motivos de troca',
   consumption_reasons: 'Tipos de consumo',
-  production_recipes: 'Receitas de producao',
-  balance_headers: 'Balancos',
+  production_recipes: 'Receitas de produção',
+  balance_headers: 'Balanços',
   finalize: 'Finalizando',
-  complete: 'Concluida',
+  complete: 'Concluída',
 };
 
 export function SyncJobStatusCard({ userId }: { userId: number | null }) {
@@ -41,11 +42,11 @@ export function SyncJobStatusCard({ userId }: { userId: number | null }) {
   const [retrying, setRetrying] = useState(false);
 
   if (!job && errorMessage) {
-    return <Text style={styles.error}>Estado da sincronizacao indisponivel: {errorMessage}</Text>;
+    return <Text style={styles.error}>Estado da sincronização indisponível: {errorMessage}</Text>;
   }
 
   if (!job) {
-    return <Text style={styles.empty}>Nenhum job de sincronizacao registrado.</Text>;
+    return <Text style={styles.empty}>Nenhum job de sincronização registrado.</Text>;
   }
 
   const total = Math.max(job.total_operations, 1);
@@ -64,17 +65,19 @@ export function SyncJobStatusCard({ userId }: { userId: number | null }) {
       </View>
       <Text style={styles.phase}>{PHASE_LABELS[job.phase]}</Text>
       <Text style={styles.meta}>
-        {completed} de {total} operacoes · atualizado em{' '}
+        {completed} de {total} operações · atualizado em{' '}
         {new Date(job.updated_at).toLocaleString('pt-BR')}
       </Text>
       {job.last_error_message ? (
         <Text style={styles.error}>{job.last_error_message}</Text>
       ) : null}
       {job.status === 'waiting_auth' ? (
-        <Text style={styles.help}>Entre novamente; os dados pendentes foram preservados.</Text>
+        <Text style={styles.help}>
+          O dispositivo requer intervenção administrativa; os dados foram preservados.
+        </Text>
       ) : null}
       {job.status === 'waiting_network' ? (
-        <Text style={styles.help}>O sistema retomara o job quando a conexao voltar.</Text>
+        <Text style={styles.help}>O sistema retomará o job quando a conexão voltar.</Text>
       ) : null}
       {canRetry ? (
         <Button

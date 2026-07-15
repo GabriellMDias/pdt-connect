@@ -14,12 +14,17 @@ import {
 import { Input } from '@/src/components/ui';
 import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
-import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import {
+  enqueueAutomaticPendingSyncOutbox,
+  enqueuePendingSyncOutbox,
+} from '@/src/features/sync/services/sync-enqueue.service';
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import { OperationalFab } from '@/src/features/shared/operational-entry/components/operational-fab';
 import {
   exportOperationalRoutineTxt,
 } from '@/src/features/shared/operational-export/services/operational-txt-export.service';
 import { TransmissionHeader } from '@/src/features/shared/operational-entry/components/transmission-header';
+import { formatPtBrCount } from '@/src/features/shared/text/pt-br';
 import {
   playOperationalErrorAsync,
   playOperationalSuccessAsync,
@@ -49,7 +54,7 @@ import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-p
 const PAGE_SIZE = 80;
 
 function deriveErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Nao foi possivel concluir a operacao.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 export function ProducaoScreen() {
@@ -58,8 +63,7 @@ export function ProducaoScreen() {
   const styles = useThemedStyles(createStyles);
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
-  const availableStores = useAuthStore((state) => state.availableStores);
-  const sessionMode = useAuthStore((state) => state.sessionMode);
+  const currentStore = useAuthStore((state) => state.currentStore);
   const autoTransmitEnabled = useAuthStore((state) => state.autoTransmitEnabled);
   const quantityAutoDecimalShift = useAuthStore(
     (state) => state.quantityAutoDecimalShift,
@@ -90,11 +94,6 @@ export function ProducaoScreen() {
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef('');
 
-  const canPushEvents = sessionMode === 'online';
-  const currentStore =
-    currentStoreId != null
-      ? availableStores.find((store) => store.id === currentStoreId) ?? null
-      : null;
   const selectedRecipe =
     selectedRecipeKey != null
       ? recipeSelections.find((selection) => selection.key === selectedRecipeKey) ?? null
@@ -168,6 +167,7 @@ export function ProducaoScreen() {
     hasMoreRef.current = true;
     await loadEntriesPage('reset');
   }, [loadEntriesPage]);
+  useTransmissionDataRefresh('production', resetAndReloadEntries);
 
   useFocusEffect(
     useCallback(() => {
@@ -239,14 +239,6 @@ export function ProducaoScreen() {
   async function handleTransmit(triggerSource: string) {
     if (!currentUser || !currentStoreId) return;
 
-    if (!canPushEvents) {
-      Alert.alert(
-        'Transmissao indisponivel',
-        'Erro ao comunicar com o servidor. Verifique a internet e tente novamente.',
-      );
-      return;
-    }
-
     try {
       setIsSyncingEntries(true);
 
@@ -262,14 +254,14 @@ export function ProducaoScreen() {
       await resetAndReloadEntries();
 
       if (result.eventCount === 0) {
-        Alert.alert('Sem pendencias', 'Nao ha pendencias de producao para transmitir na loja atual.');
+        Alert.alert('Sem pendências', 'Não há pendências de produção para transmitir na loja atual.');
         return;
       }
 
       if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
         Alert.alert(
-          'Transmissao concluida com pendencias',
-          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporarios: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
+          'Transmissão concluída com pendências',
+          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporários: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
         );
       }
     } catch (error) {
@@ -282,7 +274,7 @@ export function ProducaoScreen() {
 
   async function handleExport() {
     if (!currentUser || !currentStoreId) {
-      Alert.alert('Exportacao indisponivel', 'Selecione a loja atual antes de exportar o TXT.');
+      Alert.alert('Exportação indisponível', 'Selecione a loja atual antes de exportar o TXT.');
       return;
     }
 
@@ -296,7 +288,7 @@ export function ProducaoScreen() {
 
       Alert.alert(
         'TXT exportado',
-        `${result.recordCount} registro(s) exportado(s) em ${result.fileName}.`,
+        `${formatPtBrCount(result.recordCount, 'registro exportado', 'registros exportados')} em ${result.fileName}.`,
       );
     } catch (error) {
       Alert.alert('Erro', deriveErrorMessage(error));
@@ -331,16 +323,16 @@ export function ProducaoScreen() {
   function handleOpenRecipeModal() {
     if (!currentStoreId) {
       Alert.alert(
-        'Loja atual nao definida',
-        'Sincronize o app e escolha a loja atual na Home ou em Configuracoes antes de lancar producao.',
+        'Loja atual não definida',
+        'Sincronize o app e escolha a loja atual na Home ou em Configurações antes de lançar produção.',
       );
       return;
     }
 
     if (recipeSelections.length === 0) {
       Alert.alert(
-        'Receitas indisponiveis',
-        'Nao ha receitas de producao sincronizadas para a loja atual.',
+        'Receitas indisponíveis',
+        'Não há receitas de produção sincronizadas para a loja atual.',
       );
       return;
     }
@@ -363,7 +355,7 @@ export function ProducaoScreen() {
     const parsedQuantity = parseInputNumber(quantityInput);
     if (parsedQuantity <= 0) {
       setModalFeedbackTone('warning');
-      setModalFeedbackMessage('Informe uma quantidade valida para salvar a producao.');
+      setModalFeedbackMessage('Informe uma quantidade válida para salvar a produção.');
       await playOperationalErrorAsync();
       return;
     }
@@ -379,7 +371,7 @@ export function ProducaoScreen() {
     if (!resolvedProduct) {
       setModalFeedbackTone('warning');
       setModalFeedbackMessage(
-        'O produto produzido desta receita nao foi encontrado no catalogo local atual.',
+        'O produto produzido desta receita não foi encontrado no catálogo local atual.',
       );
       await playOperationalErrorAsync();
       return;
@@ -404,36 +396,16 @@ export function ProducaoScreen() {
       await playOperationalSuccessAsync();
       await resetAndReloadEntries();
 
-      let nextTone: 'warning' = 'warning';
-      let nextMessage: string | null = null;
-
-      if (autoTransmitEnabled && canPushEvents) {
-        try {
-          const result = await enqueuePendingSyncOutbox({
-            userId: currentUser.id,
-            storeId: currentStoreId,
-            eventTypePrefix: 'production.',
-            scope: 'production.push',
-            triggerSource: 'auto_after_create',
-            batchLimit: 100,
-          });
-
-          await resetAndReloadEntries();
-
-          if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
-            nextMessage = 'Alguns itens ainda seguem pendentes na outbox.';
-          }
-        } catch (error) {
-          nextMessage = deriveErrorMessage(error);
-        }
+      if (autoTransmitEnabled) {
+        enqueueAutomaticPendingSyncOutbox({
+          userId: currentUser.id,
+          storeId: currentStoreId,
+          eventTypePrefix: 'production.',
+          scope: 'production.push',
+          batchLimit: 100,
+        });
       }
-
-      if (nextMessage) {
-        setModalFeedbackTone(nextTone);
-        setModalFeedbackMessage(nextMessage);
-      } else {
-        setModalFeedbackMessage(null);
-      }
+      setModalFeedbackMessage(null);
       setSelectedRecipeKey(null);
       setSelectedProduct(null);
       setQuantityInput('');
@@ -491,9 +463,9 @@ export function ProducaoScreen() {
         autoCapitalize="characters"
         autoCorrect={false}
         containerStyle={styles.searchField}
-        label="Filtrar lancamentos"
+        label="Filtrar lançamentos"
         leftSlot={<MaterialIcons color={theme.colors.text.muted} name="search" size={18} />}
-        placeholder="Codigo ou descricao do produto"
+        placeholder="Código ou descrição do produto"
         returnKeyType="search"
         value={searchQuery}
         onChangeText={setSearchQuery}
@@ -501,8 +473,8 @@ export function ProducaoScreen() {
 
       <Text style={styles.searchSummary}>
         {searchQuery.trim()
-          ? `Exibindo ${entries.length} de ${totalCount} lancamento(s) filtrados`
-          : `Exibindo ${entries.length} de ${totalCount} lancamento(s)`}
+          ? `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, 'lançamento filtrado', 'lançamentos filtrados')}`
+          : `Exibindo ${entries.length} de ${formatPtBrCount(totalCount, 'lançamento', 'lançamentos')}`}
       </Text>
     </View>
   );
@@ -513,7 +485,7 @@ export function ProducaoScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Producao"
+        title="Produção"
       >
         <FlatList
           contentContainerStyle={styles.listContent}
@@ -531,16 +503,16 @@ export function ProducaoScreen() {
                 <Text style={styles.emptyTitle}>
                   {currentStore
                     ? searchQuery.trim()
-                      ? 'Nenhum lancamento encontrado'
-                      : 'Nenhum lancamento de producao'
-                    : 'Selecione a loja na sincronizacao'}
+                      ? 'Nenhum lançamento encontrado'
+                      : 'Nenhum lançamento de produção'
+                    : 'Selecione a loja na sincronização'}
                 </Text>
                 <Text style={styles.emptyText}>
                   {currentStore
                     ? searchQuery.trim()
-                      ? 'Nenhum lancamento corresponde ao filtro informado.'
-                      : 'Use o botao + para selecionar a receita e informar a quantidade produzida.'
-                    : 'A producao usa a loja atual do app. Sincronize pela Home ou pelas Configuracoes para definir a loja.'}
+                      ? 'Nenhum lançamento corresponde ao filtro informado.'
+                      : 'Use o botão + para selecionar a receita e informar a quantidade produzida.'
+                    : 'A produção usa a loja atual do app. Sincronize pela Home ou pelas Configurações para definir a loja.'}
                 </Text>
               </View>
             )

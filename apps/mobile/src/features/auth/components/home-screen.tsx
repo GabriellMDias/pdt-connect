@@ -20,7 +20,7 @@ export function HomeScreen() {
       <AppBootstrapStateScreen
         mode="loading"
         title="Preparando app para uso offline"
-        description="Validando sessao, carregando contexto do usuario e sincronizando os dados mestres minimos."
+        description="Validando sessão, carregando contexto do usuário e sincronizando os dados mestres mínimos."
       />
     );
   }
@@ -29,7 +29,7 @@ export function HomeScreen() {
     return (
       <AppBootstrapStateScreen
         mode="error"
-        title="Nao foi possivel preparar o app"
+        title="Não foi possível preparar o app"
         description={appReadinessMessage ?? 'Tente novamente para concluir o bootstrap inicial.'}
         errorKind={appReadinessErrorKind}
         onRetry={() => {

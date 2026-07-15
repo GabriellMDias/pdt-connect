@@ -22,8 +22,8 @@ type ProductBarcodeScannerScreenProps = {
 export function ProductBarcodeScannerScreen({
   storeId,
   contextKey,
-  title = 'Ler codigo de barras',
-  description = 'Aponte a camera para o codigo de barras do produto.',
+  title = 'Ler código de barras',
+  description = 'Aponte a câmera para o código de barras do produto.',
 }: ProductBarcodeScannerScreenProps) {
   const router = useRouter();
   const isFocused = useIsFocused();
@@ -61,8 +61,8 @@ export function ProductBarcodeScannerScreen({
     setStatusTone('info');
     setStatusMessage(
       nextFacing === 'back'
-        ? 'Camera traseira ativa. Aponte para o codigo de barras do produto.'
-        : 'Camera frontal ativa. Use apenas se precisar reposicionar a leitura.',
+        ? 'Câmera traseira ativa. Aponte para o código de barras do produto.'
+        : 'Câmera frontal ativa. Use apenas se precisar reposicionar a leitura.',
     );
   }, [cameraFacing, handleRetryScan]);
 
@@ -88,7 +88,7 @@ export function ProductBarcodeScannerScreen({
       setCanScan(false);
       setStatusTone('info');
       setLastScannedCode(result.data);
-      setStatusMessage('Codigo lido. Validando produto na base local...');
+      setStatusMessage('Código lido. Validando produto na base local...');
 
       try {
         const lookup = await lookupLocalCatalogProductByScannedCode({
@@ -118,7 +118,7 @@ export function ProductBarcodeScannerScreen({
         if (lookup.status === 'multiple') {
           setStatusTone('warning');
           setStatusMessage(
-            `Mais de um produto corresponde ao codigo ${lookup.scannedCode}. Use a busca manual para concluir com seguranca.`,
+            `Mais de um produto corresponde ao código ${lookup.scannedCode}. Use a busca manual para concluir com segurança.`,
           );
           await playOperationalErrorAsync();
           return;
@@ -135,7 +135,7 @@ export function ProductBarcodeScannerScreen({
       } catch (error) {
         setStatusTone('error');
         setStatusMessage(
-          error instanceof Error ? error.message : 'Falha ao validar o codigo lido.',
+          error instanceof Error ? error.message : 'Falha ao validar o código lido.',
         );
         await playOperationalErrorAsync();
       }
@@ -146,9 +146,9 @@ export function ProductBarcodeScannerScreen({
   if (!storeId) {
     return (
       <View style={styles.fallbackContainer}>
-        <Text style={styles.fallbackTitle}>Scanner indisponivel</Text>
+        <Text style={styles.fallbackTitle}>Scanner indisponível</Text>
         <Text style={styles.fallbackText}>
-          Nao foi possivel identificar a loja atual desta coleta.
+          Não foi possível identificar a loja atual desta coleta.
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -164,7 +164,7 @@ export function ProductBarcodeScannerScreen({
   if (!permission) {
     return (
       <View style={styles.fallbackContainer}>
-        <Text style={styles.fallbackTitle}>Preparando camera...</Text>
+        <Text style={styles.fallbackTitle}>Preparando câmera...</Text>
       </View>
     );
   }
@@ -174,9 +174,9 @@ export function ProductBarcodeScannerScreen({
 
     return (
       <View style={styles.fallbackContainer}>
-        <Text style={styles.fallbackTitle}>Permissao de camera necessaria</Text>
+        <Text style={styles.fallbackTitle}>Permissão de câmera necessária</Text>
         <Text style={styles.fallbackText}>
-          Permita o acesso a camera para ler codigos de barras e selecionar o produto rapidamente.
+          Permita o acesso à câmera para ler códigos de barras e selecionar o produto rapidamente.
         </Text>
 
         <View style={styles.fallbackActions}>
@@ -201,7 +201,7 @@ export function ProductBarcodeScannerScreen({
             style={({ pressed }) => [styles.primaryAction, pressed && styles.actionPressed]}
           >
             <Text style={styles.primaryActionText}>
-              {canAskAgain ? 'Conceder acesso' : 'Abrir configuracoes'}
+              {canAskAgain ? 'Conceder acesso' : 'Abrir configurações'}
             </Text>
           </Pressable>
         </View>
@@ -212,7 +212,7 @@ export function ProductBarcodeScannerScreen({
   if (mountErrorMessage) {
     return (
       <View style={styles.fallbackContainer}>
-        <Text style={styles.fallbackTitle}>Falha ao iniciar a camera</Text>
+        <Text style={styles.fallbackTitle}>Falha ao iniciar a câmera</Text>
         <Text style={styles.fallbackText}>{mountErrorMessage}</Text>
 
         <View style={styles.fallbackActions}>
@@ -252,7 +252,7 @@ export function ProductBarcodeScannerScreen({
             scanLockRef.current = true;
             setCanScan(false);
             setMountErrorMessage(
-              event.message || 'Nao foi possivel abrir a camera neste dispositivo.',
+              event.message || 'Não foi possível abrir a câmera neste dispositivo.',
             );
             void playOperationalErrorAsync();
           }}

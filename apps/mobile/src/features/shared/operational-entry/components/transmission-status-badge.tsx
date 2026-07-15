@@ -23,7 +23,7 @@ function resolveStatus(entry: TransmissionBadgeEntry) {
       backgroundColor: '#0F6BA8',
       foregroundColor: '#FFFFFF',
       icon: 'time' as const,
-      title: 'Nao Transmitido',
+      title: 'Não transmitido',
       subtitle: 'Enviando',
     };
   }
@@ -52,7 +52,7 @@ function resolveStatus(entry: TransmissionBadgeEntry) {
     backgroundColor: '#FE0000',
     foregroundColor: '#FFFFFF',
     icon: 'close-circle' as const,
-    title: 'Nao Transmitido',
+    title: 'Não transmitido',
     subtitle: 'Pendente',
   };
 }

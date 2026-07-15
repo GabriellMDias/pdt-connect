@@ -194,7 +194,7 @@ export async function createLocalRuptureEntry(
     payload,
   });
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (transaction) => {
     await insertRuptureEntry(
       {
         eventId,
@@ -207,7 +207,7 @@ export async function createLocalRuptureEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
 
     await insertSyncOutboxEvent(
@@ -227,7 +227,7 @@ export async function createLocalRuptureEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
   });
 

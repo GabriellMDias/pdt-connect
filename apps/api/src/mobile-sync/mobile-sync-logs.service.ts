@@ -16,8 +16,8 @@ const ROUTINE_BY_EVENT_TYPE: Record<string, { key: MobileSyncLogRoutineType; lab
   'rupture.item.reported': { key: 'ruptura', label: 'Ruptura' },
   'exchange.item.recorded': { key: 'troca', label: 'Troca' },
   'consumption.item.recorded': { key: 'consumo', label: 'Consumo' },
-  'production.item.recorded': { key: 'producao', label: 'Producao' },
-  'balance.item.recorded': { key: 'balanco', label: 'Balanco' },
+  'production.item.recorded': { key: 'producao', label: 'Produção' },
+  'balance.item.recorded': { key: 'balanco', label: 'Balanço' },
 };
 
 const EVENT_TYPES_BY_ROUTINE: Record<MobileSyncLogRoutineType, string[] | null> = {
@@ -113,7 +113,7 @@ export class MobileSyncLogsService {
       const denied = requestedStoreIds!.filter((storeId) => !allowedStoreIds.includes(storeId));
       if (denied.length > 0) {
         throw new ForbiddenException(
-          `Voce nao tem permissao para consultar as lojas: ${denied.join(', ')}.`,
+          `Você não tem permissão para consultar as lojas: ${denied.join(', ')}.`,
         );
       }
 

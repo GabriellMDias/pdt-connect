@@ -1,20 +1,25 @@
 import { create } from 'zustand';
 import { jwtDecode } from 'jwt-decode';
+import { AxiosError } from 'axios';
 import * as Network from 'expo-network';
 import { bootstrapDatabase } from '@/src/database/migrator';
 import { clearToken, setToken } from '@/src/core/security/token-vault';
+import {
+  clearStoredUserAccessToken,
+  saveUserAccessToken,
+} from '@/src/core/security/secure-auth-vault';
 import { fetchCurrentAccount, loginOnline } from '@/src/features/auth/api/auth-api';
 import {
   clearSession,
   getSessionWithUser,
   getUserById,
-  getUserByIdentifier,
   getUsersSyncState,
   saveSession,
   touchUserLastLogin,
   upsertSingleUser,
 } from '@/src/features/auth/data/auth-db';
-import { comparePassword, hashPassword } from '@/src/features/auth/data/password-hash';
+import { authenticateOffline } from '@/src/features/auth/services/offline-auth.service';
+import { resolveCurrentStore } from '@/src/features/auth/services/store-reconciliation';
 import type {
   AuthStatus,
   ConnectivityStatus,
@@ -23,7 +28,7 @@ import type {
   SessionMode,
   UsersSyncState,
 } from '@/src/features/auth/types';
-import { fetchStoresCatalog } from '@/src/features/bootstrap/api/bootstrap-api';
+import { initializeDeviceIdentity } from '@/src/features/device-auth/services/device-credential.service';
 import {
   extractErrorMessage,
   resolveConnectivityStatus,
@@ -37,50 +42,38 @@ import type {
   LocalMasterStore,
   LocalPermissionScope,
   LocalUserContext,
-  RemoteMasterStore,
 } from '@/src/features/bootstrap/types';
 import {
   AppBootstrapError as BootstrapPreparationError,
   InvalidSessionError as InvalidStoredSessionError,
 } from '@/src/features/bootstrap/types';
-import { runGlobalSync } from '@/src/features/sync/services/global-sync.service';
-import { syncOfflineUsers } from '@/src/features/auth/services/sync-users.service';
+import { loadBootstrapSnapshot } from '@/src/features/bootstrap/data/bootstrap-db';
+import { enqueuePersistedSync } from '@/src/features/sync/background/sync-scheduler';
 import {
-  cancelNativeSync,
-  enqueuePersistedSync,
-} from '@/src/features/sync/background/sync-scheduler';
-import { suspendSyncJobsForLogout } from '@/src/database/repositories';
-import type { SyncProgressScope } from '@/src/features/sync/constants/sync-progress';
+  getDeviceAuthState,
+  getMasterStoreRows,
+  recordLocalAuthAudit,
+  setLastDeviceOperator,
+} from '@/src/database/repositories';
 import {
+  getDeviceAppTheme,
+  getCurrentStoreForUser,
   loadUserScopedSettings,
+  setAutoTransmitEnabledForUser,
   setAppThemeForUser,
   setCurrentStoreForUser,
-  setAutoTransmitEnabledForUser,
+  setDeviceAppTheme,
   setQuantityAutoDecimalShiftForUser,
 } from '@/src/features/settings/services/user-settings.service';
 import type { AppThemeMode } from '@/src/theme/colors';
+import { useProductScanStore } from '@/src/features/shared/products/store/use-product-scan-store';
 
-type SyncTriggerSource =
-  | AppBootstrapTrigger
-  | 'sidebar_sync'
-  | 'settings_sync'
-  | 'login_sync';
-
-type LoginSyncStorePreview = {
-  userId: number;
-  stores: LocalMasterStore[];
-  preferredStoreId: number | null;
-};
+type SyncTriggerSource = 'manual' | 'sidebar_sync' | 'settings_sync';
 
 type AuthStoreState = {
   status: AuthStatus;
   connectivityStatus: ConnectivityStatus;
   isLoggingIn: boolean;
-  isSyncingUsers: boolean;
-  isSyncingApp: boolean;
-  syncProgressScope: SyncProgressScope | null;
-  syncProgressLabel: string | null;
-  syncProgressDetail: string | null;
   errorMessage: string | null;
   usersSynced: boolean;
   usersSyncVersion: number;
@@ -91,6 +84,8 @@ type AuthStoreState = {
   availableStores: LocalMasterStore[];
   permissionScopes: LocalPermissionScope[];
   currentStoreId: number | null;
+  currentStore: LocalMasterStore | null;
+  storeSelectionNotice: string | null;
   autoTransmitEnabled: boolean;
   quantityAutoDecimalShift: boolean;
   appTheme: AppThemeMode;
@@ -99,21 +94,19 @@ type AuthStoreState = {
   appReadinessMessage: string | null;
   appLastPreparedAt: string | null;
   bootstrap: () => Promise<void>;
+  revalidateLocalSession: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  syncUsers: () => Promise<void>;
   prepareApp: (triggerSource?: AppBootstrapTrigger) => Promise<boolean>;
   syncAppData: (storeId: number, triggerSource?: SyncTriggerSource) => Promise<boolean>;
-  loadLoginSyncStores: (
-    identifier: string,
-    password: string,
-  ) => Promise<LoginSyncStorePreview>;
-  syncFromLogin: (
-    identifier: string,
-    password: string,
-    storeId: number,
-  ) => Promise<boolean>;
+  startSyncWithoutSession: () => Promise<boolean>;
   setCurrentStoreId: (storeId: number | null) => Promise<void>;
+  reconcileCurrentStoreAfterSync: (input: {
+    expectedUserId: number;
+    preferredStoreId: number | null;
+  }) => Promise<boolean>;
+  clearStoreSelectionNotice: () => void;
+  clearErrorMessage: () => void;
   setAutoTransmitEnabled: (enabled: boolean) => Promise<void>;
   setQuantityAutoDecimalShift: (enabled: boolean) => Promise<void>;
   setAppTheme: (theme: AppThemeMode) => Promise<void>;
@@ -135,18 +128,6 @@ function resolveTokenExpiration(token: string): string | null {
   }
 }
 
-function normalizePreviewStore(store: RemoteMasterStore, syncedAt: string): LocalMasterStore {
-  return {
-    id: Number(store.id),
-    description: String(store.description ?? '').trim(),
-    storeName: String(store.storeName ?? store.description ?? '').trim(),
-    cnpj: store.cnpj ? String(store.cnpj).trim() : null,
-    activeStatus: Boolean(store.activeStatus),
-    syncedAt,
-    updatedAt: syncedAt,
-  };
-}
-
 function mergeUserContext(
   user: LocalAuthUser,
   userContext: LocalUserContext | null,
@@ -166,9 +147,10 @@ function resetAuthenticatedContextState() {
     availableStores: [] as LocalMasterStore[],
     permissionScopes: [] as LocalPermissionScope[],
     currentStoreId: null as number | null,
+    currentStore: null as LocalMasterStore | null,
+    storeSelectionNotice: null as string | null,
     autoTransmitEnabled: false,
     quantityAutoDecimalShift: false,
-    appTheme: 'dark' as AppThemeMode,
     appReadinessStatus: 'idle' as AppReadinessStatus,
     appReadinessErrorKind: null as BootstrapErrorKind | null,
     appReadinessMessage: null as string | null,
@@ -187,33 +169,56 @@ function buildEmptyUsersSyncState(): UsersSyncState {
 async function resolveUserScopedState(
   userId: number,
   stores: readonly LocalMasterStore[],
+  preferredStoreId?: number | null,
+  fallbackTheme: AppThemeMode = 'dark',
 ): Promise<
   Pick<
     AuthStoreState,
     | 'currentStoreId'
+    | 'currentStore'
     | 'autoTransmitEnabled'
     | 'quantityAutoDecimalShift'
     | 'appTheme'
-  >
+  > & { preferredStoreRejected: boolean }
 > {
-  const settings = await loadUserScopedSettings(userId, stores);
+  const settings = await loadUserScopedSettings(userId, undefined, fallbackTheme);
+  const resolution = resolveCurrentStore({
+    preferredStoreId,
+    persistedStoreId: settings.currentStoreId,
+    availableStores: stores,
+  });
+  if (resolution.currentStoreId !== settings.currentStoreId) {
+    await setCurrentStoreForUser(userId, resolution.currentStoreId);
+  }
+
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.debug('[StoreSelection] reconciled', {
+      availableStoreIds: stores.map((store) => store.id),
+      preferredStoreId: preferredStoreId ?? null,
+      persistedStoreIdBefore: settings.currentStoreId,
+      persistedStoreIdAfter: resolution.currentStoreId,
+      stateStoreId: resolution.currentStoreId,
+      source: resolution.source,
+    });
+  }
+
   return {
-    currentStoreId: settings.currentStoreId,
+    currentStoreId: resolution.currentStoreId,
+    currentStore: resolution.currentStore,
     autoTransmitEnabled: settings.autoTransmitEnabled,
     quantityAutoDecimalShift: settings.quantityAutoDecimalShift,
     appTheme: settings.appTheme,
+    preferredStoreRejected: resolution.preferredStoreRejected,
   };
 }
 
 async function ensureLocalUserRecord(payload: {
   account: Awaited<ReturnType<typeof fetchCurrentAccount>>;
   normalizedIdentifier: string;
-  password: string;
 }): Promise<LocalAuthUser> {
   let localUser = await getUserById(payload.account.id);
 
   if (!localUser) {
-    const fallbackHash = await hashPassword(payload.password);
     const fallbackLogin = payload.account.email || payload.normalizedIdentifier;
     const nowIso = new Date().toISOString();
 
@@ -222,7 +227,6 @@ async function ensureLocalUserRecord(payload: {
       name: payload.account.name,
       email: payload.account.email || null,
       login: fallbackLogin,
-      passwordHash: fallbackHash,
       permissions: [],
       updatedAt: nowIso,
       syncedAt: nowIso,
@@ -232,10 +236,36 @@ async function ensureLocalUserRecord(payload: {
   }
 
   if (!localUser) {
-    throw new Error('Nao foi possivel persistir o usuario localmente.');
+    throw new Error('Não foi possível persistir o usuário localmente.');
   }
 
   return localUser;
+}
+
+function isConnectivityFailure(error: unknown): boolean {
+  return (
+    error instanceof AxiosError &&
+    (!error.response || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+  );
+}
+
+async function persistOfflineSession(
+  identifier: string,
+  password: string,
+  startedAt: string,
+): Promise<LocalAuthUser> {
+  const localUser = await authenticateOffline(identifier, password);
+  await saveSession({
+    userId: localUser.id,
+    token: null,
+    tokenExpiresAt: null,
+    mode: 'offline',
+    lastLoginAt: startedAt,
+  });
+  await touchUserLastLogin(localUser.id, startedAt);
+  clearToken();
+  await clearStoredUserAccessToken();
+  return (await getUserById(localUser.id)) ?? localUser;
 }
 
 async function refreshUsersSyncState(): Promise<UsersSyncState> {
@@ -249,11 +279,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   status: 'bootstrapping',
   connectivityStatus: 'unknown',
   isLoggingIn: false,
-  isSyncingUsers: false,
-  isSyncingApp: false,
-  syncProgressScope: null,
-  syncProgressLabel: null,
-  syncProgressDetail: null,
   errorMessage: null,
   usersSynced: false,
   usersSyncVersion: 0,
@@ -264,6 +289,8 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   availableStores: [],
   permissionScopes: [],
   currentStoreId: null,
+  currentStore: null,
+  storeSelectionNotice: null,
   autoTransmitEnabled: false,
   quantityAutoDecimalShift: false,
   appTheme: 'dark',
@@ -276,15 +303,13 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({
       status: 'bootstrapping',
       errorMessage: null,
-      isSyncingApp: false,
-      syncProgressScope: null,
-      syncProgressLabel: null,
-      syncProgressDetail: null,
       ...resetAuthenticatedContextState(),
     });
 
     try {
       await bootstrapDatabase();
+      await initializeDeviceIdentity();
+      const deviceTheme = await getDeviceAppTheme();
 
       const { connectivityStatus, usersSyncState, sessionWithUser } =
         await resolveStoredAuthBootstrap();
@@ -303,11 +328,16 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           currentUser: null,
           sessionMode: null,
           ...resetAuthenticatedContextState(),
+          appTheme: deviceTheme,
         });
         return;
       }
 
-      const earlyUserSettings = await loadUserScopedSettings(sessionWithUser.user.id);
+      const earlyUserSettings = await loadUserScopedSettings(
+        sessionWithUser.user.id,
+        undefined,
+        deviceTheme,
+      );
 
       set({
         ...nextBaseState,
@@ -315,6 +345,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         currentUser: sessionWithUser.user,
         sessionMode: sessionWithUser.session.mode,
         appTheme: earlyUserSettings.appTheme,
+        autoTransmitEnabled: earlyUserSettings.autoTransmitEnabled,
         quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
         appReadinessStatus: 'loading',
         appReadinessErrorKind: null,
@@ -324,9 +355,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
       void get().prepareApp('session_restore');
 
-      if (sessionWithUser.session.mode === 'online' && connectivityStatus === 'online') {
-        void get().syncUsers().catch(() => undefined);
-      }
     } catch (error) {
       clearToken();
       set({
@@ -334,10 +362,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         currentUser: null,
         sessionMode: null,
         errorMessage: extractErrorMessage(error),
-        isSyncingApp: false,
-        syncProgressScope: null,
-        syncProgressLabel: null,
-        syncProgressDetail: null,
         ...resetAuthenticatedContextState(),
       });
     }
@@ -363,27 +387,31 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     networkSubscription = null;
   },
 
-  syncUsers: async () => {
-    if (get().isSyncingUsers) return;
+  revalidateLocalSession: async () => {
+    const currentUser = get().currentUser;
+    if (!currentUser) return;
 
-    set({ isSyncingUsers: true, errorMessage: null });
-
-    try {
-      await syncOfflineUsers();
-
-      const nextSyncState = await getUsersSyncState();
-      set({
-        usersSynced: nextSyncState.usersSynced,
-        usersSyncVersion: nextSyncState.usersSyncVersion,
-        usersLastSyncedAt: nextSyncState.usersLastSyncedAt,
-      });
-    } catch (error) {
-      const message = extractErrorMessage(error);
-      set({ errorMessage: message });
-      throw new Error(message);
-    } finally {
-      set({ isSyncingUsers: false });
+    const storedSession = await getSessionWithUser();
+    if (
+      storedSession &&
+      storedSession.user.id === currentUser.id &&
+      storedSession.user.active &&
+      storedSession.user.mobileEnabled &&
+      !storedSession.user.deletedAt
+    ) {
+      return;
     }
+
+    await clearSession();
+    await clearStoredUserAccessToken();
+    clearToken();
+    set({
+      status: 'unauthenticated',
+      currentUser: null,
+      sessionMode: null,
+      errorMessage: 'Seu acesso mobile foi revogado. Entre novamente para continuar.',
+      ...resetAuthenticatedContextState(),
+    });
   },
 
   prepareApp: async (triggerSource = 'manual') => {
@@ -400,7 +428,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           status: 'unauthenticated',
           currentUser: null,
           sessionMode: null,
-          errorMessage: 'Sua sessao nao esta mais disponivel localmente.',
+          errorMessage: 'Sua sessão não está mais disponível localmente.',
           ...resetAuthenticatedContextState(),
         });
         return false;
@@ -426,7 +454,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         });
 
         const nextUser = mergeUserContext(storedSession.user, result.snapshot.userContext);
-        const userScopedState = await resolveUserScopedState(nextUser.id, result.snapshot.stores);
+        const userScopedState = await resolveUserScopedState(
+          nextUser.id,
+          result.snapshot.stores,
+          undefined,
+          get().appTheme,
+        );
 
         set({
           status: 'authenticated',
@@ -436,6 +469,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           availableStores: result.snapshot.stores,
           permissionScopes: result.snapshot.permissionScopes,
           currentStoreId: userScopedState.currentStoreId,
+          currentStore: userScopedState.currentStore,
           autoTransmitEnabled: userScopedState.autoTransmitEnabled,
           quantityAutoDecimalShift: userScopedState.quantityAutoDecimalShift,
           appTheme: userScopedState.appTheme,
@@ -471,6 +505,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           availableStores: [],
           permissionScopes: [],
           currentStoreId: null,
+          currentStore: null,
           autoTransmitEnabled: false,
           quantityAutoDecimalShift: false,
           appTheme: get().appTheme,
@@ -490,38 +525,31 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   syncAppData: async (storeId, triggerSource = 'manual') => {
     const currentUser = get().currentUser;
-    const sessionMode = get().sessionMode;
-
-    if (!currentUser) {
-      set({ errorMessage: 'Nenhum usuario autenticado para sincronizar.' });
+    if (
+      currentUser &&
+      !get().availableStores.some((store) => store.id === storeId)
+    ) {
+      set({ errorMessage: 'Selecione uma loja válida para sincronizar.' });
       return false;
     }
 
-    if (!get().availableStores.some((store) => store.id === storeId)) {
-      set({ errorMessage: 'Selecione uma loja valida para sincronizar.' });
-      return false;
-    }
-
-    if (sessionMode !== 'online') {
-      set({
-        errorMessage:
-          'A sincronizacao exige uma sessao online valida. Entre novamente para continuar.',
-      });
-      return false;
-    }
-
-    set({
-      isSyncingApp: true,
-      syncProgressScope: null,
-      syncProgressLabel: 'Na fila',
-      syncProgressDetail: 'Persistindo o trabalho para execucao em segundo plano.',
-      errorMessage: null,
-    });
+    set({ errorMessage: null });
 
     try {
+      if (currentUser) {
+        await get().setCurrentStoreId(storeId);
+      }
+      const storeIdBeforeSync = get().currentStoreId ?? storeId;
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.debug('[StoreSelection] sync requested', {
+          selectedBeforeSync: storeIdBeforeSync,
+          persistedBeforeSync: currentUser ? storeIdBeforeSync : null,
+        });
+      }
+      const deviceState = await getDeviceAuthState();
       await enqueuePersistedSync({
-        userId: currentUser.id,
-        storeId,
+        userId: currentUser?.id ?? deviceState?.last_operator_user_id ?? 0,
+        storeId: storeIdBeforeSync,
         jobType: 'full',
         reason: triggerSource,
       });
@@ -529,223 +557,175 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     } catch (error) {
       set({ errorMessage: extractErrorMessage(error) });
       return false;
-    } finally {
-      set({
-        isSyncingApp: false,
-        syncProgressScope: null,
-        syncProgressLabel: null,
-        syncProgressDetail: null,
-      });
     }
   },
 
-  loadLoginSyncStores: async (identifier, password) => {
-    const normalizedIdentifier = normalizeIdentifier(identifier);
-    const trimmedPassword = password.trim();
-
-    if (!normalizedIdentifier || !trimmedPassword) {
-      const message = 'Informe login/email e senha antes de sincronizar.';
-      set({ errorMessage: message });
-      throw new Error(message);
-    }
-
-    const connectivityStatus =
-      get().connectivityStatus === 'unknown'
-        ? await resolveConnectivityStatus().catch(() => 'unknown' as ConnectivityStatus)
-        : get().connectivityStatus;
-
-    if (connectivityStatus !== 'online') {
-      const message =
-        'A sincronizacao inicial a partir da tela de login exige internet disponivel.';
-      set({ connectivityStatus, errorMessage: message });
-      throw new Error(message);
-    }
-
-    set({
-      isSyncingApp: true,
-      syncProgressScope: 'preview.stores',
-      syncProgressLabel: 'Lojas',
-      syncProgressDetail: 'Carregando as lojas disponiveis para a sincronizacao inicial.',
-      errorMessage: null,
-      connectivityStatus,
-    });
-
+  startSyncWithoutSession: async () => {
+    set({ errorMessage: null });
     try {
-      const loginResponse = await loginOnline(normalizedIdentifier, trimmedPassword);
-      setToken(loginResponse.accessToken);
-
-      const account = await fetchCurrentAccount();
-      const localUser = await ensureLocalUserRecord({
-        account,
-        normalizedIdentifier,
-        password: trimmedPassword,
+      const [deviceState, stores] = await Promise.all([
+        getDeviceAuthState(),
+        getMasterStoreRows(),
+      ]);
+      const persistedStoreId = deviceState?.last_operator_user_id
+        ? await getCurrentStoreForUser(deviceState.last_operator_user_id)
+        : null;
+      const preferredStore =
+        stores.find(
+          (store) =>
+            store.id === persistedStoreId &&
+            store.id > 0 &&
+            store.active_status === 1,
+        ) ??
+        stores.find((store) => store.id > 0 && store.active_status === 1);
+      await enqueuePersistedSync({
+        userId: deviceState?.last_operator_user_id ?? 0,
+        storeId: preferredStore?.id ?? null,
+        jobType: 'full',
+        reason: 'unauthenticated_manual_sync',
       });
-      const syncedAt = new Date().toISOString();
-      const storesPayload = await fetchStoresCatalog();
-      const stores = Array.isArray(storesPayload)
-        ? storesPayload.map((store) => normalizePreviewStore(store, syncedAt))
-        : [];
-      const userScopedState = await resolveUserScopedState(localUser.id, stores);
-
-      return {
-        userId: localUser.id,
-        stores,
-        preferredStoreId: userScopedState.currentStoreId,
-      };
-    } catch (error) {
-      const message = extractErrorMessage(error);
-      set({ errorMessage: message });
-      throw new Error(message);
-    } finally {
-      clearToken();
-      set({
-        isSyncingApp: false,
-        syncProgressScope: null,
-        syncProgressLabel: null,
-        syncProgressDetail: null,
-      });
-    }
-  },
-
-  syncFromLogin: async (identifier, password, storeId) => {
-    const normalizedIdentifier = normalizeIdentifier(identifier);
-    const trimmedPassword = password.trim();
-
-    if (!normalizedIdentifier || !trimmedPassword) {
-      set({ errorMessage: 'Informe login/email e senha antes de sincronizar.' });
-      return false;
-    }
-
-    const connectivityStatus =
-      get().connectivityStatus === 'unknown'
-        ? await resolveConnectivityStatus().catch(() => 'unknown' as ConnectivityStatus)
-        : get().connectivityStatus;
-
-    if (connectivityStatus !== 'online') {
-      set({
-        connectivityStatus,
-        errorMessage: 'A sincronizacao inicial pela tela de login exige internet disponivel.',
-      });
-      return false;
-    }
-
-    set({
-      isSyncingApp: true,
-      syncProgressScope: 'sync.users',
-      syncProgressLabel: 'Usuarios',
-      syncProgressDetail: 'Atualizando usuarios autorizados antes da sincronizacao inicial.',
-      errorMessage: null,
-      connectivityStatus,
-    });
-
-    try {
-      const loginResponse = await loginOnline(normalizedIdentifier, trimmedPassword);
-      setToken(loginResponse.accessToken);
-
-      const syncStateBefore = await getUsersSyncState();
-      try {
-        await get().syncUsers();
-      } catch (syncError) {
-        if (!syncStateBefore.usersSynced) {
-          throw new Error(
-            `Falha na sincronizacao de usuarios. ${extractErrorMessage(syncError)}`,
-          );
-        }
-      }
-
-      const account = await fetchCurrentAccount();
-      const localUser = await ensureLocalUserRecord({
-        account,
-        normalizedIdentifier,
-        password: trimmedPassword,
-      });
-
-      await runGlobalSync({
-        userId: localUser.id,
-        storeId,
-        triggerSource: 'login_sync',
-        onProgress: ({ scope, label, detail }) => {
-          set({
-            syncProgressScope: scope,
-            syncProgressLabel: label,
-            syncProgressDetail: detail,
-          });
-        },
-      });
-
       return true;
     } catch (error) {
       set({ errorMessage: extractErrorMessage(error) });
       return false;
-    } finally {
-      clearToken();
-      const syncState = await refreshUsersSyncState();
-      set({
-        isSyncingApp: false,
-        syncProgressScope: null,
-        syncProgressLabel: null,
-        syncProgressDetail: null,
-        usersSynced: syncState.usersSynced,
-        usersSyncVersion: syncState.usersSyncVersion,
-        usersLastSyncedAt: syncState.usersLastSyncedAt,
-      });
     }
   },
 
   setCurrentStoreId: async (storeId) => {
     const currentUser = get().currentUser;
     if (!currentUser) {
-      throw new Error('Nenhum usuario autenticado para alterar a loja atual.');
+      throw new Error('Nenhum usuário autenticado para alterar a loja atual.');
     }
 
     if (
       storeId != null &&
       !get().availableStores.some((store) => store.id === storeId)
     ) {
-      throw new Error('A loja selecionada nao esta disponivel para este usuario.');
+      throw new Error('A loja selecionada não está disponível para este usuário.');
     }
 
     await setCurrentStoreForUser(currentUser.id, storeId);
-    set({ currentStoreId: storeId });
+    const currentStore =
+      storeId == null
+        ? null
+        : get().availableStores.find((store) => store.id === storeId) ?? null;
+    set({
+      currentStoreId: storeId,
+      currentStore,
+      storeSelectionNotice: null,
+    });
+    useProductScanStore.getState().clearScanResult();
+  },
+
+  reconcileCurrentStoreAfterSync: async ({
+    expectedUserId,
+    preferredStoreId,
+  }) => {
+    if (appPreparationPromise) {
+      await appPreparationPromise;
+    }
+
+    const storedSession = await getSessionWithUser();
+    if (!storedSession || storedSession.user.id !== expectedUserId) {
+      return false;
+    }
+
+    const snapshot = await loadBootstrapSnapshot(storedSession.user.id);
+    const nextUser = mergeUserContext(storedSession.user, snapshot.userContext);
+    const userScopedState = await resolveUserScopedState(
+      nextUser.id,
+      snapshot.stores,
+      preferredStoreId,
+      get().appTheme,
+    );
+    const storeSelectionNotice = userScopedState.preferredStoreRejected
+      ? 'A loja selecionada não está mais disponível para este usuário. Uma loja válida foi selecionada.'
+      : null;
+
+    set({
+      status: 'authenticated',
+      sessionMode: storedSession.session.mode,
+      currentUser: nextUser,
+      currentUserContext: snapshot.userContext,
+      availableStores: [...snapshot.stores],
+      permissionScopes: [...snapshot.permissionScopes],
+      currentStoreId: userScopedState.currentStoreId,
+      currentStore: userScopedState.currentStore,
+      autoTransmitEnabled: userScopedState.autoTransmitEnabled,
+      quantityAutoDecimalShift: userScopedState.quantityAutoDecimalShift,
+      appTheme: userScopedState.appTheme,
+      storeSelectionNotice,
+      appReadinessStatus: 'ready',
+      appReadinessErrorKind: null,
+      appReadinessMessage: null,
+      appLastPreparedAt: snapshot.metadata.lastPreparedAt,
+    });
+    useProductScanStore.getState().clearScanResult();
+    return true;
+  },
+
+  clearStoreSelectionNotice: () => {
+    set({ storeSelectionNotice: null });
+  },
+
+  clearErrorMessage: () => {
+    set({ errorMessage: null });
   },
 
   setAutoTransmitEnabled: async (enabled) => {
     const currentUser = get().currentUser;
     if (!currentUser) {
-      throw new Error('Nenhum usuario autenticado para alterar a configuracao global de transmissao.');
+      throw new Error(
+        'Nenhum usuário autenticado para alterar a transmissão automática.',
+      );
     }
 
-    await setAutoTransmitEnabledForUser(currentUser.id, enabled);
+    const previous = get().autoTransmitEnabled;
     set({ autoTransmitEnabled: enabled });
+    try {
+      await setAutoTransmitEnabledForUser(currentUser.id, enabled);
+    } catch (error) {
+      set({ autoTransmitEnabled: previous });
+      throw error;
+    }
   },
 
   setQuantityAutoDecimalShift: async (enabled) => {
     const currentUser = get().currentUser;
     if (!currentUser) {
       throw new Error(
-        'Nenhum usuario autenticado para alterar a digitacao de quantidades.',
+        'Nenhum usuário autenticado para alterar a digitação de quantidades.',
       );
     }
 
-    await setQuantityAutoDecimalShiftForUser(currentUser.id, enabled);
+    const previous = get().quantityAutoDecimalShift;
     set({ quantityAutoDecimalShift: enabled });
+    try {
+      await setQuantityAutoDecimalShiftForUser(currentUser.id, enabled);
+    } catch (error) {
+      set({ quantityAutoDecimalShift: previous });
+      throw error;
+    }
   },
 
   setAppTheme: async (theme) => {
     const currentUser = get().currentUser;
-    if (!currentUser) {
-      throw new Error('Nenhum usuario autenticado para alterar o tema do app.');
-    }
-
-    await setAppThemeForUser(currentUser.id, theme);
+    const previousTheme = get().appTheme;
     set({ appTheme: theme });
+    try {
+      await setDeviceAppTheme(theme);
+      if (currentUser) await setAppThemeForUser(currentUser.id, theme);
+    } catch (error) {
+      set({ appTheme: previousTheme });
+      throw error;
+    }
   },
 
   login: async (identifier: string, password: string) => {
     const normalizedIdentifier = normalizeIdentifier(identifier);
-    const trimmedPassword = password.trim();
+    const plainPassword = password;
 
-    if (!normalizedIdentifier || !trimmedPassword) {
+    if (!normalizedIdentifier || !plainPassword) {
       set({ errorMessage: 'Informe login/email e senha.', isLoggingIn: false });
       return;
     }
@@ -763,103 +743,81 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       );
       set({ connectivityStatus });
 
+      let authenticatedUser: LocalAuthUser;
+      let sessionMode: SessionMode;
+
       if (connectivityStatus === 'online') {
-        const loginResponse = await loginOnline(normalizedIdentifier, trimmedPassword);
-        setToken(loginResponse.accessToken);
-
-        const syncStateBefore = await getUsersSyncState();
         try {
-          await get().syncUsers();
-        } catch (syncError) {
-          if (!syncStateBefore.usersSynced) {
-            clearToken();
-            throw new Error(
-              `Falha na sincronizacao inicial de usuarios. ${extractErrorMessage(syncError)}`,
-            );
+          const loginResponse = await loginOnline(normalizedIdentifier, plainPassword);
+          setToken(loginResponse.accessToken);
+          await saveUserAccessToken(loginResponse.accessToken);
+
+          const account = await fetchCurrentAccount();
+          if (account.mobileEnabled === false) {
+            throw new Error('Este usuário não possui acesso ao aplicativo mobile.');
           }
-        }
+          let localUser = await ensureLocalUserRecord({
+            account,
+            normalizedIdentifier,
+          });
 
-        const account = await fetchCurrentAccount();
-        const localUser = await ensureLocalUserRecord({
-          account,
-          normalizedIdentifier,
-          password: trimmedPassword,
-        });
-
-        const tokenExpiresAt = resolveTokenExpiration(loginResponse.accessToken);
-        await saveSession({
-          userId: localUser.id,
-          token: loginResponse.accessToken,
-          tokenExpiresAt,
-          mode: 'online',
-          lastLoginAt: startedAt,
-        });
-        await touchUserLastLogin(localUser.id, startedAt);
-        const earlyUserSettings = await loadUserScopedSettings(localUser.id);
-
-        const updatedUser = await getUserById(localUser.id);
-        set({
-          status: 'authenticated',
-          sessionMode: 'online',
-          currentUser: updatedUser ?? localUser,
-          appTheme: earlyUserSettings.appTheme,
-          quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
-          errorMessage: null,
-          appReadinessStatus: 'loading',
-          appReadinessErrorKind: null,
-          appReadinessMessage: null,
-          appLastPreparedAt: null,
-        });
-
-        await get().prepareApp('post_login');
-      } else {
-        const syncState = await getUsersSyncState();
-        if (!syncState.usersSynced) {
-          throw new Error(
-            'Conexao com a internet e necessaria para a sincronizacao inicial dos usuarios.',
+          const tokenExpiresAt = resolveTokenExpiration(loginResponse.accessToken);
+          await saveSession({
+            userId: localUser.id,
+            token: null,
+            tokenExpiresAt,
+            mode: 'online',
+            lastLoginAt: startedAt,
+          });
+          await touchUserLastLogin(localUser.id, startedAt);
+          await setLastDeviceOperator(localUser.id);
+          await recordLocalAuthAudit({
+            eventType: 'online_login_succeeded',
+            userId: localUser.id,
+          });
+          authenticatedUser = (await getUserById(localUser.id)) ?? localUser;
+          sessionMode = 'online';
+        } catch (error) {
+          if (!isConnectivityFailure(error)) throw error;
+          set({ connectivityStatus: 'offline' });
+          authenticatedUser = await persistOfflineSession(
+            normalizedIdentifier,
+            plainPassword,
+            startedAt,
           );
+          sessionMode = 'offline';
         }
-
-        const localUser = await getUserByIdentifier(normalizedIdentifier);
-        if (!localUser) {
-          throw new Error('Usuario nao encontrado na base local.');
-        }
-
-        const passwordMatches = await comparePassword(trimmedPassword, localUser.passwordHash);
-        if (!passwordMatches) {
-          throw new Error('Senha invalida.');
-        }
-
-        await saveSession({
-          userId: localUser.id,
-          token: null,
-          tokenExpiresAt: null,
-          mode: 'offline',
-          lastLoginAt: startedAt,
-        });
-        await touchUserLastLogin(localUser.id, startedAt);
-        const earlyUserSettings = await loadUserScopedSettings(localUser.id);
-
-        clearToken();
-        const updatedUser = await getUserById(localUser.id);
-
-        set({
-          status: 'authenticated',
-          sessionMode: 'offline',
-          currentUser: updatedUser ?? localUser,
-          appTheme: earlyUserSettings.appTheme,
-          quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
-          errorMessage: null,
-          appReadinessStatus: 'loading',
-          appReadinessErrorKind: null,
-          appReadinessMessage: null,
-          appLastPreparedAt: null,
-        });
-
-        await get().prepareApp('post_login');
+      } else {
+        authenticatedUser = await persistOfflineSession(
+          normalizedIdentifier,
+          plainPassword,
+          startedAt,
+        );
+        sessionMode = 'offline';
       }
+
+      const earlyUserSettings = await loadUserScopedSettings(
+        authenticatedUser.id,
+        undefined,
+        get().appTheme,
+      );
+      set({
+        status: 'authenticated',
+        sessionMode,
+        currentUser: authenticatedUser,
+        appTheme: earlyUserSettings.appTheme,
+        autoTransmitEnabled: earlyUserSettings.autoTransmitEnabled,
+        quantityAutoDecimalShift: earlyUserSettings.quantityAutoDecimalShift,
+        errorMessage: null,
+        appReadinessStatus: 'loading',
+        appReadinessErrorKind: null,
+        appReadinessMessage: null,
+        appLastPreparedAt: null,
+      });
+      await get().prepareApp('post_login');
     } catch (error) {
       clearToken();
+      await clearStoredUserAccessToken();
       set({
         status: 'unauthenticated',
         currentUser: null,
@@ -881,21 +839,20 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   logout: async () => {
     const currentUserId = get().currentUser?.id ?? null;
-    if (currentUserId) {
-      await suspendSyncJobsForLogout(currentUserId, new Date().toISOString());
+    if (currentUserId != null) {
+      await recordLocalAuthAudit({
+        eventType: 'user_logged_out',
+        userId: currentUserId,
+      });
     }
-    await cancelNativeSync().catch(() => undefined);
     await clearSession();
+    await clearStoredUserAccessToken();
     clearToken();
     set({
       status: 'unauthenticated',
       currentUser: null,
       sessionMode: null,
       errorMessage: null,
-      isSyncingApp: false,
-      syncProgressScope: null,
-      syncProgressLabel: null,
-      syncProgressDetail: null,
       ...resetAuthenticatedContextState(),
     });
   },

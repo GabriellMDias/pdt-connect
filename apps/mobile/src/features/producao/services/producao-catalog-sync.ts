@@ -9,11 +9,15 @@ import {
   measureSyncPhase,
 } from '@/src/features/sync/services/sync-performance';
 import { setProductionRecipesLastSyncedAt } from '@/src/features/producao/data/producao-db';
+import { throwIfSyncSignalAborted } from '@/src/features/sync/engine/sync-cancellation';
 
 export async function syncProductionRecipesCatalog(payload: {
   userId: number;
   storeId: number;
   triggerSource: string;
+  signal?: AbortSignal;
+  onTotalAvailable?: (total: number) => void | Promise<void>;
+  onCommitted?: (processed: number, total: number) => void | Promise<void>;
 }): Promise<{ syncedAt: string; itemsCount: number }> {
   const startedAt = new Date().toISOString();
   const totalStartedAtMs = Date.now();
@@ -31,13 +35,17 @@ export async function syncProductionRecipesCatalog(payload: {
       pullMobileSyncCatalog({
         domain: 'production.recipes',
         storeId: payload.storeId,
+        signal: payload.signal,
       }),
     );
     const response = requestMetric.result;
+    throwIfSyncSignalAborted(payload.signal);
 
     if (response.domain !== 'production.recipes') {
-      throw new Error(`Catalogo inesperado retornado pela API: ${response.domain}.`);
+      throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
+    const total = Number.isFinite(response.total) ? response.total : response.items.length;
+    await payload.onTotalAvailable?.(total);
 
     const normalizationMetric = await measureSyncPhase('normalize.catalog_items', () =>
       response.items.map((item) => ({
@@ -71,13 +79,17 @@ export async function syncProductionRecipesCatalog(payload: {
       })),
     );
 
+    throwIfSyncSignalAborted(payload.signal);
     const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
       replaceProductionRecipesForStore(payload.storeId, normalizationMetric.result),
     );
+    await payload.onCommitted?.(normalizationMetric.result.length, total);
 
+    throwIfSyncSignalAborted(payload.signal);
     const metaMetric = await measureSyncPhase('persist.catalog_meta', () =>
       setProductionRecipesLastSyncedAt(payload.userId, payload.storeId, response.syncedAt),
     );
+    throwIfSyncSignalAborted(payload.signal);
     const metrics = [
       {
         ...requestMetric.metric,
@@ -90,7 +102,7 @@ export async function syncProductionRecipesCatalog(payload: {
       {
         ...persistenceMetric.metric,
         itemsCount: normalizationMetric.result.length,
-        note: 'Cada receita ainda persiste cabecalho, outputs e inputs em loops separados.',
+        note: 'Cada receita ainda persiste cabeçalho, outputs e inputs em loops separados.',
       },
       metaMetric.metric,
     ];
@@ -124,7 +136,7 @@ export async function syncProductionRecipesCatalog(payload: {
       finishedAt: new Date().toISOString(),
       errorCode: 'production_recipes_sync_failed',
       errorMessage:
-        error instanceof Error ? error.message : 'Falha ao sincronizar as receitas de producao.',
+        error instanceof Error ? error.message : 'Falha ao sincronizar as receitas de produção.',
     });
 
     throw error;

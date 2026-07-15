@@ -13,9 +13,13 @@ import {
 import { AppUpdateCoordinator } from '@/src/features/app-update/components/app-update-coordinator';
 import { DEV_LOCAL_SEED_ENABLED } from '@/src/features/dev-seed/config';
 import {
-  registerPeriodicSyncTask,
+  disablePeriodicSyncTask,
   resumePersistedSync,
 } from '@/src/features/sync/background/sync-scheduler';
+import { BlockingSyncModal } from '@/src/features/sync/components/blocking-sync-modal';
+import { BlockingTransmissionModal } from '@/src/features/transmission/components/blocking-transmission-modal';
+import { subscribeToLocalAuthorizationChanges } from '@/src/features/sync/services/sync-domain-events';
+import { StoreSelectionNoticeModal } from '@/src/features/auth/components/store-selection-notice-modal';
 
 export default function RootLayout() {
   return (
@@ -29,33 +33,48 @@ export default function RootLayout() {
 
 function RootNavigation() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const revalidateLocalSession = useAuthStore(
+    (state) => state.revalidateLocalSession,
+  );
   const startNetworkMonitor = useAuthStore((state) => state.startNetworkMonitor);
   const stopNetworkMonitor = useAuthStore((state) => state.stopNetworkMonitor);
   const status = useAuthStore((state) => state.status);
   const { isDark } = useAppTheme();
 
   useEffect(() => {
-    void bootstrap();
+    void (async () => {
+      await bootstrap();
+      await resumePersistedSync();
+    })();
     void startNetworkMonitor();
-    void registerPeriodicSyncTask();
+    void disablePeriodicSyncTask();
+    const unsubscribeFromAuthorizationChanges =
+      subscribeToLocalAuthorizationChanges((change) => {
+        void (async () => {
+          await useAuthStore.getState().revalidateLocalSession();
+          await useAuthStore.getState().reconcileCurrentStoreAfterSync({
+            expectedUserId: change.userId,
+            preferredStoreId: change.preferredStoreId,
+          });
+        })();
+      });
 
     const appStateSubscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void resumePersistedSync();
+        void (async () => {
+          await revalidateLocalSession();
+          await useAuthStore.getState().prepareApp('app_resume');
+          await resumePersistedSync();
+        })();
       }
     });
 
     return () => {
       appStateSubscription.remove();
+      unsubscribeFromAuthorizationChanges();
       stopNetworkMonitor();
     };
-  }, [bootstrap, startNetworkMonitor, stopNetworkMonitor]);
-
-  useEffect(() => {
-    if (status === 'authenticated') {
-      void resumePersistedSync();
-    }
-  }, [status]);
+  }, [bootstrap, revalidateLocalSession, startNetworkMonitor, stopNetworkMonitor]);
 
   if (status === 'bootstrapping') {
     return (
@@ -99,6 +118,9 @@ function RootNavigation() {
         <Stack.Screen name="showcase" />
       </Stack>
       <AppUpdateCoordinator />
+      <StoreSelectionNoticeModal />
+      <BlockingSyncModal />
+      <BlockingTransmissionModal />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </>
   );

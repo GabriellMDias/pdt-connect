@@ -11,6 +11,7 @@ export type HomeNavigationItem = {
   legacyRoute: string;
   legacyTable: string | null;
   status: HomeItemStatus;
+  permissionCode?: string;
   renderIcon: (size: number, color: string) => ReactNode;
   target:
     | {

@@ -16,6 +16,7 @@ import {
   type AppTheme,
 } from "@/src/theme/theme-provider";
 import { radii, spacing, typography } from "@/src/theme/tokens";
+import { hasLocalPermission } from "@/src/features/auth/permissions/permission-access";
 
 function toggleRouteKey(selectedKeys: string[], routeKey: string) {
   if (selectedKeys.includes(routeKey)) {
@@ -30,6 +31,8 @@ export function HomeFavoritesEditorScreen() {
   const theme = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const currentUser = useAuthStore((state) => state.currentUser);
+  const currentStoreId = useAuthStore((state) => state.currentStoreId);
+  const permissionScopes = useAuthStore((state) => state.permissionScopes);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [openedGroupIds, setOpenedGroupIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,7 +40,23 @@ export function HomeFavoritesEditorScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const userId = currentUser?.id ?? null;
-  const groups = useMemo(() => listHomeFavoriteEditorGroups(), []);
+  const groups = useMemo(
+    () =>
+      listHomeFavoriteEditorGroups().map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) =>
+            !item.permissionCode ||
+            hasLocalPermission({
+              userId: currentUser?.id ?? -1,
+              storeId: currentStoreId,
+              scopes: permissionScopes,
+              permissionCode: item.permissionCode,
+            }),
+        ),
+      })),
+    [currentStoreId, currentUser?.id, permissionScopes],
+  );
   const selectedItems = useMemo(
     () =>
       groups.flatMap((group) =>
@@ -47,7 +66,7 @@ export function HomeFavoritesEditorScreen() {
   );
 
   const loadFavorites = useCallback(async () => {
-    if (!userId) {
+    if (userId == null) {
       setSelectedKeys([]);
       setIsLoading(false);
       return;
@@ -63,7 +82,7 @@ export function HomeFavoritesEditorScreen() {
       const message =
         error instanceof Error
           ? error.message
-          : "Nao foi possivel carregar os favoritos.";
+          : "Não foi possível carregar os favoritos.";
       setErrorMessage(message);
       setSelectedKeys([]);
     } finally {
@@ -78,7 +97,7 @@ export function HomeFavoritesEditorScreen() {
   );
 
   const handleSave = async () => {
-    if (!userId || isSaving) return;
+    if (userId == null || isSaving) return;
 
     setIsSaving(true);
     setErrorMessage(null);
@@ -90,7 +109,7 @@ export function HomeFavoritesEditorScreen() {
       const message =
         error instanceof Error
           ? error.message
-          : "Nao foi possivel salvar os favoritos.";
+          : "Não foi possível salvar os favoritos.";
       setErrorMessage(message);
     } finally {
       setIsSaving(false);
@@ -243,7 +262,7 @@ export function HomeFavoritesEditorScreen() {
         <Button
           block
           disabled={isLoading || isSaving}
-          label="Limpar selecao"
+          label="Limpar seleção"
           variant="ghost"
           onPress={() => {
             setSelectedKeys([]);

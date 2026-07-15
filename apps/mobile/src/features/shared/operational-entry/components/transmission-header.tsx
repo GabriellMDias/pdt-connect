@@ -32,9 +32,9 @@ export function TransmissionHeader({
     <View style={styles.headerContent}>
       <View style={styles.topRow}>
         <View style={styles.syncInfo}>
-          <Text style={styles.syncLabel}>Ultima Sincronizacao:</Text>
+          <Text style={styles.syncLabel}>Última sincronização:</Text>
           <Text style={styles.syncValue}>
-            {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('pt-BR') : 'Nao sincronizado'}
+            {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('pt-BR') : 'Não sincronizado'}
           </Text>
           <Text style={styles.syncStore}>{currentStoreLabel}</Text>
         </View>

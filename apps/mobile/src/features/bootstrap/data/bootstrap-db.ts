@@ -139,20 +139,48 @@ async function writeBootstrapMetadata(
   updatedAt: string,
   db: DatabaseExecutor,
 ): Promise<void> {
-  await Promise.all([
-    writeMeta(bootstrapMetaKeys.ready(userId), metadata.ready ? '1' : '0', updatedAt, db),
-    writeMeta(bootstrapMetaKeys.lastPreparedAt(userId), metadata.lastPreparedAt, updatedAt, db),
-    writeMeta(bootstrapMetaKeys.lastErrorKind(userId), metadata.lastErrorKind, updatedAt, db),
-    writeMeta(bootstrapMetaKeys.lastErrorMessage(userId), metadata.lastErrorMessage, updatedAt, db),
-    writeMeta(bootstrapMetaKeys.accountSyncedAt(userId), metadata.accountSyncedAt, updatedAt, db),
-    writeMeta(bootstrapMetaKeys.storesSyncedAt(userId), metadata.storesSyncedAt, updatedAt, db),
-    writeMeta(
-      bootstrapMetaKeys.permissionsSyncedAt(userId),
-      metadata.permissionsSyncedAt,
-      updatedAt,
-      db,
-    ),
-  ]);
+  await writeMeta(
+    bootstrapMetaKeys.ready(userId),
+    metadata.ready ? '1' : '0',
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.lastPreparedAt(userId),
+    metadata.lastPreparedAt,
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.lastErrorKind(userId),
+    metadata.lastErrorKind,
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.lastErrorMessage(userId),
+    metadata.lastErrorMessage,
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.accountSyncedAt(userId),
+    metadata.accountSyncedAt,
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.storesSyncedAt(userId),
+    metadata.storesSyncedAt,
+    updatedAt,
+    db,
+  );
+  await writeMeta(
+    bootstrapMetaKeys.permissionsSyncedAt(userId),
+    metadata.permissionsSyncedAt,
+    updatedAt,
+    db,
+  );
 }
 
 export async function loadBootstrapSnapshot(
@@ -169,8 +197,23 @@ export async function loadBootstrapSnapshot(
   ]);
 
   const userContext = mapUserContextRow(userContextRow);
-  const stores = storeRows.map(mapStoreRow);
+  const allStores = storeRows.map(mapStoreRow);
   const permissionScopes = permissionRows.map(mapPermissionScopeRow);
+  const storeScopedPermissions = permissionScopes.filter(
+    (scope) => scope.useStorePermission,
+  );
+  const hasGlobalStoreAccess = storeScopedPermissions.some(
+    (scope) => scope.globalAccess,
+  );
+  const allowedStoreIds = new Set(
+    storeScopedPermissions
+      .map((scope) => scope.storeId)
+      .filter((storeId): storeId is number => storeId != null),
+  );
+  const stores =
+    storeScopedPermissions.length === 0 || hasGlobalStoreAccess
+      ? allStores
+      : allStores.filter((store) => allowedStoreIds.has(store.id));
   const hasMinimumMasterData = Boolean(
     userContext &&
       metadata.accountSyncedAt &&
@@ -195,7 +238,7 @@ export async function saveBootstrapSnapshot(payload: {
 }): Promise<CachedBootstrapSnapshot> {
   const db = await getReadyDatabase();
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (transaction) => {
     await upsertAuthUserContext(
       {
         userId: payload.account.id,
@@ -207,11 +250,11 @@ export async function saveBootstrapSnapshot(payload: {
         syncedAt: payload.syncedAt,
         updatedAt: payload.syncedAt,
       },
-      db,
+      transaction,
     );
 
-    await replaceMasterStores(payload.stores, db);
-    await replaceUserPermissionScopes(payload.account.id, payload.permissionScopes, db);
+    await replaceMasterStores(payload.stores, transaction);
+    await replaceUserPermissionScopes(payload.account.id, payload.permissionScopes, transaction);
 
     await writeBootstrapMetadata(
       payload.account.id,
@@ -225,7 +268,7 @@ export async function saveBootstrapSnapshot(payload: {
         permissionsSyncedAt: payload.syncedAt,
       },
       payload.syncedAt,
-      db,
+      transaction,
     );
   });
 

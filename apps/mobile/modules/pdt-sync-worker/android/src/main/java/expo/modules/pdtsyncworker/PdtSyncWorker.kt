@@ -12,19 +12,21 @@ class PdtSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
   override suspend fun doWork(): Result {
     val jobId = inputData.getString(PdtSyncScheduler.INPUT_JOB_ID) ?: return Result.failure()
+    val jobType = inputData.getString(PdtSyncScheduler.INPUT_JOB_TYPE) ?: "sync"
     val executionId = UUID.randomUUID().toString()
     val completion = SyncExecutionRegistry.register(executionId)
 
     setForeground(
       PdtSyncNotifications.foregroundInfo(
         applicationContext,
-        "Preparando a sincronizacao...",
+        jobType,
+        if (jobType == "transmission") "Preparando a transmissão..." else "Preparando a sincronização...",
       ),
     )
 
     return try {
       applicationContext.startService(
-        PdtSyncHeadlessTaskService.createIntent(applicationContext, jobId, executionId),
+        PdtSyncHeadlessTaskService.createIntent(applicationContext, jobType, jobId, executionId),
       )
       val result = withTimeoutOrNull(5 * 60 * 60 * 1000L) { completion.await() }
         ?: SyncExecutionResult(success = false, retry = true)

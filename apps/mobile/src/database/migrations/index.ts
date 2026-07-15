@@ -15,6 +15,10 @@ import { migration013CreateBalanceFoundation } from '@/src/database/migrations/0
 import { migration014CreateResilientSyncJobs } from '@/src/database/migrations/014-resilient-sync-jobs';
 import { migration015RepairResilientSyncJobs } from '@/src/database/migrations/015-repair-resilient-sync-jobs';
 import { migration016AddCatalogProductQuantityScale } from '@/src/database/migrations/016-catalog-product-quantity-scale';
+import { migration017CreateDeviceAuthAndOfflineUsers } from '@/src/database/migrations/017-device-auth-and-offline-users';
+import { migration018AddSyncJobCancellation } from '@/src/database/migrations/018-sync-job-cancellation';
+import { migration019AddSyncOperationProgress } from '@/src/database/migrations/019-sync-operation-progress';
+import { migration020CreateTransmissionJobs } from '@/src/database/migrations/020-transmission-jobs';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -33,6 +37,10 @@ export const migrations: readonly Migration[] = [
   migration014CreateResilientSyncJobs,
   migration015RepairResilientSyncJobs,
   migration016AddCatalogProductQuantityScale,
+  migration017CreateDeviceAuthAndOfflineUsers,
+  migration018AddSyncJobCancellation,
+  migration019AddSyncOperationProgress,
+  migration020CreateTransmissionJobs,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

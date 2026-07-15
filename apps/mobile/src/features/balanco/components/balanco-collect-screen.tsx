@@ -38,7 +38,7 @@ import {
   formatSignedQuantity,
   parsePositiveInt,
 } from '@/src/features/balanco/utils';
-import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import { enqueueAutomaticPendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
 import { ProductLookupField } from '@/src/features/shared/products/components/product-lookup-field';
 import { useProductScanStore } from '@/src/features/shared/products/store/use-product-scan-store';
@@ -86,13 +86,11 @@ export function BalancoCollectScreen() {
   const quantityAutoDecimalShift = useAuthStore(
     (state) => state.quantityAutoDecimalShift,
   );
-  const sessionMode = useAuthStore((state) => state.sessionMode);
   const consumeSelection = useProductScanStore((state) => state.consumeSelection);
   const consumeLookupFailure = useProductScanStore((state) => state.consumeLookupFailure);
 
   const balanceId = parsePositiveInt(params.balanceId);
   const storeId = parsePositiveInt(params.storeId) ?? currentStoreId;
-  const canPushEvents = sessionMode === 'online';
   const scanContextKey =
     storeId != null && balanceId != null ? buildBalancoScanContextKey(storeId, balanceId) : '';
 
@@ -130,7 +128,7 @@ export function BalancoCollectScreen() {
   const handleInvalidQuantityForSelectedProduct = useCallback((message: string) => {
     setNoticeMessage(null);
     setBlockingNotice({
-      title: 'Atencao',
+      title: 'Atenção',
       message,
     });
   }, []);
@@ -167,7 +165,7 @@ export function BalancoCollectScreen() {
   const openScanner = useCallback(() => {
     if (!storeId || !balanceId) {
       setNoticeTone('warning');
-      setNoticeMessage('Selecione a loja e o balanco antes de abrir o leitor.');
+      setNoticeMessage('Selecione a loja e o balanço antes de abrir o leitor.');
       void playOperationalErrorAsync();
       return;
     }
@@ -309,7 +307,7 @@ export function BalancoCollectScreen() {
 
         if (!product || !product.activeStatus) {
           setNoticeTone('warning');
-          setNoticeMessage('Produto lido nao foi encontrado na base local atual.');
+          setNoticeMessage('Produto lido não foi encontrado na base local atual.');
           await playOperationalErrorAsync();
           return;
         }
@@ -358,7 +356,7 @@ export function BalancoCollectScreen() {
 
     setIsSuggestionBoxVisible(true);
     setNoticeTone('warning');
-    setNoticeMessage('Nenhum produto compativel foi encontrado para o valor digitado.');
+    setNoticeMessage('Nenhum produto compatível foi encontrado para o valor digitado.');
     await playOperationalErrorAsync();
   }
 
@@ -370,8 +368,8 @@ export function BalancoCollectScreen() {
     if (!selectedProduct) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atencao',
-        message: 'Selecione um produto antes de salvar o lancamento.',
+        title: 'Atenção',
+        message: 'Selecione um produto antes de salvar o lançamento.',
       });
       await playOperationalErrorAsync();
       return;
@@ -388,8 +386,8 @@ export function BalancoCollectScreen() {
     if (quantityValue <= 0 || packageCountValue <= 0 || totalValue <= 0) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atencao',
-        message: 'Informe quantidade e embalagem validas para salvar o balanco.',
+        title: 'Atenção',
+        message: 'Informe quantidade e embalagem válidas para salvar o balanço.',
       });
       await playOperationalErrorAsync();
       return;
@@ -412,38 +410,17 @@ export function BalancoCollectScreen() {
 
       await playOperationalSuccessAsync();
 
-      if (autoTransmitEnabled && canPushEvents) {
-        try {
-          const result = await enqueuePendingSyncOutbox({
-            userId: currentUser.id,
-            storeId,
-            eventTypePrefix: 'balance.',
-            aggregateKeyPrefix: buildBalanceAggregateKeyPrefix(balanceHeader.id),
-            scope: 'balance.push',
-            triggerSource: 'auto_after_create',
-            batchLimit: 100,
-          });
-
-          if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
-            setNoticeTone('warning');
-            setNoticeMessage('Alguns itens deste balanco ainda seguem pendentes na outbox.');
-          } else {
-            setNoticeMessage(null);
-          }
-        } catch (error) {
-          setNoticeTone('warning');
-          setNoticeMessage(
-            error instanceof Error ? error.message : 'Falha ao sincronizar agora.',
-          );
-        }
-      } else if (autoTransmitEnabled && !canPushEvents) {
-        setNoticeTone('warning');
-        setNoticeMessage(
-          'O lancamento ficou pendente para transmissao porque a sessao online ou a internet nao estao disponiveis.',
-        );
-      } else {
-        setNoticeMessage(null);
+      if (autoTransmitEnabled) {
+        enqueueAutomaticPendingSyncOutbox({
+          userId: currentUser.id,
+          storeId,
+          eventTypePrefix: 'balance.',
+          aggregateKeyPrefix: buildBalanceAggregateKeyPrefix(balanceHeader.id),
+          scope: 'balance.push',
+          batchLimit: 100,
+        });
       }
+      setNoticeMessage(null);
 
       setQuery('');
       setSelectedProduct(null);
@@ -459,7 +436,7 @@ export function BalancoCollectScreen() {
         message:
           error instanceof Error
             ? error.message
-            : 'Nao foi possivel salvar o lancamento de balanco.',
+            : 'Não foi possível salvar o lançamento de balanço.',
       });
       await playOperationalErrorAsync();
     } finally {
@@ -473,9 +450,9 @@ export function BalancoCollectScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Balanco"
+        title="Balanço"
       >
-        <Text style={styles.noticeText}>Nao foi possivel resolver a coleta de balanco.</Text>
+        <Text style={styles.noticeText}>Não foi possível resolver a coleta de balanço.</Text>
       </FeatureScreenLayout>
     );
   }
@@ -487,7 +464,7 @@ export function BalancoCollectScreen() {
       onBackPress={() => router.back()}
       padded={false}
       scrollable
-      title="Balanco"
+      title="Balanço"
     >
       {isSuggestionBoxVisible ? (
         <Pressable onPress={dismissSuggestions} style={styles.suggestionsBackdrop} />
@@ -496,7 +473,7 @@ export function BalancoCollectScreen() {
       <Card style={styles.topCard} variant="muted">
         <View style={styles.topCardHeader}>
           <View style={styles.balanceBlock}>
-            <Text style={styles.topEyebrow}>Balanco selecionado</Text>
+            <Text style={styles.topEyebrow}>Balanço selecionado</Text>
             <Text style={styles.topValue}>
               {balanceHeader.id} - {balanceHeader.description}
             </Text>
@@ -518,9 +495,9 @@ export function BalancoCollectScreen() {
       <Card style={styles.lookupCard}>
         <ProductLookupField
           ref={inputRef}
-          helper="Descricao, EAN ou codigo interno"
+          helper="Descrição, EAN ou código interno"
           label="Produto"
-          placeholder="Codigo, EAN ou descricao"
+          placeholder="Código, EAN ou descrição"
           selectedProductId={selectedProduct?.id ?? null}
           suggestions={suggestions}
           suggestionsVisible={isSuggestionBoxVisible}
@@ -570,7 +547,7 @@ export function BalancoCollectScreen() {
           <View style={styles.selectedProductBox}>
             <Text style={styles.selectedProductName}>{selectedProduct.description}</Text>
             <Text style={styles.selectedProductMeta}>
-              Codigo interno: <Text style={styles.selectedProductValue}>{selectedProduct.id}</Text>
+              Código interno: <Text style={styles.selectedProductValue}>{selectedProduct.id}</Text>
             </Text>
             <Text style={styles.selectedProductMeta}>
               EAN:{' '}
@@ -663,12 +640,12 @@ export function BalancoCollectScreen() {
       <Modal animationType="fade" transparent visible={scannerLookupModalCode != null}>
         <View style={styles.modalOverlay}>
           <Card style={styles.lookupFailureCard}>
-            <Text style={styles.lookupFailureTitle}>Produto nao encontrado</Text>
+            <Text style={styles.lookupFailureTitle}>Produto não encontrado</Text>
             <Text style={styles.lookupFailureText}>
-              Produto nao encontrado para o codigo informado.
+              Produto não encontrado para o código informado.
             </Text>
             {scannerLookupModalCode ? (
-              <Text style={styles.lookupFailureCode}>Codigo lido: {scannerLookupModalCode}</Text>
+              <Text style={styles.lookupFailureCode}>Código lido: {scannerLookupModalCode}</Text>
             ) : null}
             <Button
               label="OK"

@@ -40,11 +40,11 @@ export async function replaceHomeFavoriteRowsByUser(
 ): Promise<void> {
   const db = await getReadyDatabase();
 
-  await runInTransaction(db, async () => {
-    await db.runAsync('DELETE FROM home_favorites WHERE user_id = ?', [userId]);
+  await runInTransaction(db, async (transaction) => {
+    await transaction.runAsync('DELETE FROM home_favorites WHERE user_id = ?', [userId]);
 
     for (const favorite of favorites) {
-      await db.runAsync(
+      await transaction.runAsync(
         `
           INSERT INTO home_favorites (
             user_id,

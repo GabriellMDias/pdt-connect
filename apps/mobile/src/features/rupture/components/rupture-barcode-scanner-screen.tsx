@@ -27,8 +27,8 @@ export function RuptureBarcodeScannerScreen() {
     <ProductBarcodeScannerScreen
       contextKey={storeId ? buildRuptureScanContextKey(storeId, shelfCode) : 'rupture:unknown'}
       storeId={storeId}
-      title="Ler codigo de barras"
-      description="Aponte a camera para o codigo de barras do produto."
+      title="Ler código de barras"
+      description="Aponte a câmera para o código de barras do produto."
     />
   );
 }

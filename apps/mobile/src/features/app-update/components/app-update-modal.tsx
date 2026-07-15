@@ -63,21 +63,21 @@ export function AppUpdateModal({
   const progressPercent = `${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`;
   const progressWidth = progressPercent as DimensionValue;
 
-  let title = 'Atualizacao disponivel';
+  let title = 'Atualização disponível';
   let description =
-    'Existe uma nova APK Android disponivel para este aparelho.';
+    'Existe uma nova APK Android disponível para este aparelho.';
 
   if (phase === 'downloading') {
-    title = 'Baixando atualizacao';
-    description = 'A APK esta sendo baixada para iniciar a instalacao em seguida.';
+    title = 'Baixando atualização';
+    description = 'A APK está sendo baixada para iniciar a instalação em seguida.';
   } else if (phase === 'downloaded') {
     title = 'APK pronta para instalar';
     description =
-      'O instalador do Android foi aberto. Se ele nao aparecer, toque em "Abrir instalador" novamente.';
+      'O instalador do Android foi aberto. Se ele não aparecer, toque em "Abrir instalador" novamente.';
   } else if (phase === 'error') {
-    title = 'Nao foi possivel atualizar';
+    title = 'Não foi possível atualizar';
     description =
-      'O download ou a abertura do instalador falhou. Voce pode tentar novamente ou usar o link publico da APK.';
+      'O download ou a abertura do instalador falhou. Você pode tentar novamente ou usar o link público da APK.';
   }
 
   return (
@@ -98,13 +98,13 @@ export function AppUpdateModal({
 
           <View style={styles.infoGrid}>
             <View style={styles.infoBlock}>
-              <Text style={styles.infoLabel}>Versao instalada</Text>
+              <Text style={styles.infoLabel}>Versão instalada</Text>
               <Text style={styles.infoValue}>
                 {installedVersion.versionName} ({installedVersion.buildNumber || 'sem build'})
               </Text>
             </View>
             <View style={styles.infoBlock}>
-              <Text style={styles.infoLabel}>Nova versao</Text>
+              <Text style={styles.infoLabel}>Nova versão</Text>
               <Text style={styles.infoValue}>
                 {latestRelease.versionName} ({latestRelease.buildNumber})
               </Text>
@@ -120,7 +120,7 @@ export function AppUpdateModal({
               <Text style={styles.infoValue}>
                 {latestRelease.publishedAt
                   ? new Date(latestRelease.publishedAt).toLocaleString('pt-BR')
-                  : 'Nao informado'}
+                  : 'Não informado'}
               </Text>
             </View>
           </View>
@@ -129,7 +129,7 @@ export function AppUpdateModal({
             <Text style={styles.changelogLabel}>Changelog</Text>
             <ScrollView contentContainerStyle={styles.changelogScrollContent} style={styles.changelogScroll}>
               <Text style={styles.changelogText}>
-                {latestRelease.changelog?.trim() || 'Sem anotacoes para esta versao.'}
+                {latestRelease.changelog?.trim() || 'Sem anotações para esta versão.'}
               </Text>
             </ScrollView>
           </View>
@@ -159,7 +159,7 @@ export function AppUpdateModal({
             {phase === 'available' ? (
               <>
                 {canDismiss ? (
-                  <Button block label="Agora nao" variant="ghost" onPress={onDismiss} />
+                  <Button block label="Agora não" variant="ghost" onPress={onDismiss} />
                 ) : null}
                 <Button block label="Atualizar" onPress={onConfirmDownload} />
               </>
@@ -193,7 +193,7 @@ export function AppUpdateModal({
                 <Button block label="Tentar novamente" onPress={onConfirmDownload} />
                 <Button
                   block
-                  label="Abrir configuracao de instalacao"
+                  label="Abrir configuração de instalação"
                   variant="ghost"
                   onPress={onOpenUnknownSourcesSettings}
                 />

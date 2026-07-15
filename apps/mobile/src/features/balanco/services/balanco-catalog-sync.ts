@@ -9,11 +9,15 @@ import {
   measureSyncPhase,
 } from '@/src/features/sync/services/sync-performance';
 import { setBalanceCatalogLastSyncedAt } from '@/src/features/balanco/data/balanco-db';
+import { throwIfSyncSignalAborted } from '@/src/features/sync/engine/sync-cancellation';
 
 export async function syncBalanceHeadersCatalog(payload: {
   userId: number;
   storeId: number;
   triggerSource: string;
+  signal?: AbortSignal;
+  onTotalAvailable?: (total: number) => void | Promise<void>;
+  onCommitted?: (processed: number, total: number) => void | Promise<void>;
 }): Promise<{ syncedAt: string; itemsCount: number }> {
   const startedAt = new Date().toISOString();
   const totalStartedAtMs = Date.now();
@@ -31,13 +35,17 @@ export async function syncBalanceHeadersCatalog(payload: {
       pullMobileSyncCatalog({
         domain: 'balance.headers',
         storeId: payload.storeId,
+        signal: payload.signal,
       }),
     );
     const response = requestMetric.result;
+    throwIfSyncSignalAborted(payload.signal);
 
     if (response.domain !== 'balance.headers') {
-      throw new Error(`Catalogo inesperado retornado pela API: ${response.domain}.`);
+      throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
+    const total = Number.isFinite(response.total) ? response.total : response.items.length;
+    await payload.onTotalAvailable?.(total);
 
     const normalizationMetric = await measureSyncPhase('normalize.catalog_items', () =>
       response.items.map((item) => ({
@@ -50,13 +58,17 @@ export async function syncBalanceHeadersCatalog(payload: {
         updatedAt: response.syncedAt,
       })),
     );
+    throwIfSyncSignalAborted(payload.signal);
     const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
       replaceBalanceHeadersForStore(payload.storeId, normalizationMetric.result),
     );
+    await payload.onCommitted?.(normalizationMetric.result.length, total);
 
+    throwIfSyncSignalAborted(payload.signal);
     const metaMetric = await measureSyncPhase('persist.catalog_meta', () =>
       setBalanceCatalogLastSyncedAt(payload.userId, payload.storeId, response.syncedAt),
     );
+    throwIfSyncSignalAborted(payload.signal);
     const metrics = [
       {
         ...requestMetric.metric,
@@ -102,7 +114,7 @@ export async function syncBalanceHeadersCatalog(payload: {
       finishedAt: new Date().toISOString(),
       errorCode: 'balance_headers_sync_failed',
       errorMessage:
-        error instanceof Error ? error.message : 'Falha ao sincronizar os balancos.',
+        error instanceof Error ? error.message : 'Falha ao sincronizar os balanços.',
     });
 
     throw error;

@@ -284,7 +284,7 @@ export async function createLocalBalancoEntry(
   input: CreateBalancoEntryInput,
 ): Promise<CreateLocalBalancoEntryResult> {
   if (input.quantityInput <= 0 || input.packageCount <= 0 || input.totalQuantity <= 0) {
-    throw new Error('Informe quantidade e embalagem validas para salvar o balanco.');
+    throw new Error('Informe quantidade e embalagem válidas para salvar o balanço.');
   }
 
   const signedQuantity = input.movementType === 'add' ? input.totalQuantity : -input.totalQuantity;
@@ -333,7 +333,7 @@ export async function createLocalBalancoEntry(
     payload,
   });
 
-  await runInTransaction(db, async () => {
+  await runInTransaction(db, async (transaction) => {
     await insertBalanceEntry(
       {
         eventId,
@@ -352,7 +352,7 @@ export async function createLocalBalancoEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
 
     await insertSyncOutboxEvent(
@@ -372,7 +372,7 @@ export async function createLocalBalancoEntry(
         createdAt: now,
         updatedAt: now,
       },
-      db,
+      transaction,
     );
   });
 

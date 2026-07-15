@@ -92,9 +92,9 @@ export function ProducaoRecipeModal({
 
   return (
     <OperationalModalShell
-      eyebrow="Producao"
+      eyebrow="Produção"
       onClose={onClose}
-      title="Lancar producao"
+      title="Lançar produção"
       visible={visible}
     >
       <View style={styles.formBody}>
@@ -105,7 +105,7 @@ export function ProducaoRecipeModal({
           label="Produto produzido"
           options={recipeOptions}
           placeholder="Selecionar produto"
-          searchPlaceholder="Pesquisar por codigo ou descricao"
+          searchPlaceholder="Pesquisar por código ou descrição"
           searchable
           value={selectedRecipeKey}
           onChange={(selectionKey) => {

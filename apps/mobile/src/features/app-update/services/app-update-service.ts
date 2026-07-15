@@ -18,20 +18,20 @@ const INSTALL_PACKAGE_ACTION = 'android.intent.action.INSTALL_PACKAGE';
 
 async function assertDownloadedApkLooksValid(fileUri: string) {
   if (!fileUri?.startsWith('file://')) {
-    throw new Error('A APK baixada nao ficou em um caminho local valido.');
+    throw new Error('A APK baixada não ficou em um caminho local válido.');
   }
 
   if (!fileUri.toLowerCase().endsWith('.apk')) {
-    throw new Error('O arquivo baixado nao possui extensao .apk.');
+    throw new Error('O arquivo baixado não possui extensão .apk.');
   }
 
   const fileInfo = await FileSystem.getInfoAsync(fileUri);
   if (!fileInfo.exists || fileInfo.isDirectory) {
-    throw new Error('A APK baixada nao foi encontrada no armazenamento local.');
+    throw new Error('A APK baixada não foi encontrada no armazenamento local.');
   }
 
   if (typeof fileInfo.size === 'number' && fileInfo.size <= 0) {
-    throw new Error('A APK baixada esta vazia ou corrompida.');
+    throw new Error('A APK baixada está vazia ou corrompida.');
   }
 }
 
@@ -95,7 +95,7 @@ export async function downloadAndroidApk(params: {
   onProgress?: (fraction: number) => void;
 }): Promise<DownloadedApkInfo> {
   if (!FileSystem.cacheDirectory) {
-    throw new Error('O diretorio de cache do app nao esta disponivel.');
+    throw new Error('O diretório de cache do app não está disponível.');
   }
 
   const updatesDirectory = `${FileSystem.cacheDirectory}updates/`;
@@ -125,14 +125,14 @@ export async function downloadAndroidApk(params: {
 
   const result = await downloadTask.downloadAsync();
   if (!result?.uri) {
-    throw new Error('A APK foi baixada, mas o arquivo local nao ficou disponivel.');
+    throw new Error('A APK foi baixada, mas o arquivo local não ficou disponível.');
   }
 
   await assertDownloadedApkLooksValid(result.uri);
 
   const contentUri = await FileSystem.getContentUriAsync(result.uri);
   if (!contentUri?.startsWith('content://')) {
-    throw new Error('Nao foi possivel expor a APK como content:// para o Android.');
+    throw new Error('Não foi possível expor a APK como content:// para o Android.');
   }
 
   return {
@@ -147,7 +147,7 @@ export async function launchAndroidApkInstaller(
   await assertDownloadedApkLooksValid(downloadedApk.fileUri);
 
   if (!downloadedApk.contentUri?.startsWith('content://')) {
-    throw new Error('A APK nao foi convertida para content:// antes da instalacao.');
+    throw new Error('A APK não foi convertida para content:// antes da instalação.');
   }
 
   await IntentLauncher.startActivityAsync(INSTALL_PACKAGE_ACTION, {

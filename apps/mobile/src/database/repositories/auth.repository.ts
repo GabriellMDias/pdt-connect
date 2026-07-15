@@ -5,34 +5,10 @@ import type {
   AuthUserUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
-import { runInTransaction } from '@/src/database/client';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
   return db ?? (await getReadyDatabase());
-}
-
-export async function replaceAuthUsersFromSync(
-  users: readonly AuthUserUpsertInput[],
-): Promise<void> {
-  const db = await getReadyDatabase();
-  const syncedUserIds = users.map((user) => user.id);
-
-  await runInTransaction(db, async () => {
-    for (const user of users) {
-      await upsertAuthUser(user, db);
-    }
-
-    if (syncedUserIds.length > 0) {
-      const placeholders = syncedUserIds.map(() => '?').join(', ');
-      await db.runAsync(
-        `DELETE FROM auth_users WHERE id NOT IN (${placeholders})`,
-        syncedUserIds,
-      );
-    } else {
-      await db.runAsync('DELETE FROM auth_users');
-    }
-  });
 }
 
 export async function upsertAuthUser(
@@ -51,11 +27,20 @@ export async function upsertAuthUser(
         login_normalized,
         password_hash,
         permissions_json,
+        active,
+        mobile_enabled,
+        credential_version,
+        credential_algorithm,
+        credential_parameters,
+        credential_salt,
+        credential_verifier,
+        credential_updated_at,
+        deleted_at,
         updated_at,
         synced_at,
         last_login_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(
         (SELECT last_login_at FROM auth_users WHERE id = ?),
         NULL
       ))
@@ -66,6 +51,15 @@ export async function upsertAuthUser(
         login_normalized = excluded.login_normalized,
         password_hash = excluded.password_hash,
         permissions_json = excluded.permissions_json,
+        active = excluded.active,
+        mobile_enabled = excluded.mobile_enabled,
+        credential_version = excluded.credential_version,
+        credential_algorithm = excluded.credential_algorithm,
+        credential_parameters = excluded.credential_parameters,
+        credential_salt = excluded.credential_salt,
+        credential_verifier = excluded.credential_verifier,
+        credential_updated_at = excluded.credential_updated_at,
+        deleted_at = excluded.deleted_at,
         updated_at = excluded.updated_at,
         synced_at = excluded.synced_at
     `,
@@ -75,8 +69,17 @@ export async function upsertAuthUser(
       input.email,
       input.login,
       input.loginNormalized,
-      input.passwordHash,
+      '',
       input.permissionsJson,
+      input.active === false ? 0 : 1,
+      input.mobileEnabled === false ? 0 : 1,
+      input.credentialVersion ?? null,
+      input.credentialAlgorithm ?? null,
+      input.credentialParameters ?? null,
+      input.credentialSalt ?? null,
+      input.credentialVerifier ?? null,
+      input.credentialUpdatedAt ?? null,
+      input.deletedAt ?? null,
       input.updatedAt,
       input.syncedAt,
       input.id,
@@ -99,6 +102,15 @@ export async function getAuthUserRowById(
         login_normalized,
         password_hash,
         permissions_json,
+        active,
+        mobile_enabled,
+        credential_version,
+        credential_algorithm,
+        credential_parameters,
+        credential_salt,
+        credential_verifier,
+        credential_updated_at,
+        deleted_at,
         updated_at,
         synced_at,
         last_login_at
@@ -125,6 +137,15 @@ export async function getAuthUserRowByIdentifier(
         login_normalized,
         password_hash,
         permissions_json,
+        active,
+        mobile_enabled,
+        credential_version,
+        credential_algorithm,
+        credential_parameters,
+        credential_salt,
+        credential_verifier,
+        credential_updated_at,
+        deleted_at,
         updated_at,
         synced_at,
         last_login_at

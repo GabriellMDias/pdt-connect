@@ -9,8 +9,6 @@ export type DatabaseExecutor = Pick<
 
 export type DatabaseConnection = SQLiteDatabase;
 
-export type TransactionMode = 'deferred' | 'immediate' | 'exclusive';
-
 export type Migration = {
   version: number;
   name: string;
@@ -31,6 +29,15 @@ export type AuthUserRow = {
   login_normalized: string;
   password_hash: string;
   permissions_json: string;
+  active: number;
+  mobile_enabled: number;
+  credential_version: string | null;
+  credential_algorithm: string | null;
+  credential_parameters: string | null;
+  credential_salt: string | null;
+  credential_verifier: string | null;
+  credential_updated_at: string | null;
+  deleted_at: string | null;
   updated_at: string;
   synced_at: string;
   last_login_at: string | null;
@@ -54,10 +61,44 @@ export type AuthUserUpsertInput = {
   email: string | null;
   login: string;
   loginNormalized: string;
-  passwordHash: string;
   permissionsJson: string;
+  active?: boolean;
+  mobileEnabled?: boolean;
+  credentialVersion?: string | null;
+  credentialAlgorithm?: string | null;
+  credentialParameters?: string | null;
+  credentialSalt?: string | null;
+  credentialVerifier?: string | null;
+  credentialUpdatedAt?: string | null;
+  deletedAt?: string | null;
   updatedAt: string;
   syncedAt: string;
+};
+
+export type DeviceAuthStatus =
+  | 'NOT_PROVISIONED'
+  | 'ACTIVE'
+  | 'REAUTH_REQUIRED'
+  | 'REVOKED';
+
+export type DeviceAuthStateRow = {
+  device_id: string | null;
+  installation_id: string;
+  status: DeviceAuthStatus;
+  provisioned_at: string | null;
+  authorization_revision: number;
+  last_bootstrap_cursor: string | null;
+  last_sync_at: string | null;
+  last_operator_user_id: number | null;
+  updated_at: string;
+};
+
+export type OfflineLoginAttemptRow = {
+  normalized_username: string;
+  failed_attempts: number;
+  last_failed_at: string | null;
+  blocked_until: string | null;
+  updated_at: string;
 };
 
 export type AuthSessionUpsertInput = {
@@ -356,6 +397,7 @@ export type SyncJobStatus =
   | 'waiting_network'
   | 'waiting_auth'
   | 'retry'
+  | 'cancelling'
   | 'success'
   | 'failed'
   | 'cancelled';
@@ -383,6 +425,26 @@ export type SyncJobPhase =
   | 'finalize'
   | 'complete';
 
+export type SyncOperationProgressStatus =
+  | 'pending'
+  | 'running'
+  | 'success'
+  | 'failed'
+  | 'cancelled';
+
+export type SyncOperationProgress = {
+  operation: string;
+  label: string;
+  status: SyncOperationProgressStatus;
+  processed: number;
+  total: number | null;
+  currentPage?: number;
+  totalPages?: number;
+  startedAt?: string;
+  completedAt?: string;
+  message?: string;
+};
+
 export type SyncJobRow = {
   job_id: string;
   job_type: SyncJobType;
@@ -404,6 +466,110 @@ export type SyncJobRow = {
   checkpoint_json: string | null;
   execution_id: string | null;
   lease_expires_at: string | null;
+  cancel_requested_at: string | null;
+  result_acknowledged_at: string | null;
+  trigger_source: 'user';
+  operation_progress_json: string;
+};
+
+export type TransmissionRoutineCode =
+  | 'rupture'
+  | 'exchange'
+  | 'consumption'
+  | 'production'
+  | 'balance';
+
+export type TransmissionJobStatus =
+  | 'pending'
+  | 'running'
+  | 'waiting_network'
+  | 'retry'
+  | 'cancelling'
+  | 'success'
+  | 'partial_success'
+  | 'failed'
+  | 'cancelled';
+
+export type TransmissionItemStatus =
+  | 'pending'
+  | 'transmitting'
+  | 'transmitted'
+  | 'retry'
+  | 'failed'
+  | 'cancelled';
+
+export type TransmissionErrorClass =
+  | 'none'
+  | 'network'
+  | 'timeout'
+  | 'http_transient'
+  | 'device_auth'
+  | 'device_revoked'
+  | 'validation'
+  | 'permission'
+  | 'conflict'
+  | 'business'
+  | 'sqlite'
+  | 'unknown';
+
+export type TransmissionJobRow = {
+  job_id: string;
+  routine_code: TransmissionRoutineCode;
+  routine_label: string;
+  event_type_prefix: string;
+  aggregate_key_prefix: string | null;
+  status: TransmissionJobStatus;
+  triggered_by_user_id: number | null;
+  store_id: number;
+  total_items: number;
+  transmitted_items: number;
+  failed_items: number;
+  pending_items: number;
+  progress_percent: number;
+  created_at: string;
+  started_at: string | null;
+  updated_at: string;
+  completed_at: string | null;
+  cancel_requested_at: string | null;
+  cancelled_at: string | null;
+  last_error: string | null;
+  last_error_class: TransmissionErrorClass;
+  attempt_count: number;
+  next_attempt_at: string | null;
+  execution_id: string | null;
+  lock_owner: string | null;
+  lock_expires_at: string | null;
+  result_acknowledged_at: string | null;
+  trigger_source: 'user' | 'auto_after_save';
+};
+
+export type TransmissionJobItemRow = {
+  id: number;
+  job_id: string;
+  local_item_id: string;
+  event_id: string;
+  routine_code: TransmissionRoutineCode;
+  status: TransmissionItemStatus;
+  attempt_count: number;
+  last_attempt_at: string | null;
+  transmitted_at: string | null;
+  remote_id: string | null;
+  last_error: string | null;
+  last_error_class: TransmissionErrorClass;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TransmissionSnapshotInput = {
+  jobId: string;
+  routineCode: TransmissionRoutineCode;
+  routineLabel: string;
+  eventTypePrefix: string;
+  aggregateKeyPrefix?: string | null;
+  triggeredByUserId?: number | null;
+  storeId: number;
+  triggerSource: 'user' | 'auto_after_save';
+  createdAt: string;
 };
 
 export type SyncJobInsertInput = {
@@ -414,6 +580,8 @@ export type SyncJobInsertInput = {
   storeId?: number | null;
   totalOperations: number;
   checkpointJson?: string | null;
+  triggerSource?: 'user';
+  operationProgressJson?: string;
   createdAt: string;
 };
 
@@ -426,6 +594,7 @@ export type SyncOutboxEventRow = {
   store_id: number;
   user_id: number;
   device_id: string;
+  authorization_revision: number;
   schema_version: number;
   payload_json: string;
   payload_hash: string;
@@ -456,6 +625,7 @@ export type SyncOutboxEventInsertInput = {
   storeId: number;
   userId: number;
   deviceId: string;
+  authorizationRevision?: number;
   schemaVersion: number;
   payloadJson: string;
   payloadHash: string;
@@ -478,7 +648,7 @@ export type SyncOutboxEventInsertInput = {
 };
 
 export type ClaimSyncOutboxBatchInput = {
-  userId: number;
+  userId?: number | null;
   storeId?: number | null;
   eventTypePrefix?: string | null;
   aggregateKeyPrefix?: string | null;

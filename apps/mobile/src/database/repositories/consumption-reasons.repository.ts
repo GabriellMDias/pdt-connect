@@ -16,11 +16,11 @@ export async function replaceConsumptionReasons(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async () => {
-    await executor.runAsync('DELETE FROM consumption_reasons', []);
+  const persist = async (target: DatabaseExecutor = executor) => {
+    await target.runAsync('DELETE FROM consumption_reasons', []);
 
     for (const reason of reasons) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO consumption_reasons (
             id,

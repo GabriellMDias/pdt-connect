@@ -24,7 +24,7 @@ export class RuptureItemReportedProcessor implements MobileSyncEventProcessor {
     if (!Number.isInteger(storeId) || storeId <= 0) {
       throw new MobileSyncPermanentError(
         'rupture_store_required',
-        'Evento de ruptura exige storeId valido no envelope.',
+        'Evento de ruptura exige storeId válido no envelope.',
       );
     }
 
@@ -35,14 +35,14 @@ export class RuptureItemReportedProcessor implements MobileSyncEventProcessor {
     if (!shelfCode) {
       throw new MobileSyncPermanentError(
         'rupture_invalid_shelf',
-        'ShelfCode e obrigatorio para registrar ruptura.',
+        'ShelfCode é obrigatório para registrar ruptura.',
       );
     }
 
     if (!Number.isInteger(productId) || productId <= 0) {
       throw new MobileSyncPermanentError(
         'rupture_invalid_product',
-        'ProductId e obrigatorio para registrar ruptura.',
+        'ProductId é obrigatório para registrar ruptura.',
       );
     }
 

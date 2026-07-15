@@ -4,6 +4,10 @@ import type {
   SyncRunInsertInput,
   SyncRunRow,
 } from '@/src/database/types';
+import {
+  runInTransaction,
+  runSerializedDatabaseWrite,
+} from '@/src/database/client';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -16,54 +20,55 @@ export async function insertSyncRun(
 ): Promise<number> {
   const executor = await resolveExecutor(db);
   const now = new Date().toISOString();
+  return runInTransaction(executor, async (transaction) => {
+    await transaction.runAsync(
+      `
+        INSERT INTO sync_runs (
+          run_type,
+          scope,
+          store_id,
+          user_id,
+          trigger_source,
+          status,
+          started_at,
+          finished_at,
+          cursor_in,
+          cursor_out,
+          request_payload_json,
+          response_payload_json,
+          error_code,
+          error_message,
+          created_at,
+          updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        input.runType,
+        input.scope,
+        input.storeId ?? null,
+        input.userId ?? null,
+        input.triggerSource ?? 'system',
+        input.status ?? 'started',
+        input.startedAt,
+        input.finishedAt ?? null,
+        input.cursorIn ?? null,
+        input.cursorOut ?? null,
+        input.requestPayloadJson ?? null,
+        input.responsePayloadJson ?? null,
+        input.errorCode ?? null,
+        input.errorMessage ?? null,
+        now,
+        now,
+      ],
+    );
 
-  await executor.runAsync(
-    `
-      INSERT INTO sync_runs (
-        run_type,
-        scope,
-        store_id,
-        user_id,
-        trigger_source,
-        status,
-        started_at,
-        finished_at,
-        cursor_in,
-        cursor_out,
-        request_payload_json,
-        response_payload_json,
-        error_code,
-        error_message,
-        created_at,
-        updated_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `,
-    [
-      input.runType,
-      input.scope,
-      input.storeId ?? null,
-      input.userId ?? null,
-      input.triggerSource ?? 'system',
-      input.status ?? 'started',
-      input.startedAt,
-      input.finishedAt ?? null,
-      input.cursorIn ?? null,
-      input.cursorOut ?? null,
-      input.requestPayloadJson ?? null,
-      input.responsePayloadJson ?? null,
-      input.errorCode ?? null,
-      input.errorMessage ?? null,
-      now,
-      now,
-    ],
-  );
+    const row = await transaction.getFirstAsync<{ id: number }>(
+      'SELECT last_insert_rowid() AS id',
+    );
 
-  const row = await executor.getFirstAsync<{ id: number }>(
-    'SELECT last_insert_rowid() AS id',
-  );
-
-  return Number(row?.id ?? 0);
+    return Number(row?.id ?? 0);
+  });
 }
 
 export async function finishSyncRun(
@@ -73,7 +78,7 @@ export async function finishSyncRun(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  await executor.runAsync(
+  await runSerializedDatabaseWrite(executor, (target) => target.runAsync(
     `
       UPDATE sync_runs
       SET
@@ -96,7 +101,7 @@ export async function finishSyncRun(
       input.finishedAt,
       runId,
     ],
-  );
+  ));
 }
 
 export async function getLatestSyncRun(

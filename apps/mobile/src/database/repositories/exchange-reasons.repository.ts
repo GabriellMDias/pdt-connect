@@ -16,11 +16,11 @@ export async function replaceExchangeReasons(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async () => {
-    await executor.runAsync('DELETE FROM exchange_reasons', []);
+  const persist = async (target: DatabaseExecutor = executor) => {
+    await target.runAsync('DELETE FROM exchange_reasons', []);
 
     for (const reason of reasons) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO exchange_reasons (
             id,

@@ -5,17 +5,16 @@ import * as TaskManager from 'expo-task-manager';
 import { AppRegistry, PermissionsAndroid, Platform } from 'react-native';
 import PdtSyncWorker from '@/modules/pdt-sync-worker';
 import {
-  countPendingSyncOperations,
+  completeSyncJobCancellation,
   createOrReuseSyncJob,
-  findRecoverableSyncJobForUser,
-  getAuthSessionRow,
+  findRecoverableSyncJob,
   getSyncJobById,
+  getVisibleSyncJob,
   markSyncJobWaitingForNetwork,
   promoteSyncJobToFull,
-  reactivateWaitingAuthJobs,
   recoverAbandonedSyncJobs,
-  recoverAbandonedSyncOutboxEvents,
   retrySyncJob,
+  requestSyncJobCancellation,
 } from '@/src/database/repositories';
 import type { SyncJobRow, SyncJobType } from '@/src/database/types';
 import { bootstrapDatabase } from '@/src/database/migrator';
@@ -24,32 +23,31 @@ import {
   type SyncEngineOutcome,
 } from '@/src/features/sync/engine/sync-engine';
 import { phasesForJobType } from '@/src/features/sync/engine/sync-policy';
+import { abortActiveSyncRequest } from '@/src/features/sync/engine/sync-cancellation';
+import { createInitialSyncOperationProgress } from '@/src/features/sync/engine/sync-operation-progress';
+import { notifySyncJobChanged } from '@/src/features/sync/services/sync-job-events';
+import { assertSyncCanBeCreated } from '@/src/features/background-jobs/background-job-coordinator';
 
 export const PERIODIC_SYNC_TASK_NAME = 'pdt-connect-periodic-sync';
 export const ANDROID_IMMEDIATE_SYNC_TASK_NAME = 'PdtConnectImmediateSync';
-const PERIODIC_INTERVAL_MINUTES = 15;
+const CANCELLATION_SETTLE_TIMEOUT_MS = 20_000;
+const CANCELLATION_POLL_INTERVAL_MS = 250;
 
 export function getSyncBackgroundDescription(): string {
   if (Platform.OS === 'android' && PdtSyncWorker) {
-    return 'Escolha a loja. O trabalho continuara em segundo plano e voce podera bloquear a tela.';
+    return 'Escolha a loja. A tela permanecerá bloqueada enquanto o aplicativo estiver aberto.';
   }
   if (Platform.OS === 'android') {
-    return 'Escolha a loja. No Expo Go o job fica persistido, mas a continuidade imediata com a tela bloqueada exige um development build ou APK.';
+    return 'Escolha a loja. No Expo Go o job fica persistido; o worker nativo exige development build ou APK.';
   }
-  return 'Escolha a loja. O job fica persistido e sera retomado quando o sistema permitir.';
+  return 'Escolha a loja. O job fica persistido e a tela permanecerá bloqueada durante a execução.';
 }
 
 type ImmediateTaskData = {
+  jobType?: 'sync' | 'transmission';
   jobId?: string;
   executionId?: string;
 };
-
-function isSessionUsable(session: Awaited<ReturnType<typeof getAuthSessionRow>>): boolean {
-  if (!session || session.mode !== 'online' || !session.token) return false;
-  if (!session.token_expires_at) return true;
-  const expiresAt = new Date(session.token_expires_at).getTime();
-  return !Number.isFinite(expiresAt) || expiresAt > Date.now();
-}
 
 async function requestAndroidNotificationPermission(): Promise<void> {
   if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return;
@@ -59,29 +57,22 @@ async function requestAndroidNotificationPermission(): Promise<void> {
 async function recoverRunnableJob(): Promise<SyncJobRow | null> {
   await bootstrapDatabase();
   const now = new Date().toISOString();
-  await Promise.all([
-    recoverAbandonedSyncJobs(now),
-    recoverAbandonedSyncOutboxEvents(now),
-  ]);
-  const session = await getAuthSessionRow();
-  if (!session || !isSessionUsable(session)) return null;
-  await reactivateWaitingAuthJobs(session.user_id, now);
-  const recoverable = await findRecoverableSyncJobForUser(session.user_id);
-  if (recoverable) return recoverable;
-
-  const pendingOperations = await countPendingSyncOperations(session.user_id);
-  if (pendingOperations === 0) return null;
-  const recovered = await createOrReuseSyncJob({
-    jobId: Crypto.randomUUID(),
-    jobType: 'push',
-    reason: 'orphan_outbox_recovery',
-    userId: session.user_id,
-    storeId: null,
-    totalOperations: Math.max(1, pendingOperations),
-    checkpointJson: JSON.stringify({ completedPhases: [], cursors: {} }),
-    createdAt: now,
-  });
-  return recovered.job;
+  await recoverAbandonedSyncJobs(now);
+  const visibleJob = await getVisibleSyncJob();
+  if (visibleJob?.status === 'cancelling') {
+    const leaseStillActive = Boolean(
+      visibleJob.execution_id &&
+        visibleJob.lease_expires_at &&
+        new Date(visibleJob.lease_expires_at).getTime() > new Date(now).getTime(),
+    );
+    if (!leaseStillActive) {
+      await cancelNativeSync().catch(() => undefined);
+      await completeSyncJobCancellation(visibleJob.job_id, now);
+      notifySyncJobChanged();
+    }
+    return null;
+  }
+  return findRecoverableSyncJob();
 }
 
 async function runJobAndReportNative(payload: {
@@ -97,6 +88,7 @@ async function runJobAndReportNative(payload: {
         if (!payload.reportNative || !PdtSyncWorker) return;
         await PdtSyncWorker.updateProgress(
           payload.executionId,
+          'sync',
           progress.detail,
           progress.completedOperations,
           progress.totalOperations,
@@ -106,20 +98,25 @@ async function runJobAndReportNative(payload: {
     if (payload.reportNative && PdtSyncWorker) {
       const current = await getSyncJobById(payload.jobId);
       const notificationDetail =
-        current?.status === 'waiting_network'
-          ? 'Aguardando conexao para continuar.'
+        current?.status === 'cancelled' || outcome.state === 'cancelled'
+          ? 'Sincronização cancelada. Os itens pendentes foram preservados.'
+          : current?.status === 'waiting_network'
+          ? 'Aguardando conexão para continuar.'
           : current?.status === 'waiting_auth'
-            ? 'Aguardando novo login para continuar.'
+            ? 'Aguardando reautorização do dispositivo.'
             : current?.status === 'retry'
               ? 'Nova tentativa agendada.'
               : outcome.state === 'success'
-                ? 'Sincronizacao concluida.'
+                ? 'Sincronização concluída.'
                 : outcome.state === 'busy'
-                  ? 'Aguardando a execucao em andamento.'
-                  : 'Falha na sincronizacao. Abra o aplicativo para revisar.';
+                  ? 'Aguardando a execução em andamento.'
+                  : 'Falha na sincronização. Abra o aplicativo para revisar.';
       await PdtSyncWorker.completeExecution(
         payload.executionId,
-        outcome.state === 'success' || outcome.state === 'waiting_auth',
+        'sync',
+        outcome.state === 'success' ||
+          outcome.state === 'waiting_auth' ||
+          outcome.state === 'cancelled',
         outcome.shouldNativeRetry,
         notificationDetail,
       );
@@ -129,6 +126,7 @@ async function runJobAndReportNative(payload: {
     if (payload.reportNative && PdtSyncWorker) {
       await PdtSyncWorker.completeExecution(
         payload.executionId,
+        'sync',
         false,
         true,
         'Aguardando nova tentativa.',
@@ -138,26 +136,9 @@ async function runJobAndReportNative(payload: {
   }
 }
 
-async function runRecoveryTask(): Promise<SyncEngineOutcome | null> {
-  const job = await recoverRunnableJob();
-  if (!job) return null;
-  return runJobAndReportNative({
-    jobId: job.job_id,
-    executionId: Crypto.randomUUID(),
-    reportNative: false,
-  });
-}
-
 if (!TaskManager.isTaskDefined(PERIODIC_SYNC_TASK_NAME)) {
   TaskManager.defineTask(PERIODIC_SYNC_TASK_NAME, async () => {
-    try {
-      const outcome = await runRecoveryTask();
-      return outcome?.state === 'failed' || outcome?.state === 'retry'
-        ? BackgroundTask.BackgroundTaskResult.Failed
-        : BackgroundTask.BackgroundTaskResult.Success;
-    } catch {
-      return BackgroundTask.BackgroundTaskResult.Failed;
-    }
+    return BackgroundTask.BackgroundTaskResult.Success;
   });
 }
 
@@ -166,6 +147,17 @@ AppRegistry.registerHeadlessTask(
   () => async (data: ImmediateTaskData) => {
     if (!data.jobId || !data.executionId) return;
     await bootstrapDatabase();
+    if (data.jobType === 'transmission') {
+      const { runTransmissionAndReportNative } = await import(
+        '@/src/features/transmission/background/transmission-scheduler'
+      );
+      await runTransmissionAndReportNative({
+        jobId: data.jobId,
+        executionId: data.executionId,
+        reportNative: true,
+      });
+      return;
+    }
     await runJobAndReportNative({
       jobId: data.jobId,
       executionId: data.executionId,
@@ -174,17 +166,12 @@ AppRegistry.registerHeadlessTask(
   },
 );
 
-export async function registerPeriodicSyncTask(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  const status = await BackgroundTask.getStatusAsync();
-  if (status !== BackgroundTask.BackgroundTaskStatus.Available) return false;
+export async function disablePeriodicSyncTask(): Promise<void> {
+  if (Platform.OS === 'web') return;
   const registered = await TaskManager.isTaskRegisteredAsync(PERIODIC_SYNC_TASK_NAME);
-  if (!registered) {
-    await BackgroundTask.registerTaskAsync(PERIODIC_SYNC_TASK_NAME, {
-      minimumInterval: PERIODIC_INTERVAL_MINUTES,
-    });
+  if (registered) {
+    await BackgroundTask.unregisterTaskAsync(PERIODIC_SYNC_TASK_NAME);
   }
-  return true;
 }
 
 export async function enqueuePersistedSync(payload: {
@@ -194,12 +181,13 @@ export async function enqueuePersistedSync(payload: {
   reason: string;
 }): Promise<{ job: SyncJobRow; created: boolean }> {
   await bootstrapDatabase();
-  const pendingOperations = await countPendingSyncOperations(payload.userId);
+  await assertSyncCanBeCreated();
   const phases = phasesForJobType(payload.jobType);
-  const totalOperations =
-    phases.length - (phases.includes('push_outbox') ? 1 : 0) +
-    Math.max(phases.includes('push_outbox') ? 1 : 0, pendingOperations);
+  const totalOperations = phases.length;
   const createdAt = new Date().toISOString();
+  const operationProgressJson = JSON.stringify(
+    createInitialSyncOperationProgress(payload.jobType),
+  );
   let result = await createOrReuseSyncJob({
     jobId: Crypto.randomUUID(),
     jobType: payload.jobType,
@@ -208,6 +196,8 @@ export async function enqueuePersistedSync(payload: {
     storeId: payload.storeId ?? null,
     totalOperations,
     checkpointJson: JSON.stringify({ completedPhases: [], cursors: {} }),
+    triggerSource: 'user',
+    operationProgressJson,
     createdAt,
   });
 
@@ -223,12 +213,15 @@ export async function enqueuePersistedSync(payload: {
       storeId: payload.storeId,
       reason: payload.reason,
       totalOperations,
+      operationProgressJson: JSON.stringify(createInitialSyncOperationProgress('full')),
       updatedAt: createdAt,
     });
     if (promoted) result = { job: promoted, created: false };
   }
 
-  await registerPeriodicSyncTask().catch(() => false);
+  // O job persistido e a unica fonte de verdade do modal. Notifica a UI antes
+  // de consultar a rede ou enfileirar o worker para evitar tela intermediaria.
+  notifySyncJobChanged();
 
   const network = await Network.getNetworkStateAsync().catch(() => null);
   if (network?.isConnected === false || network?.isInternetReachable === false) {
@@ -241,7 +234,7 @@ export async function enqueuePersistedSync(payload: {
 
   if (Platform.OS === 'android' && PdtSyncWorker) {
     await requestAndroidNotificationPermission().catch(() => undefined);
-    await PdtSyncWorker.enqueueSync(result.job.job_id);
+    await PdtSyncWorker.enqueueJob('sync', result.job.job_id);
   } else {
     void runJobAndReportNative({
       jobId: result.job.job_id,
@@ -250,6 +243,7 @@ export async function enqueuePersistedSync(payload: {
     }).catch(() => undefined);
   }
 
+  notifySyncJobChanged();
   return result;
 }
 
@@ -257,7 +251,7 @@ export async function resumePersistedSync(): Promise<void> {
   const job = await recoverRunnableJob();
   if (!job) return;
   if (Platform.OS === 'android' && PdtSyncWorker) {
-    await PdtSyncWorker.enqueueSync(job.job_id);
+    await PdtSyncWorker.enqueueJob('sync', job.job_id);
     return;
   }
   void runJobAndReportNative({
@@ -273,7 +267,7 @@ export async function retryPersistedSync(jobId: string, userId: number): Promise
   const job = await getSyncJobById(jobId);
   if (!job) return false;
   if (Platform.OS === 'android' && PdtSyncWorker) {
-    await PdtSyncWorker.enqueueSync(job.job_id);
+    await PdtSyncWorker.enqueueJob('sync', job.job_id);
   } else {
     void runJobAndReportNative({
       jobId: job.job_id,
@@ -286,4 +280,56 @@ export async function retryPersistedSync(jobId: string, userId: number): Promise
 
 export async function cancelNativeSync(): Promise<void> {
   await PdtSyncWorker?.cancelSync();
+}
+
+function waitForCancellationPoll(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, CANCELLATION_POLL_INTERVAL_MS);
+  });
+}
+
+async function settleRequestedCancellation(
+  jobId: string,
+  hadActiveExecution: boolean,
+): Promise<void> {
+  if (!hadActiveExecution) {
+    await cancelNativeSync().catch(() => undefined);
+    await completeSyncJobCancellation(jobId, new Date().toISOString());
+    return;
+  }
+
+  const deadline = Date.now() + CANCELLATION_SETTLE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const current = await getSyncJobById(jobId);
+    if (!current || current.status === 'cancelled') return;
+    if (['success', 'failed'].includes(current.status)) return;
+    await waitForCancellationPoll();
+  }
+
+  // Fallback para worker/processo que nao alcançou um ponto cooperativo. O
+  // WorkManager/UIDT e interrompido e o checkpoint confirmado permanece no DB.
+  await cancelNativeSync().catch(() => undefined);
+  await completeSyncJobCancellation(jobId, new Date().toISOString());
+}
+
+export async function cancelPersistedSync(jobId: string): Promise<boolean> {
+  const requestedAt = new Date().toISOString();
+  const job = await requestSyncJobCancellation(jobId, requestedAt);
+  if (!job || ['success', 'failed', 'cancelled'].includes(job.status)) return false;
+
+  notifySyncJobChanged();
+  abortActiveSyncRequest(jobId);
+  if (job.execution_id && PdtSyncWorker) {
+    await PdtSyncWorker.updateProgress(
+      job.execution_id,
+      'sync',
+      'Cancelando sincronização no próximo ponto seguro...',
+      job.completed_operations,
+      job.total_operations,
+    ).catch(() => undefined);
+  }
+  void settleRequestedCancellation(jobId, Boolean(job.execution_id)).catch(
+    () => undefined,
+  );
+  return true;
 }

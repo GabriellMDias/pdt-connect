@@ -2,11 +2,14 @@ import { AxiosError } from 'axios';
 import * as Network from 'expo-network';
 import { clearToken, setToken } from '@/src/core/security/token-vault';
 import {
+  clearStoredUserAccessToken,
+  getStoredUserAccessToken,
+} from '@/src/core/security/secure-auth-vault';
+import {
   clearSession,
   getSessionWithUser,
   getUsersSyncState,
 } from '@/src/features/auth/data/auth-db';
-import { markSyncJobsWaitingForAuth } from '@/src/database/repositories';
 import type {
   ConnectivityStatus,
   LocalSessionWithUser,
@@ -38,7 +41,7 @@ export function extractErrorMessage(error: unknown): string {
     return error.message;
   }
 
-  return 'Nao foi possivel concluir a operacao.';
+  return 'Não foi possível concluir a operação.';
 }
 
 export async function resolveConnectivityStatus(): Promise<ConnectivityStatus> {
@@ -66,12 +69,10 @@ export async function resolveStoredAuthBootstrap(): Promise<StoredAuthBootstrapR
 
   const { session } = sessionWithUser;
 
-  if (session.mode === 'online' && !session.token) {
-    await markSyncJobsWaitingForAuth({
-      userId: session.userId,
-      message: 'A sessao nao possui token. Entre novamente para retomar a sincronizacao.',
-      updatedAt: new Date().toISOString(),
-    });
+  const secureUserToken =
+    session.mode === 'online' ? await getStoredUserAccessToken() : null;
+
+  if (session.mode === 'online' && !secureUserToken) {
     await clearSession();
     clearToken();
     return {
@@ -82,12 +83,8 @@ export async function resolveStoredAuthBootstrap(): Promise<StoredAuthBootstrapR
   }
 
   if (session.mode === 'online' && isExpired(session.tokenExpiresAt)) {
-    await markSyncJobsWaitingForAuth({
-      userId: session.userId,
-      message: 'A sessao expirou. Entre novamente para retomar a sincronizacao.',
-      updatedAt: new Date().toISOString(),
-    });
     await clearSession();
+    await clearStoredUserAccessToken();
     clearToken();
     return {
       connectivityStatus,
@@ -96,8 +93,8 @@ export async function resolveStoredAuthBootstrap(): Promise<StoredAuthBootstrapR
     };
   }
 
-  if (session.mode === 'online' && session.token) {
-    setToken(session.token);
+  if (session.mode === 'online' && secureUserToken) {
+    setToken(secureUserToken);
   } else {
     clearToken();
   }

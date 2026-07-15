@@ -12,7 +12,6 @@ export const SYNC_OUTBOX_LEASE_MS = 2 * 60 * 1000;
 
 export const FULL_SYNC_PHASES: readonly SyncJobPhase[] = [
   'users',
-  'push_outbox',
   'bootstrap',
   'products',
   'exchange_reasons',
@@ -22,23 +21,27 @@ export const FULL_SYNC_PHASES: readonly SyncJobPhase[] = [
   'finalize',
 ];
 
-export const PUSH_SYNC_PHASES: readonly SyncJobPhase[] = ['push_outbox'];
+// Mantido apenas para concluir com seguranca jobs legados do antigo fluxo de
+// envio. A sincronizacao nao transmite mais registros da outbox.
+export const PUSH_SYNC_PHASES: readonly SyncJobPhase[] = [];
 
 const TERMINAL_STATUSES = new Set<SyncJobStatus>(['success', 'failed', 'cancelled']);
 
 const ALLOWED_TRANSITIONS: Readonly<Record<SyncJobStatus, readonly SyncJobStatus[]>> = {
-  pending: ['running', 'cancelled'],
+  pending: ['running', 'cancelling', 'cancelled'],
   running: [
     'waiting_network',
     'waiting_auth',
     'retry',
     'success',
     'failed',
+    'cancelling',
     'cancelled',
   ],
-  waiting_network: ['pending', 'running', 'retry', 'cancelled'],
-  waiting_auth: ['pending', 'running', 'cancelled'],
-  retry: ['pending', 'running', 'failed', 'cancelled'],
+  waiting_network: ['pending', 'running', 'retry', 'cancelling', 'cancelled'],
+  waiting_auth: ['pending', 'running', 'cancelling', 'cancelled'],
+  retry: ['pending', 'running', 'failed', 'cancelling', 'cancelled'],
+  cancelling: ['cancelled'],
   success: [],
   failed: ['pending', 'cancelled'],
   cancelled: ['pending'],
@@ -231,7 +234,7 @@ export function normalizeSyncExecutionError(error: unknown): SyncExecutionError 
   const message =
     typeof candidate?.message === 'string' && candidate.message.trim()
       ? candidate.message.trim()
-      : 'Falha desconhecida durante a sincronizacao.';
+      : 'Falha desconhecida durante a sincronização.';
 
   if (Number.isFinite(status) && status > 0) {
     const classified = classifyHttpFailure(status);

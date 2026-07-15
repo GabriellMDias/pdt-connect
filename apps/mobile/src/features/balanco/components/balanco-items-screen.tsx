@@ -19,7 +19,9 @@ import {
   exportOperationalRoutineTxt,
 } from '@/src/features/shared/operational-export/services/operational-txt-export.service';
 import { TransmissionHeader } from '@/src/features/shared/operational-entry/components/transmission-header';
+import { formatPtBrCount } from '@/src/features/shared/text/pt-br';
 import { enqueuePendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import {
   countLocalBalancoEntriesByBalance,
   getBalanceCatalogLastSyncedAt,
@@ -41,7 +43,7 @@ import { spacing, typography } from '@/src/theme/tokens';
 const PAGE_SIZE = 80;
 
 function deriveErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Nao foi possivel concluir a operacao.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 export function BalancoItemsScreen() {
@@ -58,7 +60,6 @@ export function BalancoItemsScreen() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
   const availableStores = useAuthStore((state) => state.availableStores);
-  const sessionMode = useAuthStore((state) => state.sessionMode);
 
   const balanceId = parsePositiveInt(params.balanceId);
   const storeId = parsePositiveInt(params.storeId) ?? currentStoreId;
@@ -81,7 +82,6 @@ export function BalancoItemsScreen() {
   const hasMoreRef = useRef(true);
   const currentSearchRef = useRef('');
 
-  const canPushEvents = sessionMode === 'online';
   const currentStore =
     storeId != null ? availableStores.find((store) => store.id === storeId) ?? null : null;
 
@@ -97,7 +97,7 @@ export function BalancoItemsScreen() {
     return {
       id: balanceId,
       storeId,
-      description: fallbackBalanceDescription || `Balanco ${balanceId}`,
+      description: fallbackBalanceDescription || `Balanço ${balanceId}`,
       stockLabel: fallbackStockLabel || '-',
       statusCode: Number.isFinite(fallbackStatusCode ?? Number.NaN) ? fallbackStatusCode ?? 0 : 0,
       syncedAt: '',
@@ -162,6 +162,12 @@ export function BalancoItemsScreen() {
     },
     [balanceId, currentUser, storeId],
   );
+  const resetAndReloadEntries = useCallback(async () => {
+    currentOffsetRef.current = 0;
+    hasMoreRef.current = true;
+    await loadEntriesPage('reset');
+  }, [loadEntriesPage]);
+  useTransmissionDataRefresh('balance', resetAndReloadEntries);
 
   useFocusEffect(
     useCallback(() => {
@@ -183,14 +189,6 @@ export function BalancoItemsScreen() {
   async function handleTransmit(triggerSource: string) {
     if (!currentUser || !storeId || !balanceId) return;
 
-    if (!canPushEvents) {
-      Alert.alert(
-        'Transmissao indisponivel',
-        'Erro ao comunicar com o servidor. Verifique a internet e tente novamente.',
-      );
-      return;
-    }
-
     try {
       setIsSyncingEntries(true);
 
@@ -209,14 +207,14 @@ export function BalancoItemsScreen() {
       await loadEntriesPage('reset');
 
       if (result.eventCount === 0) {
-        Alert.alert('Sem pendencias', 'Nao ha pendencias deste balanco para transmitir.');
+        Alert.alert('Sem pendências', 'Não há pendências deste balanço para transmitir.');
         return;
       }
 
       if (result.temporaryErrors > 0 || result.permanentErrors > 0) {
         Alert.alert(
-          'Transmissao concluida com pendencias',
-          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporarios: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
+          'Transmissão concluída com pendências',
+          `Processados: ${result.processed}. Conciliados: ${result.duplicates}. Temporários: ${result.temporaryErrors}. Permanentes: ${result.permanentErrors}.`,
         );
       }
     } catch (error) {
@@ -231,7 +229,7 @@ export function BalancoItemsScreen() {
 
   async function handleExport() {
     if (!currentUser || !storeId || !balanceId) {
-      Alert.alert('Exportacao indisponivel', 'Nao foi possivel identificar o balanco atual.');
+      Alert.alert('Exportação indisponível', 'Não foi possível identificar o balanço atual.');
       return;
     }
 
@@ -246,7 +244,7 @@ export function BalancoItemsScreen() {
 
       Alert.alert(
         'TXT exportado',
-        `${result.recordCount} registro(s) exportado(s) em ${result.fileName}.`,
+        `${formatPtBrCount(result.recordCount, 'registro exportado', 'registros exportados')} em ${result.fileName}.`,
       );
     } catch (error) {
       Alert.alert('Erro', deriveErrorMessage(error));
@@ -257,8 +255,8 @@ export function BalancoItemsScreen() {
 
   function handleRemoveEntry(entry: LocalBalancoEntry) {
     Alert.alert(
-      'Excluir lancamento',
-      `Deseja remover o lancamento do produto ${entry.productId}?`,
+      'Excluir lançamento',
+      `Deseja remover o lançamento do produto ${entry.productId}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -287,12 +285,12 @@ export function BalancoItemsScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Balanco"
+        title="Balanço"
       >
         <View style={styles.invalidState}>
-          <Text style={styles.invalidTitle}>Nao foi possivel abrir o balanco.</Text>
+          <Text style={styles.invalidTitle}>Não foi possível abrir o balanço.</Text>
           <Text style={styles.invalidText}>
-            Verifique se a loja atual e o numero do balanco estao definidos.
+            Verifique se a loja atual e o número do balanço estão definidos.
           </Text>
         </View>
       </FeatureScreenLayout>
@@ -304,7 +302,7 @@ export function BalancoItemsScreen() {
       <TransmissionHeader
         currentStoreLabel={
           effectiveBalanceHeader
-            ? `Balanco ${effectiveBalanceHeader.id} - ${effectiveBalanceHeader.description}`
+            ? `Balanço ${effectiveBalanceHeader.id} - ${effectiveBalanceHeader.description}`
             : currentStore
               ? `Loja atual: ${currentStore.id} - ${currentStore.description}`
               : 'Loja atual: nenhuma loja sincronizada'
@@ -327,7 +325,7 @@ export function BalancoItemsScreen() {
         containerStyle={styles.searchField}
         label="Filtrar itens"
         leftSlot={<FontAwesome color={theme.colors.text.muted} name="search" size={16} />}
-        placeholder="Codigo, descricao ou EAN"
+        placeholder="Código, descrição ou EAN"
         returnKeyType="search"
         value={searchQuery}
         onChangeText={setSearchQuery}
@@ -348,7 +346,7 @@ export function BalancoItemsScreen() {
         keyboardShouldPersistTaps="handled"
         onBackPress={() => router.back()}
         padded={false}
-        title="Balanco"
+        title="Balanço"
       >
         <FlatList
           contentContainerStyle={styles.listContent}
@@ -365,8 +363,8 @@ export function BalancoItemsScreen() {
                 <Text style={styles.emptyTitle}>Nenhum item encontrado</Text>
                 <Text style={styles.emptyText}>
                   {searchQuery.trim()
-                    ? 'Nenhum item deste balanco corresponde ao filtro informado.'
-                    : 'Use o botao + para iniciar a coleta de produtos deste balanco.'}
+                    ? 'Nenhum item deste balanço corresponde ao filtro informado.'
+                    : 'Use o botão + para iniciar a coleta de produtos deste balanço.'}
                 </Text>
               </View>
             )
@@ -411,7 +409,7 @@ export function BalancoItemsScreen() {
           <View style={styles.progressCard}>
             <MaterialIcons color={theme.colors.brand.primaryStrong} name="phonelink-ring" size={50} />
             <Text style={styles.progressTitle}>Transmitindo...</Text>
-            <Text style={styles.progressText}>Transmitindo itens deste balanco, aguarde!</Text>
+            <Text style={styles.progressText}>Transmitindo itens deste balanço, aguarde!</Text>
           </View>
         </View>
       </Modal>

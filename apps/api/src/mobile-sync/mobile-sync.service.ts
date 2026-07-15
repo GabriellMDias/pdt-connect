@@ -1,19 +1,25 @@
-import { Injectable } from '@nestjs/common';
-import { createHash, randomUUID } from 'crypto';
-import { PgService } from 'src/db/pg/pg.service';
-import { MobileSyncEventDto, PushMobileSyncEventsDto } from './dto/push-mobile-sync-events.dto';
+import { ForbiddenException, Injectable } from "@nestjs/common";
+import { createHash, randomUUID } from "crypto";
+import { PgService } from "src/db/pg/pg.service";
+import {
+  MobileSyncEventDto,
+  PushMobileSyncEventsDto,
+} from "./dto/push-mobile-sync-events.dto";
 import {
   MobileSyncEventAckEntity,
   MobileSyncPushResponseEntity,
-} from './entities/mobile-sync-ack.entity';
-import { MobileSyncPermanentError, MobileSyncTemporaryError } from './mobile-sync.errors';
-import { MobileSyncProcessorRegistry } from './mobile-sync.processor.registry';
-import { MobileSyncReceiptsRepository } from './mobile-sync.receipts.repository';
+} from "./entities/mobile-sync-ack.entity";
+import {
+  MobileSyncPermanentError,
+  MobileSyncTemporaryError,
+} from "./mobile-sync.errors";
+import { MobileSyncProcessorRegistry } from "./mobile-sync.processor.registry";
+import { MobileSyncReceiptsRepository } from "./mobile-sync.receipts.repository";
 import {
   AuthenticatedMobileUser,
   MobileSyncAckStatus,
   MobileSyncReceiptRow,
-} from './mobile-sync.types';
+} from "./mobile-sync.types";
 
 @Injectable()
 export class MobileSyncService {
@@ -36,10 +42,60 @@ export class MobileSyncService {
     return {
       acknowledgements,
       summary: {
-        processed: acknowledgements.filter((ack) => ack.status === 'processed').length,
-        duplicates: acknowledgements.filter((ack) => ack.status === 'duplicate').length,
-        temporaryErrors: acknowledgements.filter((ack) => ack.status === 'temporary_error').length,
-        permanentErrors: acknowledgements.filter((ack) => ack.status === 'permanent_error').length,
+        processed: acknowledgements.filter((ack) => ack.status === "processed")
+          .length,
+        duplicates: acknowledgements.filter((ack) => ack.status === "duplicate")
+          .length,
+        temporaryErrors: acknowledgements.filter(
+          (ack) => ack.status === "temporary_error",
+        ).length,
+        permanentErrors: acknowledgements.filter(
+          (ack) => ack.status === "permanent_error",
+        ).length,
+      },
+    };
+  }
+
+  async pushDeviceEvents(
+    dto: PushMobileSyncEventsDto,
+    resolveActor: (
+      event: MobileSyncEventDto,
+    ) => Promise<AuthenticatedMobileUser>,
+  ): Promise<MobileSyncPushResponseEntity> {
+    const acknowledgements: MobileSyncEventAckEntity[] = [];
+
+    for (const event of dto.events) {
+      try {
+        const actor = await resolveActor(event);
+        acknowledgements.push(await this.handleEvent(actor, event));
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        acknowledgements.push(
+          this.buildAck({
+            eventId: event.eventId,
+            status: "permanent_error",
+            receiptId: event.eventId,
+            processedAt: null,
+            errorCode: "event_actor_forbidden",
+            errorMessage: error.message,
+          }),
+        );
+      }
+    }
+
+    return {
+      acknowledgements,
+      summary: {
+        processed: acknowledgements.filter((ack) => ack.status === "processed")
+          .length,
+        duplicates: acknowledgements.filter((ack) => ack.status === "duplicate")
+          .length,
+        temporaryErrors: acknowledgements.filter(
+          (ack) => ack.status === "temporary_error",
+        ).length,
+        permanentErrors: acknowledgements.filter(
+          (ack) => ack.status === "permanent_error",
+        ).length,
       },
     };
   }
@@ -52,10 +108,19 @@ export class MobileSyncService {
 
     try {
       return await this.pg.transaction(async (client) => {
-        const existingReceipt = await this.receiptsRepository.findByEventId(event.eventId, client);
+        const existingReceipt = await this.receiptsRepository.findByEventId(
+          event.eventId,
+          client,
+        );
 
         if (existingReceipt) {
-          return this.handleExistingReceipt(user, event, payloadHash, existingReceipt, client);
+          return this.handleExistingReceipt(
+            user,
+            event,
+            payloadHash,
+            existingReceipt,
+            client,
+          );
         }
 
         const receiptId = randomUUID();
@@ -87,13 +152,22 @@ export class MobileSyncService {
       }
 
       return this.pg.transaction(async (client) => {
-        const existingReceipt = await this.receiptsRepository.findByEventId(event.eventId, client);
+        const existingReceipt = await this.receiptsRepository.findByEventId(
+          event.eventId,
+          client,
+        );
 
         if (!existingReceipt) {
           throw error;
         }
 
-        return this.handleExistingReceipt(user, event, payloadHash, existingReceipt, client);
+        return this.handleExistingReceipt(
+          user,
+          event,
+          payloadHash,
+          existingReceipt,
+          client,
+        );
       });
     }
   }
@@ -105,21 +179,32 @@ export class MobileSyncService {
     existingReceipt: MobileSyncReceiptRow,
     client: any,
   ): Promise<MobileSyncEventAckEntity> {
-    if (existingReceipt.payload_hash !== payloadHash) {
+    if (existingReceipt.user_id !== user.id) {
       return this.buildAck({
         eventId: event.eventId,
-        status: 'permanent_error',
+        status: "permanent_error",
         receiptId: existingReceipt.receipt_id,
         processedAt: this.toIsoString(existingReceipt.processed_at),
-        errorCode: 'event_id_payload_mismatch',
-        errorMessage: 'O mesmo event_id foi reenviado com payload diferente.',
+        errorCode: "event_actor_mismatch",
+        errorMessage: "O event_id já pertence a outro usuário.",
       });
     }
 
-    if (existingReceipt.status === 'processed') {
+    if (existingReceipt.payload_hash !== payloadHash) {
       return this.buildAck({
         eventId: event.eventId,
-        status: 'duplicate',
+        status: "permanent_error",
+        receiptId: existingReceipt.receipt_id,
+        processedAt: this.toIsoString(existingReceipt.processed_at),
+        errorCode: "event_id_payload_mismatch",
+        errorMessage: "O mesmo event_id foi reenviado com payload diferente.",
+      });
+    }
+
+    if (existingReceipt.status === "processed") {
+      return this.buildAck({
+        eventId: event.eventId,
+        status: "duplicate",
         receiptId: existingReceipt.receipt_id,
         processedAt: this.toIsoString(existingReceipt.processed_at),
         errorCode: null,
@@ -127,10 +212,10 @@ export class MobileSyncService {
       });
     }
 
-    if (existingReceipt.status === 'permanent_error') {
+    if (existingReceipt.status === "permanent_error") {
       return this.buildAck({
         eventId: event.eventId,
-        status: 'permanent_error',
+        status: "permanent_error",
         receiptId: existingReceipt.receipt_id,
         processedAt: this.toIsoString(existingReceipt.processed_at),
         errorCode: existingReceipt.error_code,
@@ -138,14 +223,14 @@ export class MobileSyncService {
       });
     }
 
-    if (existingReceipt.status === 'processing') {
+    if (existingReceipt.status === "processing") {
       return this.buildAck({
         eventId: event.eventId,
-        status: 'temporary_error',
+        status: "temporary_error",
         receiptId: existingReceipt.receipt_id,
         processedAt: this.toIsoString(existingReceipt.processed_at),
-        errorCode: 'event_in_progress',
-        errorMessage: 'O evento ainda esta em processamento.',
+        errorCode: "event_in_progress",
+        errorMessage: "O evento ainda está em processamento.",
       });
     }
 
@@ -156,7 +241,13 @@ export class MobileSyncService {
       client,
     );
 
-    return this.processReceipt(user, event, existingReceipt.receipt_id, retryAt, client);
+    return this.processReceipt(
+      user,
+      event,
+      existingReceipt.receipt_id,
+      retryAt,
+      client,
+    );
   }
 
   private async processReceipt(
@@ -171,19 +262,18 @@ export class MobileSyncService {
     try {
       if (!processor) {
         throw new MobileSyncPermanentError(
-          'unsupported_event_type',
+          "unsupported_event_type",
           `Nenhum processor registrado para ${event.eventType}.`,
         );
       }
 
-      const processorResponse =
-        (await processor.process({
-          event,
-          user,
-          client,
-          receiptId,
-          receivedAt,
-        })) ?? { accepted: true };
+      const processorResponse = (await processor.process({
+        event,
+        user,
+        client,
+        receiptId,
+        receivedAt,
+      })) ?? { accepted: true };
 
       const processedAt = new Date().toISOString();
       await this.receiptsRepository.markProcessed(
@@ -195,7 +285,7 @@ export class MobileSyncService {
 
       return this.buildAck({
         eventId: event.eventId,
-        status: 'processed',
+        status: "processed",
         receiptId,
         processedAt,
         errorCode: null,
@@ -205,7 +295,7 @@ export class MobileSyncService {
       if (error instanceof MobileSyncPermanentError) {
         await this.receiptsRepository.markFailed(
           receiptId,
-          'permanent_error',
+          "permanent_error",
           error.code,
           error.message,
           new Date().toISOString(),
@@ -214,7 +304,7 @@ export class MobileSyncService {
 
         return this.buildAck({
           eventId: event.eventId,
-          status: 'permanent_error',
+          status: "permanent_error",
           receiptId,
           processedAt: null,
           errorCode: error.code,
@@ -226,13 +316,15 @@ export class MobileSyncService {
         error instanceof MobileSyncTemporaryError
           ? error
           : new MobileSyncTemporaryError(
-              'temporary_processing_error',
-              error instanceof Error ? error.message : 'Falha temporaria ao processar evento.',
+              "temporary_processing_error",
+              error instanceof Error
+                ? error.message
+                : "Falha temporaria ao processar evento.",
             );
 
       await this.receiptsRepository.markFailed(
         receiptId,
-        'temporary_error',
+        "temporary_error",
         temporaryError.code,
         temporaryError.message,
         new Date().toISOString(),
@@ -241,7 +333,7 @@ export class MobileSyncService {
 
       return this.buildAck({
         eventId: event.eventId,
-        status: 'temporary_error',
+        status: "temporary_error",
         receiptId,
         processedAt: null,
         errorCode: temporaryError.code,
@@ -265,7 +357,7 @@ export class MobileSyncService {
       processedAt: payload.processedAt,
       errorCode: payload.errorCode,
       errorMessage: payload.errorMessage,
-      retryable: payload.status === 'temporary_error',
+      retryable: payload.status === "temporary_error",
     };
   }
 
@@ -281,25 +373,28 @@ export class MobileSyncService {
       payload: event.payload,
     });
 
-    return createHash('sha256').update(canonical).digest('hex');
+    return createHash("sha256").update(canonical).digest("hex");
   }
 
   private stableStringify(value: unknown): string {
-    if (value === null || typeof value !== 'object') {
+    if (value === null || typeof value !== "object") {
       return JSON.stringify(value);
     }
 
     if (Array.isArray(value)) {
-      return `[${value.map((item) => this.stableStringify(item)).join(',')}]`;
+      return `[${value.map((item) => this.stableStringify(item)).join(",")}]`;
     }
 
-    const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
-      left.localeCompare(right),
+    const entries = Object.entries(value as Record<string, unknown>).sort(
+      ([left], [right]) => left.localeCompare(right),
     );
 
     return `{${entries
-      .map(([key, nestedValue]) => `${JSON.stringify(key)}:${this.stableStringify(nestedValue)}`)
-      .join(',')}}`;
+      .map(
+        ([key, nestedValue]) =>
+          `${JSON.stringify(key)}:${this.stableStringify(nestedValue)}`,
+      )
+      .join(",")}}`;
   }
 
   private toIsoString(value: Date | string | null): string | null {
@@ -308,19 +403,23 @@ export class MobileSyncService {
   }
 
   private isDuplicateEventConflict(error: unknown): boolean {
-    if (!error || typeof error !== 'object') {
+    if (!error || typeof error !== "object") {
       return false;
     }
 
-    const pgError = error as { code?: string; constraint?: string; message?: string };
+    const pgError = error as {
+      code?: string;
+      constraint?: string;
+      message?: string;
+    };
 
-    if (pgError.code !== '23505') {
+    if (pgError.code !== "23505") {
       return false;
     }
 
     return (
-      pgError.constraint === 'uq_mobile_event_receipts_event_id' ||
-      pgError.message?.includes('uq_mobile_event_receipts_event_id') === true
+      pgError.constraint === "uq_mobile_event_receipts_event_id" ||
+      pgError.message?.includes("uq_mobile_event_receipts_event_id") === true
     );
   }
 }

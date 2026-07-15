@@ -52,7 +52,7 @@ export function Select<T extends string | number>({
   label,
   placeholder = 'Selecionar',
   helper,
-  emptyMessage = 'Nenhuma opcao disponivel.',
+  emptyMessage = 'Nenhuma opção disponível.',
   options,
   value,
   disabled = false,

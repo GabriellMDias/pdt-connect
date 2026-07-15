@@ -92,7 +92,7 @@ export function AppUpdateCoordinator() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel baixar ou abrir a APK.',
+          : 'Não foi possível baixar ou abrir a APK.',
       );
     }
   }
@@ -107,7 +107,7 @@ export function AppUpdateCoordinator() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel abrir o instalador novamente.',
+          : 'Não foi possível abrir o instalador novamente.',
       );
     }
   }
@@ -124,7 +124,7 @@ export function AppUpdateCoordinator() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Nao foi possivel abrir as configuracoes de instalacao.',
+          : 'Não foi possível abrir as configurações de instalação.',
       );
     }
   }

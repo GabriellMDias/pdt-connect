@@ -5,7 +5,6 @@ import {
   getAuthSessionRow,
   getAuthUserRowById,
   getAuthUserRowByIdentifier,
-  replaceAuthUsersFromSync,
   touchAuthUserLastLogin,
   upsertAuthSession,
   upsertAuthUser,
@@ -26,7 +25,6 @@ import type {
   LocalAuthSession,
   LocalAuthUser,
   LocalSessionWithUser,
-  RemoteSyncUser,
   SessionMode,
   UsersSyncState,
 } from '@/src/features/auth/types';
@@ -54,7 +52,15 @@ function mapUserRow(row: AuthUserRow): LocalAuthUser {
     email: row.email,
     login: row.login,
     loginNormalized: row.login_normalized,
-    passwordHash: row.password_hash,
+    active: row.active === 1,
+    mobileEnabled: row.mobile_enabled === 1,
+    credentialVersion: row.credential_version,
+    credentialAlgorithm: row.credential_algorithm,
+    credentialParameters: row.credential_parameters,
+    credentialSalt: row.credential_salt,
+    credentialVerifier: row.credential_verifier,
+    credentialUpdatedAt: row.credential_updated_at,
+    deletedAt: row.deleted_at,
     permissions: parsePermissions(row.permissions_json),
     updatedAt: row.updated_at,
     syncedAt: row.synced_at,
@@ -89,7 +95,6 @@ function buildAuthUserUpsertInput(
     name: string;
     email: string | null;
     login: string;
-    passwordHash: string;
     permissions: BasicPermission[];
     updatedAt: string;
     syncedAt: string;
@@ -101,7 +106,6 @@ function buildAuthUserUpsertInput(
     email: payload.email,
     login: payload.login,
     loginNormalized: normalizeIdentifier(payload.login),
-    passwordHash: payload.passwordHash,
     permissionsJson: JSON.stringify(payload.permissions ?? []),
     updatedAt: payload.updatedAt,
     syncedAt: payload.syncedAt,
@@ -126,33 +130,9 @@ export async function getUsersSyncState(): Promise<UsersSyncState> {
 }
 
 export async function markUsersSynced(version: number, syncedAt: string): Promise<void> {
-  await Promise.all([
-    setMeta(USERS_SYNCED_META_KEY, '1'),
-    setMeta(USERS_SYNC_VERSION_META_KEY, String(version)),
-    setMeta(USERS_LAST_SYNCED_AT_META_KEY, syncedAt),
-  ]);
-}
-
-export async function upsertUsersFromSync(
-  users: RemoteSyncUser[],
-  syncedAt: string,
-): Promise<void> {
-  const upsertInputs = users.map((user) => {
-    const login = user.login?.trim() || user.email?.trim() || String(user.id);
-
-    return buildAuthUserUpsertInput({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      login,
-      passwordHash: user.passwordHash,
-      permissions: user.permissions ?? [],
-      updatedAt: user.updatedAt || syncedAt,
-      syncedAt,
-    });
-  });
-
-  await replaceAuthUsersFromSync(upsertInputs);
+  await setMeta(USERS_SYNCED_META_KEY, '1');
+  await setMeta(USERS_SYNC_VERSION_META_KEY, String(version));
+  await setMeta(USERS_LAST_SYNCED_AT_META_KEY, syncedAt);
 }
 
 export async function upsertSingleUser(payload: {
@@ -160,7 +140,6 @@ export async function upsertSingleUser(payload: {
   name: string;
   email: string | null;
   login: string;
-  passwordHash: string;
   permissions: BasicPermission[];
   updatedAt: string;
   syncedAt: string;

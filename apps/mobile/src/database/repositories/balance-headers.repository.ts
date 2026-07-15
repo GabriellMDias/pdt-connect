@@ -17,11 +17,11 @@ export async function replaceBalanceHeadersForStore(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async () => {
-    await executor.runAsync('DELETE FROM balance_headers WHERE store_id = ?', [storeId]);
+  const persist = async (target: DatabaseExecutor = executor) => {
+    await target.runAsync('DELETE FROM balance_headers WHERE store_id = ?', [storeId]);
 
     for (const header of headers) {
-      await executor.runAsync(
+      await target.runAsync(
         `
           INSERT INTO balance_headers (
             id,
