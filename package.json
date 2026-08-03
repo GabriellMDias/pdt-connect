@@ -1,9 +1,9 @@
 {
   "name": "pdt-monorepo",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.6.1",
   "mobile": {
-    "androidVersionCode": 10204
+    "androidVersionCode": 10206
   },
   "description": "Monorepo com API NestJS, web React e app mobile Expo",
   "scripts": {
@@ -13,6 +13,14 @@
     "version:set": "node scripts/version-manager.mjs set",
     "version:bump": "node scripts/version-manager.mjs bump",
     "mobile:buildcode:bump": "node scripts/version-manager.mjs mobile-buildcode:bump",
+    "mobile:version:show": "node scripts/version-manager.mjs mobile-release:show",
+    "mobile:version:bump": "node scripts/version-manager.mjs mobile-release:bump",
+    "mobile:build:check": "npm --prefix apps/mobile run build:check",
+    "mobile:build:apk": "npm --prefix apps/mobile run build:android:apk",
+    "mobile:build:aab": "npm --prefix apps/mobile run build:android:aab",
+    "mobile:build:clean": "npm --prefix apps/mobile run build:android:clean",
+    "mobile:build:verify": "npm --prefix apps/mobile run build:android:verify --",
+    "mobile:build:eas:apk": "npm --prefix apps/mobile run build:android:eas:apk",
     "dev:api": "npm --prefix apps/api run start:dev",
     "dev:web": "npm --prefix apps/web run dev",
     "dev:mobile": "npm --prefix apps/mobile run start",

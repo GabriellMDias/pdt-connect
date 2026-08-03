@@ -20,11 +20,13 @@ type InsertReceiptInput = {
 };
 
 type ListLogsInput = {
+  deviceId?: string;
   initialDate?: string;
   finalDate?: string;
   userId?: number;
   storeIds?: number[];
   eventTypes?: string[];
+  statuses?: MobileSyncReceiptStatus[];
   page: number;
   pageSize: number;
 };
@@ -245,6 +247,11 @@ export class MobileSyncReceiptsRepository {
     const where: string[] = [];
     const params: unknown[] = [];
 
+    if (input.deviceId) {
+      params.push(input.deviceId);
+      where.push(`r.device_id = $${params.length}`);
+    }
+
     if (input.initialDate) {
       params.push(input.initialDate);
       where.push(`r.created_at >= ($${params.length}::date)`);
@@ -260,9 +267,13 @@ export class MobileSyncReceiptsRepository {
       where.push(`r.user_id = $${params.length}`);
     }
 
-    if ((input.storeIds?.length ?? 0) > 0) {
-      params.push(input.storeIds);
-      where.push(`r.store_id = ANY($${params.length}::int[])`);
+    if (input.storeIds) {
+      if (input.storeIds.length === 0) {
+        where.push('FALSE');
+      } else {
+        params.push(input.storeIds);
+        where.push(`r.store_id = ANY($${params.length}::int[])`);
+      }
     }
 
     if ((input.eventTypes?.length ?? 0) > 0) {
@@ -285,6 +296,11 @@ export class MobileSyncReceiptsRepository {
           where.push(`NOT (r.event_type = ANY($${params.length}::text[]))`);
         }
       }
+    }
+
+    if ((input.statuses?.length ?? 0) > 0) {
+      params.push(input.statuses);
+      where.push(`r.status = ANY($${params.length}::text[])`);
     }
 
     const offset = (input.page - 1) * input.pageSize;
@@ -377,9 +393,13 @@ export class MobileSyncReceiptsRepository {
     const where: string[] = [];
     const params: unknown[] = [];
 
-    if ((input.storeIds?.length ?? 0) > 0) {
-      params.push(input.storeIds);
-      where.push(`r.store_id = ANY($${params.length}::int[])`);
+    if (input.storeIds) {
+      if (input.storeIds.length === 0) {
+        where.push('FALSE');
+      } else {
+        params.push(input.storeIds);
+        where.push(`r.store_id = ANY($${params.length}::int[])`);
+      }
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';

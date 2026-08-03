@@ -73,6 +73,18 @@ function syncAllPackages(targetVersion) {
   return changedPackages
 }
 
+function syncMobilePackageLock(targetVersion) {
+  const packageLockPath = 'apps/mobile/package-lock.json'
+  const packageLock = readJson(packageLockPath)
+  packageLock.version = targetVersion
+  if (!packageLock.packages?.['']) {
+    throw new Error(`${packageLockPath} nao possui a entrada packages[""].`)
+  }
+  packageLock.packages[''].version = targetVersion
+  writeJson(packageLockPath, packageLock)
+  return packageLockPath
+}
+
 function printResult(targetVersion, changes) {
   if (!changes.length) {
     console.log(`Nenhuma alteracao necessaria. Versao atual: ${targetVersion}`)
@@ -147,7 +159,44 @@ function run() {
     return
   }
 
-  throw new Error(`Comando invalido: "${command}". Use sync, set, bump ou mobile-buildcode:bump.`)
+  if (command === 'mobile-release:show') {
+    validateSemver(currentVersion)
+    const currentBuildCode = rootPackage.mobile?.androidVersionCode
+    bumpMobileBuildCode(currentBuildCode)
+    console.log(`Versao mobile: ${currentVersion}`)
+    console.log(`Android versionCode: ${currentBuildCode}`)
+    return
+  }
+
+  if (command === 'mobile-release:bump') {
+    if (!arg) {
+      throw new Error(
+        'Informe o tipo de bump. Ex.: npm run mobile:version:bump -- patch',
+      )
+    }
+
+    const currentBuildCode = rootPackage.mobile?.androidVersionCode
+    const nextBuildCode = bumpMobileBuildCode(currentBuildCode)
+    const nextVersion = bumpVersion(currentVersion, arg)
+    const changes = syncAllPackages(nextVersion)
+    const nextRootPackage = readJson('package.json')
+    nextRootPackage.mobile = {
+      ...(nextRootPackage.mobile ?? {}),
+      androidVersionCode: nextBuildCode,
+    }
+    writeJson('package.json', nextRootPackage)
+    const packageLockPath = syncMobilePackageLock(nextVersion)
+    printResult(nextVersion, changes)
+    console.log(`Lockfile mobile atualizado: ${packageLockPath}`)
+    console.log(
+      `Android versionCode atualizado: ${currentBuildCode} -> ${nextBuildCode}`,
+    )
+    return
+  }
+
+  throw new Error(
+    `Comando invalido: "${command}". Use sync, set, bump, mobile-buildcode:bump, mobile-release:show ou mobile-release:bump.`,
+  )
 }
 
 try {

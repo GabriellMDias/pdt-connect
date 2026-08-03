@@ -1,6 +1,22 @@
-import { Button, Card, Select, type SelectOption } from "@/src/components/ui";
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  type SelectOption,
+} from "@/src/components/ui";
 import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import { DEV_LOCAL_SEED_ENABLED } from "@/src/features/dev-seed/config";
+import {
+  getReadableDeviceModel,
+  loadDeviceNameSettingsState,
+  saveCustomizedDeviceName,
+} from "@/src/features/device-auth/services/device-metadata.service";
+import {
+  getDeviceNameValidationError,
+  MOBILE_DEVICE_NAME_MAX_LENGTH,
+} from "@/src/features/device-auth/services/device-name-policy";
+import { syncPendingDeviceNameBestEffort } from "@/src/features/device-auth/services/device-name-sync.service";
 import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
 import { getSyncBackgroundDescription } from "@/src/features/sync/background/sync-scheduler";
 import {
@@ -16,7 +32,7 @@ import {
 } from "@/src/theme/theme-provider";
 import { spacing, typography } from "@/src/theme/tokens";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 
 type SettingsToggleRowProps = {
@@ -65,6 +81,7 @@ function SettingsToggleRow({
 export function SettingsScreen() {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
+  const deviceNameScreenActiveRef = useRef(true);
   const availableStores = useAuthStore((state) => state.availableStores);
   const currentUserId = useAuthStore((state) => state.currentUser?.id ?? null);
   const currentStoreId = useAuthStore((state) => state.currentStoreId);
@@ -87,6 +104,16 @@ export function SettingsScreen() {
   );
 
   const [storeModalVisible, setStoreModalVisible] = useState(false);
+  const [deviceName, setDeviceName] = useState("");
+  const [deviceModel, setDeviceModel] = useState<string | null>(
+    getReadableDeviceModel(),
+  );
+  const [loadingDeviceName, setLoadingDeviceName] = useState(true);
+  const [savingDeviceName, setSavingDeviceName] = useState(false);
+  const [deviceNameError, setDeviceNameError] = useState<string | null>(null);
+  const [deviceNameMessage, setDeviceNameMessage] = useState<string | null>(
+    null,
+  );
   const [savingTransmissionPreference, setSavingTransmissionPreference] =
     useState(false);
   const [transmissionPreferenceError, setTransmissionPreferenceError] =
@@ -103,6 +130,35 @@ export function SettingsScreen() {
   useEffect(() => {
     setPendingStoreId(currentStoreId);
   }, [currentStoreId]);
+
+  useEffect(() => {
+    let active = true;
+    deviceNameScreenActiveRef.current = true;
+    setLoadingDeviceName(true);
+    void loadDeviceNameSettingsState()
+      .then((state) => {
+        if (!active) return;
+        setDeviceName(state.name);
+        setDeviceModel(state.modelName);
+        setDeviceNameError(null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setDeviceNameError(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar o nome do dispositivo.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingDeviceName(false);
+      });
+
+    return () => {
+      active = false;
+      deviceNameScreenActiveRef.current = false;
+    };
+  }, []);
 
   const selectableStores = useMemo(
     () => getSelectableSyncStores(availableStores),
@@ -128,6 +184,41 @@ export function SettingsScreen() {
     const storeId = pendingStoreId;
     setStoreModalVisible(false);
     await syncAppData(storeId, "settings_sync");
+  }
+
+  async function handleSaveDeviceName() {
+    if (savingDeviceName) return;
+
+    const validationError = getDeviceNameValidationError(deviceName);
+    if (validationError) {
+      setDeviceNameError(validationError);
+      setDeviceNameMessage(null);
+      return;
+    }
+
+    setSavingDeviceName(true);
+    setDeviceNameError(null);
+    setDeviceNameMessage(null);
+    try {
+      const preference = await saveCustomizedDeviceName(deviceName);
+      setDeviceName(preference.name);
+      setDeviceNameMessage(
+        "Nome salvo neste aparelho. O envio ao PDT Connect ocorrerá quando houver conexão.",
+      );
+      void syncPendingDeviceNameBestEffort().then((result) => {
+        if (deviceNameScreenActiveRef.current && result === "synced") {
+          setDeviceNameMessage("Nome salvo e enviado ao PDT Connect.");
+        }
+      });
+    } catch (error) {
+      setDeviceNameError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar o nome do dispositivo.",
+      );
+    } finally {
+      setSavingDeviceName(false);
+    }
   }
 
   async function handleQuantityPreferenceChange(enabled: boolean) {
@@ -174,6 +265,60 @@ export function SettingsScreen() {
         scrollable
         title="Configurações"
       >
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Identificação do dispositivo</Text>
+
+          <Input
+            autoCapitalize="words"
+            autoCorrect={false}
+            editable={!loadingDeviceName && !savingDeviceName}
+            errorText={deviceNameError ?? undefined}
+            helperText="Nome usado para identificar este aparelho no PDT Connect."
+            label="Nome do dispositivo"
+            maxLength={MOBILE_DEVICE_NAME_MAX_LENGTH}
+            returnKeyType="done"
+            value={deviceName}
+            onChangeText={(value) => {
+              setDeviceName(value);
+              setDeviceNameError(null);
+              setDeviceNameMessage(null);
+            }}
+            onSubmitEditing={() => {
+              void handleSaveDeviceName();
+            }}
+          />
+
+          <View style={styles.deviceNameActions}>
+            <Button
+              block
+              disabled={loadingDeviceName || !deviceName.trim()}
+              label="Salvar nome"
+              loading={savingDeviceName}
+              onPress={() => {
+                void handleSaveDeviceName();
+              }}
+            />
+
+            {deviceModel ? (
+              <Button
+                block
+                disabled={loadingDeviceName || savingDeviceName}
+                label="Usar modelo do aparelho"
+                variant="ghost"
+                onPress={() => {
+                  setDeviceName(deviceModel);
+                  setDeviceNameError(null);
+                  setDeviceNameMessage(null);
+                }}
+              />
+            ) : null}
+          </View>
+
+          {deviceNameMessage ? (
+            <Text style={styles.successText}>{deviceNameMessage}</Text>
+          ) : null}
+        </Card>
+
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Sincronização</Text>
 
@@ -323,6 +468,9 @@ const createStyles = (theme: AppTheme) =>
       ...typography.textStyles.bodyStrong,
       color: theme.colors.text.primary,
     },
+    deviceNameActions: {
+      gap: spacing.sm,
+    },
     toggleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -350,5 +498,9 @@ const createStyles = (theme: AppTheme) =>
     errorText: {
       ...typography.textStyles.caption,
       color: theme.colors.badge.error.text,
+    },
+    successText: {
+      ...typography.textStyles.caption,
+      color: theme.colors.badge.success.text,
     },
   });

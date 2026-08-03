@@ -2,8 +2,7 @@ import {
   Body,
   Controller,
   Get,
-  Param,
-  ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -15,6 +14,9 @@ import { PermissionsGuard } from "src/auth/guards/permissions.guard";
 import { ProvisionMobileDeviceDto } from "./dto/provision-mobile-device.dto";
 import { RegisterMobileDeviceDto } from "./dto/register-mobile-device.dto";
 import { RotateMobileDeviceTokenDto } from "./dto/rotate-mobile-device-token.dto";
+import { UpdateOwnMobileDeviceDto } from "./dto/update-own-mobile-device.dto";
+import { DeviceAuthGuard } from "./device-auth.guard";
+import { DeviceSyncPrincipal } from "./device-auth.types";
 import { DeviceRegistrationRateLimitGuard } from "./device-registration-rate-limit.guard";
 import { MobileDeviceService } from "./mobile-device.service";
 
@@ -50,11 +52,17 @@ export class MobileDeviceController {
     return this.mobileDeviceService.rotateToken(dto.deviceRefreshToken);
   }
 
-  @Post(":id/revoke")
-  @UseGuards(JwtAuthGuard, PermissionsGuard)
-  @Permissions("mobile:provisionarDispositivo")
+  @Patch("me")
+  @UseGuards(DeviceAuthGuard)
   @ApiBearerAuth()
-  revoke(@Req() req: any, @Param("id", new ParseUUIDPipe()) deviceId: string) {
-    return this.mobileDeviceService.revoke(req.user, deviceId);
+  updateCurrentDevice(
+    @Req() req: any,
+    @Body() dto: UpdateOwnMobileDeviceDto,
+  ) {
+    return this.mobileDeviceService.updateOwnMetadata(
+      req.user as DeviceSyncPrincipal,
+      dto,
+    );
   }
+
 }

@@ -61,6 +61,10 @@ export type RemoteDeviceBootstrap = {
   cursor: string;
   syncedAt: string;
   replaceAll: boolean;
+  device?: {
+    name: string;
+    deviceModel?: string | null;
+  };
   users: RemoteDeviceBootstrapUser[];
   removedUserIds: number[];
   stores: RemoteMasterStore[];

@@ -27,9 +27,19 @@ describe('NotificationsService', () => {
       notification: {
         create: jest.fn().mockResolvedValue(created),
       },
+      notificationRecipient: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        deleteMany: jest.fn(),
+      },
       user: {
         findMany: jest.fn().mockResolvedValue(users),
       },
+      $transaction: jest.fn(async (queries: Array<Promise<unknown>>) =>
+        Promise.all(queries),
+      ),
     };
 
     const emailService = {
@@ -78,6 +88,96 @@ describe('NotificationsService', () => {
         subject: 'PDT Connect - Aviso importante',
       }),
     );
+  });
+
+  it('lists notifications with pagination, unread count and an explicit stable contract', async () => {
+    const { service, prisma } = makeService();
+    const item = {
+      id: 100,
+      notificationId: 10,
+      userId: 1,
+      readAt: null,
+      notification: {
+        id: 10,
+        type: 'test',
+        title: 'Aviso importante',
+        message: 'Mensagem da notificacao',
+        data: null,
+        createdAt: new Date('2026-06-15T12:00:00.000Z'),
+      },
+    };
+    prisma.notificationRecipient.findMany.mockResolvedValue([item]);
+    prisma.notificationRecipient.count
+      .mockResolvedValueOnce(21)
+      .mockResolvedValueOnce(4);
+
+    await expect(service.findMyNotifications(1, 2, 10)).resolves.toEqual({
+      items: [item],
+      page: 2,
+      pageSize: 10,
+      total: 21,
+      totalPages: 3,
+      unreadCount: 4,
+    });
+
+    expect(prisma.notificationRecipient.findMany).toHaveBeenCalledWith({
+      where: { userId: 1 },
+      select: {
+        id: true,
+        notificationId: true,
+        userId: true,
+        readAt: true,
+        notification: {
+          select: {
+            id: true,
+            type: true,
+            title: true,
+            message: true,
+            data: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: { notification: { createdAt: 'desc' } },
+      skip: 10,
+      take: 10,
+    });
+    expect(prisma.notificationRecipient.count).toHaveBeenNthCalledWith(1, {
+      where: { userId: 1 },
+    });
+    expect(prisma.notificationRecipient.count).toHaveBeenNthCalledWith(2, {
+      where: { userId: 1, readAt: null },
+    });
+  });
+
+  it('caps the notification page size at one hundred records', async () => {
+    const { service, prisma } = makeService();
+
+    await service.findMyNotifications(1, 1, 500);
+
+    expect(prisma.notificationRecipient.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 }),
+    );
+  });
+
+  it('marks only the current user recipient as read', async () => {
+    const { service, prisma } = makeService();
+    const updated = {
+      id: 100,
+      notificationId: 10,
+      userId: 1,
+      readAt: new Date('2026-07-28T12:00:00.000Z'),
+    };
+    prisma.notificationRecipient.update.mockResolvedValue(updated);
+
+    await expect(service.markAsRead(1, 10, true)).resolves.toBe(updated);
+
+    expect(prisma.notificationRecipient.update).toHaveBeenCalledWith({
+      where: {
+        notificationId_userId: { notificationId: 10, userId: 1 },
+      },
+      data: { readAt: expect.any(Date) },
+    });
   });
 
   it('does not send e-mails when notification e-mail is disabled', async () => {

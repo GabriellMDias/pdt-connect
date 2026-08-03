@@ -13,6 +13,8 @@ import {
   deviceRequest,
   getDeviceVerifierSecret,
 } from '@/src/features/device-auth/services/device-credential.service';
+import { reconcileDeviceNameFromBootstrap } from '@/src/features/device-auth/services/device-metadata.service';
+import { syncPendingDeviceNameBestEffort } from '@/src/features/device-auth/services/device-name-sync.service';
 import { throwIfSyncSignalAborted } from '@/src/features/sync/engine/sync-cancellation';
 
 export type DeviceBootstrapCounts = {
@@ -60,6 +62,13 @@ export async function syncDeviceBootstrap(
   await applyDeviceBootstrapTransactionally(payload, verifierKey);
   await progress?.onCommitted?.(counts);
   throwIfSyncSignalAborted(signal);
+
+  try {
+    await reconcileDeviceNameFromBootstrap(payload.device);
+  } catch {
+    // Metadados de identificação não fazem parte do bootstrap crítico.
+  }
+  void syncPendingDeviceNameBestEffort(signal);
 
   let sessionRevoked = false;
   const session = await getAuthSessionRow();

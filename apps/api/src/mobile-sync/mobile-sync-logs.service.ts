@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import {
   ListMobileSyncLogsQueryDto,
@@ -11,6 +16,9 @@ import {
 } from './mobile-sync.receipts.repository';
 
 const PERMISSION_CODE = 'mobile-sync-logs:consultar';
+const DEVICE_VIEW_PERMISSION = 'mobile-devices:consultar';
+const SENSITIVE_PAYLOAD_KEY =
+  /(authorization|token|password|secret|hash|verifier|credential|cookie)/i;
 
 const ROUTINE_BY_EVENT_TYPE: Record<string, { key: MobileSyncLogRoutineType; label: string }> = {
   'rupture.item.reported': { key: 'ruptura', label: 'Ruptura' },
@@ -37,17 +45,23 @@ export class MobileSyncLogsService {
   ) {}
 
   async listLogs(userId: number, dto: ListMobileSyncLogsQueryDto) {
+    const deviceInstallationId = this.resolveDeviceInstallationId(dto);
+    if (deviceInstallationId) {
+      await this.assertDeviceAccess(userId, deviceInstallationId);
+    }
     const storeIds = await this.resolvePermittedStoreIds(userId, dto.storeIds);
     const eventTypes = this.resolveEventTypes(dto.routineType);
     const page = dto.page;
     const pageSize = dto.pageSize;
 
     const result = await this.receiptsRepository.listLogs({
+      deviceId: deviceInstallationId,
       initialDate: dto.initialDate,
       finalDate: dto.finalDate,
       userId: dto.userId,
       storeIds,
       eventTypes,
+      statuses: dto.status ? [dto.status] : undefined,
       page,
       pageSize,
     });
@@ -129,7 +143,7 @@ export class MobileSyncLogsService {
       label: 'Outro',
     };
     const statusLabel = this.getStatusLabel(item.status);
-    const summary = this.getSummary(item);
+    const summary = this.sanitizeText(this.getSummary(item), 2_000);
 
     return {
       receiptId: item.receiptId,
@@ -156,14 +170,117 @@ export class MobileSyncLogsService {
       summary,
       durationMs: item.durationMs,
       errorCode: item.errorCode,
-      errorMessage: item.errorMessage,
+      errorMessage: item.errorMessage
+        ? this.sanitizeText(item.errorMessage, 2_000)
+        : null,
       deviceId: item.deviceId,
       createdAt: item.createdAt,
       processedAt: item.processedAt,
       updatedAt: item.updatedAt,
-      requestPayload: item.requestPayload,
-      responsePayload: item.responsePayload,
+      requestPayload: this.sanitizePayload(item.requestPayload),
+      responsePayload: item.responsePayload
+        ? this.sanitizePayload(item.responsePayload)
+        : null,
     };
+  }
+
+  private resolveDeviceInstallationId(
+    dto: ListMobileSyncLogsQueryDto,
+  ): string | undefined {
+    if (
+      dto.deviceInstallationId &&
+      dto.deviceId &&
+      dto.deviceInstallationId !== dto.deviceId
+    ) {
+      throw new BadRequestException(
+        'deviceInstallationId e o alias legado deviceId não podem divergir.',
+      );
+    }
+    return dto.deviceInstallationId ?? dto.deviceId;
+  }
+
+  private async assertDeviceAccess(
+    userId: number,
+    installationId: string,
+  ): Promise<void> {
+    const device = await this.prisma.mobileDevice.findUnique({
+      where: { installationId },
+      select: {
+        stores: {
+          select: { storeId: true },
+        },
+      },
+    });
+    if (!device) {
+      throw new NotFoundException('Dispositivo não encontrado.');
+    }
+    if (userId === 0) return;
+
+    const grants = await this.prisma.userPermission.findMany({
+      where: {
+        userId,
+        permission: { code: DEVICE_VIEW_PERMISSION },
+      },
+      select: { storeId: true },
+    });
+    if (grants.some((grant) => grant.storeId === null)) return;
+
+    const allowedStoreIds = new Set(
+      grants
+        .map((grant) => grant.storeId)
+        .filter((storeId): storeId is number => typeof storeId === 'number'),
+    );
+    const storeIds = device.stores.map((entry) => entry.storeId);
+    if (
+      storeIds.length === 0 ||
+      storeIds.some((storeId) => !allowedStoreIds.has(storeId))
+    ) {
+      throw new NotFoundException('Dispositivo não encontrado.');
+    }
+  }
+
+  private sanitizePayload(
+    value: Record<string, unknown>,
+  ): Record<string, unknown> {
+    return this.sanitizePayloadValue(value, 0) as Record<string, unknown>;
+  }
+
+  private sanitizePayloadValue(value: unknown, depth: number): unknown {
+    if (depth > 6) return '[conteúdo omitido]';
+    if (typeof value === 'string') {
+      return this.sanitizeText(value, 8_000);
+    }
+    if (
+      value == null ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+    ) {
+      return value;
+    }
+    if (Array.isArray(value)) {
+      return value
+        .slice(0, 100)
+        .map((item) => this.sanitizePayloadValue(item, depth + 1));
+    }
+    if (typeof value !== 'object') return String(value).slice(0, 8_000);
+
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => !SENSITIVE_PAYLOAD_KEY.test(key))
+        .slice(0, 100)
+        .map(([key, item]) => [
+          key,
+          this.sanitizePayloadValue(item, depth + 1),
+        ]),
+    );
+  }
+
+  private sanitizeText(value: string, maxLength: number): string {
+    return value
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+      .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, '[credencial omitida]')
+      .replace(/\bpdt_device_[A-Za-z0-9_-]+/g, '[credencial omitida]')
+      .slice(0, maxLength);
   }
 
   private getStatusLabel(status: string): string {

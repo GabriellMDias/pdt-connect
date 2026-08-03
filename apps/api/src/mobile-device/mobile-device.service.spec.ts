@@ -135,6 +135,7 @@ describe("MobileDeviceService", () => {
       deviceName: "Coletor limpo",
       platform: "android",
       appVersion: "2.5.1",
+      deviceModel: "Galaxy A15",
       registrationKey: Buffer.alloc(32, 7).toString("base64"),
       storeIds: [],
     });
@@ -147,6 +148,8 @@ describe("MobileDeviceService", () => {
         provisionedByUserId: null,
         registrationSource: "automatic",
         registrationKeyHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        name: "Coletor limpo",
+        deviceModel: "Galaxy A15",
       }),
     });
     const persistedToken =
@@ -189,6 +192,9 @@ describe("MobileDeviceService", () => {
     expect(tx.mobileDevice.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: activeDevice.id } }),
     );
+    expect(
+      tx.mobileDevice.update.mock.calls[0][0].data,
+    ).not.toHaveProperty("name");
     expect(tx.mobileDeviceRefreshToken.updateMany).toHaveBeenCalledWith({
       where: { deviceId: activeDevice.id, revokedAt: null },
       data: { revokedAt: expect.any(Date) },
@@ -236,6 +242,98 @@ describe("MobileDeviceService", () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(2);
     expect(tx.mobileDevice.create).not.toHaveBeenCalled();
     expect(tx.mobileDevice.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispositivo autenticado atualiza somente o proprio nome", async () => {
+    tx.mobileDevice.findUnique.mockResolvedValue({
+      id: activeDevice.id,
+      name: activeDevice.name,
+      updatedAt: activeDevice.updatedAt,
+    });
+    tx.mobileDevice.update.mockResolvedValue({
+      name: "Coletor da expedição",
+      updatedAt: new Date("2026-07-28T12:00:00.000Z"),
+    });
+
+    const response = await service.updateOwnMetadata(
+      {
+        type: "device",
+        deviceId: activeDevice.id,
+        installationId: activeDevice.installationId,
+        tokenVersion: 1,
+        authorizationRevision: 1,
+        scopes: ["mobile:sync", "mobile:bootstrap", "mobile:upload"],
+        storeIds: [1],
+      },
+      {
+        name: "  Coletor da expedição  ",
+        deviceId: "outro-dispositivo",
+        storeIds: [999],
+      } as any,
+    );
+
+    expect(tx.mobileDevice.findUnique).toHaveBeenCalledWith({
+      where: { id: activeDevice.id },
+      select: { id: true, name: true, updatedAt: true },
+    });
+    expect(tx.mobileDevice.update).toHaveBeenCalledWith({
+      where: { id: activeDevice.id },
+      data: { name: "Coletor da expedição" },
+      select: { name: true, updatedAt: true },
+    });
+    expect(tx.mobileDeviceAuditEvent.create).toHaveBeenCalledWith({
+      data: {
+        deviceId: activeDevice.id,
+        eventType: "device_name_updated",
+        details: {
+          previousName: activeDevice.name,
+          name: "Coletor da expedição",
+        },
+      },
+    });
+    expect(tx.mobileDeviceStore.deleteMany).not.toHaveBeenCalled();
+    expect(tx.mobileDeviceStore.createMany).not.toHaveBeenCalled();
+    expect(tx.mobileDeviceRefreshToken.create).not.toHaveBeenCalled();
+    expect(tx.mobileDeviceRefreshToken.updateMany).not.toHaveBeenCalled();
+    expect(response).toEqual({
+      name: "Coletor da expedição",
+      updatedAt: "2026-07-28T12:00:00.000Z",
+      changed: true,
+    });
+    expect(Object.keys(response).sort()).toEqual([
+      "changed",
+      "name",
+      "updatedAt",
+    ]);
+  });
+
+  it("nao altera nem audita o nome quando o valor ja esta atualizado", async () => {
+    tx.mobileDevice.findUnique.mockResolvedValue({
+      id: activeDevice.id,
+      name: activeDevice.name,
+      updatedAt: activeDevice.updatedAt,
+    });
+
+    const response = await service.updateOwnMetadata(
+      {
+        type: "device",
+        deviceId: activeDevice.id,
+        installationId: activeDevice.installationId,
+        tokenVersion: 1,
+        authorizationRevision: 1,
+        scopes: ["mobile:sync", "mobile:bootstrap", "mobile:upload"],
+        storeIds: [1],
+      },
+      { name: activeDevice.name },
+    );
+
+    expect(tx.mobileDevice.update).not.toHaveBeenCalled();
+    expect(tx.mobileDeviceAuditEvent.create).not.toHaveBeenCalled();
+    expect(response).toEqual({
+      name: activeDevice.name,
+      updatedAt: activeDevice.updatedAt.toISOString(),
+      changed: false,
+    });
   });
 
   it.each(["REVOKED", "BLOCKED"])(
@@ -315,6 +413,30 @@ describe("MobileDeviceService", () => {
       ).rejects.toBeInstanceOf(UnauthorizedException);
     },
   );
+
+  it("trata refresh encerrado de dispositivo ativo como reemissão, sem bloquear", async () => {
+    prisma.mobileDeviceRefreshToken.findUnique.mockResolvedValue({
+      id: "admin-revoked-token",
+      deviceId: activeDevice.id,
+      familyId: "0e12bb3c-25f3-4c35-8ac9-30485fb7d82c",
+      expiresAt: new Date(Date.now() + 60_000),
+      rotatedAt: null,
+      revokedAt: new Date(),
+      reusedAt: null,
+      device: activeDevice,
+    });
+
+    const error = await service
+      .rotateToken("pdt_device_admin_revoked")
+      .catch((cause) => cause);
+
+    expect(error).toBeInstanceOf(UnauthorizedException);
+    expect(error.getResponse()).toEqual(
+      expect.objectContaining({ code: "device_refresh_invalid" }),
+    );
+    expect(tx.mobileDevice.update).not.toHaveBeenCalled();
+    expect(tx.mobileDeviceRefreshToken.updateMany).not.toHaveBeenCalled();
+  });
 
   it("detecta reutilizacao e invalida toda a familia de refresh tokens", async () => {
     prisma.mobileDeviceRefreshToken.findUnique.mockResolvedValue({
@@ -409,11 +531,16 @@ describe("MobileDeviceService", () => {
     );
 
     expect(full.replaceAll).toBe(true);
+    expect(full.device).toEqual({
+      name: activeDevice.name,
+      deviceModel: activeDevice.deviceModel,
+    });
     expect(full.users[0].normalizedUsername).toBe("operador");
     expect(full.users[0].offlineCredential.verifier).not.toBe(bcryptHash);
     expect(JSON.stringify(full)).not.toContain(bcryptHash);
     expect(full.users[0].permissions[0].stores).toEqual([1]);
     expect(incremental.replaceAll).toBe(false);
+    expect(incremental.device).toEqual(full.device);
     expect(incremental.users).toEqual([]);
     expect(incremental.cursor).toBe(full.cursor);
   });

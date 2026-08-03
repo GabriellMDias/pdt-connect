@@ -18,12 +18,18 @@ export const mobileSyncLogsApi = {
     qs.set("page", String(page));
     qs.set("pageSize", String(pageSize));
 
+    if (filters.deviceInstallationId) {
+      qs.set("deviceInstallationId", filters.deviceInstallationId);
+    } else if (filters.deviceId) {
+      qs.set("deviceId", filters.deviceId);
+    }
     if (filters.initialDate) qs.set("initialDate", filters.initialDate);
     if (filters.finalDate) qs.set("finalDate", filters.finalDate);
     if (typeof filters.userId === "number" && filters.userId > 0) {
       qs.set("userId", String(filters.userId));
     }
     if (filters.routineType) qs.set("routineType", filters.routineType);
+    if (filters.status) qs.set("status", filters.status);
     if ((filters.storeIds?.length ?? 0) > 0) {
       for (const storeId of filters.storeIds ?? []) {
         qs.append("storeIds", String(storeId));

@@ -73,7 +73,22 @@ export class NotificationsService {
     const [items, total, unreadCount] = await this.prisma.$transaction([
       this.prisma.notificationRecipient.findMany({
         where: { userId },
-        include: { notification: true },
+        select: {
+          id: true,
+          notificationId: true,
+          userId: true,
+          readAt: true,
+          notification: {
+            select: {
+              id: true,
+              type: true,
+              title: true,
+              message: true,
+              data: true,
+              createdAt: true,
+            },
+          },
+        },
         orderBy: { notification: { createdAt: 'desc' } },
         skip,
         take,

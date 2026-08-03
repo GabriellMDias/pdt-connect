@@ -5,7 +5,6 @@ import {
   HttpStatus,
   Injectable,
   Logger,
-  NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -23,6 +22,7 @@ import { PgService } from "src/db/pg/pg.service";
 import { AuthenticatedMobileUser } from "src/mobile-sync/mobile-sync.types";
 import { ProvisionMobileDeviceDto } from "./dto/provision-mobile-device.dto";
 import { RegisterMobileDeviceDto } from "./dto/register-mobile-device.dto";
+import { UpdateOwnMobileDeviceDto } from "./dto/update-own-mobile-device.dto";
 import {
   DEVICE_SYNC_SCOPES,
   DeviceAccessTokenPayload,
@@ -333,7 +333,6 @@ export class MobileDeviceService {
           ? await tx.mobileDevice.update({
               where: { id: current.id },
               data: {
-                name: dto.deviceName.trim(),
                 platform: dto.platform,
                 appVersion: dto.appVersion?.trim() || null,
                 deviceModel: dto.deviceModel?.trim() || null,
@@ -439,7 +438,21 @@ export class MobileDeviceService {
     }
 
     const now = new Date();
-    if (token.rotatedAt || token.revokedAt || token.reusedAt) {
+    if (token.device.status !== "ACTIVE") {
+      await this.prisma.mobileDeviceAuditEvent.create({
+        data: {
+          deviceId: token.deviceId,
+          eventType: "device_auth_failed",
+          details: { reason: "device_not_active", status: token.device.status },
+        },
+      });
+      throw new UnauthorizedException({
+        code:
+          token.device.status === "BLOCKED" ? "device_blocked" : "device_revoked",
+        message: "Dispositivo revogado ou bloqueado.",
+      });
+    }
+    if (token.rotatedAt || token.reusedAt) {
       await this.invalidateTokenFamilyAfterReuse(
         token.deviceId,
         token.id,
@@ -453,6 +466,13 @@ export class MobileDeviceService {
             "Credencial de dispositivo reutilizada. Solicite intervenção administrativa.",
         },
       );
+    }
+    if (token.revokedAt) {
+      throw new UnauthorizedException({
+        code: "device_refresh_invalid",
+        message:
+          "A credencial do dispositivo foi encerrada e precisa ser reemitida.",
+      });
     }
     if (token.expiresAt <= now) {
       await this.prisma.$transaction(async (tx) => {
@@ -473,21 +493,6 @@ export class MobileDeviceService {
         message: "Credencial de dispositivo expirada.",
       });
     }
-    if (token.device.status !== "ACTIVE") {
-      await this.prisma.mobileDeviceAuditEvent.create({
-        data: {
-          deviceId: token.deviceId,
-          eventType: "device_auth_failed",
-          details: { reason: "device_not_active", status: token.device.status },
-        },
-      });
-      throw new UnauthorizedException({
-        code:
-          token.device.status === "BLOCKED" ? "device_blocked" : "device_revoked",
-        message: "Dispositivo revogado ou bloqueado.",
-      });
-    }
-
     const nextRawToken = this.generateRefreshToken();
     const nextTokenHash = this.hashRefreshToken(nextRawToken);
     const nextExpiresAt = new Date(
@@ -533,6 +538,30 @@ export class MobileDeviceService {
     });
 
     if (!next) {
+      const current = await this.prisma.mobileDeviceRefreshToken.findUnique({
+        where: { id: token.id },
+        include: { device: true },
+      });
+      if (!current || current.device.status !== "ACTIVE") {
+        throw new UnauthorizedException({
+          code:
+            current?.device.status === "BLOCKED"
+              ? "device_blocked"
+              : "device_revoked",
+          message: "Dispositivo revogado ou bloqueado.",
+        });
+      }
+      if (
+        current.revokedAt &&
+        !current.rotatedAt &&
+        !current.reusedAt
+      ) {
+        throw new UnauthorizedException({
+          code: "device_refresh_invalid",
+          message:
+            "A credencial do dispositivo foi encerrada e precisa ser reemitida.",
+        });
+      }
       await this.invalidateTokenFamilyAfterReuse(
         token.deviceId,
         token.id,
@@ -555,42 +584,58 @@ export class MobileDeviceService {
     };
   }
 
-  async revoke(requestUser: RequestUser, deviceId: string) {
-    const device = await this.prisma.mobileDevice.findUnique({
-      where: { id: deviceId },
-      include: { stores: true },
-    });
-    if (!device) throw new NotFoundException("Dispositivo não encontrado.");
-    await this.assertProvisioningScope(
-      requestUser.id,
-      device.stores.map((entry) => entry.storeId),
-    );
+  async updateOwnMetadata(
+    principal: DeviceSyncPrincipal,
+    dto: UpdateOwnMobileDeviceDto,
+  ) {
+    const name = dto.name.trim();
 
-    const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.mobileDevice.update({
-        where: { id: deviceId },
-        data: {
-          status: "REVOKED",
-          revokedAt: now,
-          tokenVersion: { increment: 1 },
-          authorizationRevision: { increment: 1 },
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.mobileDevice.findUnique({
+        where: { id: principal.deviceId },
+        select: {
+          id: true,
+          name: true,
+          updatedAt: true,
         },
       });
-      await tx.mobileDeviceRefreshToken.updateMany({
-        where: { deviceId, revokedAt: null },
-        data: { revokedAt: now },
+      if (!current) {
+        throw new UnauthorizedException("Dispositivo não encontrado.");
+      }
+
+      if (current.name === name) {
+        return {
+          name: current.name,
+          updatedAt: current.updatedAt.toISOString(),
+          changed: false,
+        };
+      }
+
+      const updated = await tx.mobileDevice.update({
+        where: { id: principal.deviceId },
+        data: { name },
+        select: {
+          name: true,
+          updatedAt: true,
+        },
       });
       await tx.mobileDeviceAuditEvent.create({
         data: {
-          deviceId,
-          actorUserId: requestUser.id,
-          eventType: "device_revoked",
-          details: { storeIds: device.stores.map((entry) => entry.storeId) },
+          deviceId: principal.deviceId,
+          eventType: "device_name_updated",
+          details: {
+            previousName: current.name,
+            name: updated.name,
+          },
         },
       });
+
+      return {
+        name: updated.name,
+        updatedAt: updated.updatedAt.toISOString(),
+        changed: true,
+      };
     });
-    return { deviceId, status: "REVOKED", revokedAt: now.toISOString() };
   }
 
   async buildBootstrap(principal: DeviceSyncPrincipal, cursor?: string) {
@@ -693,6 +738,10 @@ export class MobileDeviceService {
       .update(this.stableStringify(snapshot))
       .digest("hex");
     const syncedAt = new Date();
+    const deviceMetadata = {
+      name: device.name,
+      deviceModel: device.deviceModel,
+    };
 
     await this.prisma.$transaction(async (tx) => {
       await tx.mobileDevice.update({
@@ -722,6 +771,7 @@ export class MobileDeviceService {
         cursor: nextCursor,
         syncedAt: syncedAt.toISOString(),
         replaceAll: false,
+        device: deviceMetadata,
         users: [],
         removedUserIds: [],
         stores: [],
@@ -730,6 +780,7 @@ export class MobileDeviceService {
 
     return {
       ...snapshot,
+      device: deviceMetadata,
       cursor: nextCursor,
       syncedAt: syncedAt.toISOString(),
       replaceAll: true,

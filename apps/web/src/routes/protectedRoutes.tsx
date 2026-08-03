@@ -50,8 +50,11 @@ import CurvaAbcPage from "../pages/administrativo/curva-abc/CurvaAbcPage";
 import VendaDiariaCentroCustoPage from "../pages/administrativo/venda-diaria-centro-custo/VendaDiariaCentroCustoPage";
 import ControleQuebrasPage from "../pages/administrativo/controle-quebras/ControleQuebrasPage";
 import AndroidIcon from "@mui/icons-material/Android";
+import DevicesIcon from "@mui/icons-material/Devices";
 import MobileReleasesPage from "../pages/configuracoes/mobile-releases/MobileReleasesPage";
 import MobileSyncLogsPage from "../pages/configuracoes/mobile-sync-logs/MobileSyncLogsPage";
+import MobileDevicesPage from "../pages/configuracoes/mobile-devices/MobileDevicesPage";
+import MobileDeviceDetailsPage from "../pages/configuracoes/mobile-devices/MobileDeviceDetailsPage";
 import DailyResultLineConfigPage from "../pages/configuracoes/cadastro/resultado-diario/DailyResultLineConfigPage";
 import SpedAnalysisGroupsPage from "../pages/configuracoes/fiscal/sped-analysis-groups/SpedAnalysisGroupsPage";
 import FluxoMensalPage from "../pages/financeiro/fluxo-mensal/FluxoMensalPage";
@@ -384,6 +387,48 @@ export const protectedRoutes: ProtectedRoute[] = [
         ],
       },
       {
+        label: "Mobile",
+        showInSidebar: true,
+        children: [
+          {
+            path: "/configuracoes/mobile/dispositivos",
+            label: "Dispositivos Mobile",
+            showInSidebar: true,
+            icon: <DevicesIcon />,
+            element: <MobileDevicesPage />,
+            requiredPermissions: ["mobile-devices:consultar"],
+            keywords: ["aparelhos", "instalacoes", "dispositivos mobile"],
+          },
+          {
+            path: "/configuracoes/mobile/dispositivos/:id",
+            label: "Detalhes do Dispositivo Mobile",
+            showInSidebar: false,
+            element: <MobileDeviceDetailsPage />,
+            requiredPermissions: ["mobile-devices:consultar"],
+          },
+          {
+            path: "/configuracoes/mobile/logs",
+            label: "Logs Transmissao Mobile",
+            showInSidebar: true,
+            icon: <ManageHistoryIcon />,
+            element: <MobileSyncLogsPage />,
+            requiredPermissions: ["mobile-sync-logs:consultar"],
+          },
+          {
+            path: "/configuracoes/mobile/releases",
+            label: "Versoes Mobile",
+            showInSidebar: true,
+            icon: <AndroidIcon />,
+            element: <MobileReleasesPage />,
+            requiredPermissions: [
+              "mobile-releases:consultar",
+              "mobile-releases:publicar",
+              "mobile-releases:baixar",
+            ],
+          },
+        ],
+      },
+      {
         path: "/configuracoes/permissoes",
         label: "Permissões",
         showInSidebar: true,
@@ -405,26 +450,6 @@ export const protectedRoutes: ProtectedRoute[] = [
         showInSidebar: true,
         icon: <NotificationsIcon />,
         element: <NotificationsPage />,
-      },
-      {
-        path: "/configuracoes/mobile/logs",
-        label: "Logs Transmissao Mobile",
-        showInSidebar: true,
-        icon: <ManageHistoryIcon />,
-        element: <MobileSyncLogsPage />,
-        requiredPermissions: ["mobile-sync-logs:consultar"],
-      },
-      {
-        path: "/configuracoes/mobile/releases",
-        label: "Versoes Mobile",
-        showInSidebar: true,
-        icon: <AndroidIcon />,
-        element: <MobileReleasesPage />,
-        requiredPermissions: [
-          "mobile-releases:consultar",
-          "mobile-releases:publicar",
-          "mobile-releases:baixar",
-        ],
       },
     ],
   },

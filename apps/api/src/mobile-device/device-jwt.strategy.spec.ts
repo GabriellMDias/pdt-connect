@@ -48,6 +48,17 @@ describe("DeviceJwtStrategy", () => {
     expect(prisma.mobileDevice.findUnique).not.toHaveBeenCalled();
   });
 
+  it("nega JWT de usuario comum no fluxo autenticado por dispositivo", async () => {
+    await expect(
+      strategy.validate({
+        ...payload,
+        typ: "user",
+        scopes: [...payload.scopes],
+      } as any),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.mobileDevice.findUnique).not.toHaveBeenCalled();
+  });
+
   it.each(["REVOKED", "BLOCKED"])("nega dispositivo %s", async (status) => {
     prisma.mobileDevice.findUnique.mockResolvedValue({
       id: payload.deviceId,

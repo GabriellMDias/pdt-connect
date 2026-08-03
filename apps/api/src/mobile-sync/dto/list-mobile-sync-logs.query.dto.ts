@@ -4,6 +4,7 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -16,6 +17,13 @@ export const MOBILE_SYNC_LOG_ROUTINE_TYPES = [
   'producao',
   'balanco',
   'outro',
+] as const;
+
+export const MOBILE_SYNC_LOG_STATUSES = [
+  'processing',
+  'processed',
+  'temporary_error',
+  'permanent_error',
 ] as const;
 
 export type MobileSyncLogRoutineType =
@@ -41,6 +49,25 @@ function toIntArray(value: unknown): number[] | undefined {
 }
 
 export class ListMobileSyncLogsQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Installation ID gravado em mobile_event_receipts.device_id.',
+  })
+  @IsOptional()
+  @IsUUID()
+  deviceInstallationId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    deprecated: true,
+    description:
+      'Alias legado de deviceInstallationId, mantido para compatibilidade.',
+  })
+  @IsOptional()
+  @IsUUID()
+  deviceId?: string;
+
   @ApiPropertyOptional({
     example: '2026-03-01',
     description: 'Data inicial do log (YYYY-MM-DD).',
@@ -71,6 +98,14 @@ export class ListMobileSyncLogsQueryDto {
   @IsOptional()
   @IsIn(MOBILE_SYNC_LOG_ROUTINE_TYPES)
   routineType?: MobileSyncLogRoutineType;
+
+  @ApiPropertyOptional({
+    enum: MOBILE_SYNC_LOG_STATUSES,
+    description: 'Status técnico da transmissão.',
+  })
+  @IsOptional()
+  @IsIn(MOBILE_SYNC_LOG_STATUSES)
+  status?: (typeof MOBILE_SYNC_LOG_STATUSES)[number];
 
   @ApiPropertyOptional({
     type: Number,

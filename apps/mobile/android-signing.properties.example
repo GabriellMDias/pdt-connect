@@ -1,0 +1,21 @@
+# Exemplo para copiar manualmente em:
+# Windows: %USERPROFILE%\.gradle\gradle.properties
+# Linux/macOS: ~/.gradle/gradle.properties
+#
+# Nunca preencha este arquivo dentro do repositorio.
+
+PDT_UPLOAD_STORE_FILE=C:/caminho/seguro/pdt-connect-release.keystore
+PDT_UPLOAD_KEY_ALIAS=alias-existente
+PDT_UPLOAD_STORE_PASSWORD=senha-existente
+PDT_UPLOAD_KEY_PASSWORD=senha-existente
+
+# APK oficial ja distribuido, usado apenas para comparar certificado e versionCode.
+PDT_RELEASE_REFERENCE_APK=C:/caminho/seguro/pdt-connect-versao-atual.apk
+
+# Opcional. Use somente se o SHA-256 do certificado tiver sido validado por
+# uma fonte operacional confiavel. Nao e o SHA-256 do arquivo APK.
+PDT_RELEASE_CERT_SHA256=
+
+# O script encontra automaticamente o JBR do Android Studio no Windows.
+# Informe apenas se precisar selecionar outro JDK 17+.
+PDT_JAVA_HOME=C:/Program Files/Android/Android Studio/jbr

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { useSearchParams } from "react-router-dom";
 import SearchIcon from "@mui/icons-material/Search";
 import Layout from "../../../components/Layout";
 import PermissionGate from "../../../components/PermissionGate";
@@ -11,7 +11,6 @@ import { fieldLabelClass } from "../../../components/inputs/styles";
 import RemoteCodeDescriptionLookup, {
   type RemoteCodeDescriptionOption,
 } from "../../../components/lookup/RemoteCodeDescriptionLookup";
-import Tag from "../../../components/Tag";
 import PaginationBar from "../../../components/table/PaginationBar";
 import ExportButtons from "../../../components/table/ExportButtons";
 import SimpleTable, { type Column } from "../../../components/table/SimpleTable";
@@ -21,8 +20,14 @@ import { exportToPDF, exportToXLSX } from "../../../services/tableExport";
 import { toast } from "react-toastify";
 import TransmissionLogDetailsModal from "./TransmissionLogDetailsModal";
 import { mobileSyncLogsApi } from "./api";
+import {
+  buildTransmissionLogColumns,
+  formatTransmissionDateTime,
+  formatTransmissionDuration,
+} from "./transmission-log-table";
 import type {
   MobileSyncLogRoutineType,
+  MobileSyncLogStatus,
   MobileTransmissionLog,
   MobileTransmissionLogUserOption,
 } from "./types";
@@ -34,6 +39,7 @@ type Filters = {
   finalDate: string;
   user: RemoteCodeDescriptionOption | null;
   routineType: "" | MobileSyncLogRoutineType;
+  status: "" | MobileSyncLogStatus;
   storeIds: Array<number | string>;
 };
 
@@ -42,6 +48,7 @@ const INITIAL_FILTERS: Filters = {
   finalDate: "",
   user: null,
   routineType: "",
+  status: "",
   storeIds: [],
 };
 
@@ -55,50 +62,13 @@ const ROUTINE_OPTIONS: Array<{ value: "" | MobileSyncLogRoutineType; label: stri
   { value: "outro", label: "Outros" },
 ];
 
-function formatDateTime(value?: string | null) {
-  if (!value) return "-";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString("pt-BR");
-}
-
-function formatDuration(value?: number | null) {
-  if (value == null || !Number.isFinite(value)) return "-";
-  if (value < 1000) return `${value} ms`;
-  return `${(value / 1000).toFixed(2)} s`;
-}
-
-function statusClassName(status: MobileTransmissionLog["status"]) {
-  switch (status) {
-    case "processed":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200";
-    case "processing":
-      return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200";
-    case "temporary_error":
-      return "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200";
-    case "permanent_error":
-      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200";
-    default:
-      return "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200";
-  }
-}
-
-function routineClassName(routineType: MobileTransmissionLog["routineType"]) {
-  switch (routineType) {
-    case "balanco":
-      return "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-200";
-    case "consumo":
-      return "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200";
-    case "troca":
-      return "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-200";
-    case "ruptura":
-      return "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 dark:border-fuchsia-500/30 dark:bg-fuchsia-500/10 dark:text-fuchsia-200";
-    case "producao":
-      return "border-lime-200 bg-lime-50 text-lime-700 dark:border-lime-500/30 dark:bg-lime-500/10 dark:text-lime-200";
-    default:
-      return "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-200";
-  }
-}
+const STATUS_OPTIONS: Array<{ value: "" | MobileSyncLogStatus; label: string }> = [
+  { value: "", label: "Todos os status" },
+  { value: "processed", label: "Processado" },
+  { value: "processing", label: "Em processamento" },
+  { value: "temporary_error", label: "Erro temporário" },
+  { value: "permanent_error", label: "Erro permanente" },
+];
 
 function normalizeSearch(value: string) {
   return value
@@ -161,7 +131,7 @@ function formatUserCell(row: MobileTransmissionLog) {
 function getLogExportValue(row: MobileTransmissionLog, columnKey: string) {
   switch (columnKey) {
     case "createdAt":
-      return `${formatDateTime(row.createdAt)} | ${formatDuration(row.durationMs)}`;
+      return `${formatTransmissionDateTime(row.createdAt)} | ${formatTransmissionDuration(row.durationMs)}`;
     case "user":
       return formatUserCell(row);
     case "routine":
@@ -179,6 +149,11 @@ function getLogExportValue(row: MobileTransmissionLog, columnKey: string) {
 
 export default function MobileSyncLogsPage() {
   const { token, userId } = useAuth();
+  const [searchParams] = useSearchParams();
+  const deviceInstallationIdFilter =
+    searchParams.get("deviceInstallationId")?.trim() ||
+    searchParams.get("deviceId")?.trim() ||
+    undefined;
   const isAdmin = userId === 0;
   const { applied, draft, setDraft, setApplied } = useFilterDraft<Filters>(INITIAL_FILTERS);
 
@@ -208,10 +183,12 @@ export default function MobileSyncLogsPage() {
 
       try {
         const response = await mobileSyncLogsApi.list(token, nextPage, nextPageSize, {
+          deviceInstallationId: deviceInstallationIdFilter,
           initialDate: filters.initialDate || undefined,
           finalDate: filters.finalDate || undefined,
           userId: filters.user?.id,
           routineType: filters.routineType || undefined,
+          status: filters.status || undefined,
           storeIds: filters.storeIds,
         });
 
@@ -231,93 +208,11 @@ export default function MobileSyncLogsPage() {
         setLoading(false);
       }
     },
-    [token],
+    [deviceInstallationIdFilter, token],
   );
 
   const columns: Column<MobileTransmissionLog>[] = useMemo(
-    () => [
-      {
-        key: "createdAt",
-        header: "Data/Hora",
-        width: 180,
-        cell: (row) => (
-          <div className="leading-tight">
-            <div>{formatDateTime(row.createdAt)}</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              {formatDuration(row.durationMs)}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: "user",
-        header: "Usuario",
-        width: 220,
-        cell: (row) => (
-          <div className="leading-tight">
-            <div className="font-medium">{row.userName ?? `Usuario #${row.userId}`}</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              {row.userEmail ?? "-"}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: "routine",
-        header: "Tipo",
-        width: 120,
-        cell: (row) => (
-          <Tag className={routineClassName(row.routineType)}>{row.routineLabel}</Tag>
-        ),
-      },
-      {
-        key: "store",
-        header: "Loja",
-        width: 180,
-        cell: (row) => row.storeLabel ?? "-",
-      },
-      {
-        key: "status",
-        header: "Status",
-        width: 150,
-        cell: (row) => (
-          <Tag className={statusClassName(row.status)}>{row.statusLabel}</Tag>
-        ),
-      },
-      {
-        key: "summary",
-        header: "Resumo da transmissao",
-        width: 380,
-        overflow: "wrap",
-        cell: (row) => (
-          <div className="max-w-[380px] leading-tight">
-            <div>{row.summary}</div>
-            <div className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {row.aggregateKey ?? row.eventId}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: "details",
-        header: "Detalhes",
-        width: 110,
-        align: "center",
-        cell: (row) => (
-          <button
-            type="button"
-            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-md border border-neutral-300 px-2 py-1 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-600 dark:text-neutral-100 dark:hover:bg-neutral-800"
-            onClick={(event) => {
-              event.stopPropagation();
-              setSelectedItem(row);
-            }}
-          >
-            <InfoOutlinedIcon sx={{ fontSize: 16 }} />
-            Ver
-          </button>
-        ),
-      },
-    ],
+    () => buildTransmissionLogColumns(setSelectedItem),
     [],
   );
 
@@ -393,6 +288,12 @@ export default function MobileSyncLogsPage() {
   const pageInner = (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-4 text-neutral-800 dark:text-neutral-100 md:p-6">
       <div className="mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-col gap-3 overflow-hidden">
+        {deviceInstallationIdFilter && (
+          <div className="flex-none rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
+            Exibindo somente transmissões correlacionadas pelo identificador da instalação{" "}
+            <span className="font-mono">{deviceInstallationIdFilter}</span>.
+          </div>
+        )}
         <form
           onSubmit={handleSubmit}
           className="flex-none rounded-lg border border-neutral-200 bg-white/95 p-4 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark"
@@ -409,7 +310,7 @@ export default function MobileSyncLogsPage() {
               />
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-3">
               <label className={fieldLabelClass}>Usuario</label>
               <RemoteCodeDescriptionLookup
                 value={draft.user}
@@ -438,7 +339,22 @@ export default function MobileSyncLogsPage() {
               />
             </div>
 
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-2">
+              <DefaultSelect
+                label="Status"
+                value={draft.status}
+                onChangeValue={(value) =>
+                  setDraft({
+                    status: String(value || "") as Filters["status"],
+                  })
+                }
+                options={STATUS_OPTIONS}
+                paramKey="status"
+                replaceHistory
+              />
+            </div>
+
+            <div className="lg:col-span-2">
               <label className={fieldLabelClass}>Loja</label>
               <StoreMultiSelect
                 permissionCode={VIEW_PERMISSION}

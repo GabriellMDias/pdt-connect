@@ -50,10 +50,14 @@ export type PaginatedMobileTransmissionLogs = {
 };
 
 export type MobileTransmissionLogFilters = {
+  deviceInstallationId?: string;
+  /** Alias legado aceito apenas pela tela independente. */
+  deviceId?: string;
   initialDate?: string;
   finalDate?: string;
   userId?: number;
   routineType?: MobileSyncLogRoutineType;
+  status?: MobileSyncLogStatus;
   storeIds?: Array<number | string>;
 };
 

@@ -24,6 +24,7 @@ import {
   requestWithDeviceToken,
   rotateDeviceToken,
 } from '@/src/features/device-auth/api/device-auth-api';
+import { prepareDeviceRegistrationMetadata } from '@/src/features/device-auth/services/device-metadata.service';
 
 let accessToken: string | null = null;
 let accessTokenExpiresAt = 0;
@@ -80,15 +81,20 @@ async function registerCurrentInstallation(
   if (registrationPromise) return registrationPromise;
   registrationPromise = (async () => {
     const installationId = await ensureSyncDeviceId();
+    const state = await getDeviceAuthState();
+    const metadata = await prepareDeviceRegistrationMetadata({
+      installationId,
+      existingDeviceId: state?.device_id,
+    });
     const registrationKey = await getOrCreateDeviceRegistrationKey();
     try {
       const response = await registerDevice(
         {
           installationId,
-          deviceName:
-            Application.applicationName || `PDT Connect ${installationId.slice(0, 8)}`,
+          deviceName: metadata.deviceName,
           platform: Platform.OS === 'ios' ? 'ios' : 'android',
           appVersion: Application.nativeApplicationVersion ?? undefined,
+          deviceModel: metadata.deviceModel,
           registrationKey,
           storeIds: Array.from(new Set(storeIds.filter((storeId) => storeId > 0))),
         },

@@ -10,6 +10,8 @@ import { DeviceRegistrationRateLimitGuard } from "./device-registration-rate-lim
 import { DeviceJwtStrategy } from "./device-jwt.strategy";
 import { DeviceSyncController } from "./device-sync.controller";
 import { MobileDeviceController } from "./mobile-device.controller";
+import { MobileDeviceAdminController } from "./mobile-device-admin.controller";
+import { MobileDeviceAdminService } from "./mobile-device-admin.service";
 import { MobileDeviceService } from "./mobile-device.service";
 
 @Module({
@@ -29,9 +31,14 @@ import { MobileDeviceService } from "./mobile-device.service";
       }),
     }),
   ],
-  controllers: [MobileDeviceController, DeviceSyncController],
+  controllers: [
+    MobileDeviceController,
+    DeviceSyncController,
+    MobileDeviceAdminController,
+  ],
   providers: [
     MobileDeviceService,
+    MobileDeviceAdminService,
     DeviceJwtStrategy,
     DeviceAuthGuard,
     DeviceRegistrationRateLimitGuard,

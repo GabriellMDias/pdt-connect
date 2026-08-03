@@ -24,6 +24,8 @@ test('fluxos principais mantêm os textos críticos em Português Brasileiro', (
   assert.match(readProjectFile('src/features/auth/components/login-screen.tsx'), /Última sincronização/);
   assert.match(readProjectFile('src/features/settings/components/settings-screen.tsx'), /Digitação de quantidades/);
   assert.match(readProjectFile('src/features/settings/components/settings-screen.tsx'), /Transmissão automática/);
+  assert.match(readProjectFile('src/features/settings/components/settings-screen.tsx'), /Nome do dispositivo/);
+  assert.match(readProjectFile('src/features/settings/components/settings-screen.tsx'), /Usar modelo do aparelho/);
   assert.match(readProjectFile('src/features/sync/components/blocking-sync-modal.tsx'), /Cancelar sincronização/);
   assert.match(readProjectFile('src/features/transmission/components/blocking-transmission-modal.tsx'), /Cancelar transmissão/);
   assert.match(readProjectFile('src/components/ui/Select.tsx'), /Nenhuma opção disponível/);

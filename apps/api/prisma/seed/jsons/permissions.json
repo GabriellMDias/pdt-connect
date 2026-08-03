@@ -149,6 +149,26 @@
     "useStorePermission": true
   },
   {
+    "code": "mobile-devices:consultar",
+    "label": "Consultar dispositivos mobile",
+    "useStorePermission": true
+  },
+  {
+    "code": "mobile-device-audit:consultar",
+    "label": "Consultar auditoria de dispositivos mobile",
+    "useStorePermission": true
+  },
+  {
+    "code": "mobile-devices:administrar",
+    "label": "Administrar dispositivos mobile",
+    "useStorePermission": true
+  },
+  {
+    "code": "mobile-device-sessions:revogar",
+    "label": "Encerrar credenciais de dispositivos mobile",
+    "useStorePermission": true
+  },
+  {
     "code": "mobile:provisionarDispositivo",
     "label": "Provisionar dispositivos mobile",
     "useStorePermission": true
