@@ -1,0 +1,44 @@
+import type { TransmissionRoutineCode } from '@/src/database/types';
+
+export type TransmissionRoutineDefinition = {
+  code: TransmissionRoutineCode;
+  label: string;
+  eventTypePrefix: string;
+};
+
+const ROUTINES_BY_EVENT_NAMESPACE: Readonly<
+  Record<string, TransmissionRoutineDefinition>
+> = {
+  rupture: {
+    code: 'rupture',
+    label: 'Perdas e quebras',
+    eventTypePrefix: 'rupture.',
+  },
+  exchange: {
+    code: 'exchange',
+    label: 'Trocas',
+    eventTypePrefix: 'exchange.',
+  },
+  consumption: {
+    code: 'consumption',
+    label: 'Consumos',
+    eventTypePrefix: 'consumption.',
+  },
+  production: {
+    code: 'production',
+    label: 'Produção',
+    eventTypePrefix: 'production.',
+  },
+  balance: {
+    code: 'balance',
+    label: 'Balanço',
+    eventTypePrefix: 'balance.',
+  },
+};
+
+export function resolveTransmissionRoutine(
+  eventTypeOrPrefix: string | null | undefined,
+): TransmissionRoutineDefinition | null {
+  const namespace = eventTypeOrPrefix?.split('.')[0]?.trim() ?? '';
+  return ROUTINES_BY_EVENT_NAMESPACE[namespace] ?? null;
+}

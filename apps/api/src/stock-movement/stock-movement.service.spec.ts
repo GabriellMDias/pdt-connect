@@ -93,6 +93,7 @@ describe("StockMovementService", () => {
     expect(result.stockProductId).toBe(191);
     expect(result.movedQuantity).toBe(3);
     expect(result.stockAfter).toBe(7);
+    expect(queryMock.mock.calls[0]?.[0]).toContain("FOR UPDATE OF pc");
 
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logestoque"),

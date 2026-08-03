@@ -15,11 +15,6 @@ gradle.beforeProject { project ->
   }
 
   project.pluginManager.withPlugin('com.android.application') {
-    def android = project.extensions.findByName('android')
-    if (android == null) {
-      throw new GradleException('Android Gradle plugin was not configured for :app.')
-    }
-
     def versionNameValue = System.getenv('PDT_ANDROID_VERSION_NAME')
     def versionCodeValue = System.getenv('PDT_ANDROID_VERSION_CODE')
     if (versionNameValue == null || versionNameValue.trim().isEmpty()) {
@@ -28,9 +23,7 @@ gradle.beforeProject { project ->
     if (versionCodeValue == null || !(versionCodeValue ==~ /^[1-9][0-9]*$/)) {
       throw new GradleException('PDT_ANDROID_VERSION_CODE must be a positive integer.')
     }
-
-    android.defaultConfig.versionName = versionNameValue
-    android.defaultConfig.versionCode = Integer.parseInt(versionCodeValue)
+    def versionCodeInteger = Integer.parseInt(versionCodeValue)
 
     def signingValues = [
       storeFile: System.getenv('ANDROID_RELEASE_STORE_FILE'),
@@ -45,15 +38,60 @@ gradle.beforeProject { project ->
       throw new GradleException('Release signing was not supplied by the local build preflight.')
     }
 
-    def signingConfig = android.signingConfigs.findByName('pdtLocalRelease')
-    if (signingConfig == null) {
-      signingConfig = android.signingConfigs.create('pdtLocalRelease')
+    def androidComponents = project.extensions.findByName('androidComponents')
+    if (androidComponents == null) {
+      throw new GradleException('Android Components extension was not configured for :app.')
     }
-    signingConfig.storeFile = project.file(signingValues.storeFile)
-    signingConfig.storePassword = signingValues.storePassword
-    signingConfig.keyAlias = signingValues.keyAlias
-    signingConfig.keyPassword = signingValues.keyPassword
 
-    android.buildTypes.getByName('release').signingConfig = signingConfig
+    androidComponents.finalizeDsl { android ->
+      android.defaultConfig.versionName = versionNameValue
+      android.defaultConfig.versionCode = versionCodeInteger
+
+      def signingConfig = android.signingConfigs.findByName('pdtLocalRelease')
+      if (signingConfig == null) {
+        signingConfig = android.signingConfigs.create('pdtLocalRelease')
+      }
+      signingConfig.storeFile = project.file(signingValues.storeFile)
+      signingConfig.storePassword = signingValues.storePassword
+      signingConfig.keyAlias = signingValues.keyAlias
+      signingConfig.keyPassword = signingValues.keyPassword
+      android.buildTypes.getByName('release').signingConfig = signingConfig
+    }
+
+    def releaseOutputs = []
+    androidComponents.onVariants(
+      androidComponents.selector().withBuildType('release')
+    ) { variant ->
+      variant.outputs.each { output ->
+        output.versionName.set(versionNameValue)
+        output.versionCode.set(versionCodeInteger)
+        releaseOutputs.add(output)
+      }
+    }
+
+    project.tasks.register('validatePdtReleaseMetadata') {
+      group = 'verification'
+      description = 'Validates the release version injected by the PDT local build tooling.'
+      doLast {
+        if (releaseOutputs.isEmpty()) {
+          throw new GradleException('No Android release variant was found for metadata validation.')
+        }
+        releaseOutputs.each { output ->
+          def actualVersionName = output.versionName.get()
+          def actualVersionCode = output.versionCode.get()
+          if (
+            actualVersionName != versionNameValue ||
+            actualVersionCode != versionCodeInteger
+          ) {
+            throw new GradleException(
+              "Release metadata mismatch: ${actualVersionName} (${actualVersionCode}); expected ${versionNameValue} (${versionCodeInteger})."
+            )
+          }
+        }
+        logger.lifecycle(
+          "PDT release metadata: ${versionNameValue} (${versionCodeInteger})"
+        )
+      }
+    }
   }
 }

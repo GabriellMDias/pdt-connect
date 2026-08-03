@@ -9,6 +9,7 @@ import {
   completeTransmissionCancellation,
   createTransmissionJobSnapshot,
   getActiveTransmissionJob,
+  getOldestRetransmittableSyncOutboxEvent,
   getTransmissionJobById,
   markTransmissionWaitingForNetwork,
   recoverAbandonedSyncOutboxEvents,
@@ -30,6 +31,8 @@ import { notifyTransmissionJobChanged } from '@/src/features/transmission/servic
 import { notifyTransmissionDataChanged } from '@/src/features/transmission/services/transmission-data-events';
 import { transmissionMustWaitForSync } from '@/src/features/background-jobs/background-job-coordinator';
 import { shouldSilentlyAcknowledgeTransmissionResult } from '@/src/features/transmission/components/transmission-modal-policy';
+import { resolveTransmissionRoutine } from '@/src/features/transmission/engine/transmission-routines';
+import { shouldStartTransmissionWorker } from '@/src/features/transmission/engine/transmission-policy';
 
 const CANCELLATION_SETTLE_TIMEOUT_MS = 20_000;
 const CANCELLATION_POLL_INTERVAL_MS = 250;
@@ -44,6 +47,28 @@ export type EnqueueTransmissionInput = {
   storeId: number;
   triggerSource: 'user' | 'auto_after_save';
 };
+
+async function createRecoveryJobFromOldestEligibleEvent(
+  createdAt: string,
+): Promise<TransmissionJobRow | null> {
+  const oldest = await getOldestRetransmittableSyncOutboxEvent(createdAt);
+  if (!oldest) return null;
+  const routine = resolveTransmissionRoutine(oldest.event_type);
+  if (!routine) return null;
+
+  const result = await createTransmissionJobSnapshot({
+    jobId: Crypto.randomUUID(),
+    routineCode: routine.code,
+    routineLabel: routine.label,
+    eventTypePrefix: routine.eventTypePrefix,
+    aggregateKeyPrefix: null,
+    triggeredByUserId: oldest.user_id,
+    storeId: oldest.store_id,
+    triggerSource: 'auto_after_save',
+    createdAt,
+  });
+  return result.job;
+}
 
 async function requestAndroidNotificationPermission(): Promise<void> {
   if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return;
@@ -135,6 +160,9 @@ export async function runTransmissionAndReportNative(payload: {
       );
     }
     await acknowledgeAutomaticResult(payload.jobId);
+    if (['success', 'partial_success', 'failed'].includes(outcome.state)) {
+      await resumePersistedTransmission();
+    }
     return outcome;
   } catch (error) {
     if (payload.reportNative && PdtSyncWorker) {
@@ -154,8 +182,12 @@ if (!TaskManager.isTaskDefined(TRANSMISSION_RECOVERY_TASK_NAME)) {
   TaskManager.defineTask(TRANSMISSION_RECOVERY_TASK_NAME, async () => {
     try {
       await bootstrapDatabase();
-      await recoverAbandonedTransmissionJobs(new Date().toISOString());
-      const job = await getActiveTransmissionJob();
+      const now = new Date().toISOString();
+      await recoverAbandonedTransmissionJobs(now);
+      await recoverAbandonedSyncOutboxEvents(now);
+      const job =
+        (await getActiveTransmissionJob()) ??
+        (await createRecoveryJobFromOldestEligibleEvent(now));
       if (!job) {
         await unregisterTransmissionRecoveryTask();
         return BackgroundTask.BackgroundTaskResult.Success;
@@ -207,7 +239,11 @@ export async function enqueuePersistedTransmission(
     };
   }
 
-  if (result.created) {
+  const runnableJob = result.job;
+  if (
+    runnableJob &&
+    shouldStartTransmissionWorker(runnableJob.status, result.queuedBehindSync)
+  ) {
     await enqueueNativeOrLocal(jobId);
   }
   notifyTransmissionJobChanged();
@@ -220,8 +256,14 @@ export async function resumePersistedTransmission(): Promise<void> {
   await recoverAbandonedTransmissionJobs(now);
   await recoverAbandonedSyncOutboxEvents(now);
   if (await transmissionMustWaitForSync()) return;
-  const job = await getActiveTransmissionJob();
-  if (!job) return;
+  const job =
+    (await getActiveTransmissionJob()) ??
+    (await createRecoveryJobFromOldestEligibleEvent(now));
+  if (!job) {
+    await unregisterTransmissionRecoveryTask().catch(() => undefined);
+    return;
+  }
+  await registerTransmissionRecoveryTask().catch(() => undefined);
   if (job.status === 'cancelling') {
     const leaseActive = Boolean(
       job.execution_id &&

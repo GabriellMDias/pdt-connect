@@ -22,6 +22,13 @@ class TestJwtAuthGuard implements CanActivate {
 describe('MobileSyncController', () => {
   let app: INestApplication;
 
+  const buildEvent = (index: number) => ({
+    eventId: `00000000-0000-4000-8000-${index.toString().padStart(12, '0')}`,
+    eventType: 'mobile.noop',
+    schemaVersion: 1,
+    payload: { index },
+  });
+
   const mobileSyncServiceMock = {
     pushEvents: jest.fn().mockResolvedValue({
       acknowledgements: [],
@@ -85,6 +92,31 @@ describe('MobileSyncController', () => {
           },
         ],
       })
+      .expect(400);
+
+    expect(mobileSyncServiceMock.pushEvents).not.toHaveBeenCalled();
+  });
+
+  it('aceita exatamente 25 eventos', async () => {
+    const events = Array.from({ length: 25 }, (_, index) => buildEvent(index + 1));
+
+    await request(app.getHttpServer())
+      .post('/mobile-sync/events/push')
+      .send({ events })
+      .expect(200);
+
+    expect(mobileSyncServiceMock.pushEvents).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 10 }),
+      expect.objectContaining({ events }),
+    );
+  });
+
+  it('rejeita 26 eventos antes de chamar o servico', async () => {
+    const events = Array.from({ length: 26 }, (_, index) => buildEvent(index + 1));
+
+    await request(app.getHttpServer())
+      .post('/mobile-sync/events/push')
+      .send({ events })
       .expect(400);
 
     expect(mobileSyncServiceMock.pushEvents).not.toHaveBeenCalled();

@@ -19,6 +19,7 @@ import { migration017CreateDeviceAuthAndOfflineUsers } from '@/src/database/migr
 import { migration018AddSyncJobCancellation } from '@/src/database/migrations/018-sync-job-cancellation';
 import { migration019AddSyncOperationProgress } from '@/src/database/migrations/019-sync-operation-progress';
 import { migration020CreateTransmissionJobs } from '@/src/database/migrations/020-transmission-jobs';
+import { migration021RecoverUnconfirmedOutbox } from '@/src/database/migrations/021-recover-unconfirmed-outbox';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -41,6 +42,7 @@ export const migrations: readonly Migration[] = [
   migration018AddSyncJobCancellation,
   migration019AddSyncOperationProgress,
   migration020CreateTransmissionJobs,
+  migration021RecoverUnconfirmedOutbox,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

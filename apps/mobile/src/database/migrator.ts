@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase, runInTransaction } from '@/src/database/client';
 import { LATEST_MIGRATION_VERSION, migrations } from '@/src/database/migrations/index';
+import { KNOWN_SCHEMA_REPAIR_PLANS } from '@/src/database/schema-repair-policy';
 
 const DB_LOG_PREFIX = '[mobile-db:migrator]';
 
@@ -42,25 +43,28 @@ async function applyPendingMigrations(db: SQLiteDatabase): Promise<void> {
 }
 
 async function repairKnownSchemaDrift(db: SQLiteDatabase): Promise<void> {
-  const syncJobsTable = await db.getFirstAsync<{ name: string }>(
-    `
-      SELECT name
-      FROM sqlite_master
-      WHERE type = 'table' AND name = 'sync_jobs'
-      LIMIT 1
-    `,
-  );
-  if (syncJobsTable) return;
+  for (const repair of KNOWN_SCHEMA_REPAIR_PLANS) {
+    const table = await db.getFirstAsync<{ name: string }>(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1`,
+      [repair.table],
+    );
+    if (table) continue;
 
-  const repairMigration = migrations.find(
-    (migration) => migration.version === LATEST_MIGRATION_VERSION,
-  );
-  if (!repairMigration) return;
+    const repairMigrations = repair.migrationNames.map((migrationName) => {
+      const migration = migrations.find((candidate) => candidate.name === migrationName);
+      if (!migration) {
+        throw new Error(`Migration de reparo nao encontrada: ${migrationName}.`);
+      }
+      return migration;
+    });
 
-  console.warn(`${DB_LOG_PREFIX} repairing missing sync_jobs table at latest schema`);
-  await runInTransaction(db, async (transaction) => {
-    await repairMigration.up(transaction as SQLiteDatabase);
-  });
+    console.warn(`${DB_LOG_PREFIX} repairing missing ${repair.table} table`);
+    await runInTransaction(db, async (transaction) => {
+      for (const migration of repairMigrations) {
+        await migration.up(transaction as SQLiteDatabase);
+      }
+    });
+  }
 }
 
 export async function bootstrapDatabase(db?: SQLiteDatabase): Promise<void> {

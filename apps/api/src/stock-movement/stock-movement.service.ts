@@ -568,6 +568,7 @@ export class StockMovementService {
         WHERE pc.id_loja = $1
           AND pc.id_produto = $2
         LIMIT 1
+        FOR UPDATE OF pc
       `,
       [storeId, productId],
     );

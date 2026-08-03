@@ -1,14 +1,6 @@
 import type { SyncDispatchResult } from '@/src/features/mobile-sync/types';
-import type { TransmissionRoutineCode } from '@/src/database/types';
 import { enqueuePersistedTransmission } from '@/src/features/transmission/background/transmission-scheduler';
-
-const ROUTINES: Record<string, { code: TransmissionRoutineCode; label: string }> = {
-  rupture: { code: 'rupture', label: 'Perdas e quebras' },
-  exchange: { code: 'exchange', label: 'Trocas' },
-  consumption: { code: 'consumption', label: 'Consumos' },
-  production: { code: 'production', label: 'Produção' },
-  balance: { code: 'balance', label: 'Balanço' },
-};
+import { resolveTransmissionRoutine } from '@/src/features/transmission/engine/transmission-routines';
 
 type EnqueuePendingSyncOutboxInput = {
   userId: number;
@@ -27,14 +19,14 @@ export async function enqueuePendingSyncOutbox(
     throw new Error('Selecione uma loja antes de transmitir os lançamentos.');
   }
   const prefix = payload.eventTypePrefix?.replace(/\.$/, '') ?? '';
-  const routine = ROUTINES[prefix];
+  const routine = resolveTransmissionRoutine(prefix);
   if (!routine) {
     throw new Error(`A rotina ${payload.scope} ainda não possui adapter de transmissão.`);
   }
   const result = await enqueuePersistedTransmission({
     routineCode: routine.code,
     routineLabel: routine.label,
-    eventTypePrefix: payload.eventTypePrefix ?? `${prefix}.`,
+    eventTypePrefix: payload.eventTypePrefix ?? routine.eventTypePrefix,
     aggregateKeyPrefix: payload.aggregateKeyPrefix ?? null,
     triggeredByUserId: payload.userId,
     storeId: payload.storeId,

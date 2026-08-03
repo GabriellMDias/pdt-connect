@@ -6,7 +6,6 @@ import {
   completeTransmissionCancellation,
   confirmTransmissionBatch,
   failTransmissionBatch,
-  failTransmissionJob,
   finishTransmissionJob,
   getTransmissionJobById,
   recoverAbandonedSyncOutboxEvents,
@@ -27,9 +26,9 @@ import {
 import {
   classifyTransmissionError,
   computeTransmissionBackoffMs,
+  limitTransmissionRequestBatch,
   TRANSMISSION_BATCH_SIZE,
   TRANSMISSION_JOB_LEASE_MS,
-  TRANSMISSION_MAX_ATTEMPTS,
 } from '@/src/features/transmission/engine/transmission-policy';
 import {
   createTransmissionCancellationContext,
@@ -198,8 +197,9 @@ export async function executePersistedTransmissionJob(payload: {
 
       await cancellation.throwIfRequested();
       try {
+        const requestEvents = limitTransmissionRequestBatch(claimedEvents);
         const response = await pushMobileSyncEvents({
-          events: claimedEvents.map(mapEventToEnvelope),
+          events: requestEvents.map(mapEventToEnvelope),
           signal: cancellation.signal,
         });
         const current = await confirmTransmissionBatch({
@@ -252,6 +252,9 @@ export async function executePersistedTransmissionJob(payload: {
       return { jobId: job.job_id, state: 'failed', shouldNativeRetry: false };
     }
     await reportProgress(finished, payload.onProgress);
+    if (finished.status === 'retry' || finished.status === 'waiting_network') {
+      return { jobId: job.job_id, state: 'retry', shouldNativeRetry: true };
+    }
     return terminalOutcome(finished);
   } catch (error) {
     if (error instanceof TransmissionCancelledError || (await cancellation.isRequested())) {
@@ -284,25 +287,6 @@ export async function executePersistedTransmissionJob(payload: {
             }
           : classifyTransmissionError(error);
     const current = await getTransmissionJobById(job.job_id);
-    const attemptsExhausted = (current?.attempt_count ?? job.attempt_count) >= TRANSMISSION_MAX_ATTEMPTS;
-    if (classified.retryable && !attemptsExhausted) {
-      const waitingForNetwork =
-        classified.errorClass === 'network' || classified.errorClass === 'timeout';
-      await setTransmissionJobWaiting({
-        jobId: job.job_id,
-        executionId: payload.executionId,
-        status: waitingForNetwork ? 'waiting_network' : 'retry',
-        errorClass: classified.errorClass,
-        errorMessage: classified.message,
-        nextAttemptAt: waitingForNetwork
-          ? null
-          : nextAttemptAt(current?.attempt_count ?? job.attempt_count),
-        updatedAt: new Date().toISOString(),
-      });
-      notifyTransmissionJobChanged();
-      return { jobId: job.job_id, state: 'retry', shouldNativeRetry: true };
-    }
-
     if (claimedEvents.length > 0) {
       await failTransmissionBatch({
         jobId: job.job_id,
@@ -310,22 +294,26 @@ export async function executePersistedTransmissionJob(payload: {
         errorClass: classified.errorClass,
         errorMessage: classified.message,
         httpStatus: classified.httpStatus,
-        retryable: false,
+        retryable: true,
         updatedAt: new Date().toISOString(),
         nextAttemptAt,
       });
     }
-    await failTransmissionJob({
+    const waitingForNetwork =
+      classified.errorClass === 'network' || classified.errorClass === 'timeout';
+    await setTransmissionJobWaiting({
       jobId: job.job_id,
       executionId: payload.executionId,
+      status: waitingForNetwork ? 'waiting_network' : 'retry',
       errorClass: classified.errorClass,
-      errorMessage: attemptsExhausted
-        ? `Limite de tentativas atingido. ${classified.message}`
-        : classified.message,
+      errorMessage: classified.message,
+      nextAttemptAt: waitingForNetwork
+        ? null
+        : nextAttemptAt(current?.attempt_count ?? job.attempt_count),
       updatedAt: new Date().toISOString(),
     });
     notifyTransmissionJobChanged();
-    return { jobId: job.job_id, state: 'failed', shouldNativeRetry: false };
+    return { jobId: job.job_id, state: 'retry', shouldNativeRetry: true };
   } finally {
     if (heartbeat) clearInterval(heartbeat);
     cancellation.release();

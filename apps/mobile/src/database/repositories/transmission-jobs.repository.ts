@@ -8,189 +8,32 @@ import type {
 } from '@/src/database/types';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 import {
-  calculateTransmissionProgress,
-  calculateTransmissionPendingItems,
-  isActiveTransmissionStatus,
+  indexUnequivocalTransmissionAcknowledgements,
+  normalizeTransmissionBatchSize,
   resolveTransmissionAcknowledgement,
   resolveTransmissionTerminalStatus,
-  TRANSMISSION_MAX_ATTEMPTS,
 } from '@/src/features/transmission/engine/transmission-policy';
 import type { RemoteMobileSyncAcknowledgement } from '@/src/features/mobile-sync/types';
 import {
   markSyncOutboxEventFailure,
   markSyncOutboxEventSuccess,
 } from '@/src/database/repositories/sync-outbox.repository';
+import {
+  createTransmissionJobSnapshotInTransaction,
+  updateTransmissionJobCounters as updateJobCounters,
+} from '@/src/database/repositories/transmission-job-snapshot';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
   return db ?? (await getReadyDatabase());
-}
-
-async function updateJobCounters(
-  transaction: DatabaseExecutor,
-  jobId: string,
-  updatedAt: string,
-): Promise<TransmissionJobRow> {
-  const counters = await transaction.getFirstAsync<{
-    total_items: number;
-    transmitted_items: number;
-    failed_items: number;
-  }>(
-    `
-      SELECT
-        COUNT(*) AS total_items,
-        SUM(CASE WHEN status = 'transmitted' THEN 1 ELSE 0 END) AS transmitted_items,
-        SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_items
-      FROM transmission_job_items
-      WHERE job_id = ?
-    `,
-    [jobId],
-  );
-  const total = Number(counters?.total_items ?? 0);
-  const transmitted = Number(counters?.transmitted_items ?? 0);
-  const failed = Number(counters?.failed_items ?? 0);
-  const pending = calculateTransmissionPendingItems(total, transmitted, failed);
-
-  await transaction.runAsync(
-    `
-      UPDATE transmission_jobs
-      SET
-        total_items = ?,
-        transmitted_items = ?,
-        failed_items = ?,
-        pending_items = ?,
-        progress_percent = ?,
-        updated_at = ?
-      WHERE job_id = ?
-    `,
-    [
-      total,
-      transmitted,
-      failed,
-      pending,
-      calculateTransmissionProgress(transmitted, total),
-      updatedAt,
-      jobId,
-    ],
-  );
-
-  const job = await transaction.getFirstAsync<TransmissionJobRow>(
-    'SELECT * FROM transmission_jobs WHERE job_id = ? LIMIT 1',
-    [jobId],
-  );
-  if (!job) throw new Error('O job de transmissão não foi encontrado.');
-  return job;
 }
 
 export async function createTransmissionJobSnapshot(
   input: TransmissionSnapshotInput,
 ): Promise<{ job: TransmissionJobRow | null; created: boolean; queuedBehindSync: boolean }> {
   const db = await getReadyDatabase();
-  return runInTransaction(db, async (transaction) => {
-    const existing = await transaction.getFirstAsync<TransmissionJobRow>(
-      `
-        SELECT * FROM transmission_jobs
-        WHERE status IN ('pending', 'running', 'waiting_network', 'retry', 'cancelling')
-        ORDER BY created_at ASC
-        LIMIT 1
-      `,
-    );
-    if (existing && isActiveTransmissionStatus(existing.status)) {
-      return { job: existing, created: false, queuedBehindSync: false };
-    }
-
-    const activeSync = await transaction.getFirstAsync<{ job_id: string }>(
-      `
-        SELECT job_id FROM sync_jobs
-        WHERE status IN ('pending', 'running', 'waiting_network', 'waiting_auth', 'retry', 'cancelling')
-        ORDER BY created_at ASC
-        LIMIT 1
-      `,
-    );
-
-    const events = await transaction.getAllAsync<SyncOutboxEventRow>(
-      `
-        SELECT o.*
-        FROM sync_outbox_events o
-        WHERE o.store_id = ?
-          AND o.event_type LIKE ?
-          AND (? IS NULL OR o.aggregate_key LIKE ?)
-          AND (
-            o.status = 'pending'
-            OR o.status = 'sending'
-            OR (o.status = 'failed' AND o.failure_class = 'temporary')
-          )
-          AND NOT EXISTS (
-            SELECT 1
-            FROM transmission_job_items item
-            JOIN transmission_jobs job ON job.job_id = item.job_id
-            WHERE item.event_id = o.event_id
-              AND job.status IN ('pending', 'running', 'waiting_network', 'retry', 'cancelling')
-          )
-        ORDER BY o.created_at ASC, o.event_id ASC
-      `,
-      [
-        input.storeId,
-        `${input.eventTypePrefix}%`,
-        input.aggregateKeyPrefix ?? null,
-        input.aggregateKeyPrefix ? `${input.aggregateKeyPrefix}%` : null,
-      ],
-    );
-    if (events.length === 0) {
-      return { job: null, created: false, queuedBehindSync: Boolean(activeSync) };
-    }
-
-    await transaction.runAsync(
-      `
-        INSERT INTO transmission_jobs (
-          job_id, routine_code, routine_label, event_type_prefix,
-          aggregate_key_prefix, status, triggered_by_user_id, store_id,
-          total_items, transmitted_items, failed_items, pending_items,
-          progress_percent, created_at, updated_at, last_error_class,
-          trigger_source
-        ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 0, 0, ?, 0, ?, ?, 'none', ?)
-      `,
-      [
-        input.jobId,
-        input.routineCode,
-        input.routineLabel,
-        input.eventTypePrefix,
-        input.aggregateKeyPrefix ?? null,
-        input.triggeredByUserId ?? null,
-        input.storeId,
-        events.length,
-        events.length,
-        input.createdAt,
-        input.createdAt,
-        input.triggerSource,
-      ],
-    );
-
-    for (const event of events) {
-      await transaction.runAsync(
-        `
-          INSERT INTO transmission_job_items (
-            job_id, local_item_id, event_id, routine_code, status,
-            attempt_count, last_error_class, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, 'pending', 0, 'none', ?, ?)
-        `,
-        [
-          input.jobId,
-          event.aggregate_key,
-          event.event_id,
-          input.routineCode,
-          input.createdAt,
-          input.createdAt,
-        ],
-      );
-    }
-
-    const job = await transaction.getFirstAsync<TransmissionJobRow>(
-      'SELECT * FROM transmission_jobs WHERE job_id = ? LIMIT 1',
-      [input.jobId],
-    );
-    if (!job) throw new Error('O snapshot da transmissão não foi persistido.');
-    return { job, created: true, queuedBehindSync: Boolean(activeSync) };
-  });
+  return runInTransaction(db, (transaction) =>
+    createTransmissionJobSnapshotInTransaction(transaction, input),
+  );
 }
 
 export async function getTransmissionJobById(
@@ -314,9 +157,23 @@ async function reconcileAlreadyResolvedItems(
   );
   await transaction.runAsync(
     `
+      UPDATE sync_outbox_events
+      SET failure_class = 'temporary',
+          next_attempt_at = COALESCE(next_attempt_at, ?),
+          updated_at = ?
+      WHERE status = 'failed'
+        AND failure_class = 'permanent'
+        AND event_id IN (
+          SELECT event_id FROM transmission_job_items WHERE job_id = ?
+        )
+    `,
+    [updatedAt, updatedAt, jobId],
+  );
+  await transaction.runAsync(
+    `
       UPDATE transmission_job_items
       SET
-        status = 'failed',
+        status = 'retry',
         last_error = (
           SELECT o.last_error_message FROM sync_outbox_events o
           WHERE o.event_id = transmission_job_items.event_id
@@ -324,11 +181,11 @@ async function reconcileAlreadyResolvedItems(
         last_error_class = 'business',
         updated_at = ?
       WHERE job_id = ?
-        AND status NOT IN ('transmitted', 'failed')
+        AND status <> 'transmitted'
         AND EXISTS (
           SELECT 1 FROM sync_outbox_events o
           WHERE o.event_id = transmission_job_items.event_id
-            AND o.status = 'failed' AND o.failure_class = 'permanent'
+            AND o.status = 'failed'
         )
     `,
     [updatedAt, jobId],
@@ -354,30 +211,6 @@ export async function claimTransmissionJob(payload: {
 
     const current = await getTransmissionJobById(payload.jobId, transaction);
     if (!current || current.status === 'cancelling') return null;
-    if (current.attempt_count >= TRANSMISSION_MAX_ATTEMPTS) {
-      await transaction.runAsync(
-        `
-          UPDATE transmission_job_items
-          SET status = 'cancelled', updated_at = ?,
-              last_error = 'Limite de tentativas do job atingido; o evento permanece na outbox.',
-              last_error_class = 'unknown'
-          WHERE job_id = ? AND status IN ('pending', 'transmitting', 'retry')
-        `,
-        [payload.claimedAt, payload.jobId],
-      );
-      await transaction.runAsync(
-        `
-          UPDATE transmission_jobs
-          SET status = 'failed', completed_at = ?, updated_at = ?,
-              last_error = 'Limite de tentativas automáticas atingido.',
-              last_error_class = 'unknown', execution_id = NULL,
-              lock_owner = NULL, lock_expires_at = NULL
-          WHERE job_id = ?
-        `,
-        [payload.claimedAt, payload.claimedAt, payload.jobId],
-      );
-      return null;
-    }
     if (
       !['pending', 'waiting_network', 'retry', 'running'].includes(current.status) ||
       (current.next_attempt_at && current.next_attempt_at > payload.claimedAt) ||
@@ -422,6 +255,7 @@ export async function claimTransmissionBatch(payload: {
   leaseExpiresAt: string;
 }): Promise<SyncOutboxEventRow[]> {
   const db = await getReadyDatabase();
+  const batchLimit = normalizeTransmissionBatchSize(payload.limit);
   return runInTransaction(db, async (transaction) => {
     const job = await getTransmissionJobById(payload.jobId, transaction);
     if (
@@ -441,13 +275,13 @@ export async function claimTransmissionBatch(payload: {
           AND item.status IN ('pending', 'retry')
           AND (
             o.status = 'pending'
-            OR (o.status = 'failed' AND o.failure_class = 'temporary')
+            OR o.status = 'failed'
           )
           AND (o.next_attempt_at IS NULL OR o.next_attempt_at <= ?)
         ORDER BY item.id ASC
         LIMIT ?
       `,
-      [payload.jobId, payload.claimedAt, payload.limit],
+      [payload.jobId, payload.claimedAt, batchLimit],
     );
     for (const event of events) {
       await transaction.runAsync(
@@ -507,14 +341,14 @@ export async function confirmTransmissionBatch(payload: {
 }): Promise<TransmissionJobRow> {
   const db = await getReadyDatabase();
   return runInTransaction(db, async (transaction) => {
-    const acknowledgements = new Map(
-      payload.acknowledgements.map((acknowledgement) => [
-        acknowledgement.eventId,
-        acknowledgement,
-      ]),
-    );
+    const acknowledgementsByEventId =
+      indexUnequivocalTransmissionAcknowledgements(
+        payload.claimedEvents.map((event) => event.event_id),
+        payload.acknowledgements,
+      );
     for (const event of payload.claimedEvents) {
-      const acknowledgement = acknowledgements.get(event.event_id);
+      const acknowledgement =
+        acknowledgementsByEventId?.get(event.event_id) ?? null;
       const decision = resolveTransmissionAcknowledgement(
         acknowledgement?.status ?? null,
         event.attempt_count,
@@ -552,20 +386,14 @@ export async function confirmTransmissionBatch(payload: {
       await markSyncOutboxEventFailure(
         {
           eventId: event.event_id,
-          failureClass: decision.retryable ? 'temporary' : 'permanent',
+          failureClass: 'temporary',
           httpStatus: 200,
-          errorCode: decision.exhausted
-            ? 'retry_exhausted'
-            : acknowledgement?.errorCode ?? 'ack_missing',
-          errorMessage: decision.exhausted
-            ? 'Limite de tentativas automáticas atingido.'
-            : acknowledgement?.errorMessage ?? 'A API não retornou ACK para o evento.',
-          serverAckStatus: decision.exhausted
-            ? 'permanent_error'
-            : acknowledgement?.status ?? null,
-          nextAttemptAt: decision.retryable
-            ? payload.nextAttemptAt(event.attempt_count)
-            : null,
+          errorCode: acknowledgement?.errorCode ?? 'ack_missing_or_ambiguous',
+          errorMessage:
+            acknowledgement?.errorMessage ??
+            'A API não retornou um ACK inequívoco para o evento.',
+          serverAckStatus: acknowledgement?.status ?? null,
+          nextAttemptAt: payload.nextAttemptAt(event.attempt_count),
           updatedAt: payload.updatedAt,
         },
         transaction,
@@ -578,10 +406,11 @@ export async function confirmTransmissionBatch(payload: {
         `,
         [
           decision.itemStatus,
-          decision.exhausted
-            ? 'Limite de tentativas automáticas atingido.'
-            : acknowledgement?.errorMessage ?? 'A API não retornou ACK para o evento.',
-          decision.retryable ? 'http_transient' : 'business',
+          acknowledgement?.errorMessage ??
+            'A API não retornou um ACK inequívoco para o evento.',
+          acknowledgement?.status === 'permanent_error'
+            ? 'business'
+            : 'http_transient',
           payload.updatedAt,
           payload.jobId,
           event.event_id,
@@ -605,20 +434,14 @@ export async function failTransmissionBatch(payload: {
   const db = await getReadyDatabase();
   return runInTransaction(db, async (transaction) => {
     for (const event of payload.claimedEvents) {
-      const exhausted = event.attempt_count >= TRANSMISSION_MAX_ATTEMPTS;
-      const retryable = payload.retryable && !exhausted;
       await markSyncOutboxEventFailure(
         {
           eventId: event.event_id,
-          failureClass: retryable ? 'temporary' : 'permanent',
+          failureClass: 'temporary',
           httpStatus: payload.httpStatus,
-          errorCode: exhausted ? 'retry_exhausted' : payload.errorClass,
-          errorMessage: exhausted
-            ? `Limite de tentativas atingido. ${payload.errorMessage}`
-            : payload.errorMessage,
-          nextAttemptAt: retryable
-            ? payload.nextAttemptAt(event.attempt_count)
-            : null,
+          errorCode: payload.errorClass,
+          errorMessage: payload.errorMessage,
+          nextAttemptAt: payload.nextAttemptAt(event.attempt_count),
           updatedAt: payload.updatedAt,
         },
         transaction,
@@ -630,7 +453,7 @@ export async function failTransmissionBatch(payload: {
           WHERE job_id = ? AND event_id = ?
         `,
         [
-          retryable ? 'retry' : 'failed',
+          'retry',
           payload.errorMessage,
           payload.errorClass,
           payload.updatedAt,
@@ -790,6 +613,18 @@ export async function finishTransmissionJob(payload: {
   const db = await getReadyDatabase();
   return runInTransaction(db, async (transaction) => {
     const job = await updateJobCounters(transaction, payload.jobId, payload.updatedAt);
+    if (job.pending_items > 0) {
+      await transaction.runAsync(
+        `
+          UPDATE transmission_jobs
+          SET status = 'retry', updated_at = ?, next_attempt_at = ?,
+              execution_id = NULL, lock_owner = NULL, lock_expires_at = NULL
+          WHERE job_id = ? AND execution_id = ? AND status = 'running'
+        `,
+        [payload.updatedAt, payload.updatedAt, payload.jobId, payload.executionId],
+      );
+      return getTransmissionJobById(payload.jobId, transaction);
+    }
     const status = resolveTransmissionTerminalStatus({
       transmittedItems: job.transmitted_items,
       failedItems: job.failed_items,

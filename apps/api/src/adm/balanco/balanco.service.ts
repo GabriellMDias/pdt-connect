@@ -100,6 +100,13 @@ export class BalancoService {
       throw new BadRequestException('Quantidade total invalida para o balanco.');
     }
 
+    // Serializa contagens concorrentes do mesmo item, inclusive quando ainda
+    // nao existe linha em balancoestoque. O lock dura ate o commit do receipt.
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtext($1))',
+      [`mobile-sync:balance:${input.storeId}:${input.balanceId}:${input.productId}`],
+    );
+
     const balanceResponse = await client.query<BalanceHeaderRow>(
       `
         SELECT
@@ -112,6 +119,7 @@ export class BalancoService {
           ON teb.id = b.id_tipoestoquebalanco
         WHERE b.id = $1
           AND b.id_loja = $2
+        FOR SHARE OF b
         LIMIT 1
       `,
       [input.balanceId, input.storeId],
@@ -165,6 +173,7 @@ export class BalancoService {
         FROM balancoestoque
         WHERE id_balanco = $1
           AND id_produto = $2
+        FOR UPDATE
         LIMIT 1
       `,
       [input.balanceId, input.productId],

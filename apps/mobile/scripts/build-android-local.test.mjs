@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   artifactFilename,
   compareReleaseVersion,
+  gradlePreflightTaskArguments,
   missingSigningProperties,
   normalizeFingerprint,
   parseAaptBadging,
@@ -115,4 +117,26 @@ test("gera nomes previsíveis sem depender do nome interno do Gradle", () => {
     artifactFilename("2.6.1-beta 1", 10206, ".apk"),
     "pdt-connect-2.6.1-beta-1-10206-release.apk",
   );
+});
+
+test("valida os metadados Gradle depois da listagem de tasks", () => {
+  assert.deepEqual(
+    gradlePreflightTaskArguments(true, "overlay.gradle"),
+    [
+      ":app:tasks",
+      "--all",
+      ":app:validatePdtReleaseMetadata",
+      "--console=plain",
+      "--init-script",
+      "overlay.gradle",
+    ],
+  );
+
+  const overlay = readFileSync(
+    new URL("./android-local-build.init.gradle", import.meta.url),
+    "utf8",
+  );
+  assert.match(overlay, /androidComponents\.finalizeDsl/);
+  assert.match(overlay, /androidComponents\.onVariants/);
+  assert.match(overlay, /validatePdtReleaseMetadata/);
 });

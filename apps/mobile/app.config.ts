@@ -1,6 +1,5 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-const appJson = require("./app.json");
 const rootPackageJson = require("../../package.json");
 
 const PROD_API_URL = "https://connect.pilardaterra.com.br/api";
@@ -36,7 +35,7 @@ function resolveApiUrl(appEnv: "development" | "production"): string {
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const baseConfig = (appJson.expo ?? config) as ExpoConfig;
+  const baseConfig = config as ExpoConfig;
   const appEnv = resolveAppEnv();
   const apiUrl = resolveApiUrl(appEnv);
   const rootVersion = String(

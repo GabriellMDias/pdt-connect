@@ -1,7 +1,9 @@
 import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
 import {
+  ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsInt,
   IsNotEmpty,
@@ -85,8 +87,10 @@ export class MobileSyncEventDto {
 export class PushMobileSyncEventsDto {
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(25)
+  @ArrayUnique((event: MobileSyncEventDto) => event?.eventId)
   @ValidateNested({ each: true })
   @Type(() => MobileSyncEventDto)
-  @ApiProperty({ type: MobileSyncEventDto, isArray: true })
+  @ApiProperty({ type: MobileSyncEventDto, isArray: true, maxItems: 25 })
   events: MobileSyncEventDto[];
 }

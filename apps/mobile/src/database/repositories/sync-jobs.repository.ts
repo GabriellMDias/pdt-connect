@@ -40,7 +40,7 @@ export async function countPendingSyncOperations(
       WHERE (? IS NULL OR user_id = ?)
         AND (
           status = 'pending'
-          OR (status = 'failed' AND failure_class = 'temporary')
+          OR status = 'failed'
           OR status = 'sending'
         )
     `,

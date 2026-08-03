@@ -5,6 +5,7 @@ import type {
   RemoteMobileSyncEventEnvelope,
   RemoteMobileSyncPushResponse,
 } from '@/src/features/mobile-sync/types';
+import { limitTransmissionRequestBatch } from '@/src/features/transmission/engine/transmission-policy';
 
 export async function pushMobileSyncEvents(payload: {
   events: RemoteMobileSyncEventEnvelope[];
@@ -13,7 +14,7 @@ export async function pushMobileSyncEvents(payload: {
   return deviceRequest<RemoteMobileSyncPushResponse>({
     method: 'POST',
     url: '/mobile/sync/outbox',
-    data: { events: payload.events },
+    data: { events: limitTransmissionRequestBatch(payload.events) },
     signal: payload.signal,
   });
 }

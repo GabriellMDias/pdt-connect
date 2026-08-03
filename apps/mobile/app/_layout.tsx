@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppState } from 'react-native';
@@ -18,6 +18,7 @@ import {
 } from '@/src/features/sync/background/sync-scheduler';
 import { BlockingSyncModal } from '@/src/features/sync/components/blocking-sync-modal';
 import { BlockingTransmissionModal } from '@/src/features/transmission/components/blocking-transmission-modal';
+import { resumePersistedTransmission } from '@/src/features/transmission/background/transmission-scheduler';
 import { subscribeToLocalAuthorizationChanges } from '@/src/features/sync/services/sync-domain-events';
 import { StoreSelectionNoticeModal } from '@/src/features/auth/components/store-selection-notice-modal';
 
@@ -38,13 +39,16 @@ function RootNavigation() {
   );
   const startNetworkMonitor = useAuthStore((state) => state.startNetworkMonitor);
   const stopNetworkMonitor = useAuthStore((state) => state.stopNetworkMonitor);
+  const connectivityStatus = useAuthStore((state) => state.connectivityStatus);
   const status = useAuthStore((state) => state.status);
+  const previousConnectivityStatus = useRef(connectivityStatus);
   const { isDark } = useAppTheme();
 
   useEffect(() => {
     void (async () => {
       await bootstrap();
       await resumePersistedSync();
+      await resumePersistedTransmission();
     })();
     void startNetworkMonitor();
     void disablePeriodicSyncTask();
@@ -65,16 +69,27 @@ function RootNavigation() {
           await revalidateLocalSession();
           await useAuthStore.getState().prepareApp('app_resume');
           await resumePersistedSync();
+          await resumePersistedTransmission();
         })();
       }
     });
-
     return () => {
       appStateSubscription.remove();
       unsubscribeFromAuthorizationChanges();
       stopNetworkMonitor();
     };
   }, [bootstrap, revalidateLocalSession, startNetworkMonitor, stopNetworkMonitor]);
+
+  useEffect(() => {
+    const previous = previousConnectivityStatus.current;
+    previousConnectivityStatus.current = connectivityStatus;
+    if (previous !== 'offline' || connectivityStatus !== 'online') return;
+
+    void (async () => {
+      await resumePersistedSync();
+      await resumePersistedTransmission();
+    })();
+  }, [connectivityStatus]);
 
   if (status === 'bootstrapping') {
     return (

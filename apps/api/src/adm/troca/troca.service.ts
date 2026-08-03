@@ -206,6 +206,7 @@ export class TrocaService {
       WHERE p.id = $1
       ORDER BY pa.codigobarras NULLS LAST
       LIMIT 1
+      FOR UPDATE OF pc
     `;
 
     const productResponse = await client.query<ExchangeProductRow>(

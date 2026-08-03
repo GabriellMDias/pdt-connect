@@ -262,6 +262,23 @@ export function artifactFilename(versionName, versionCode, extension) {
   return `pdt-connect-${safeVersion}-${versionCode}-release.${safeExtension}`;
 }
 
+export function gradlePreflightTaskArguments(
+  shouldValidateMetadata,
+  initScriptPath,
+) {
+  return [
+    ":app:tasks",
+    "--all",
+    ...(shouldValidateMetadata
+      ? [":app:validatePdtReleaseMetadata"]
+      : []),
+    "--console=plain",
+    ...(shouldValidateMetadata
+      ? ["--init-script", initScriptPath]
+      : []),
+  ];
+}
+
 export function compareReleaseVersion(current, reference) {
   if (!reference?.versionCode) return null;
   if (current.versionCode <= reference.versionCode) {
@@ -852,14 +869,11 @@ async function preflight(action) {
 
   if (action !== "verify" && existsSync(gradleWrapper())) {
     try {
-      const taskArguments = [
-        ":app:tasks",
-        "--all",
-        "--console=plain",
-        ...(missingSigning.length === 0
-          ? ["--init-script", gradleInitScript]
-          : []),
-      ];
+      const shouldValidateMetadata = missingSigning.length === 0;
+      const taskArguments = gradlePreflightTaskArguments(
+        shouldValidateMetadata,
+        gradleInitScript,
+      );
       const tasks = await runCommand(
         gradleWrapper(),
         taskArguments,
@@ -876,6 +890,12 @@ async function preflight(action) {
         )
       ) {
         reporter.ok("Gradle tasks", "release APK/AAB disponíveis");
+        if (shouldValidateMetadata) {
+          reporter.ok(
+            "Metadados Gradle",
+            `${context.version.versionName} (${context.version.versionCode})`,
+          );
+        }
       } else {
         reporter.error(
           "Gradle tasks",

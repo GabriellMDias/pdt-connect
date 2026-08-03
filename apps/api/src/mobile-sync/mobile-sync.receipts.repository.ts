@@ -185,7 +185,7 @@ export class MobileSyncReceiptsRepository {
     updatedAt: string,
     client: Pick<PoolClient, 'query'>,
   ): Promise<void> {
-    await client.query(
+    const result = await client.query(
       `
         UPDATE pdtconnect.mobile_event_receipts
         SET
@@ -194,9 +194,12 @@ export class MobileSyncReceiptsRepository {
           error_message = NULL,
           updated_at = $2
         WHERE receipt_id = $1
+          AND status IN ('processing', 'temporary_error')
+        RETURNING receipt_id
       `,
       [receiptId, updatedAt],
     );
+    this.assertSingleReceiptUpdated(result.rowCount, receiptId);
   }
 
   async markProcessed(
@@ -205,7 +208,7 @@ export class MobileSyncReceiptsRepository {
     processedAt: string,
     client: Pick<PoolClient, 'query'>,
   ): Promise<void> {
-    await client.query(
+    const result = await client.query(
       `
         UPDATE pdtconnect.mobile_event_receipts
         SET
@@ -216,9 +219,12 @@ export class MobileSyncReceiptsRepository {
           processed_at = $3,
           updated_at = $3
         WHERE receipt_id = $1
+          AND status = 'processing'
+        RETURNING receipt_id
       `,
       [receiptId, responsePayloadJson, processedAt],
     );
+    this.assertSingleReceiptUpdated(result.rowCount, receiptId);
   }
 
   async markFailed(
@@ -229,7 +235,7 @@ export class MobileSyncReceiptsRepository {
     updatedAt: string,
     client: Pick<PoolClient, 'query'>,
   ): Promise<void> {
-    await client.query(
+    const result = await client.query(
       `
         UPDATE pdtconnect.mobile_event_receipts
         SET
@@ -238,9 +244,23 @@ export class MobileSyncReceiptsRepository {
           error_message = $4,
           updated_at = $5
         WHERE receipt_id = $1
+          AND status = 'processing'
+        RETURNING receipt_id
       `,
       [receiptId, status, errorCode, errorMessage, updatedAt],
     );
+    this.assertSingleReceiptUpdated(result.rowCount, receiptId);
+  }
+
+  private assertSingleReceiptUpdated(
+    rowCount: number | null,
+    receiptId: string,
+  ): void {
+    if (rowCount !== 1) {
+      throw new Error(
+        `Receipt ${receiptId} não estava em processing para concluir o evento.`,
+      );
+    }
   }
 
   async listLogs(input: ListLogsInput): Promise<{ items: MobileSyncLogListItem[]; total: number }> {

@@ -101,6 +101,22 @@ describe('BalancoService', () => {
       client,
     );
 
+    expect(queryMock).toHaveBeenCalledWith(
+      'SELECT pg_advisory_xact_lock(hashtext($1))',
+      ['mobile-sync:balance:1:77:191'],
+    );
+    expect(
+      queryMock.mock.calls.some(([query]) =>
+        String(query).includes('FOR SHARE OF b'),
+      ),
+    ).toBe(true);
+    expect(
+      queryMock.mock.calls.some(([query]) =>
+        String(query).includes('FROM balancoestoque') &&
+        String(query).includes('FOR UPDATE'),
+      ),
+    ).toBe(true);
+
     expect(
       queryMock.mock.calls.some(([query]) =>
         String(query).includes('INSERT INTO logtransacao'),

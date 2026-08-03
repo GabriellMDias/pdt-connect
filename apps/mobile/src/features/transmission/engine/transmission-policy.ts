@@ -2,11 +2,11 @@ import type {
   TransmissionErrorClass,
   TransmissionJobStatus,
 } from '@/src/database/types';
+import type { RemoteMobileSyncAcknowledgement } from '@/src/features/mobile-sync/types';
 import { computeSyncBackoffMs, normalizeSyncExecutionError } from '@/src/features/sync/engine/sync-policy';
 
 export const TRANSMISSION_BATCH_SIZE = 25;
 export const TRANSMISSION_JOB_LEASE_MS = 2 * 60 * 1000;
-export const TRANSMISSION_MAX_ATTEMPTS = 8;
 
 const ACTIVE_STATUSES = new Set<TransmissionJobStatus>([
   'pending',
@@ -20,6 +20,16 @@ export function isActiveTransmissionStatus(
   status: TransmissionJobStatus,
 ): boolean {
   return ACTIVE_STATUSES.has(status);
+}
+
+export function shouldStartTransmissionWorker(
+  status: TransmissionJobStatus,
+  queuedBehindSync: boolean,
+): boolean {
+  return (
+    !queuedBehindSync &&
+    (status === 'pending' || status === 'waiting_network' || status === 'retry')
+  );
 }
 
 export function calculateTransmissionProgress(
@@ -58,14 +68,99 @@ export function resolveTransmissionAcknowledgement(
       exhausted: false,
     };
   }
-  const temporary = status == null || status === 'temporary_error';
-  const exhausted = temporary && attemptCount >= TRANSMISSION_MAX_ATTEMPTS;
+  // O item encerra esta execucao do job como falha para nao bloquear as demais
+  // rotinas. A outbox continua separadamente em failed/temporary, com o mesmo
+  // eventId e backoff, portanto o evento nao confirmado segue retransmissivel.
+  void attemptCount;
   return {
-    itemStatus: temporary && !exhausted ? 'retry' : 'failed',
+    itemStatus: 'failed',
     confirmed: false,
-    retryable: temporary && !exhausted,
-    exhausted,
+    retryable: true,
+    exhausted: false,
   };
+}
+
+export function normalizeTransmissionBatchSize(requested?: number | null): number {
+  if (!Number.isFinite(requested)) return TRANSMISSION_BATCH_SIZE;
+  const finiteRequested = Number(requested);
+  return Math.max(
+    1,
+    Math.min(TRANSMISSION_BATCH_SIZE, Math.floor(finiteRequested)),
+  );
+}
+
+export function limitTransmissionRequestBatch<T>(
+  events: readonly T[],
+): T[] {
+  return events.slice(0, TRANSMISSION_BATCH_SIZE);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isValidProcessedAt(value: unknown): value is string {
+  return isNonEmptyString(value) && !Number.isNaN(Date.parse(value));
+}
+
+export function indexUnequivocalTransmissionAcknowledgements(
+  expectedEventIds: readonly string[],
+  acknowledgements: unknown,
+): ReadonlyMap<string, RemoteMobileSyncAcknowledgement> | null {
+  if (!Array.isArray(acknowledgements)) return null;
+
+  const expectedIds = new Set(expectedEventIds);
+  if (expectedIds.size !== expectedEventIds.length) return null;
+
+  const indexed = new Map<string, RemoteMobileSyncAcknowledgement>();
+  const seenEventIds = new Set<string>();
+  for (const rawAcknowledgement of acknowledgements) {
+    if (!rawAcknowledgement || typeof rawAcknowledgement !== 'object') return null;
+
+    const acknowledgement = rawAcknowledgement as Partial<RemoteMobileSyncAcknowledgement>;
+    if (
+      !isNonEmptyString(acknowledgement.eventId) ||
+      !expectedIds.has(acknowledgement.eventId) ||
+      seenEventIds.has(acknowledgement.eventId) ||
+      ![
+        'processed',
+        'duplicate',
+        'temporary_error',
+        'permanent_error',
+      ].includes(acknowledgement.status ?? '')
+    ) {
+      return null;
+    }
+    seenEventIds.add(acknowledgement.eventId);
+
+    if (
+      (acknowledgement.status === 'processed' ||
+        acknowledgement.status === 'duplicate') &&
+      (!isNonEmptyString(acknowledgement.receiptId) ||
+        !isValidProcessedAt(acknowledgement.processedAt))
+    ) {
+      continue;
+    }
+
+    indexed.set(
+      acknowledgement.eventId,
+      acknowledgement as RemoteMobileSyncAcknowledgement,
+    );
+  }
+
+  return indexed;
+}
+
+export function findUnequivocalTransmissionAcknowledgement(
+  eventId: string,
+  acknowledgements: unknown,
+): RemoteMobileSyncAcknowledgement | null {
+  return (
+    indexUnequivocalTransmissionAcknowledgements(
+      [eventId],
+      acknowledgements,
+    )?.get(eventId) ?? null
+  );
 }
 
 export function resolveTransmissionTerminalStatus(payload: {

@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
 import { createHash, randomUUID } from "crypto";
+import type { PoolClient } from "pg";
 import { PgService } from "src/db/pg/pg.service";
 import {
   MobileSyncEventDto,
@@ -23,6 +24,9 @@ import {
 
 @Injectable()
 export class MobileSyncService {
+  private static readonly BUSINESS_EFFECT_SAVEPOINT =
+    "mobile_sync_business_effect";
+
   constructor(
     private readonly pg: PgService,
     private readonly receiptsRepository: MobileSyncReceiptsRepository,
@@ -177,7 +181,7 @@ export class MobileSyncService {
     event: MobileSyncEventDto,
     payloadHash: string,
     existingReceipt: MobileSyncReceiptRow,
-    client: any,
+    client: PoolClient,
   ): Promise<MobileSyncEventAckEntity> {
     if (existingReceipt.user_id !== user.id) {
       return this.buildAck({
@@ -206,7 +210,9 @@ export class MobileSyncService {
         eventId: event.eventId,
         status: "duplicate",
         receiptId: existingReceipt.receipt_id,
-        processedAt: this.toIsoString(existingReceipt.processed_at),
+        processedAt: this.toIsoString(
+          existingReceipt.processed_at ?? existingReceipt.updated_at,
+        ),
         errorCode: null,
         errorMessage: null,
       });
@@ -220,17 +226,6 @@ export class MobileSyncService {
         processedAt: this.toIsoString(existingReceipt.processed_at),
         errorCode: existingReceipt.error_code,
         errorMessage: existingReceipt.error_message,
-      });
-    }
-
-    if (existingReceipt.status === "processing") {
-      return this.buildAck({
-        eventId: event.eventId,
-        status: "temporary_error",
-        receiptId: existingReceipt.receipt_id,
-        processedAt: this.toIsoString(existingReceipt.processed_at),
-        errorCode: "event_in_progress",
-        errorMessage: "O evento ainda está em processamento.",
       });
     }
 
@@ -255,9 +250,12 @@ export class MobileSyncService {
     event: MobileSyncEventDto,
     receiptId: string,
     receivedAt: string,
-    client: any,
+    client: PoolClient,
   ): Promise<MobileSyncEventAckEntity> {
     const processor = this.processorRegistry.resolve(event.eventType);
+    const savepoint = MobileSyncService.BUSINESS_EFFECT_SAVEPOINT;
+
+    await client.query(`SAVEPOINT ${savepoint}`);
 
     try {
       if (!processor) {
@@ -282,6 +280,7 @@ export class MobileSyncService {
         processedAt,
         client,
       );
+      await client.query(`RELEASE SAVEPOINT ${savepoint}`);
 
       return this.buildAck({
         eventId: event.eventId,
@@ -292,6 +291,10 @@ export class MobileSyncService {
         errorMessage: null,
       });
     } catch (error) {
+      // Remove qualquer efeito parcial antes de registrar o resultado de erro.
+      await client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+      await client.query(`RELEASE SAVEPOINT ${savepoint}`);
+
       if (error instanceof MobileSyncPermanentError) {
         await this.receiptsRepository.markFailed(
           receiptId,

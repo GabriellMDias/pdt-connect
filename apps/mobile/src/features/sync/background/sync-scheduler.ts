@@ -121,6 +121,12 @@ async function runJobAndReportNative(payload: {
         notificationDetail,
       );
     }
+    if (['success', 'failed', 'cancelled'].includes(outcome.state)) {
+      const { resumePersistedTransmission } = await import(
+        '@/src/features/transmission/background/transmission-scheduler'
+      );
+      await resumePersistedTransmission();
+    }
     return outcome;
   } catch (error) {
     if (payload.reportNative && PdtSyncWorker) {
