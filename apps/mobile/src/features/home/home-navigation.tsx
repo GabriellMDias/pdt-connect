@@ -345,7 +345,7 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
   },
   {
     id: 5,
-    label: "Nota fiscal",
+    label: "Nota Fiscal",
     renderIcon: (size, color) => (
       <MaterialCommunityIcons
         color={color}
@@ -364,14 +364,23 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
           <MaterialIcons color={color} name="input" size={size} />
         ),
       ),
-      createPlaceholderItem(
-        "saida",
-        26,
-        "Saída",
-        "/developing",
-        null,
-        (size, color) => <AntDesign color={color} name="export" size={size} />,
-      ),
+      {
+        key: "saida",
+        legacyId: 26,
+        label: "Saída",
+        description:
+          "Estrutura inicial da conferência de notas fiscais de saída.",
+        legacyRoute: "/developing",
+        legacyTable: null,
+        status: "available",
+        renderIcon: (size, color) => (
+          <AntDesign color={color} name="export" size={size} />
+        ),
+        target: {
+          type: "route",
+          href: "/saida" as Href,
+        },
+      },
       createPlaceholderItem(
         "despesa",
         27,

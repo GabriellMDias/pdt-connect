@@ -4,6 +4,7 @@ import { ConsumoModule } from "src/adm/consumo/consumo.module";
 import { ProducaoModule } from "src/adm/producao/producao.module";
 import { RupturaModule } from "src/adm/ruptura/ruptura.module";
 import { TrocaModule } from "src/adm/troca/troca.module";
+import { NotaFiscalSaidaModule } from "src/adm/nota-fiscal-saida/nota-fiscal-saida.module";
 import { PgModule } from "src/db/pg/pg.module";
 import { PrismaModule } from "src/db/prisma/prisma.module";
 import { MobileSyncAdminController } from "./mobile-sync-admin.controller";
@@ -19,6 +20,7 @@ import { ExchangeItemRecordedProcessor } from "./processors/exchange-item-record
 import { NoopMobileSyncProcessor } from "./processors/noop-mobile-sync.processor";
 import { ProductionItemRecordedProcessor } from "./processors/production-item-recorded.processor";
 import { RuptureItemReportedProcessor } from "./processors/rupture-item-reported.processor";
+import { OutgoingInvoiceConferenceSubmittedProcessor } from "./processors/outgoing-invoice-conference-submitted.processor";
 
 @Module({
   imports: [
@@ -29,6 +31,7 @@ import { RuptureItemReportedProcessor } from "./processors/rupture-item-reported
     ConsumoModule,
     ProducaoModule,
     BalancoModule,
+    NotaFiscalSaidaModule,
   ],
   controllers: [MobileSyncController, MobileSyncAdminController],
   providers: [
@@ -43,6 +46,7 @@ import { RuptureItemReportedProcessor } from "./processors/rupture-item-reported
     ConsumptionItemRecordedProcessor,
     ProductionItemRecordedProcessor,
     BalanceItemRecordedProcessor,
+    OutgoingInvoiceConferenceSubmittedProcessor,
   ],
   exports: [MobileSyncService, MobileSyncCatalogService],
 })

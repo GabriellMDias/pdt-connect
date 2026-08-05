@@ -41,7 +41,7 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [1, 191, 9, 1, "", 99, "/MOBILE-SYNC", 191, ""],
+      [1, 191, 9, 1, "", 99, "/MOBILE-SYNC", 191, "", null],
     );
   });
 
@@ -67,7 +67,7 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [5, 3639, 196, 1, "ALTERA ESTOQUE", 7, "/10.0.0.20", 0, "X"],
+      [5, 3639, 196, 1, "ALTERA ESTOQUE", 7, "/10.0.0.20", 0, "X", null],
     );
   });
 
@@ -92,7 +92,50 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [1, 191, 9, 1, "", 99, "/192.168.82.35", 191, ""],
+      [1, 191, 9, 1, "", 99, "/192.168.82.35", 191, "", null],
+    );
+  });
+
+  it("aceita versao explicita e preserva alteracao nula", async () => {
+    const client: QueryExecutor = {
+      query: jest.fn().mockResolvedValue({ rows: [] }),
+    };
+
+    await service.register(
+      {
+        storeId: 3,
+        productId: 191,
+        formId: 699,
+        transactionTypeId: 0,
+        codigoUsuarioVrMaster: 501,
+        observation: "VR MOBILE(COLETOR)",
+        referenceId: 191,
+        alteracao: null,
+        version: "VERSAO APP: 2.7.0",
+      },
+      client,
+    );
+
+    expect(client.query).toHaveBeenCalledWith(
+      expect.stringContaining("COALESCE($10"),
+      [
+        3,
+        191,
+        699,
+        0,
+        "VR MOBILE(COLETOR)",
+        501,
+        expect.stringMatching(/^\//),
+        191,
+        null,
+        "VERSAO APP: 2.7.0",
+      ],
+    );
+    expect((client.query as jest.Mock).mock.calls[0][0]).toContain(
+      "CURRENT_TIMESTAMP",
+    );
+    expect((client.query as jest.Mock).mock.calls[0][0]).toContain(
+      "CURRENT_DATE",
     );
   });
 });

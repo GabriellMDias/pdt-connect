@@ -12,5 +12,10 @@ test('mapeia todas as rotinas reais da outbox pela mesma fonte', () => {
   assert.equal(resolveTransmissionRoutine('exchange.item.recorded')?.code, 'exchange');
   assert.equal(resolveTransmissionRoutine('consumption.item.recorded')?.code, 'consumption');
   assert.equal(resolveTransmissionRoutine('production.item.recorded')?.code, 'production');
+  assert.deepEqual(resolveTransmissionRoutine('outgoing_invoice.conference.submitted'), {
+    code: 'outgoing_invoice',
+    label: 'Conferência de NF Saída',
+    eventTypePrefix: 'outgoing_invoice.',
+  });
   assert.equal(resolveTransmissionRoutine('unknown.item.recorded'), null);
 });

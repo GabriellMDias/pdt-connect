@@ -1,10 +1,12 @@
 import { Pool, type PoolClient } from 'pg';
 import { BalancoService } from 'src/adm/balanco/balanco.service';
+import { NotaFiscalSaidaService } from 'src/adm/nota-fiscal-saida/nota-fiscal-saida.service';
 import { TrocaService } from 'src/adm/troca/troca.service';
 import { PgService } from 'src/db/pg/pg.service';
 import { StockMovementService } from 'src/stock-movement/stock-movement.service';
 import { TransactionLogService } from 'src/stock-movement/transaction-log.service';
 import { BalanceItemRecordedProcessor } from './processors/balance-item-recorded.processor';
+import { OutgoingInvoiceConferenceSubmittedProcessor } from './processors/outgoing-invoice-conference-submitted.processor';
 import { MobileSyncService } from './mobile-sync.service';
 import { MobileSyncReceiptsRepository } from './mobile-sync.receipts.repository';
 import type { MobileSyncEventProcessor } from './mobile-sync.types';
@@ -47,6 +49,35 @@ function balanceEvent(index: number, signedQuantity = 1, productId = 191) {
       packageCount: 1,
       totalQuantity: Math.abs(signedQuantity),
       signedQuantity,
+    },
+  };
+}
+
+type OutgoingInvoiceItem = {
+  id_produto: number;
+  total: number;
+  qtdembalagem: number;
+};
+
+function outgoingInvoiceEvent(
+  index: number,
+  items: OutgoingInvoiceItem[],
+  password = '000123',
+) {
+  return {
+    eventId: eventId(index),
+    eventType: 'outgoing_invoice.conference.submitted',
+    aggregateType: 'outgoing_invoice_conference',
+    aggregateKey: `outgoing-invoice:${index}`,
+    storeId: 1,
+    deviceId: `device-${index % 20}`,
+    actorUserId: 10,
+    authorizationRevision: 1,
+    schemaVersion: 1,
+    payload: {
+      senha: password,
+      appVersion: '2.7.0',
+      items,
     },
   };
 }
@@ -214,6 +245,16 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
         id_referencia integer,
         alteracao text
       );
+      CREATE TABLE notasaidacoletor (
+        id serial PRIMARY KEY,
+        id_loja integer NOT NULL,
+        id_produto integer NOT NULL,
+        senha integer NOT NULL,
+        data date NOT NULL,
+        quantidade numeric(12, 3) NOT NULL,
+        qtdembalagem integer NOT NULL,
+        UNIQUE (id_loja, id_produto, senha, data)
+      );
       CREATE TABLE audit_partial_effect (
         event_id uuid PRIMARY KEY
       );
@@ -228,13 +269,24 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
       INSERT INTO versao VALUES (0, 'AUDIT');
     `);
 
-    const balanco = new BalancoService(pg, new TransactionLogService());
-    const processor = new BalanceItemRecordedProcessor(balanco);
+    const transactionLog = new TransactionLogService();
+    const balanco = new BalancoService(pg, transactionLog);
+    const balanceProcessor = new BalanceItemRecordedProcessor(balanco);
+    const outgoingInvoice = new NotaFiscalSaidaService(pg, transactionLog);
+    const outgoingInvoiceProcessor =
+      new OutgoingInvoiceConferenceSubmittedProcessor(outgoingInvoice);
+    const processors: MobileSyncEventProcessor[] = [
+      balanceProcessor,
+      outgoingInvoiceProcessor,
+    ];
     const receipts = new MobileSyncReceiptsRepository(pg, {} as never);
     service = new MobileSyncService(
       pg,
       receipts,
-      { resolve: (type: string) => (processor.canHandle(type) ? processor : null) } as never,
+      {
+        resolve: (type: string) =>
+          processors.find((processor) => processor.canHandle(type)) ?? null,
+      } as never,
     );
   });
 
@@ -501,6 +553,194 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
           .rows[0].total,
       ),
     ).toBe(1);
+  });
+
+  it('NF Saída agrupa coletas, insere o Total com desconto e gera um log por produto', async () => {
+    const totalComDescontoDasCaixas = 1 * 10 - 1 * 1;
+    const current = outgoingInvoiceEvent(900, [
+      { id_produto: 191, total: totalComDescontoDasCaixas, qtdembalagem: 10 },
+      { id_produto: 191, total: 1.5, qtdembalagem: 10 },
+      { id_produto: 192, total: 2, qtdembalagem: 1 },
+    ]);
+
+    const response = await service.pushEvents(user, { events: [current] });
+
+    expect(response.acknowledgements[0].status).toBe('processed');
+    const collected = await pool.query(`
+      SELECT
+        id_produto,
+        quantidade,
+        qtdembalagem,
+        data = CURRENT_DATE AS data_definida_pelo_banco
+      FROM notasaidacoletor
+      ORDER BY id_produto
+    `);
+    expect(
+      collected.rows.map((row) => ({
+        productId: row.id_produto,
+        quantity: Number(row.quantidade),
+        packageQuantity: Number(row.qtdembalagem),
+        databaseDate: row.data_definida_pelo_banco,
+      })),
+    ).toEqual([
+      {
+        productId: 191,
+        quantity: 10.5,
+        packageQuantity: 10,
+        databaseDate: true,
+      },
+      {
+        productId: 192,
+        quantity: 2,
+        packageQuantity: 1,
+        databaseDate: true,
+      },
+    ]);
+
+    const logs = await pool.query(`
+      SELECT
+        referencia,
+        id_formulario,
+        id_tipotransacao,
+        observacao,
+        id_usuario,
+        datamovimento = CURRENT_DATE AS data_definida_pelo_banco,
+        versao,
+        id_referencia,
+        alteracao
+      FROM logtransacao
+      ORDER BY referencia
+    `);
+    expect(logs.rows).toEqual([
+      expect.objectContaining({
+        referencia: 191,
+        id_formulario: 699,
+        id_tipotransacao: 0,
+        observacao: 'VR MOBILE(COLETOR)',
+        id_usuario: 501,
+        data_definida_pelo_banco: true,
+        versao: 'VERSAO APP: 2.7.0',
+        id_referencia: 191,
+        alteracao: null,
+      }),
+      expect.objectContaining({
+        referencia: 192,
+        id_referencia: 192,
+      }),
+    ]);
+  });
+
+  it('NF Saída soma linha existente, deduplica retry e aceita outro evento na mesma chave', async () => {
+    await pool.query(`
+      INSERT INTO notasaidacoletor (
+        id_loja, id_produto, senha, data, quantidade, qtdembalagem
+      ) VALUES (1, 191, 123, CURRENT_DATE, 5, 1)
+    `);
+    const firstEvent = outgoingInvoiceEvent(910, [
+      { id_produto: 191, total: 3, qtdembalagem: 2 },
+    ]);
+
+    const first = await service.pushEvents(user, { events: [firstEvent] });
+    const retry = await service.pushEvents(user, { events: [firstEvent] });
+
+    expect(first.acknowledgements[0].status).toBe('processed');
+    expect(retry.acknowledgements[0].status).toBe('duplicate');
+    expect(
+      Number(
+        (
+          await pool.query(`
+            SELECT quantidade FROM notasaidacoletor
+            WHERE id_loja = 1 AND id_produto = 191
+              AND senha = 123 AND data = CURRENT_DATE
+          `)
+        ).rows[0].quantidade,
+      ),
+    ).toBe(8);
+    expect(
+      Number((await pool.query(`SELECT COUNT(*) AS total FROM logtransacao`)).rows[0].total),
+    ).toBe(1);
+
+    const secondEvent = outgoingInvoiceEvent(911, [
+      { id_produto: 191, total: 4, qtdembalagem: 5 },
+    ]);
+    const second = await service.pushEvents(user, { events: [secondEvent] });
+
+    expect(second.acknowledgements[0].status).toBe('processed');
+    const persisted = (
+      await pool.query(`
+        SELECT quantidade, qtdembalagem FROM notasaidacoletor
+        WHERE id_loja = 1 AND id_produto = 191
+          AND senha = 123 AND data = CURRENT_DATE
+      `)
+    ).rows[0];
+    expect(Number(persisted.quantidade)).toBe(12);
+    expect(Number(persisted.qtdembalagem)).toBe(5);
+    expect(
+      Number((await pool.query(`SELECT COUNT(*) AS total FROM logtransacao`)).rows[0].total),
+    ).toBe(2);
+    expect(
+      Number(
+        (
+          await pool.query(`
+            SELECT COUNT(*) AS total
+            FROM pdtconnect.mobile_event_receipts
+          `)
+        ).rows[0].total,
+      ),
+    ).toBe(2);
+  });
+
+  it('NF Saída reverte upsert e logs quando o log falha', async () => {
+    let logAttempts = 0;
+    const failingLog = {
+      register: async (_input: unknown, client: PoolClient) => {
+        logAttempts += 1;
+        await client.query(`
+          INSERT INTO logtransacao (
+            id_loja, referencia, versao, datahora, datamovimento
+          ) VALUES (1, 191, 'PARCIAL', CURRENT_TIMESTAMP, CURRENT_DATE)
+        `);
+        throw new Error('controlled_outgoing_invoice_log_failure');
+      },
+    } as unknown as TransactionLogService;
+    const outgoingInvoice = new NotaFiscalSaidaService(pg, failingLog);
+    const processor =
+      new OutgoingInvoiceConferenceSubmittedProcessor(outgoingInvoice);
+    const failingService = new MobileSyncService(
+      pg,
+      new MobileSyncReceiptsRepository(pg, {} as never),
+      { resolve: () => processor } as never,
+    );
+    const current = outgoingInvoiceEvent(920, [
+      { id_produto: 191, total: 9, qtdembalagem: 10 },
+    ]);
+
+    const response = await failingService.pushEvents(user, {
+      events: [current],
+    });
+
+    expect(response.acknowledgements[0].status).toBe('temporary_error');
+    expect(logAttempts).toBe(1);
+    expect(
+      Number(
+        (await pool.query(`SELECT COUNT(*) AS total FROM notasaidacoletor`)).rows[0]
+          .total,
+      ),
+    ).toBe(0);
+    expect(
+      Number((await pool.query(`SELECT COUNT(*) AS total FROM logtransacao`)).rows[0].total),
+    ).toBe(0);
+    expect(
+      (
+        await pool.query(
+          `
+            SELECT status FROM pdtconnect.mobile_event_receipts
+            WHERE event_id = $1::uuid
+          `,
+          [current.eventId],
+        )
+      ).rows[0].status,
+    ).toBe('temporary_error');
   });
 
   it('vinte movimentos simultâneos no mesmo estoque preservam todos os deltas', async () => {

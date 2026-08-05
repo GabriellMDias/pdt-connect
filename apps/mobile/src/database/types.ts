@@ -477,7 +477,8 @@ export type TransmissionRoutineCode =
   | 'exchange'
   | 'consumption'
   | 'production'
-  | 'balance';
+  | 'balance'
+  | 'outgoing_invoice';
 
 export type TransmissionJobStatus =
   | 'pending'

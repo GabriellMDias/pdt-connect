@@ -5,6 +5,7 @@ import { NoopMobileSyncProcessor } from './processors/noop-mobile-sync.processor
 import { ExchangeItemRecordedProcessor } from './processors/exchange-item-recorded.processor';
 import { ProductionItemRecordedProcessor } from './processors/production-item-recorded.processor';
 import { RuptureItemReportedProcessor } from './processors/rupture-item-reported.processor';
+import { OutgoingInvoiceConferenceSubmittedProcessor } from './processors/outgoing-invoice-conference-submitted.processor';
 import { MobileSyncEventProcessor } from './mobile-sync.types';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class MobileSyncProcessorRegistry {
     consumptionItemRecordedProcessor: ConsumptionItemRecordedProcessor,
     productionItemRecordedProcessor: ProductionItemRecordedProcessor,
     balanceItemRecordedProcessor: BalanceItemRecordedProcessor,
+    outgoingInvoiceConferenceSubmittedProcessor: OutgoingInvoiceConferenceSubmittedProcessor,
   ) {
     this.processors = [
       noopProcessor,
@@ -26,6 +28,7 @@ export class MobileSyncProcessorRegistry {
       consumptionItemRecordedProcessor,
       productionItemRecordedProcessor,
       balanceItemRecordedProcessor,
+      outgoingInvoiceConferenceSubmittedProcessor,
     ];
   }
 

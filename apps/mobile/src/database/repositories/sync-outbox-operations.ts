@@ -2,10 +2,89 @@ import type {
   ClaimSyncOutboxBatchInput,
   DatabaseExecutor,
   SyncOutboxEventFailureInput,
+  SyncOutboxEventInsertInput,
   SyncOutboxEventRow,
   SyncOutboxEventSuccessInput,
 } from '@/src/database/types';
 import { normalizeTransmissionBatchSize } from '@/src/features/transmission/engine/transmission-policy';
+
+export async function insertSyncOutboxEventInExecutor(
+  target: DatabaseExecutor,
+  input: SyncOutboxEventInsertInput,
+): Promise<void> {
+  const revisionRow =
+    input.authorizationRevision == null
+      ? await target.getFirstAsync<{ authorization_revision: number }>(
+          'SELECT authorization_revision FROM device_auth_state WHERE id = 1 LIMIT 1',
+        )
+      : null;
+
+  await target.runAsync(
+    `
+      INSERT INTO sync_outbox_events (
+        event_id,
+        batch_id,
+        event_type,
+        aggregate_type,
+        aggregate_key,
+        store_id,
+        user_id,
+        device_id,
+        authorization_revision,
+        schema_version,
+        payload_json,
+        payload_hash,
+        status,
+        failure_class,
+        attempt_count,
+        last_attempt_at,
+        next_attempt_at,
+        locked_at,
+        locked_by,
+        lease_expires_at,
+        last_http_status,
+        last_error_code,
+        last_error_message,
+        server_ack_status,
+        server_receipt_id,
+        server_processed_at,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    [
+      input.eventId,
+      input.batchId ?? null,
+      input.eventType,
+      input.aggregateType,
+      input.aggregateKey,
+      input.storeId,
+      input.userId,
+      input.deviceId,
+      input.authorizationRevision ?? revisionRow?.authorization_revision ?? 0,
+      input.schemaVersion,
+      input.payloadJson,
+      input.payloadHash,
+      input.status ?? 'pending',
+      input.failureClass ?? 'none',
+      input.attemptCount ?? 0,
+      input.lastAttemptAt ?? null,
+      input.nextAttemptAt ?? null,
+      input.lockedAt ?? null,
+      input.lockedBy ?? null,
+      input.leaseExpiresAt ?? null,
+      input.lastHttpStatus ?? null,
+      input.lastErrorCode ?? null,
+      input.lastErrorMessage ?? null,
+      input.serverAckStatus ?? null,
+      input.serverReceiptId ?? null,
+      input.serverProcessedAt ?? null,
+      input.createdAt,
+      input.updatedAt,
+    ],
+  );
+}
 
 export async function claimSyncOutboxBatchInTransaction(
   target: DatabaseExecutor,

@@ -5,6 +5,8 @@ import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-p
 
 type TransmissionHeaderProps = {
   lastSyncedAt: string | null;
+  lastSyncedLabel?: string;
+  notSyncedLabel?: string;
   currentStoreLabel: string;
   transmitButtonLabel?: string;
   transmitButtonDisabled?: boolean;
@@ -17,6 +19,8 @@ type TransmissionHeaderProps = {
 
 export function TransmissionHeader({
   lastSyncedAt,
+  lastSyncedLabel = 'Última sincronização:',
+  notSyncedLabel = 'Não sincronizado',
   currentStoreLabel,
   transmitButtonLabel = 'Transmitir',
   transmitButtonDisabled = false,
@@ -32,9 +36,9 @@ export function TransmissionHeader({
     <View style={styles.headerContent}>
       <View style={styles.topRow}>
         <View style={styles.syncInfo}>
-          <Text style={styles.syncLabel}>Última sincronização:</Text>
+          <Text style={styles.syncLabel}>{lastSyncedLabel}</Text>
           <Text style={styles.syncValue}>
-            {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('pt-BR') : 'Não sincronizado'}
+            {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('pt-BR') : notSyncedLabel}
           </Text>
           <Text style={styles.syncStore}>{currentStoreLabel}</Text>
         </View>

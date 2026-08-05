@@ -126,6 +126,63 @@ describe("MobileSyncService", () => {
     expect(response.summary.duplicates).toBe(1);
   });
 
+  it("não executa novamente a NF de saída quando o eventId já foi processado", async () => {
+    const registerTransactionLog = jest.fn().mockResolvedValue(undefined);
+    const process = jest.fn().mockImplementation(async () => {
+      await registerTransactionLog();
+      return { accepted: true };
+    });
+    const outgoingInvoiceEvent = {
+      ...event,
+      eventType: "outgoing_invoice.conference.submitted",
+      storeId: 1,
+      payload: {
+        senha: "000123",
+        appVersion: "2.7.0",
+        items: [{ id_produto: 191, total: 9, qtdembalagem: 10 }],
+      },
+    };
+    jest.spyOn(service as any, "computePayloadHash").mockReturnValue("nf-hash");
+    receiptsRepositoryMock.findByEventId
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        receipt_id: "receipt-nf",
+        event_id: outgoingInvoiceEvent.eventId,
+        event_type: outgoingInvoiceEvent.eventType,
+        aggregate_type: null,
+        aggregate_key: null,
+        store_id: 1,
+        user_id: user.id,
+        device_id: null,
+        schema_version: 1,
+        payload_hash: "nf-hash",
+        request_payload_json: outgoingInvoiceEvent,
+        response_payload_json: { accepted: true },
+        status: "processed",
+        error_code: null,
+        error_message: null,
+        processed_at: "2026-08-04T12:00:00.000Z",
+        created_at: "2026-08-04T12:00:00.000Z",
+        updated_at: "2026-08-04T12:00:00.000Z",
+      });
+    processorRegistryMock.resolve.mockReturnValue({
+      canHandle: () => true,
+      process,
+    });
+
+    const first = await service.pushEvents(user, {
+      events: [outgoingInvoiceEvent],
+    });
+    const retry = await service.pushEvents(user, {
+      events: [outgoingInvoiceEvent],
+    });
+
+    expect(first.acknowledgements[0].status).toBe("processed");
+    expect(retry.acknowledgements[0].status).toBe("duplicate");
+    expect(process).toHaveBeenCalledTimes(1);
+    expect(registerTransactionLog).toHaveBeenCalledTimes(1);
+  });
+
   it("deve rejeitar o mesmo event_id quando o payload for diferente", async () => {
     jest
       .spyOn(service as any, "computePayloadHash")

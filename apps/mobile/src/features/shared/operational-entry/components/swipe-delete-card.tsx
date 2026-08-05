@@ -8,6 +8,7 @@ type SwipeDeleteCardProps = {
   deleteTitle: string;
   deleteHelper: string;
   onDelete: () => void;
+  disabled?: boolean;
   children: ReactNode;
 };
 
@@ -15,6 +16,7 @@ export function SwipeDeleteCard({
   deleteTitle,
   deleteHelper,
   onDelete,
+  disabled = false,
   children,
 }: SwipeDeleteCardProps) {
   const swipeableRef = useRef<Swipeable | null>(null);
@@ -28,6 +30,10 @@ export function SwipeDeleteCard({
         <Text style={styles.swipedHelper}>{deleteHelper}</Text>
       </View>
     );
+  }
+
+  if (disabled) {
+    return <View style={styles.swipeContainer}>{children}</View>;
   }
 
   return (

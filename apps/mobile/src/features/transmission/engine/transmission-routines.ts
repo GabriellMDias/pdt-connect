@@ -34,6 +34,11 @@ const ROUTINES_BY_EVENT_NAMESPACE: Readonly<
     label: 'Balanço',
     eventTypePrefix: 'balance.',
   },
+  outgoing_invoice: {
+    code: 'outgoing_invoice',
+    label: 'Conferência de NF Saída',
+    eventTypePrefix: 'outgoing_invoice.',
+  },
 };
 
 export function resolveTransmissionRoutine(

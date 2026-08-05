@@ -120,6 +120,10 @@ function RootNavigation() {
         <Stack.Screen name="balanco-items" />
         <Stack.Screen name="balanco-collect" />
         <Stack.Screen name="balanco-scan" />
+        <Stack.Screen name="saida" />
+        <Stack.Screen name="saida-items" />
+        <Stack.Screen name="saida-coleta" />
+        <Stack.Screen name="saida-scan" />
         <Stack.Screen name="producao" />
         <Stack.Screen name="consumo" />
         <Stack.Screen name="consumo-collect" />

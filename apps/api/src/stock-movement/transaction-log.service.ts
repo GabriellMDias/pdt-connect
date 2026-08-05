@@ -37,11 +37,11 @@ export class TransactionLogService {
           $3,
           $4,
           $5,
-          NOW(),
+          CURRENT_TIMESTAMP,
           $6,
           CURRENT_DATE,
           $7,
-          COALESCE((SELECT versao FROM versao WHERE id_programa = 0 LIMIT 1), 'MOBILE'),
+          COALESCE($10, (SELECT versao FROM versao WHERE id_programa = 0 LIMIT 1), 'MOBILE'),
           $8,
           $9
         )
@@ -55,7 +55,8 @@ export class TransactionLogService {
         input.codigoUsuarioVrMaster,
         ipTerminal,
         referenceId,
-        input.alteracao ?? "",
+        input.alteracao === undefined ? "" : input.alteracao,
+        input.version ?? null,
       ],
     );
   }

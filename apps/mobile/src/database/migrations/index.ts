@@ -20,6 +20,10 @@ import { migration018AddSyncJobCancellation } from '@/src/database/migrations/01
 import { migration019AddSyncOperationProgress } from '@/src/database/migrations/019-sync-operation-progress';
 import { migration020CreateTransmissionJobs } from '@/src/database/migrations/020-transmission-jobs';
 import { migration021RecoverUnconfirmedOutbox } from '@/src/database/migrations/021-recover-unconfirmed-outbox';
+import { migration022CreateOutgoingInvoiceFoundation } from '@/src/database/migrations/022-outgoing-invoice-foundation';
+import { migration023CreateOutgoingInvoiceItems } from '@/src/database/migrations/023-outgoing-invoice-items';
+import { migration024AddOutgoingInvoiceTransmission } from '@/src/database/migrations/024-outgoing-invoice-transmission';
+import { migration025AddOutgoingInvoiceTransmissionCycles } from '@/src/database/migrations/025-outgoing-invoice-transmission-cycles';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -43,6 +47,10 @@ export const migrations: readonly Migration[] = [
   migration019AddSyncOperationProgress,
   migration020CreateTransmissionJobs,
   migration021RecoverUnconfirmedOutbox,
+  migration022CreateOutgoingInvoiceFoundation,
+  migration023CreateOutgoingInvoiceItems,
+  migration024AddOutgoingInvoiceTransmission,
+  migration025AddOutgoingInvoiceTransmissionCycles,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

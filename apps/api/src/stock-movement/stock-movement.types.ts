@@ -96,4 +96,5 @@ export type LogTransactionInput = {
   observation?: string;
   referenceId?: number | null;
   alteracao?: string | null;
+  version?: string | null;
 };
