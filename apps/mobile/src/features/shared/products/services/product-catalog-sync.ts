@@ -66,6 +66,7 @@ export async function syncProductCatalog(payload: {
         exchangeQuantity: item.exchangeQuantity,
         averageCostWithTax: item.averageCostWithTax,
         grossWeight: item.grossWeight,
+        temperature: item.temperature ?? null,
         syncedAt: response.syncedAt,
         updatedAt: response.syncedAt,
       })),

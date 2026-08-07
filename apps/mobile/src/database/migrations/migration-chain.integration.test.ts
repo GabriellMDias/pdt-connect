@@ -64,6 +64,9 @@ test('instalacao nova aplica a cadeia real e termina no schema atual sem dados a
     'production_entries',
     'outgoing_invoice_conferences',
     'outgoing_invoice_items',
+    'incoming_invoice_conferences',
+    'incoming_invoice_items',
+    'incoming_invoice_item_validities',
   ]) {
     assert.ok(
       sqlite.prepare(`

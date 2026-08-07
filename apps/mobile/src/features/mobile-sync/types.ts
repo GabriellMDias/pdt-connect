@@ -61,6 +61,7 @@ export type RemoteStockCatalogProduct = {
   exchangeQuantity: number | null;
   averageCostWithTax: number | null;
   grossWeight: number | null;
+  temperature?: number | null;
 };
 
 export type RemoteExchangeReason = {

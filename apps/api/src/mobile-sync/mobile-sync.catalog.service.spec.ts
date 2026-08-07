@@ -57,6 +57,7 @@ describe('MobileSyncCatalogService', () => {
         exchangeQuantity: 2,
         averageCostWithTax: 7.5,
         grossWeight: 1.1,
+        temperature: 4.5,
       },
     ]);
 
@@ -69,6 +70,7 @@ describe('MobileSyncCatalogService', () => {
     expect(response.domain).toBe('rupture.products');
     expect(response.storeId).toBe(5);
     expect(response.items).toHaveLength(1);
+    expect(response.items[0]).toMatchObject({ temperature: 4.5 });
     expect(response.total).toBe(1);
   });
 

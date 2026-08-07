@@ -24,6 +24,16 @@ import { migration022CreateOutgoingInvoiceFoundation } from '@/src/database/migr
 import { migration023CreateOutgoingInvoiceItems } from '@/src/database/migrations/023-outgoing-invoice-items';
 import { migration024AddOutgoingInvoiceTransmission } from '@/src/database/migrations/024-outgoing-invoice-transmission';
 import { migration025AddOutgoingInvoiceTransmissionCycles } from '@/src/database/migrations/025-outgoing-invoice-transmission-cycles';
+import { migration026CreateIncomingInvoiceFoundation } from '@/src/database/migrations/026-incoming-invoice-foundation';
+import { migration027CreateIncomingInvoiceItems } from '@/src/database/migrations/027-incoming-invoice-items';
+import { migration028RenameIncomingInvoicePassword } from '@/src/database/migrations/028-rename-incoming-invoice-password';
+import { migration029CreateIncomingInvoiceItemValidities } from '@/src/database/migrations/029-incoming-invoice-item-validities';
+import { migration030AddIncomingInvoicePalletQuantity } from '@/src/database/migrations/030-incoming-invoice-pallet-quantity';
+import { migration031AddIncomingInvoiceItemDetails } from '@/src/database/migrations/031-incoming-invoice-item-details';
+import { migration032AddIncomingInvoiceItemTemperature } from '@/src/database/migrations/032-incoming-invoice-item-temperature';
+import { migration033EnforceIncomingInvoiceIntegrity } from '@/src/database/migrations/033-incoming-invoice-integrity';
+import { migration034AddCatalogProductTemperature } from '@/src/database/migrations/034-catalog-product-temperature';
+import { migration035AddIncomingInvoiceTransmission } from '@/src/database/migrations/035-incoming-invoice-transmission';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -51,6 +61,16 @@ export const migrations: readonly Migration[] = [
   migration023CreateOutgoingInvoiceItems,
   migration024AddOutgoingInvoiceTransmission,
   migration025AddOutgoingInvoiceTransmissionCycles,
+  migration026CreateIncomingInvoiceFoundation,
+  migration027CreateIncomingInvoiceItems,
+  migration028RenameIncomingInvoicePassword,
+  migration029CreateIncomingInvoiceItemValidities,
+  migration030AddIncomingInvoicePalletQuantity,
+  migration031AddIncomingInvoiceItemDetails,
+  migration032AddIncomingInvoiceItemTemperature,
+  migration033EnforceIncomingInvoiceIntegrity,
+  migration034AddCatalogProductTemperature,
+  migration035AddIncomingInvoiceTransmission,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

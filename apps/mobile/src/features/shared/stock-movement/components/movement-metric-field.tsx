@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   View,
+  type KeyboardTypeOptions,
 } from 'react-native';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 import { radii, spacing, typography } from '@/src/theme/tokens';
@@ -12,8 +13,9 @@ type MovementMetricFieldProps = {
   label: string;
   value: string;
   editable?: boolean;
-  keyboardType?: 'number-pad' | 'numeric' | 'decimal-pad';
+  keyboardType?: KeyboardTypeOptions;
   onChangeText?: (value: string) => void;
+  onFocus?: () => void;
   onSubmitEditing?: () => void;
   inputRef?: RefObject<TextInput | null>;
   error?: string | null;
@@ -28,6 +30,7 @@ export function MovementMetricField({
   editable = true,
   keyboardType = 'number-pad',
   onChangeText,
+  onFocus,
   onSubmitEditing,
   inputRef,
   error,
@@ -59,6 +62,7 @@ export function MovementMetricField({
         testID={testID}
         value={value}
         onChangeText={onChangeText}
+        onFocus={onFocus}
         onSubmitEditing={onSubmitEditing}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}

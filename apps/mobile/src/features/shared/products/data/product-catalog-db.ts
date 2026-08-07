@@ -37,6 +37,7 @@ function mapCatalogProduct(row: CatalogProductRow): LocalCatalogProduct {
     exchangeQuantity: row.exchange_quantity,
     averageCostWithTax: row.average_cost_with_tax,
     grossWeight: row.gross_weight,
+    temperature: row.temperature,
     syncedAt: row.synced_at,
     updatedAt: row.updated_at,
   };

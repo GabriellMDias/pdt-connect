@@ -48,10 +48,11 @@ export async function replaceCatalogProductsForStore(
             exchange_quantity,
             average_cost_with_tax,
             gross_weight,
+            temperature,
             synced_at,
             updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(store_id, id) DO UPDATE SET
             barcode = excluded.barcode,
             description = excluded.description,
@@ -67,6 +68,7 @@ export async function replaceCatalogProductsForStore(
             exchange_quantity = excluded.exchange_quantity,
             average_cost_with_tax = excluded.average_cost_with_tax,
             gross_weight = excluded.gross_weight,
+            temperature = excluded.temperature,
             synced_at = excluded.synced_at,
             updated_at = excluded.updated_at
         `,
@@ -87,6 +89,7 @@ export async function replaceCatalogProductsForStore(
           product.exchangeQuantity ?? null,
           product.averageCostWithTax ?? null,
           product.grossWeight ?? null,
+          product.temperature ?? null,
           product.syncedAt,
           product.updatedAt,
         ],

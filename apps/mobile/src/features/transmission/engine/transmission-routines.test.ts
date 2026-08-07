@@ -17,5 +17,10 @@ test('mapeia todas as rotinas reais da outbox pela mesma fonte', () => {
     label: 'Conferência de NF Saída',
     eventTypePrefix: 'outgoing_invoice.',
   });
+  assert.deepEqual(resolveTransmissionRoutine('incoming_invoice.conference.submitted'), {
+    code: 'incoming_invoice',
+    label: 'Conferência de NF Entrada',
+    eventTypePrefix: 'incoming_invoice.',
+  });
   assert.equal(resolveTransmissionRoutine('unknown.item.recorded'), null);
 });

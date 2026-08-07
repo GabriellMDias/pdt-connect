@@ -22,6 +22,7 @@ export type QuantityInputProps = {
   disabled?: boolean;
   error?: string | null;
   inputRef?: RefObject<TextInput | null>;
+  onFocus?: () => void;
   onSubmitEditing?: () => void;
   testID?: string;
 };
@@ -37,6 +38,7 @@ export function QuantityInput({
   disabled = false,
   error,
   inputRef,
+  onFocus,
   onSubmitEditing,
   testID,
 }: QuantityInputProps) {
@@ -111,6 +113,7 @@ export function QuantityInput({
         lastEmittedValueRef.current = nextCanonicalValue;
         onValueChange(nextCanonicalValue);
       }}
+      onFocus={onFocus}
       onSubmitEditing={onSubmitEditing}
     />
   );

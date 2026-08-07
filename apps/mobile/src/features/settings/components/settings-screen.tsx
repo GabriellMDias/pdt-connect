@@ -273,7 +273,6 @@ export function SettingsScreen() {
             autoCorrect={false}
             editable={!loadingDeviceName && !savingDeviceName}
             errorText={deviceNameError ?? undefined}
-            helperText="Nome usado para identificar este aparelho no PDT Connect."
             label="Nome do dispositivo"
             maxLength={MOBILE_DEVICE_NAME_MAX_LENGTH}
             returnKeyType="done"
@@ -349,7 +348,6 @@ export function SettingsScreen() {
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Tema</Text>
           <Select
-            helper="Dark é o padrão. Use Light para testar a base nova de tema."
             options={themeOptions}
             value={appTheme}
             onChange={(value) => {

@@ -354,16 +354,23 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
       />
     ),
     items: [
-      createPlaceholderItem(
-        "conferencia-nf",
-        25,
-        "Conferência de NF de entrada",
-        "/developing",
-        null,
-        (size, color) => (
+      {
+        key: "conferencia-nf",
+        legacyId: 25,
+        label: "Conferência NF Entrada",
+        description:
+          "Estrutura inicial local da conferência de notas fiscais de entrada.",
+        legacyRoute: "/developing",
+        legacyTable: null,
+        status: "available",
+        renderIcon: (size, color) => (
           <MaterialIcons color={color} name="input" size={size} />
         ),
-      ),
+        target: {
+          type: "route",
+          href: "/entrada" as Href,
+        },
+      },
       {
         key: "saida",
         legacyId: 26,

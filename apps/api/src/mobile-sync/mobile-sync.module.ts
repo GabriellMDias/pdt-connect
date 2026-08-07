@@ -5,6 +5,7 @@ import { ProducaoModule } from "src/adm/producao/producao.module";
 import { RupturaModule } from "src/adm/ruptura/ruptura.module";
 import { TrocaModule } from "src/adm/troca/troca.module";
 import { NotaFiscalSaidaModule } from "src/adm/nota-fiscal-saida/nota-fiscal-saida.module";
+import { NotaFiscalEntradaModule } from "src/adm/nota-fiscal-entrada/nota-fiscal-entrada.module";
 import { PgModule } from "src/db/pg/pg.module";
 import { PrismaModule } from "src/db/prisma/prisma.module";
 import { MobileSyncAdminController } from "./mobile-sync-admin.controller";
@@ -21,6 +22,7 @@ import { NoopMobileSyncProcessor } from "./processors/noop-mobile-sync.processor
 import { ProductionItemRecordedProcessor } from "./processors/production-item-recorded.processor";
 import { RuptureItemReportedProcessor } from "./processors/rupture-item-reported.processor";
 import { OutgoingInvoiceConferenceSubmittedProcessor } from "./processors/outgoing-invoice-conference-submitted.processor";
+import { IncomingInvoiceConferenceSubmittedProcessor } from "./processors/incoming-invoice-conference-submitted.processor";
 
 @Module({
   imports: [
@@ -32,6 +34,7 @@ import { OutgoingInvoiceConferenceSubmittedProcessor } from "./processors/outgoi
     ProducaoModule,
     BalancoModule,
     NotaFiscalSaidaModule,
+    NotaFiscalEntradaModule,
   ],
   controllers: [MobileSyncController, MobileSyncAdminController],
   providers: [
@@ -47,6 +50,7 @@ import { OutgoingInvoiceConferenceSubmittedProcessor } from "./processors/outgoi
     ProductionItemRecordedProcessor,
     BalanceItemRecordedProcessor,
     OutgoingInvoiceConferenceSubmittedProcessor,
+    IncomingInvoiceConferenceSubmittedProcessor,
   ],
   exports: [MobileSyncService, MobileSyncCatalogService],
 })

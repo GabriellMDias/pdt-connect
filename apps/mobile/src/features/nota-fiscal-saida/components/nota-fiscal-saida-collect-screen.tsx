@@ -1,6 +1,6 @@
-import { FontAwesome } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { FontAwesome } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
   useDeferredValue,
@@ -8,7 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
+} from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -18,57 +18,61 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { Button, Card } from '@/src/components/ui';
-import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
+} from "react-native";
+import { Button, Card } from "@/src/components/ui";
+import { useAuthStore } from "@/src/features/auth/store/use-auth-store";
 import {
   calculateNotaFiscalSaidaTotal,
   isKgPackagingDescription,
   isNonNegativeDecimalInput,
   isNonNegativeIntegerInput,
-} from '@/src/features/nota-fiscal-saida/calculation';
+} from "@/src/features/nota-fiscal-saida/calculation";
 import {
   createLocalNotaFiscalSaidaItem,
   getLocalNotaFiscalSaidaConference,
   getLocalNotaFiscalSaidaItem,
   updateLocalNotaFiscalSaidaItem,
-} from '@/src/features/nota-fiscal-saida/data/nota-fiscal-saida-db';
+} from "@/src/features/nota-fiscal-saida/data/nota-fiscal-saida-db";
 import type {
   LocalNotaFiscalSaidaConference,
   LocalNotaFiscalSaidaItem,
   NotaFiscalSaidaMovementType,
-} from '@/src/features/nota-fiscal-saida/types';
+} from "@/src/features/nota-fiscal-saida/types";
 import {
   buildNotaFiscalSaidaScanContextKey,
   parseSingleParam,
-} from '@/src/features/nota-fiscal-saida/utils';
-import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
-import { ProductLookupField } from '@/src/features/shared/products/components/product-lookup-field';
+} from "@/src/features/nota-fiscal-saida/utils";
+import { FeatureScreenLayout } from "@/src/features/shared/components/feature-screen-layout";
+import { ProductLookupField } from "@/src/features/shared/products/components/product-lookup-field";
 import {
   getLocalCatalogProductById,
   searchLocalCatalogProducts,
-} from '@/src/features/shared/products/data/product-catalog-db';
-import { useProductScanStore } from '@/src/features/shared/products/store/use-product-scan-store';
-import type { LocalCatalogProduct } from '@/src/features/shared/products/types';
+} from "@/src/features/shared/products/data/product-catalog-db";
+import { useProductScanStore } from "@/src/features/shared/products/store/use-product-scan-store";
+import type { LocalCatalogProduct } from "@/src/features/shared/products/types";
 import {
   DEFAULT_QUANTITY_SCALE,
   QuantityInput,
   quantityNumberToCanonical,
-} from '@/src/features/shared/quantity-input';
+} from "@/src/features/shared/quantity-input";
 import {
   playOperationalErrorAsync,
   playOperationalSuccessAsync,
   warmupOperationalFeedbackAsync,
-} from '@/src/features/shared/services/operational-feedback.service';
-import { MovementMetricField } from '@/src/features/shared/stock-movement/components/movement-metric-field';
-import { MovementTypeToggle } from '@/src/features/shared/stock-movement/components/movement-type-toggle';
-import { useQuantityDecimalRevalidation } from '@/src/features/shared/stock-movement/hooks/use-quantity-decimal-revalidation';
+} from "@/src/features/shared/services/operational-feedback.service";
+import { MovementMetricField } from "@/src/features/shared/stock-movement/components/movement-metric-field";
+import { MovementTypeToggle } from "@/src/features/shared/stock-movement/components/movement-type-toggle";
+import { useQuantityDecimalRevalidation } from "@/src/features/shared/stock-movement/hooks/use-quantity-decimal-revalidation";
 import {
   formatCurrency,
   parseInputNumber,
-} from '@/src/features/shared/stock-movement/utils';
-import { radii, spacing, typography } from '@/src/theme/tokens';
-import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
+} from "@/src/features/shared/stock-movement/utils";
+import { radii, spacing, typography } from "@/src/theme/tokens";
+import {
+  useAppTheme,
+  useThemedStyles,
+  type AppTheme,
+} from "@/src/theme/theme-provider";
 
 function resolveExactMatch(
   query: string,
@@ -80,22 +84,27 @@ function resolveExactMatch(
   return (
     products.find((product) => product.barcode?.trim() === normalizedQuery) ??
     products.find((product) => String(product.id) === normalizedQuery) ??
-    products.find((product) => product.description.trim().toLowerCase() === normalizedQuery) ??
+    products.find(
+      (product) => product.description.trim().toLowerCase() === normalizedQuery,
+    ) ??
     null
   );
 }
 
 function formatQuantity(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return '-';
-  return value.toLocaleString('pt-BR', {
+  if (value == null || !Number.isFinite(value)) return "-";
+  return value.toLocaleString("pt-BR", {
     minimumFractionDigits: Number.isInteger(value) ? 0 : 3,
     maximumFractionDigits: 3,
   });
 }
 
-function buildEditableProductFromItem(item: LocalNotaFiscalSaidaItem): LocalCatalogProduct {
+function buildEditableProductFromItem(
+  item: LocalNotaFiscalSaidaItem,
+): LocalCatalogProduct {
   const decimalAllowed =
-    !Number.isInteger(item.quantityInput) || isKgPackagingDescription(item.packagingDescription);
+    !Number.isInteger(item.quantityInput) ||
+    isKgPackagingDescription(item.packagingDescription);
 
   return {
     id: item.productId,
@@ -132,8 +141,12 @@ export function NotaFiscalSaidaCollectScreen() {
   const quantityAutoDecimalShift = useAuthStore(
     (state) => state.quantityAutoDecimalShift,
   );
-  const consumeSelection = useProductScanStore((state) => state.consumeSelection);
-  const consumeLookupFailure = useProductScanStore((state) => state.consumeLookupFailure);
+  const consumeSelection = useProductScanStore(
+    (state) => state.consumeSelection,
+  );
+  const consumeLookupFailure = useProductScanStore(
+    (state) => state.consumeLookupFailure,
+  );
 
   const conferenceId = parseSingleParam(params.conferenceId).trim();
   const itemId = parseSingleParam(params.itemId).trim();
@@ -141,7 +154,7 @@ export function NotaFiscalSaidaCollectScreen() {
   const scanContextKey =
     storeId && conferenceId
       ? buildNotaFiscalSaidaScanContextKey(storeId, conferenceId)
-      : '';
+      : "";
 
   const inputRef = useRef<TextInput>(null);
   const quantityInputRef = useRef<TextInput>(null);
@@ -149,24 +162,34 @@ export function NotaFiscalSaidaCollectScreen() {
   const boxQuantityInputRef = useRef<TextInput>(null);
   const boxWeightInputRef = useRef<TextInput>(null);
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [conference, setConference] = useState<LocalNotaFiscalSaidaConference | null>(null);
-  const [editingItem, setEditingItem] = useState<LocalNotaFiscalSaidaItem | null>(null);
+  const [conference, setConference] =
+    useState<LocalNotaFiscalSaidaConference | null>(null);
+  const [editingItem, setEditingItem] =
+    useState<LocalNotaFiscalSaidaItem | null>(null);
   const [isLoadingConference, setIsLoadingConference] = useState(true);
-  const [conferenceLoadError, setConferenceLoadError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [conferenceLoadError, setConferenceLoadError] = useState<string | null>(
+    null,
+  );
+  const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const [selectedProduct, setSelectedProduct] = useState<LocalCatalogProduct | null>(null);
+  const [selectedProduct, setSelectedProduct] =
+    useState<LocalCatalogProduct | null>(null);
   const [suggestions, setSuggestions] = useState<LocalCatalogProduct[]>([]);
   const [isSuggestionBoxVisible, setIsSuggestionBoxVisible] = useState(false);
   const [hasInteractedWithLookup, setHasInteractedWithLookup] = useState(false);
-  const [movementType, setMovementType] = useState<NotaFiscalSaidaMovementType>('add');
-  const [quantityInput, setQuantityInput] = useState('');
-  const [packageCountInput, setPackageCountInput] = useState('1');
-  const [boxQuantityInput, setBoxQuantityInput] = useState('');
-  const [boxWeightInput, setBoxWeightInput] = useState('');
+  const [movementType, setMovementType] =
+    useState<NotaFiscalSaidaMovementType>("add");
+  const [quantityInput, setQuantityInput] = useState("");
+  const [packageCountInput, setPackageCountInput] = useState("1");
+  const [boxQuantityInput, setBoxQuantityInput] = useState("");
+  const [boxWeightInput, setBoxWeightInput] = useState("");
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
-  const [noticeTone, setNoticeTone] = useState<'success' | 'warning' | 'error' | 'info'>('info');
-  const [scannerLookupModalCode, setScannerLookupModalCode] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<
+    "success" | "warning" | "error" | "info"
+  >("info");
+  const [scannerLookupModalCode, setScannerLookupModalCode] = useState<
+    string | null
+  >(null);
   const [blockingNotice, setBlockingNotice] = useState<{
     title: string;
     message: string;
@@ -193,12 +216,16 @@ export function NotaFiscalSaidaCollectScreen() {
       selectedProductIsKg,
     ],
   );
-  const hasTotalInputs = quantityInput.trim() !== '' && packageCountInput.trim() !== '';
+  const hasTotalInputs =
+    quantityInput.trim() !== "" && packageCountInput.trim() !== "";
 
-  const handleInvalidQuantityForSelectedProduct = useCallback((message: string) => {
-    setNoticeMessage(null);
-    setBlockingNotice({ title: 'Atenção', message });
-  }, []);
+  const handleInvalidQuantityForSelectedProduct = useCallback(
+    (message: string) => {
+      setNoticeMessage(null);
+      setBlockingNotice({ title: "Atenção", message });
+    },
+    [],
+  );
 
   useQuantityDecimalRevalidation({
     enabled: selectedProduct != null,
@@ -218,11 +245,14 @@ export function NotaFiscalSaidaCollectScreen() {
     inputRef.current?.blur();
   }, []);
 
-  const changeSelectedProduct = useCallback((product: LocalCatalogProduct | null) => {
-    setSelectedProduct(product);
-    setBoxQuantityInput('');
-    setBoxWeightInput('');
-  }, []);
+  const changeSelectedProduct = useCallback(
+    (product: LocalCatalogProduct | null) => {
+      setSelectedProduct(product);
+      setBoxQuantityInput("");
+      setBoxWeightInput("");
+    },
+    [],
+  );
 
   const dismissBlockingNotice = useCallback(() => {
     setBlockingNotice(null);
@@ -235,15 +265,17 @@ export function NotaFiscalSaidaCollectScreen() {
 
   const openScanner = useCallback(() => {
     if (!storeId || !conferenceId) {
-      setNoticeTone('warning');
-      setNoticeMessage('Não foi possível identificar esta conferência para abrir o leitor.');
+      setNoticeTone("warning");
+      setNoticeMessage(
+        "Não foi possível identificar esta conferência para abrir o leitor.",
+      );
       void playOperationalErrorAsync();
       return;
     }
 
     dismissSuggestions();
     router.push({
-      pathname: '/saida-scan' as Href,
+      pathname: "/saida-scan" as Href,
       params: {
         conferenceId,
         storeId: String(storeId),
@@ -287,11 +319,15 @@ export function NotaFiscalSaidaCollectScreen() {
         ]);
 
         if (!nextConference) {
-          throw new Error('A conferência de NF Saída não foi encontrada nesta loja.');
+          throw new Error(
+            "A conferência de NF Saída não foi encontrada nesta loja.",
+          );
         }
 
         if (itemId && !nextItem) {
-          throw new Error('O item selecionado não foi encontrado nesta NF Saída.');
+          throw new Error(
+            "O item selecionado não foi encontrado nesta NF Saída.",
+          );
         }
 
         if (cancelled) return;
@@ -300,21 +336,39 @@ export function NotaFiscalSaidaCollectScreen() {
         setEditingItem(nextItem);
 
         if (nextItem) {
-          const catalogProduct = await getLocalCatalogProductById(storeId, nextItem.productId);
+          const catalogProduct = await getLocalCatalogProductById(
+            storeId,
+            nextItem.productId,
+          );
           if (cancelled) return;
 
-          const editableProduct = catalogProduct ?? buildEditableProductFromItem(nextItem);
+          const editableProduct =
+            catalogProduct ?? buildEditableProductFromItem(nextItem);
           setSelectedProduct(editableProduct);
           setHasInteractedWithLookup(true);
-          setQuery(nextItem.barcode?.trim() ? nextItem.barcode : String(nextItem.productId));
+          setQuery(
+            nextItem.barcode?.trim()
+              ? nextItem.barcode
+              : String(nextItem.productId),
+          );
           setMovementType(nextItem.movementType);
           setQuantityInput(
-            quantityNumberToCanonical(nextItem.quantityInput, editableProduct.quantityScale),
+            quantityNumberToCanonical(
+              nextItem.quantityInput,
+              editableProduct.quantityScale,
+            ),
           );
-          setPackageCountInput(quantityNumberToCanonical(nextItem.packageCount, 0));
-          setBoxQuantityInput(quantityNumberToCanonical(nextItem.boxQuantity, 0));
+          setPackageCountInput(
+            quantityNumberToCanonical(nextItem.packageCount, 0),
+          );
+          setBoxQuantityInput(
+            quantityNumberToCanonical(nextItem.boxQuantity, 0),
+          );
           setBoxWeightInput(
-            quantityNumberToCanonical(nextItem.boxWeight, DEFAULT_QUANTITY_SCALE),
+            quantityNumberToCanonical(
+              nextItem.boxWeight,
+              DEFAULT_QUANTITY_SCALE,
+            ),
           );
         }
       } catch (error) {
@@ -322,7 +376,9 @@ export function NotaFiscalSaidaCollectScreen() {
           setConference(null);
           setEditingItem(null);
           setConferenceLoadError(
-            error instanceof Error ? error.message : 'Não foi possível carregar a conferência.',
+            error instanceof Error
+              ? error.message
+              : "Não foi possível carregar a conferência.",
           );
         }
       } finally {
@@ -389,8 +445,10 @@ export function NotaFiscalSaidaCollectScreen() {
         if (cancelled) return;
 
         if (!product || !product.activeStatus) {
-          setNoticeTone('warning');
-          setNoticeMessage('Produto lido não foi encontrado na base local atual.');
+          setNoticeTone("warning");
+          setNoticeMessage(
+            "Produto lido não foi encontrado na base local atual.",
+          );
           await playOperationalErrorAsync();
           return;
         }
@@ -407,9 +465,15 @@ export function NotaFiscalSaidaCollectScreen() {
         setIsSuggestionBoxVisible(false);
         setNoticeMessage(null);
 
-        if (selection.derivedQuantity != null && selection.derivedQuantity > 0) {
+        if (
+          selection.derivedQuantity != null &&
+          selection.derivedQuantity > 0
+        ) {
           setQuantityInput(
-            quantityNumberToCanonical(selection.derivedQuantity, product.quantityScale),
+            quantityNumberToCanonical(
+              selection.derivedQuantity,
+              product.quantityScale,
+            ),
           );
         }
 
@@ -434,7 +498,9 @@ export function NotaFiscalSaidaCollectScreen() {
     const exactMatch = resolveExactMatch(query, suggestions);
     if (exactMatch) {
       changeSelectedProduct(exactMatch);
-      setQuery(exactMatch.barcode?.trim() ? exactMatch.barcode : String(exactMatch.id));
+      setQuery(
+        exactMatch.barcode?.trim() ? exactMatch.barcode : String(exactMatch.id),
+      );
       setIsSuggestionBoxVisible(false);
       setNoticeMessage(null);
       quantityInputRef.current?.focus();
@@ -442,8 +508,10 @@ export function NotaFiscalSaidaCollectScreen() {
     }
 
     setIsSuggestionBoxVisible(true);
-    setNoticeTone('warning');
-    setNoticeMessage('Nenhum produto compatível foi encontrado para o valor digitado.');
+    setNoticeTone("warning");
+    setNoticeMessage(
+      "Nenhum produto compatível foi encontrado para o valor digitado.",
+    );
     await playOperationalErrorAsync();
   }
 
@@ -453,8 +521,8 @@ export function NotaFiscalSaidaCollectScreen() {
     if (!selectedProduct) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atenção',
-        message: 'Selecione um produto antes de salvar o item.',
+        title: "Atenção",
+        message: "Selecione um produto antes de salvar o item.",
       });
       await playOperationalErrorAsync();
       return;
@@ -465,14 +533,17 @@ export function NotaFiscalSaidaCollectScreen() {
     const boxQuantityValue = selectedProductIsKg
       ? parseInputNumber(boxQuantityInput)
       : 0;
-    const boxWeightValue = selectedProductIsKg ? parseInputNumber(boxWeightInput) : 0;
+    const boxWeightValue = selectedProductIsKg
+      ? parseInputNumber(boxWeightInput)
+      : 0;
     const totalValue = totalCalculation.total;
 
     if (quantityValue <= 0 || packageCountValue <= 0) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atenção',
-        message: 'Informe quantidade e embalagem válidas antes de salvar o item.',
+        title: "Atenção",
+        message:
+          "Informe quantidade e embalagem válidas antes de salvar o item.",
       });
       await playOperationalErrorAsync();
       return;
@@ -485,8 +556,9 @@ export function NotaFiscalSaidaCollectScreen() {
     ) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atenção',
-        message: 'Informe Quantidade Caixa inteira e Peso Caixa decimal sem valores negativos.',
+        title: "Atenção",
+        message:
+          "Informe Quantidade Caixa inteira e Peso Caixa decimal sem valores negativos.",
       });
       await playOperationalErrorAsync();
       return;
@@ -495,8 +567,9 @@ export function NotaFiscalSaidaCollectScreen() {
     if (totalValue == null) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Atenção',
-        message: 'O Total não pode ser negativo. Revise Quantidade Caixa e Peso Caixa.',
+        title: "Atenção",
+        message:
+          "O Total não pode ser negativo. Revise Quantidade Caixa e Peso Caixa.",
       });
       await playOperationalErrorAsync();
       return;
@@ -532,25 +605,24 @@ export function NotaFiscalSaidaCollectScreen() {
       await createLocalNotaFiscalSaidaItem(itemInput);
 
       await playOperationalSuccessAsync();
-      setNoticeTone('success');
-      setNoticeMessage('Item salvo localmente nesta conferência.');
-      setQuery('');
+      setNoticeTone("success");
+      setQuery("");
       setSelectedProduct(null);
-      setQuantityInput('');
-      setPackageCountInput('1');
-      setBoxQuantityInput('');
-      setBoxWeightInput('');
+      setQuantityInput("");
+      setPackageCountInput("1");
+      setBoxQuantityInput("");
+      setBoxWeightInput("");
       setIsSuggestionBoxVisible(false);
       setHasInteractedWithLookup(true);
       inputRef.current?.focus();
     } catch (error) {
       setNoticeMessage(null);
       setBlockingNotice({
-        title: 'Erro',
+        title: "Erro",
         message:
           error instanceof Error
             ? error.message
-            : 'Não foi possível salvar o item da Nota Fiscal.',
+            : "Não foi possível salvar o item da Nota Fiscal.",
       });
       await playOperationalErrorAsync();
     } finally {
@@ -562,7 +634,10 @@ export function NotaFiscalSaidaCollectScreen() {
     return (
       <FeatureScreenLayout onBackPress={() => router.back()} title="NF SAÍDA">
         <View style={styles.loadingState}>
-          <ActivityIndicator color={theme.colors.brand.primaryStrong} size="large" />
+          <ActivityIndicator
+            color={theme.colors.brand.primaryStrong}
+            size="large"
+          />
         </View>
       </FeatureScreenLayout>
     );
@@ -572,9 +647,12 @@ export function NotaFiscalSaidaCollectScreen() {
     return (
       <FeatureScreenLayout onBackPress={() => router.back()} title="NF SAÍDA">
         <View style={styles.loadingState}>
-          <Text style={styles.lookupFailureTitle}>Conferência não encontrada</Text>
+          <Text style={styles.lookupFailureTitle}>
+            Conferência não encontrada
+          </Text>
           <Text style={styles.lookupFailureText}>
-            {conferenceLoadError ?? 'Volte e abra novamente uma conferência válida.'}
+            {conferenceLoadError ??
+              "Volte e abra novamente uma conferência válida."}
           </Text>
         </View>
       </FeatureScreenLayout>
@@ -591,7 +669,10 @@ export function NotaFiscalSaidaCollectScreen() {
       title="NF SAÍDA"
     >
       {isSuggestionBoxVisible ? (
-        <Pressable onPress={dismissSuggestions} style={styles.suggestionsBackdrop} />
+        <Pressable
+          onPress={dismissSuggestions}
+          style={styles.suggestionsBackdrop}
+        />
       ) : null}
 
       <Card style={styles.topCard} variant="muted">
@@ -599,11 +680,6 @@ export function NotaFiscalSaidaCollectScreen() {
           <View style={styles.invoiceBlock}>
             <Text style={styles.topEyebrow}>Senha da NF</Text>
             <Text style={styles.topValue}>{conference.invoicePassword}</Text>
-            <Text style={styles.topHelper}>
-              {editingItem
-                ? `Editando o item ${editingItem.productId}. As alterações permanecem neste dispositivo.`
-                : 'Itens mantidos somente neste dispositivo.'}
-            </Text>
           </View>
 
           <Button
@@ -644,7 +720,7 @@ export function NotaFiscalSaidaCollectScreen() {
           }}
           onClear={() => {
             changeSelectedProduct(null);
-            setQuery('');
+            setQuery("");
             setIsSuggestionBoxVisible(false);
             setNoticeMessage(null);
           }}
@@ -659,7 +735,9 @@ export function NotaFiscalSaidaCollectScreen() {
             if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
             changeSelectedProduct(product);
             setHasInteractedWithLookup(true);
-            setQuery(product.barcode?.trim() ? product.barcode : String(product.id));
+            setQuery(
+              product.barcode?.trim() ? product.barcode : String(product.id),
+            );
             setIsSuggestionBoxVisible(false);
             setNoticeMessage(null);
             quantityInputRef.current?.focus();
@@ -671,23 +749,30 @@ export function NotaFiscalSaidaCollectScreen() {
 
         {hasInteractedWithLookup && selectedProduct ? (
           <View style={styles.selectedProductBox}>
-            <Text style={styles.selectedProductName}>{selectedProduct.description}</Text>
-            <Text style={styles.selectedProductMeta}>
-              Código interno: <Text style={styles.selectedProductValue}>{selectedProduct.id}</Text>
+            <Text style={styles.selectedProductName}>
+              {selectedProduct.description}
             </Text>
             <Text style={styles.selectedProductMeta}>
-              EAN:{' '}
+              Código interno:{" "}
               <Text style={styles.selectedProductValue}>
-                {selectedProduct.barcode?.trim() ? selectedProduct.barcode : '-'}
+                {selectedProduct.id}
               </Text>
             </Text>
             <Text style={styles.selectedProductMeta}>
-              Embalagem:{' '}
+              EAN:{" "}
               <Text style={styles.selectedProductValue}>
-                {selectedProduct.packagingDescription ?? '-'}
+                {selectedProduct.barcode?.trim()
+                  ? selectedProduct.barcode
+                  : "-"}
+              </Text>
+            </Text>
+            <Text style={styles.selectedProductMeta}>
+              Embalagem:{" "}
+              <Text style={styles.selectedProductValue}>
+                {selectedProduct.packagingDescription ?? "-"}
                 {selectedProduct.packageQuantity != null
                   ? ` / ${formatQuantity(selectedProduct.packageQuantity)}`
-                  : ''}
+                  : ""}
               </Text>
             </Text>
           </View>
@@ -734,13 +819,15 @@ export function NotaFiscalSaidaCollectScreen() {
           <MovementMetricField
             editable={false}
             error={
-              totalCalculation.hasNegativeResult ? 'O Total não pode ser negativo.' : null
+              totalCalculation.hasNegativeResult
+                ? "O Total não pode ser negativo."
+                : null
             }
             label="Total"
             value={
               hasTotalInputs && totalCalculation.total != null
                 ? formatQuantity(totalCalculation.total)
-                : ''
+                : ""
             }
           />
         </View>
@@ -753,7 +840,7 @@ export function NotaFiscalSaidaCollectScreen() {
             disabled={!selectedProductIsKg}
             inputRef={boxQuantityInputRef}
             label="Quantidade Caixa"
-            value={selectedProductIsKg ? boxQuantityInput : ''}
+            value={selectedProductIsKg ? boxQuantityInput : ""}
             onValueChange={setBoxQuantityInput}
             onSubmitEditing={() => {
               boxWeightInputRef.current?.focus();
@@ -766,7 +853,7 @@ export function NotaFiscalSaidaCollectScreen() {
             disabled={!selectedProductIsKg}
             inputRef={boxWeightInputRef}
             label="Peso Caixa"
-            value={selectedProductIsKg ? boxWeightInput : ''}
+            value={selectedProductIsKg ? boxWeightInput : ""}
             onValueChange={setBoxWeightInput}
             onSubmitEditing={() => {
               void handleSave();
@@ -783,12 +870,12 @@ export function NotaFiscalSaidaCollectScreen() {
           <MovementMetricField
             editable={false}
             label="Preço Venda"
-            value={formatCurrency(selectedProduct?.salePrice) || '-'}
+            value={formatCurrency(selectedProduct?.salePrice) || "-"}
           />
           <MovementMetricField
             editable={false}
             label="Preço Custo"
-            value={formatCurrency(selectedProduct?.averageCostWithTax) || '-'}
+            value={formatCurrency(selectedProduct?.averageCostWithTax) || "-"}
           />
         </View>
 
@@ -796,11 +883,11 @@ export function NotaFiscalSaidaCollectScreen() {
           <View
             style={[
               styles.noticeBox,
-              noticeTone === 'success'
+              noticeTone === "success"
                 ? styles.noticeSuccess
-                : noticeTone === 'warning'
+                : noticeTone === "warning"
                   ? styles.noticeWarning
-                  : noticeTone === 'error'
+                  : noticeTone === "error"
                     ? styles.noticeError
                     : styles.noticeInfo,
             ]}
@@ -810,15 +897,23 @@ export function NotaFiscalSaidaCollectScreen() {
         ) : null}
       </Card>
 
-      <Modal animationType="fade" transparent visible={scannerLookupModalCode != null}>
+      <Modal
+        animationType="fade"
+        transparent
+        visible={scannerLookupModalCode != null}
+      >
         <View style={styles.modalOverlay}>
           <Card style={styles.lookupFailureCard}>
-            <Text style={styles.lookupFailureTitle}>Produto não encontrado</Text>
+            <Text style={styles.lookupFailureTitle}>
+              Produto não encontrado
+            </Text>
             <Text style={styles.lookupFailureText}>
               Produto não encontrado para o código informado.
             </Text>
             {scannerLookupModalCode ? (
-              <Text style={styles.lookupFailureCode}>Código lido: {scannerLookupModalCode}</Text>
+              <Text style={styles.lookupFailureCode}>
+                Código lido: {scannerLookupModalCode}
+              </Text>
             ) : null}
             <Button
               label="OK"
@@ -834,8 +929,12 @@ export function NotaFiscalSaidaCollectScreen() {
       <Modal animationType="fade" transparent visible={blockingNotice != null}>
         <View style={styles.modalOverlay}>
           <Card style={styles.lookupFailureCard}>
-            <Text style={styles.lookupFailureTitle}>{blockingNotice?.title ?? 'Erro'}</Text>
-            <Text style={styles.lookupFailureText}>{blockingNotice?.message ?? ''}</Text>
+            <Text style={styles.lookupFailureTitle}>
+              {blockingNotice?.title ?? "Erro"}
+            </Text>
+            <Text style={styles.lookupFailureText}>
+              {blockingNotice?.message ?? ""}
+            </Text>
             <Button label="OK" onPress={dismissBlockingNotice} />
           </Card>
         </View>
@@ -855,8 +954,8 @@ const createStyles = (theme: AppTheme) =>
     loadingState: {
       flex: 1,
       minHeight: 260,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       gap: spacing.xs,
     },
     suggestionsBackdrop: {
@@ -867,10 +966,10 @@ const createStyles = (theme: AppTheme) =>
       zIndex: 1,
     },
     topCardHeader: {
-      flexDirection: 'row',
+      flexDirection: "row",
       gap: spacing.sm,
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
+      alignItems: "flex-start",
+      justifyContent: "space-between",
     },
     invoiceBlock: {
       flex: 1,
@@ -879,12 +978,12 @@ const createStyles = (theme: AppTheme) =>
     saveButton: {
       width: 116,
       minHeight: 48,
-      alignSelf: 'flex-start',
+      alignSelf: "flex-start",
     },
     topEyebrow: {
       ...typography.textStyles.caption,
       color: theme.colors.brand.primaryStrong,
-      textTransform: 'uppercase',
+      textTransform: "uppercase",
     },
     topValue: {
       ...typography.textStyles.title,
@@ -923,7 +1022,7 @@ const createStyles = (theme: AppTheme) =>
       gap: spacing.md,
     },
     metricsRow: {
-      flexDirection: 'row',
+      flexDirection: "row",
       gap: spacing.sm,
     },
     noticeBox: {
@@ -954,29 +1053,29 @@ const createStyles = (theme: AppTheme) =>
     },
     modalOverlay: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       backgroundColor: theme.colors.overlay.strong,
       paddingHorizontal: spacing.xl,
     },
     lookupFailureCard: {
-      width: '100%',
+      width: "100%",
       maxWidth: 360,
       gap: spacing.md,
     },
     lookupFailureTitle: {
       ...typography.textStyles.title,
       color: theme.colors.text.primary,
-      textAlign: 'center',
+      textAlign: "center",
     },
     lookupFailureText: {
       ...typography.textStyles.body,
       color: theme.colors.text.secondary,
-      textAlign: 'center',
+      textAlign: "center",
     },
     lookupFailureCode: {
       ...typography.textStyles.code,
       color: theme.colors.text.muted,
-      textAlign: 'center',
+      textAlign: "center",
     },
   });

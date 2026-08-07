@@ -193,6 +193,7 @@ export type CatalogProductRow = {
   exchange_quantity: number | null;
   average_cost_with_tax: number | null;
   gross_weight: number | null;
+  temperature: number | null;
   synced_at: string;
   updated_at: string;
 };
@@ -214,6 +215,7 @@ export type CatalogProductUpsertInput = {
   exchangeQuantity?: number | null;
   averageCostWithTax?: number | null;
   grossWeight?: number | null;
+  temperature?: number | null;
   syncedAt: string;
   updatedAt: string;
 };
@@ -478,7 +480,8 @@ export type TransmissionRoutineCode =
   | 'consumption'
   | 'production'
   | 'balance'
-  | 'outgoing_invoice';
+  | 'outgoing_invoice'
+  | 'incoming_invoice';
 
 export type TransmissionJobStatus =
   | 'pending'

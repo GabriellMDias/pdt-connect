@@ -15,6 +15,7 @@ export type LocalCatalogProduct = {
   exchangeQuantity: number | null;
   averageCostWithTax: number | null;
   grossWeight: number | null;
+  temperature?: number | null;
   syncedAt: string;
   updatedAt: string;
 };

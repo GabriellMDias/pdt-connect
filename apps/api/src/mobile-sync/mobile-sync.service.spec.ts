@@ -183,6 +183,111 @@ describe("MobileSyncService", () => {
     expect(registerTransactionLog).toHaveBeenCalledTimes(1);
   });
 
+  it("não duplica a NF de entrada no retry e processa outro eventId legítimo", async () => {
+    const addQuantity = jest.fn().mockResolvedValue(undefined);
+    const insertValidity = jest.fn().mockResolvedValue(undefined);
+    const registerTransactionLog = jest.fn().mockResolvedValue(undefined);
+    const process = jest.fn().mockImplementation(async (context) => {
+      const items = context.event.payload.items as Array<{
+        id_produto: number;
+        total: number;
+        validades: unknown[];
+      }>;
+      for (const item of items) {
+        await addQuantity(item.total);
+        for (const validity of item.validades) {
+          await insertValidity(validity);
+        }
+        await registerTransactionLog(item.id_produto);
+      }
+      return {
+        accepted: true,
+        validityCount: items.reduce(
+          (total, item) => total + item.validades.length,
+          0,
+        ),
+      };
+    });
+    const incomingInvoiceEvent = {
+      ...event,
+      eventType: "incoming_invoice.conference.submitted",
+      storeId: 1,
+      payload: {
+        senha: "000123",
+        quantidadePaletes: null,
+        appVersion: "2.7.0",
+        items: [
+          {
+            id_produto: 191,
+            quantidade: 9,
+            total: 9,
+            qtdembalagem: 10,
+            pesoCaixa: 0,
+            temperatura: null,
+            validades: [
+              { dataValidade: "2027-12-31", quantidade: 4 },
+              { dataValidade: "2028-01-31", quantidade: 5 },
+            ],
+          },
+        ],
+      },
+    };
+    const secondIncomingInvoiceEvent = {
+      ...incomingInvoiceEvent,
+      eventId: "34c09238-1679-4b63-bfea-877e22a27b87",
+    };
+    jest
+      .spyOn(service as any, "computePayloadHash")
+      .mockReturnValue("incoming-nf-hash");
+    receiptsRepositoryMock.findByEventId
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        receipt_id: "receipt-incoming-nf",
+        event_id: incomingInvoiceEvent.eventId,
+        event_type: incomingInvoiceEvent.eventType,
+        aggregate_type: null,
+        aggregate_key: null,
+        store_id: 1,
+        user_id: user.id,
+        device_id: null,
+        schema_version: 1,
+        payload_hash: "incoming-nf-hash",
+        request_payload_json: incomingInvoiceEvent,
+        response_payload_json: { accepted: true, validityCount: 2 },
+        status: "processed",
+        error_code: null,
+        error_message: null,
+        processed_at: "2026-08-07T12:00:00.000Z",
+        created_at: "2026-08-07T12:00:00.000Z",
+        updated_at: "2026-08-07T12:00:00.000Z",
+      })
+      .mockResolvedValueOnce(null);
+    processorRegistryMock.resolve.mockReturnValue({
+      canHandle: () => true,
+      process,
+    });
+
+    const first = await service.pushEvents(user, {
+      events: [incomingInvoiceEvent],
+    });
+    const retry = await service.pushEvents(user, {
+      events: [incomingInvoiceEvent],
+    });
+    const legitimateNewEvent = await service.pushEvents(user, {
+      events: [secondIncomingInvoiceEvent],
+    });
+
+    expect(first.acknowledgements[0].status).toBe("processed");
+    expect(retry.acknowledgements[0].status).toBe("duplicate");
+    expect(legitimateNewEvent.acknowledgements[0].status).toBe("processed");
+    expect(process).toHaveBeenCalledTimes(2);
+    expect(addQuantity).toHaveBeenCalledTimes(2);
+    expect(addQuantity).toHaveBeenNthCalledWith(1, 9);
+    expect(addQuantity).toHaveBeenNthCalledWith(2, 9);
+    expect(insertValidity).toHaveBeenCalledTimes(4);
+    expect(registerTransactionLog).toHaveBeenCalledTimes(2);
+  });
+
   it("deve rejeitar o mesmo event_id quando o payload for diferente", async () => {
     jest
       .spyOn(service as any, "computePayloadHash")
@@ -235,12 +340,16 @@ describe("MobileSyncService", () => {
       events: [event, secondEvent],
     });
 
-    expect(response.acknowledgements.map((ack) => [ack.eventId, ack.status])).toEqual([
+    expect(
+      response.acknowledgements.map((ack) => [ack.eventId, ack.status]),
+    ).toEqual([
       [event.eventId, "processed"],
       [secondEvent.eventId, "processed"],
     ]);
     expect(process).toHaveBeenCalledTimes(2);
-    expect(receiptsRepositoryMock.insertProcessingReceipt).toHaveBeenCalledTimes(2);
+    expect(
+      receiptsRepositoryMock.insertProcessingReceipt,
+    ).toHaveBeenCalledTimes(2);
   });
 
   it("deve tratar erro de regra de negocio como permanente", async () => {
@@ -416,12 +525,21 @@ describe("MobileSyncService", () => {
     let transactionTail = Promise.resolve();
     let businessEffects = 0;
     pgMock.transaction.mockImplementation((callback: any) => {
-      const result = transactionTail.then(() => callback({ query: clientQueryMock }));
-      transactionTail = result.then(() => undefined, () => undefined);
+      const result = transactionTail.then(() =>
+        callback({ query: clientQueryMock }),
+      );
+      transactionTail = result.then(
+        () => undefined,
+        () => undefined,
+      );
       return result;
     });
-    jest.spyOn(service as any, "computePayloadHash").mockReturnValue("fixed-hash");
-    receiptsRepositoryMock.findByEventId.mockImplementation(async () => receipt);
+    jest
+      .spyOn(service as any, "computePayloadHash")
+      .mockReturnValue("fixed-hash");
+    receiptsRepositoryMock.findByEventId.mockImplementation(
+      async () => receipt,
+    );
     receiptsRepositoryMock.insertProcessingReceipt.mockImplementation(
       async (input: Record<string, unknown>) => {
         receipt = {
@@ -437,7 +555,11 @@ describe("MobileSyncService", () => {
     );
     receiptsRepositoryMock.markProcessed.mockImplementation(
       async (_receiptId: string, _response: string, processedAt: string) => {
-        receipt = { ...receipt, status: "processed", processed_at: processedAt };
+        receipt = {
+          ...receipt,
+          status: "processed",
+          processed_at: processedAt,
+        };
       },
     );
     processorRegistryMock.resolve.mockReturnValue({
@@ -453,10 +575,10 @@ describe("MobileSyncService", () => {
       service.pushEvents(user, { events: [event] }),
     ]);
 
-    expect([first.acknowledgements[0].status, second.acknowledgements[0].status]).toEqual([
-      "processed",
-      "duplicate",
-    ]);
+    expect([
+      first.acknowledgements[0].status,
+      second.acknowledgements[0].status,
+    ]).toEqual(["processed", "duplicate"]);
     expect(businessEffects).toBe(1);
   });
 
@@ -504,7 +626,10 @@ describe("MobileSyncService", () => {
       canHandle: () => true,
       process: jest.fn().mockImplementation(async ({ event: currentEvent }) => {
         if (currentEvent.eventId === events[1].eventId) {
-          throw new MobileSyncPermanentError("invalid_event", "Evento invalido.");
+          throw new MobileSyncPermanentError(
+            "invalid_event",
+            "Evento invalido.",
+          );
         }
         return { accepted: true };
       }),
@@ -512,7 +637,9 @@ describe("MobileSyncService", () => {
 
     const response = await service.pushEvents(user, { events });
 
-    expect(response.acknowledgements.map((ack) => [ack.eventId, ack.status])).toEqual([
+    expect(
+      response.acknowledgements.map((ack) => [ack.eventId, ack.status]),
+    ).toEqual([
       [events[0].eventId, "processed"],
       [events[1].eventId, "permanent_error"],
       [events[2].eventId, "processed"],

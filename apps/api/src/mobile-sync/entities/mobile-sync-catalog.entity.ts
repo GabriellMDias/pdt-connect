@@ -45,6 +45,9 @@ export class MobileSyncCatalogProductEntity {
 
   @ApiProperty({ nullable: true, required: false })
   grossWeight?: number | null;
+
+  @ApiProperty({ nullable: true })
+  temperature: number | null;
 }
 
 export class MobileSyncExchangeReasonEntity {

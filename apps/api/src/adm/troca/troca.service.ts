@@ -30,6 +30,7 @@ export type MobileStockCatalogItem = {
   exchangeQuantity: number | null;
   averageCostWithTax: number | null;
   grossWeight: number | null;
+  temperature: number | null;
 };
 
 export type RegisterMobileExchangeEntryInput = {
@@ -109,7 +110,8 @@ export class TrocaService {
         pc.estoque AS "stockQuantity",
         pc.troca AS "exchangeQuantity",
         pc.customediocomimposto AS "averageCostWithTax",
-        p.pesobruto AS "grossWeight"
+        p.pesobruto AS "grossWeight",
+        p.temperatura AS temperature
       FROM produto p
       JOIN produtocomplemento pc
         ON pc.id_produto = p.id
@@ -145,6 +147,8 @@ export class TrocaService {
       averageCostWithTax:
         row.averageCostWithTax != null ? Number(row.averageCostWithTax) : null,
       grossWeight: row.grossWeight != null ? Number(row.grossWeight) : null,
+      temperature:
+        row.temperature != null ? Number(row.temperature) : null,
     }));
   }
 
