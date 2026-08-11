@@ -18,15 +18,15 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
       eventId: "6d35fc53-c87e-4766-b3f6-70d43f112f8c",
       eventType: OUTGOING_INVOICE_CONFERENCE_SUBMITTED_EVENT_TYPE,
       storeId: 3,
-      schemaVersion: 1,
+      schemaVersion: 2,
       payload: {
         senha: "000123",
         appVersion: "2.7.0",
         id_loja: 999,
         id_usuario: 999,
         items: [
-          { id_produto: 20, total: 4.5, qtdembalagem: 2 },
-          { id_produto: 20, total: 3.25, qtdembalagem: 2 },
+          { id_produto: 20, quantidade: 30, total: 120, qtdembalagem: 4 },
+          { id_produto: 20, quantidade: 3.25, total: 6.5, qtdembalagem: 2 },
         ],
       },
     },
@@ -61,8 +61,8 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
         password: 123,
         appVersion: "2.7.0",
         items: [
-          { productId: 20, total: 4.5, packageQuantity: 2 },
-          { productId: 20, total: 3.25, packageQuantity: 2 },
+          { productId: 20, quantity: 30, total: 120, packageQuantity: 4 },
+          { productId: 20, quantity: 3.25, total: 6.5, packageQuantity: 2 },
         ],
       },
       client,
@@ -75,6 +75,35 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
       collectedItemCount: 2,
       groupedProductCount: 1,
     });
+  });
+
+  it("mantém compatibilidade com eventos antigos do contrato v1", async () => {
+    notaFiscalSaidaService.registerConference.mockResolvedValue({
+      password: 123,
+      collectedItemCount: 1,
+      groupedProductCount: 1,
+    });
+
+    await processor.process({
+      ...context,
+      event: {
+        ...context.event,
+        schemaVersion: 1,
+        payload: {
+          ...context.event.payload,
+          items: [{ id_produto: 20, total: 9, qtdembalagem: 10 }],
+        },
+      },
+    } as never);
+
+    expect(notaFiscalSaidaService.registerConference).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          { productId: 20, quantity: 9, total: 9, packageQuantity: 10 },
+        ],
+      }),
+      client,
+    );
   });
 
   it.each(["", "12A3", "-1", "1.5"])(

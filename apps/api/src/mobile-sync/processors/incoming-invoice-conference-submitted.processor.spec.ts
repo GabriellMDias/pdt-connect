@@ -18,7 +18,7 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
       eventId: "2cc3143a-e989-4fd8-9e0e-02ab508757ea",
       eventType: INCOMING_INVOICE_CONFERENCE_SUBMITTED_EVENT_TYPE,
       storeId: 3,
-      schemaVersion: 1,
+      schemaVersion: 2,
       payload: {
         senha: "000123",
         quantidadePaletes: 4,
@@ -29,14 +29,14 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
           {
             id_produto: 20,
             codigobarras: "07891234567890",
-            quantidade: 1,
-            total: 9,
-            qtdembalagem: 10,
+            quantidade: 30,
+            total: 120,
+            qtdembalagem: 4,
             pesoCaixa: 0.5,
             temperatura: -2.5,
             validades: [
-              { dataValidade: "2027-12-31", quantidade: 4 },
-              { dataValidade: "2028-01-31", quantidade: 5 },
+              { dataValidade: "2027-12-31", quantidade: 60 },
+              { dataValidade: "2028-01-31", quantidade: 60 },
             ],
           },
         ],
@@ -79,14 +79,14 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
           {
             productId: 20,
             barcode: "07891234567890",
-            quantity: 1,
-            total: 9,
-            packageQuantity: 10,
+            quantity: 30,
+            total: 120,
+            packageQuantity: 4,
             boxWeight: 0.5,
             temperature: -2.5,
             validities: [
-              { expirationDate: "2027-12-31", quantity: 4 },
-              { expirationDate: "2028-01-31", quantity: 5 },
+              { expirationDate: "2027-12-31", quantity: 60 },
+              { expirationDate: "2028-01-31", quantity: 60 },
             ],
           },
         ],
@@ -103,6 +103,50 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
       validityCount: 2,
       products: [{ productId: 20, collectorId: 701 }],
     });
+  });
+
+  it("mantém compatibilidade com eventos antigos do contrato v1", async () => {
+    notaFiscalEntradaService.registerConference.mockResolvedValue({
+      password: 123,
+      collectedItemCount: 1,
+      groupedProductCount: 1,
+      validityCount: 0,
+      products: [{ productId: 20, collectorId: 701 }],
+    });
+
+    await processor.process({
+      ...context,
+      event: {
+        ...context.event,
+        schemaVersion: 1,
+        payload: {
+          ...context.event.payload,
+          items: [
+            {
+              ...context.event.payload.items[0],
+              quantidade: 1,
+              total: 9,
+              qtdembalagem: 10,
+              validades: [],
+            },
+          ],
+        },
+      },
+    } as never);
+
+    expect(notaFiscalEntradaService.registerConference).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            productId: 20,
+            quantity: 9,
+            total: 9,
+            packageQuantity: 10,
+          }),
+        ],
+      }),
+      client,
+    );
   });
 
   it("preserva paletes e temperatura opcionais como null", async () => {

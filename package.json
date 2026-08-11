@@ -1,9 +1,9 @@
 {
   "name": "pdt-monorepo",
   "private": true,
-  "version": "2.6.3",
+  "version": "2.6.4",
   "mobile": {
-    "androidVersionCode": 10208
+    "androidVersionCode": 10209
   },
   "description": "Monorepo com API NestJS, web React e app mobile Expo",
   "scripts": {

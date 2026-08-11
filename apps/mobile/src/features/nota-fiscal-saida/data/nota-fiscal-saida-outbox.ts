@@ -1,8 +1,9 @@
 import { insertSyncOutboxEventInExecutor } from '@/src/database/repositories/sync-outbox-operations';
 import type { DatabaseExecutor, SyncOutboxEventStatus } from '@/src/database/types';
+import { calculateInvoiceCollectorQuantity } from '@/src/features/shared/invoice-conference/transmission-values';
 
 export const OUTGOING_INVOICE_EVENT_TYPE = 'outgoing_invoice.conference.submitted';
-export const OUTGOING_INVOICE_SCHEMA_VERSION = 1;
+export const OUTGOING_INVOICE_SCHEMA_VERSION = 2;
 const OUTGOING_INVOICE_AGGREGATE_TYPE = 'outgoing_invoice_conference';
 
 type ConferenceCandidateRow = {
@@ -14,6 +15,7 @@ type ConferenceCandidateRow = {
 
 type ConferenceItemRow = {
   product_id: number;
+  quantity_input: number;
   total_quantity: number;
   package_count: number;
 };
@@ -23,6 +25,7 @@ export type NotaFiscalSaidaOutboxPayload = {
   appVersion: string;
   items: {
     id_produto: number;
+    quantidade: number;
     total: number;
     qtdembalagem: number;
   }[];
@@ -49,8 +52,12 @@ export function buildNotaFiscalSaidaOutboxPayload(input: {
     appVersion: input.appVersion,
     items: input.items.map((item) => ({
       id_produto: Number(item.product_id),
+      quantidade: calculateInvoiceCollectorQuantity({
+        totalQuantity: Number(item.total_quantity),
+        collectedQuantity: Number(item.quantity_input),
+      }),
       total: Number(item.total_quantity),
-      qtdembalagem: Number(item.package_count),
+      qtdembalagem: Number(item.quantity_input),
     })),
   };
 }
@@ -125,7 +132,7 @@ export async function prepareNotaFiscalSaidaOutboxEventsInTransaction(
 
     const items = await transaction.getAllAsync<ConferenceItemRow>(
       `
-        SELECT product_id, total_quantity, package_count
+        SELECT product_id, quantity_input, total_quantity, package_count
         FROM outgoing_invoice_items
         WHERE conference_id = ?
           AND user_id = ?

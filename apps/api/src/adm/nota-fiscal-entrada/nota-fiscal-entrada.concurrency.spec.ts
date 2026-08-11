@@ -190,7 +190,7 @@ function input(total: number): RegisterNotaFiscalEntradaInput {
     items: [
       {
         productId: 20,
-        quantity: 1,
+        quantity: total,
         total,
         packageQuantity: 10,
         boxWeight: 0,

@@ -5,6 +5,7 @@ import { TransactionLogService } from "src/stock-movement/transaction-log.servic
 
 export type NotaFiscalSaidaCollectedItem = {
   productId: number;
+  quantity: number;
   total: number;
   packageQuantity: number;
 };
@@ -149,6 +150,10 @@ export class NotaFiscalSaidaService {
         throw new BadRequestException("Total inválido na NF de saída.");
       }
 
+      if (!Number.isFinite(item.quantity) || item.quantity < 0) {
+        throw new BadRequestException("Quantidade inválida na NF de saída.");
+      }
+
       if (!Number.isFinite(item.packageQuantity) || item.packageQuantity <= 0) {
         throw new BadRequestException(
           "Quantidade de embalagem inválida na NF de saída.",
@@ -157,14 +162,14 @@ export class NotaFiscalSaidaService {
 
       const current = products.get(item.productId);
       if (current) {
-        current.quantity += item.total;
+        current.quantity += item.quantity;
         current.packageQuantity = item.packageQuantity;
         continue;
       }
 
       products.set(item.productId, {
         productId: item.productId,
-        quantity: item.total,
+        quantity: item.quantity,
         packageQuantity: item.packageQuantity,
       });
     }

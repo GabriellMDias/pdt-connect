@@ -51,7 +51,7 @@ export class IncomingInvoiceConferenceSubmittedProcessor
   }
 
   async process(context: MobileSyncProcessorContext): Promise<unknown> {
-    if (context.event.schemaVersion !== 1) {
+    if (![1, 2].includes(context.event.schemaVersion)) {
       throw new MobileSyncPermanentError(
         "incoming_invoice_unsupported_schema",
         "Versão do contrato da NF de entrada não suportada.",
@@ -114,6 +114,7 @@ export class IncomingInvoiceConferenceSubmittedProcessor
 
     const items = payload.items.map((rawItem) => {
       const item = (rawItem ?? {}) as IncomingInvoiceItemPayload;
+      const usesCollectorFieldSemantics = context.event.schemaVersion >= 2;
       const validities = Array.isArray(item.validades)
         ? item.validades.map((rawValidity) => {
             const validity = (rawValidity ??
@@ -141,7 +142,9 @@ export class IncomingInvoiceConferenceSubmittedProcessor
           item.codigobarras == null
             ? null
             : String(item.codigobarras).trim() || null,
-        quantity: toNumber(item.quantidade),
+        quantity: usesCollectorFieldSemantics
+          ? toNumber(item.quantidade)
+          : toNumber(item.total),
         total: toNumber(item.total),
         packageQuantity: toNumber(item.qtdembalagem),
         boxWeight: toNumber(item.pesoCaixa),

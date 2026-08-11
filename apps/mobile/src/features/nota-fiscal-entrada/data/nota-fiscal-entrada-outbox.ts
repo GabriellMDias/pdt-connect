@@ -1,8 +1,9 @@
 import { insertSyncOutboxEventInExecutor } from '@/src/database/repositories/sync-outbox-operations';
 import type { DatabaseExecutor, SyncOutboxEventStatus } from '@/src/database/types';
+import { calculateInvoiceCollectorQuantity } from '@/src/features/shared/invoice-conference/transmission-values';
 
 export const INCOMING_INVOICE_EVENT_TYPE = 'incoming_invoice.conference.submitted';
-export const INCOMING_INVOICE_SCHEMA_VERSION = 1;
+export const INCOMING_INVOICE_SCHEMA_VERSION = 2;
 const INCOMING_INVOICE_AGGREGATE_TYPE = 'incoming_invoice_conference';
 
 type ConferenceCandidateRow = {
@@ -76,9 +77,12 @@ export function buildNotaFiscalEntradaOutboxPayload(input: {
     items: input.items.map((item) => ({
       id_produto: Number(item.product_id),
       codigobarras: item.barcode?.trim() || null,
-      quantidade: Number(item.quantity),
+      quantidade: calculateInvoiceCollectorQuantity({
+        totalQuantity: Number(item.total_quantity),
+        collectedQuantity: Number(item.quantity),
+      }),
       total: Number(item.total_quantity),
-      qtdembalagem: Number(item.package_quantity),
+      qtdembalagem: Number(item.quantity),
       pesoCaixa: Number(item.box_weight),
       temperatura: item.temperature == null ? null : Number(item.temperature),
       validades: item.validities.map((validity) => ({

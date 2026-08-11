@@ -23,9 +23,9 @@ describe("NotaFiscalEntradaService", () => {
       {
         productId: 20,
         barcode: "07891234567890",
-        quantity: 1,
+        quantity: 9,
         total: 9,
-        packageQuantity: 10,
+        packageQuantity: 1,
         boxWeight: 1,
         temperature: -2.5,
         validities: [],
@@ -59,9 +59,9 @@ describe("NotaFiscalEntradaService", () => {
           {
             productId: 20,
             barcode: "07891234567890",
-            quantity: 1,
+            quantity: 9,
             total: 9,
-            packageQuantity: 10,
+            packageQuantity: 1,
             boxWeight: 0.5,
             temperature: -2.5,
             validities: [{ expirationDate: "2027-12-31", quantity: 9 }],
@@ -69,9 +69,9 @@ describe("NotaFiscalEntradaService", () => {
           {
             productId: 20,
             barcode: "07891234567891",
-            quantity: 1,
+            quantity: 4.5,
             total: 4.5,
-            packageQuantity: 10,
+            packageQuantity: 1,
             boxWeight: 0.5,
             temperature: null,
             validities: [{ expirationDate: "2028-01-31", quantity: 4.5 }],
@@ -107,7 +107,7 @@ describe("NotaFiscalEntradaService", () => {
       20,
       7,
       13.5,
-      10,
+      1,
       "07891234567891",
       0.5,
       4,
@@ -141,6 +141,47 @@ describe("NotaFiscalEntradaService", () => {
     });
   });
 
+  it("grava quantidade 30 e qtdembalagem 4 para uma coleta total de 120", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 704 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14258,
+            barcode: "07891234567890",
+            quantity: 30,
+            total: 120,
+            packageQuantity: 4,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14258,
+      7,
+      30,
+      4,
+      "07891234567890",
+      0,
+      4,
+    ]);
+  });
+
   it("soma a quantidade na linha existente com fornecedor nulo", async () => {
     const query = jest
       .fn()
@@ -165,7 +206,7 @@ describe("NotaFiscalEntradaService", () => {
     expect(query.mock.calls[2][0]).not.toContain("ON CONFLICT");
     expect(query.mock.calls[2][1]).toEqual([
       9,
-      10,
+      1,
       1,
       "07891234567890",
       null,
@@ -197,9 +238,9 @@ describe("NotaFiscalEntradaService", () => {
         items: [
           {
             productId: 20,
-            quantity: 1,
+            quantity: 9,
             total: 9,
-            packageQuantity: 10,
+            packageQuantity: 1,
             boxWeight: 1,
             temperature: null,
             validities: [{ expirationDate: "2027-12-31", quantity: 9 }],
@@ -249,9 +290,9 @@ describe("NotaFiscalEntradaService", () => {
           items: [
             {
               productId: 20,
-              quantity: 1,
+              quantity: 9,
               total: 9,
-              packageQuantity: 10,
+              packageQuantity: 1,
               boxWeight: 1,
               temperature: null,
               validities: [{ expirationDate: "2027-12-31", quantity: 9 }],
@@ -302,9 +343,9 @@ describe("NotaFiscalEntradaService", () => {
           items: [
             {
               productId: 20,
-              quantity: 1,
+              quantity: 9,
               total: 9,
-              packageQuantity: 10,
+              packageQuantity: 1,
               boxWeight: 1,
               temperature: null,
               validities: [{ expirationDate: "2027-12-31", quantity: 9 }],
@@ -342,7 +383,7 @@ describe("NotaFiscalEntradaService", () => {
         items: [
           {
             productId: 20,
-            quantity: 1,
+            quantity: 2,
             total: 2,
             packageQuantity: 1,
             boxWeight: 0,

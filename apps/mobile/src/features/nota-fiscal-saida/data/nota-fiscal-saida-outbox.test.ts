@@ -59,6 +59,7 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
       user_id INTEGER NOT NULL,
       store_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
+      quantity_input REAL NOT NULL,
       total_quantity REAL NOT NULL,
       package_count REAL NOT NULL,
       created_at TEXT NOT NULL
@@ -101,10 +102,10 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
       ('event-nf-empty', 11, 7, '999', 'pending', '2026-08-04T10:00:01.000Z', '2026-08-04T10:00:01.000Z');
     INSERT INTO outgoing_invoice_items (
       id, conference_id, user_id, store_id, product_id,
-      total_quantity, package_count, created_at
+      quantity_input, total_quantity, package_count, created_at
     ) VALUES
-      ('item-1', 'event-nf-1', 11, 7, 20, 9, 10, '2026-08-04T10:00:02.000Z'),
-      ('item-2', 'event-nf-1', 11, 7, 30, 2.5, 1, '2026-08-04T10:00:03.000Z');
+      ('item-1', 'event-nf-1', 11, 7, 20, 4, 120, 30, '2026-08-04T10:00:02.000Z'),
+      ('item-2', 'event-nf-1', 11, 7, 30, 1, 2.5, 1, '2026-08-04T10:00:03.000Z');
   `);
   await migration024AddOutgoingInvoiceTransmission.up(createMigrationAdapter(sqlite));
   await migration025AddOutgoingInvoiceTransmissionCycles.up(createMigrationAdapter(sqlite));
@@ -153,8 +154,8 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
     senha: '00123',
     appVersion: '2.7.0',
     items: [
-      { id_produto: 20, total: 9, qtdembalagem: 10 },
-      { id_produto: 30, total: 2.5, qtdembalagem: 1 },
+      { id_produto: 20, quantidade: 30, total: 120, qtdembalagem: 4 },
+      { id_produto: 30, quantidade: 2.5, total: 2.5, qtdembalagem: 1 },
     ],
   });
   assert.equal('id_loja' in JSON.parse(outbox.payload_json), false);
@@ -267,10 +268,10 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
     WHERE id = 'event-nf-1';
     INSERT INTO outgoing_invoice_items (
       id, conference_id, user_id, store_id, product_id,
-      total_quantity, package_count, transmission_event_id, created_at
+      quantity_input, total_quantity, package_count, transmission_event_id, created_at
     ) VALUES (
       'item-new-cycle', 'event-nf-1', 11, 7, 60,
-      5, 1, NULL, '2026-08-04T10:05:01.000Z'
+      1, 5, 1, NULL, '2026-08-04T10:05:01.000Z'
     );
   `);
   const nextCycle = await prepareNotaFiscalSaidaOutboxEventsInTransaction(executor, {
@@ -292,7 +293,7 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
   assert.deepEqual(JSON.parse(nextCycleOutbox.payload_json), {
     senha: '00123',
     appVersion: '2.7.0',
-    items: [{ id_produto: 60, total: 5, qtdembalagem: 1 }],
+    items: [{ id_produto: 60, quantidade: 5, total: 5, qtdembalagem: 1 }],
   });
   assert.equal(
     (sqlite.prepare(`
@@ -312,10 +313,10 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
       ('event-nf-3', 11, 7, '333', 'event-nf-3', 'pending', '2026-08-04T10:07:00.000Z', '2026-08-04T10:07:00.000Z');
     INSERT INTO outgoing_invoice_items (
       id, conference_id, user_id, store_id, product_id,
-      total_quantity, package_count, created_at
+      quantity_input, total_quantity, package_count, created_at
     ) VALUES
-      ('item-3', 'event-nf-2', 11, 7, 40, 3, 1, '2026-08-04T10:06:01.000Z'),
-      ('item-4', 'event-nf-3', 11, 7, 50, 4, 1, '2026-08-04T10:07:01.000Z');
+      ('item-3', 'event-nf-2', 11, 7, 40, 1, 3, 1, '2026-08-04T10:06:01.000Z'),
+      ('item-4', 'event-nf-3', 11, 7, 50, 1, 4, 1, '2026-08-04T10:07:01.000Z');
   `);
 
   const scoped = await prepareNotaFiscalSaidaOutboxEventsInTransaction(executor, {

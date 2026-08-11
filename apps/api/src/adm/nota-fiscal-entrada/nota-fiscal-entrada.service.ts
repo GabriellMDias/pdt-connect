@@ -246,7 +246,7 @@ export class NotaFiscalEntradaService {
     for (const item of items) {
       const current = grouped.get(item.productId);
       if (current) {
-        current.total += item.total;
+        current.total += item.quantity;
         current.barcode = item.barcode ?? null;
         current.packageQuantity = item.packageQuantity;
         current.boxWeight = item.boxWeight;
@@ -257,7 +257,7 @@ export class NotaFiscalEntradaService {
       grouped.set(item.productId, {
         productId: item.productId,
         barcode: item.barcode ?? null,
-        total: item.total,
+        total: item.quantity,
         packageQuantity: item.packageQuantity,
         boxWeight: item.boxWeight,
         validities: [...item.validities],

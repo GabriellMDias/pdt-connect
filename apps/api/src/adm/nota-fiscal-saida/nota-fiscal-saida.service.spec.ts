@@ -29,9 +29,9 @@ describe("NotaFiscalSaidaService", () => {
         password: 7,
         appVersion: " 2.7.0 ",
         items: [
-          { productId: 20, total: 4.5, packageQuantity: 2 },
-          { productId: 10, total: 1, packageQuantity: 1 },
-          { productId: 20, total: 3.25, packageQuantity: 2 },
+          { productId: 20, quantity: 4.5, total: 9, packageQuantity: 2 },
+          { productId: 10, quantity: 1, total: 1, packageQuantity: 1 },
+          { productId: 20, quantity: 3.25, total: 6.5, packageQuantity: 2 },
         ],
       },
       { query } as unknown as Pick<PoolClient, "query">,
@@ -79,6 +79,34 @@ describe("NotaFiscalSaidaService", () => {
     });
   });
 
+  it("grava quantidade 30 e qtdembalagem 4 para uma coleta total de 120", async () => {
+    const query = jest.fn().mockResolvedValue({ rows: [] });
+    const service = new NotaFiscalSaidaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      {
+        storeId: 3,
+        codigoUsuarioVrMaster: 501,
+        password: 1684,
+        appVersion: "2.7.0",
+        items: [
+          {
+            productId: 14258,
+            quantity: 30,
+            total: 120,
+            packageQuantity: 4,
+          },
+        ],
+      },
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[0][1]).toEqual([3, 14258, 1684, 30, 4]);
+  });
+
   it("abre transação própria quando não recebe um client", async () => {
     const query = jest.fn().mockResolvedValue({ rows: [] });
     pg.transaction.mockImplementation(async (callback) => callback({ query }));
@@ -92,7 +120,7 @@ describe("NotaFiscalSaidaService", () => {
       codigoUsuarioVrMaster: 501,
       password: 123,
       appVersion: "2.7.0",
-      items: [{ productId: 10, total: 2, packageQuantity: 1 }],
+      items: [{ productId: 10, quantity: 2, total: 2, packageQuantity: 1 }],
     });
 
     expect(pg.transaction).toHaveBeenCalledTimes(1);
@@ -118,7 +146,7 @@ describe("NotaFiscalSaidaService", () => {
         codigoUsuarioVrMaster: 501,
         password: 123,
         appVersion: "2.7.0",
-        items: [{ productId: 10, total: 2, packageQuantity: 1 }],
+        items: [{ productId: 10, quantity: 2, total: 2, packageQuantity: 1 }],
       }),
     ).rejects.toThrow("falha ao gravar log");
 
@@ -143,7 +171,9 @@ describe("NotaFiscalSaidaService", () => {
           codigoUsuarioVrMaster: 501,
           password: 123,
           appVersion: "2.7.0",
-          items: [{ productId: 10, total: -1, packageQuantity: 1 }],
+          items: [
+            { productId: 10, quantity: 1, total: -1, packageQuantity: 1 },
+          ],
         },
         { query } as unknown as Pick<PoolClient, "query">,
       ),
