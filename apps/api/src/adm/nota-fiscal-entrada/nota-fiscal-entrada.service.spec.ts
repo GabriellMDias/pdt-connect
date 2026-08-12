@@ -57,8 +57,8 @@ describe("NotaFiscalEntradaService", () => {
         appVersion: " 2.7.0 ",
         items: [
           {
-            productId: 20,
-            barcode: "07891234567890",
+            productId: 10818,
+            barcode: "7891203063311",
             quantity: 9,
             total: 9,
             packageQuantity: 1,
@@ -67,8 +67,8 @@ describe("NotaFiscalEntradaService", () => {
             validities: [{ expirationDate: "2027-12-31", quantity: 9 }],
           },
           {
-            productId: 20,
-            barcode: "07891234567891",
+            productId: 10818,
+            barcode: "7891203069702",
             quantity: 4.5,
             total: 4.5,
             packageQuantity: 1,
@@ -85,13 +85,13 @@ describe("NotaFiscalEntradaService", () => {
     expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
     expect(query.mock.calls[0][0]).toContain("CURRENT_DATE::text");
     expect(query.mock.calls[0][1]).toEqual([
-      "mobile-sync:incoming-invoice:3:20:7",
+      "mobile-sync:incoming-invoice:3:10818:7",
     ]);
     expect(query.mock.calls[1][0]).toContain("FROM public.notaentradacoletor");
     expect(query.mock.calls[1][0]).toContain("id_fornecedor IS NULL");
     expect(query.mock.calls[1][0]).toContain("data = CURRENT_DATE");
     expect(query.mock.calls[1][0]).toContain("FOR UPDATE");
-    expect(query.mock.calls[1][1]).toEqual([3, 20, 7]);
+    expect(query.mock.calls[1][1]).toEqual([3, 10818, 7]);
     expect(query.mock.calls[2][0]).toContain(
       "INSERT INTO public.notaentradacoletor",
     );
@@ -104,11 +104,11 @@ describe("NotaFiscalEntradaService", () => {
     expect(query.mock.calls[2][0]).not.toContain("ON CONFLICT");
     expect(query.mock.calls[2][1]).toEqual([
       3,
-      20,
+      10818,
       7,
       13.5,
       1,
-      "07891234567891",
+      "7891203069702",
       0.5,
       4,
     ]);
@@ -121,12 +121,12 @@ describe("NotaFiscalEntradaService", () => {
     expect(transactionLogService.register).toHaveBeenCalledWith(
       {
         storeId: 3,
-        productId: 20,
+        productId: 10818,
         formId: 698,
         transactionTypeId: 0,
         observation: "VR MOBILE(COLETOR)",
         codigoUsuarioVrMaster: 501,
-        referenceId: 20,
+        referenceId: 10818,
         alteracao: null,
         version: "VERSAO APP: 2.7.0",
       },
@@ -137,7 +137,7 @@ describe("NotaFiscalEntradaService", () => {
       collectedItemCount: 2,
       groupedProductCount: 1,
       validityCount: 2,
-      products: [{ productId: 20, collectorId: 701 }],
+      products: [{ productId: 10818, collectorId: 701 }],
     });
   });
 

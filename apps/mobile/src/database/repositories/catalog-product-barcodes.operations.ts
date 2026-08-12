@@ -1,0 +1,218 @@
+import type {
+  CatalogProductUpsertInput,
+  DatabaseExecutor,
+} from '@/src/database/types';
+
+type CatalogProductQuery = {
+  sql: string;
+  bindings: (string | number)[];
+};
+
+function normalizeProductBarcodes(product: CatalogProductUpsertInput): string[] {
+  return [product.barcode, ...(product.barcodes ?? [])]
+    .map((barcode) => barcode?.trim().replace(/\s+/g, '') ?? '')
+    .filter(
+      (barcode, index, barcodes) =>
+        barcode.length > 0 && barcodes.indexOf(barcode) === index,
+    );
+}
+
+export async function replaceCatalogProductBarcodesInExecutor(
+  executor: DatabaseExecutor,
+  product: CatalogProductUpsertInput,
+): Promise<void> {
+  await executor.runAsync(
+    `
+      DELETE FROM catalog_product_barcodes
+      WHERE store_id = ? AND product_id = ?
+    `,
+    [product.storeId, product.id],
+  );
+
+  for (const barcode of normalizeProductBarcodes(product)) {
+    await executor.runAsync(
+      `
+        INSERT OR IGNORE INTO catalog_product_barcodes (
+          store_id,
+          product_id,
+          barcode
+        )
+        VALUES (?, ?, ?)
+      `,
+      [product.storeId, product.id, barcode],
+    );
+  }
+}
+
+export function buildCatalogProductSearchQuery(payload: {
+  storeId: number;
+  query: string;
+  limit?: number;
+}): CatalogProductQuery {
+  const trimmedQuery = payload.query.trim();
+  const limit = payload.limit ?? 12;
+
+  if (!trimmedQuery) {
+    return {
+      sql: `
+        SELECT *
+        FROM catalog_products
+        WHERE store_id = ? AND active_status = 1
+        ORDER BY description COLLATE NOCASE ASC, id ASC
+        LIMIT ?
+      `,
+      bindings: [payload.storeId, limit],
+    };
+  }
+
+  const normalizedQuery = trimmedQuery.toLowerCase();
+  const descriptionTokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const descriptionClause =
+    descriptionTokens.length > 0
+      ? descriptionTokens.map(() => 'lower(description) LIKE ?').join(' AND ')
+      : '1 = 1';
+  const descriptionBindings = descriptionTokens.map((token) => `%${token}%`);
+  const numericLike = `%${trimmedQuery}%`;
+  const codePrefixLike = `${trimmedQuery}%`;
+
+  return {
+    sql: `
+      SELECT
+        catalog_products.*,
+        (
+          SELECT aliases.barcode
+          FROM catalog_product_barcodes aliases
+          WHERE aliases.store_id = catalog_products.store_id
+            AND aliases.product_id = catalog_products.id
+            AND aliases.barcode = ?
+          LIMIT 1
+        ) AS matched_barcode
+      FROM catalog_products
+      WHERE store_id = ?
+        AND active_status = 1
+        AND (
+          (${descriptionClause})
+          OR barcode = ?
+          OR barcode LIKE ?
+          OR EXISTS (
+            SELECT 1
+            FROM catalog_product_barcodes aliases
+            WHERE aliases.store_id = catalog_products.store_id
+              AND aliases.product_id = catalog_products.id
+              AND aliases.barcode = ?
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM catalog_product_barcodes aliases
+            WHERE aliases.store_id = catalog_products.store_id
+              AND aliases.product_id = catalog_products.id
+              AND aliases.barcode LIKE ?
+          )
+          OR CAST(id AS TEXT) = ?
+          OR CAST(id AS TEXT) LIKE ?
+        )
+      ORDER BY
+        CASE
+          WHEN barcode = ? OR EXISTS (
+            SELECT 1
+            FROM catalog_product_barcodes aliases
+            WHERE aliases.store_id = catalog_products.store_id
+              AND aliases.product_id = catalog_products.id
+              AND aliases.barcode = ?
+          ) THEN 0
+          WHEN CAST(id AS TEXT) = ? THEN 1
+          WHEN barcode LIKE ? OR EXISTS (
+            SELECT 1
+            FROM catalog_product_barcodes aliases
+            WHERE aliases.store_id = catalog_products.store_id
+              AND aliases.product_id = catalog_products.id
+              AND aliases.barcode LIKE ?
+          ) THEN 2
+          WHEN CAST(id AS TEXT) LIKE ? THEN 3
+          WHEN lower(description) = lower(?) THEN 4
+          WHEN lower(description) LIKE ? THEN 5
+          ELSE 6
+        END,
+        description COLLATE NOCASE ASC,
+        id ASC
+      LIMIT ?
+    `,
+    bindings: [
+      trimmedQuery,
+      payload.storeId,
+      ...descriptionBindings,
+      trimmedQuery,
+      codePrefixLike,
+      trimmedQuery,
+      codePrefixLike,
+      trimmedQuery,
+      numericLike,
+      trimmedQuery,
+      trimmedQuery,
+      trimmedQuery,
+      codePrefixLike,
+      codePrefixLike,
+      codePrefixLike,
+      trimmedQuery,
+      `%${normalizedQuery}%`,
+      limit,
+    ],
+  };
+}
+
+export function buildCatalogProductExactBarcodeQuery(
+  storeId: number,
+  barcode: string,
+): CatalogProductQuery {
+  return {
+    sql: `
+      SELECT
+        catalog_products.*,
+        (
+          SELECT aliases.barcode
+          FROM catalog_product_barcodes aliases
+          WHERE aliases.store_id = catalog_products.store_id
+            AND aliases.product_id = catalog_products.id
+            AND aliases.barcode = ?
+          LIMIT 1
+        ) AS matched_barcode
+      FROM catalog_products
+      WHERE store_id = ?
+        AND active_status = 1
+        AND (
+          barcode = ?
+          OR EXISTS (
+            SELECT 1
+            FROM catalog_product_barcodes aliases
+            WHERE aliases.store_id = catalog_products.store_id
+              AND aliases.product_id = catalog_products.id
+              AND aliases.barcode = ?
+          )
+        )
+      ORDER BY id ASC
+    `,
+    bindings: [barcode, storeId, barcode, barcode],
+  };
+}
+
+export function buildCatalogProductBarcodesByProductIdsQuery(
+  storeId: number,
+  productIds: readonly number[],
+): CatalogProductQuery | null {
+  const uniqueProductIds = [
+    ...new Set(productIds.filter((id) => Number.isInteger(id) && id > 0)),
+  ];
+  if (uniqueProductIds.length === 0) return null;
+
+  const placeholders = uniqueProductIds.map(() => '?').join(', ');
+  return {
+    sql: `
+      SELECT store_id, product_id, barcode
+      FROM catalog_product_barcodes
+      WHERE store_id = ?
+        AND product_id IN (${placeholders})
+      ORDER BY product_id ASC, barcode ASC
+    `,
+    bindings: [storeId, ...uniqueProductIds],
+  };
+}

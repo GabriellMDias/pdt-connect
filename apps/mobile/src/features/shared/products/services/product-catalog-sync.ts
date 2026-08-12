@@ -52,6 +52,7 @@ export async function syncProductCatalog(payload: {
         id: item.id,
         storeId: response.storeId,
         barcode: item.barcode,
+        barcodes: item.barcodes ?? (item.barcode ? [item.barcode] : []),
         description: item.description,
         packageQuantity: item.packageQuantity,
         packagingTypeId: item.packagingTypeId,

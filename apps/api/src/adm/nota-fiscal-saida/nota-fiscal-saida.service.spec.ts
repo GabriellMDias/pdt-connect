@@ -29,9 +29,9 @@ describe("NotaFiscalSaidaService", () => {
         password: 7,
         appVersion: " 2.7.0 ",
         items: [
-          { productId: 20, quantity: 4.5, total: 9, packageQuantity: 2 },
+          { productId: 10818, quantity: 4.5, total: 9, packageQuantity: 2 },
           { productId: 10, quantity: 1, total: 1, packageQuantity: 1 },
-          { productId: 20, quantity: 3.25, total: 6.5, packageQuantity: 2 },
+          { productId: 10818, quantity: 3.25, total: 6.5, packageQuantity: 2 },
         ],
       },
       { query } as unknown as Pick<PoolClient, "query">,
@@ -50,7 +50,7 @@ describe("NotaFiscalSaidaService", () => {
     expect(query.mock.calls[0][0]).not.toContain("versao");
     expect(query.mock.calls[0][0]).not.toContain("2026-");
     expect(query.mock.calls[0][1]).toEqual([3, 10, 7, 1, 1]);
-    expect(query.mock.calls[1][1]).toEqual([3, 20, 7, 7.75, 2]);
+    expect(query.mock.calls[1][1]).toEqual([3, 10818, 7, 7.75, 2]);
     expect(transactionLogService.register).toHaveBeenCalledTimes(2);
     expect(transactionLogService.register).toHaveBeenNthCalledWith(
       1,
@@ -69,7 +69,7 @@ describe("NotaFiscalSaidaService", () => {
     );
     expect(transactionLogService.register).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ productId: 20, referenceId: 20 }),
+      expect.objectContaining({ productId: 10818, referenceId: 10818 }),
       expect.objectContaining({ query }),
     );
     expect(result).toEqual({

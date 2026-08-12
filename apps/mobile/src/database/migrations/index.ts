@@ -34,6 +34,7 @@ import { migration032AddIncomingInvoiceItemTemperature } from '@/src/database/mi
 import { migration033EnforceIncomingInvoiceIntegrity } from '@/src/database/migrations/033-incoming-invoice-integrity';
 import { migration034AddCatalogProductTemperature } from '@/src/database/migrations/034-catalog-product-temperature';
 import { migration035AddIncomingInvoiceTransmission } from '@/src/database/migrations/035-incoming-invoice-transmission';
+import { migration036CreateCatalogProductBarcodes } from '@/src/database/migrations/036-catalog-product-barcodes';
 
 export const migrations: readonly Migration[] = [
   migration001CreateAppMeta,
@@ -71,6 +72,7 @@ export const migrations: readonly Migration[] = [
   migration033EnforceIncomingInvoiceIntegrity,
   migration034AddCatalogProductTemperature,
   migration035AddIncomingInvoiceTransmission,
+  migration036CreateCatalogProductBarcodes,
 ];
 
 export const LATEST_MIGRATION_VERSION = migrations[migrations.length - 1]?.version ?? 0;

@@ -312,7 +312,10 @@ export function BalancoCollectScreen() {
           return;
         }
 
-        setSelectedProduct(product);
+        setSelectedProduct({
+          ...product,
+          barcode: selection.scannedCode.trim() || product.barcode,
+        });
         setHasInteractedWithLookup(true);
         setQuery(
           selection.scannedCode.trim()

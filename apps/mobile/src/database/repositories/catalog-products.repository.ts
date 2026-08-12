@@ -1,10 +1,17 @@
 import { runInTransaction } from '@/src/database/client';
 import type {
+  CatalogProductBarcodeRow,
   CatalogProductRow,
   CatalogProductUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
+import {
+  buildCatalogProductBarcodesByProductIdsQuery,
+  buildCatalogProductExactBarcodeQuery,
+  buildCatalogProductSearchQuery,
+  replaceCatalogProductBarcodesInExecutor,
+} from '@/src/database/repositories/catalog-product-barcodes.operations';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
   return db ?? (await getReadyDatabase());
@@ -94,6 +101,8 @@ export async function replaceCatalogProductsForStore(
           product.updatedAt,
         ],
         );
+
+        await replaceCatalogProductBarcodesInExecutor(transaction, product);
       }
     });
     await options?.onBatchCommitted?.(
@@ -135,75 +144,8 @@ export async function searchCatalogProducts(payload: {
   db?: DatabaseExecutor;
 }): Promise<CatalogProductRow[]> {
   const executor = await resolveExecutor(payload.db);
-  const trimmedQuery = payload.query.trim();
-  const limit = payload.limit ?? 12;
-
-  if (!trimmedQuery) {
-    return executor.getAllAsync<CatalogProductRow>(
-      `
-        SELECT *
-        FROM catalog_products
-        WHERE store_id = ? AND active_status = 1
-        ORDER BY description COLLATE NOCASE ASC, id ASC
-        LIMIT ?
-      `,
-      [payload.storeId, limit],
-    );
-  }
-
-  const normalizedQuery = trimmedQuery.toLowerCase();
-  const descriptionTokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  const descriptionClause =
-    descriptionTokens.length > 0
-      ? descriptionTokens.map(() => 'lower(description) LIKE ?').join(' AND ')
-      : '1 = 1';
-  const descriptionBindings = descriptionTokens.map((token) => `%${token}%`);
-  const numericLike = `%${trimmedQuery}%`;
-  const codePrefixLike = `${trimmedQuery}%`;
-
-  return executor.getAllAsync<CatalogProductRow>(
-    `
-      SELECT *
-      FROM catalog_products
-      WHERE store_id = ?
-        AND active_status = 1
-        AND (
-          (${descriptionClause})
-          OR barcode = ?
-          OR barcode LIKE ?
-          OR CAST(id AS TEXT) = ?
-          OR CAST(id AS TEXT) LIKE ?
-        )
-      ORDER BY
-        CASE
-          WHEN barcode = ? THEN 0
-          WHEN CAST(id AS TEXT) = ? THEN 1
-          WHEN barcode LIKE ? THEN 2
-          WHEN CAST(id AS TEXT) LIKE ? THEN 3
-          WHEN lower(description) = lower(?) THEN 4
-          WHEN lower(description) LIKE ? THEN 5
-          ELSE 6
-        END,
-        description COLLATE NOCASE ASC,
-        id ASC
-      LIMIT ?
-    `,
-    [
-      payload.storeId,
-      ...descriptionBindings,
-      trimmedQuery,
-      codePrefixLike,
-      trimmedQuery,
-      numericLike,
-      trimmedQuery,
-      trimmedQuery,
-      codePrefixLike,
-      codePrefixLike,
-      trimmedQuery,
-      `%${normalizedQuery}%`,
-      limit,
-    ],
-  );
+  const query = buildCatalogProductSearchQuery(payload);
+  return executor.getAllAsync<CatalogProductRow>(query.sql, query.bindings);
 }
 
 export async function getCatalogProductById(
@@ -268,19 +210,27 @@ export async function listCatalogProductsByIds(payload: {
   );
 }
 
+export async function listCatalogProductBarcodesByProductIds(payload: {
+  storeId: number;
+  productIds: readonly number[];
+  db?: DatabaseExecutor;
+}): Promise<CatalogProductBarcodeRow[]> {
+  const query = buildCatalogProductBarcodesByProductIdsQuery(
+    payload.storeId,
+    payload.productIds,
+  );
+  if (!query) return [];
+
+  const executor = await resolveExecutor(payload.db);
+  return executor.getAllAsync<CatalogProductBarcodeRow>(query.sql, query.bindings);
+}
+
 export async function listCatalogProductsByExactBarcode(
   storeId: number,
   barcode: string,
   db?: DatabaseExecutor,
 ): Promise<CatalogProductRow[]> {
   const executor = await resolveExecutor(db);
-  return executor.getAllAsync<CatalogProductRow>(
-    `
-      SELECT *
-      FROM catalog_products
-      WHERE store_id = ? AND active_status = 1 AND barcode = ?
-      ORDER BY id ASC
-    `,
-    [storeId, barcode],
-  );
+  const query = buildCatalogProductExactBarcodeQuery(storeId, barcode);
+  return executor.getAllAsync<CatalogProductRow>(query.sql, query.bindings);
 }

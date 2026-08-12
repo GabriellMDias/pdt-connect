@@ -83,7 +83,7 @@ test("transmite o total líquido e o código de barras associado à coleta", () 
       {
         id: "net-item",
         product_id: 20,
-        barcode: "07891234567890",
+        barcode: "7891203069702",
         quantity: 1,
         total_quantity: 9,
         package_quantity: 10,
@@ -95,10 +95,63 @@ test("transmite o total líquido e o código de barras associado à coleta", () 
   });
 
   assert.equal(payload.items[0]?.quantidade, 9);
-  assert.equal(payload.items[0]?.codigobarras, "07891234567890");
+  assert.equal(payload.items[0]?.codigobarras, "7891203069702");
   assert.equal(payload.items[0]?.total, 9);
   assert.equal(payload.items[0]?.pesoCaixa, 0.5);
   assert.equal(payload.items[0]?.qtdembalagem, 1);
+});
+
+test("mantém duas coletas do produto 10818 com os respectivos códigos lidos", () => {
+  const payload = buildNotaFiscalEntradaOutboxPayload({
+    invoicePassword: "00007",
+    palletQuantity: null,
+    appVersion: "2.7.0",
+    items: [
+      {
+        id: "item-primary",
+        product_id: 10818,
+        barcode: "7891203063311",
+        quantity: 1,
+        total_quantity: 2,
+        package_quantity: 2,
+        box_weight: 0,
+        temperature: null,
+        validities: [],
+      },
+      {
+        id: "item-alias",
+        product_id: 10818,
+        barcode: "7891203069702",
+        quantity: 1,
+        total_quantity: 3,
+        package_quantity: 3,
+        box_weight: 0,
+        temperature: null,
+        validities: [],
+      },
+    ],
+  });
+
+  assert.equal(payload.items.length, 2);
+  assert.deepEqual(
+    payload.items.map((item) => ({
+      id_produto: item.id_produto,
+      codigobarras: item.codigobarras,
+      quantidade: item.quantidade,
+    })),
+    [
+      {
+        id_produto: 10818,
+        codigobarras: "7891203063311",
+        quantidade: 2,
+      },
+      {
+        id_produto: 10818,
+        codigobarras: "7891203069702",
+        quantidade: 3,
+      },
+    ],
+  );
 });
 
 test("cria um evento imutável por NF Entrada com itens, temperatura e validades", async () => {

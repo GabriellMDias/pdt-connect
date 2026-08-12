@@ -44,6 +44,7 @@ describe('MobileSyncCatalogService', () => {
       {
         id: 10,
         barcode: '789',
+        barcodes: ['789', '790'],
         description: 'Produto Teste',
         packageQuantity: 1,
         packagingTypeId: 2,
@@ -70,7 +71,10 @@ describe('MobileSyncCatalogService', () => {
     expect(response.domain).toBe('rupture.products');
     expect(response.storeId).toBe(5);
     expect(response.items).toHaveLength(1);
-    expect(response.items[0]).toMatchObject({ temperature: 4.5 });
+    expect(response.items[0]).toMatchObject({
+      barcodes: ['789', '790'],
+      temperature: 4.5,
+    });
     expect(response.total).toBe(1);
   });
 

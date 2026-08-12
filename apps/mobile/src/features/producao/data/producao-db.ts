@@ -7,6 +7,7 @@ import {
   hasProductionRecipeOutput,
   insertProductionEntry,
   insertSyncOutboxEvent,
+  listCatalogProductBarcodesByProductIds,
   listProductionEntriesByStore,
   listProductionRecipeInputsByStore,
   listProductionRecipeOutputsByStore,
@@ -106,6 +107,7 @@ function mapSelection(
     decimalAllowed: boolean;
     quantityScale: number;
   },
+  barcodes: readonly string[],
 ): LocalProductionRecipeSelection {
   return {
     key: buildSelectionKey(recipe.id, output.productId),
@@ -114,6 +116,7 @@ function mapSelection(
     recipeDescription: recipe.description,
     productId: output.productId,
     productDescription: product.description,
+    barcodes: [...barcodes],
     decimalAllowed: product.decimalAllowed,
     quantityScale: product.quantityScale,
     yieldQuantity: output.yieldQuantity,
@@ -217,10 +220,22 @@ export async function listLocalProductionRecipeSelections(
 ): Promise<LocalProductionRecipeSelection[]> {
   const recipes = await readProductionRecipeSnapshot(storeId);
   const productIds = recipes.flatMap((recipe) => recipe.outputs.map((output) => output.productId));
-  const catalogProducts = await listLocalCatalogProductsByIds({
-    storeId,
-    productIds,
-  });
+  const [catalogProducts, barcodeRows] = await Promise.all([
+    listLocalCatalogProductsByIds({
+      storeId,
+      productIds,
+    }),
+    listCatalogProductBarcodesByProductIds({
+      storeId,
+      productIds,
+    }),
+  ]);
+  const barcodesByProductId = new Map<number, string[]>();
+  for (const row of barcodeRows) {
+    const barcodes = barcodesByProductId.get(row.product_id) ?? [];
+    barcodes.push(row.barcode);
+    barcodesByProductId.set(row.product_id, barcodes);
+  }
   const launchableProductsById = new Map(
     catalogProducts
       .filter((product) => product.activeStatus)
@@ -235,7 +250,14 @@ export async function listLocalProductionRecipeSelections(
         return [];
       }
 
-      return [mapSelection(recipe, output, product)];
+      return [
+        mapSelection(
+          recipe,
+          output,
+          product,
+          barcodesByProductId.get(output.productId) ?? [],
+        ),
+      ];
     }),
   );
 }

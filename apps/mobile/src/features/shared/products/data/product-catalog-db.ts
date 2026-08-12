@@ -23,7 +23,7 @@ function mapCatalogProduct(row: CatalogProductRow): LocalCatalogProduct {
   return {
     id: row.id,
     storeId: row.store_id,
-    barcode: row.barcode,
+    barcode: row.matched_barcode ?? row.barcode,
     description: row.description,
     packageQuantity: row.package_quantity,
     packagingTypeId: row.packaging_type_id,

@@ -86,7 +86,7 @@ export function ProducaoRecipeModal({
     (selection) => ({
       value: selection.key,
       label: `${selection.productId} - ${selection.productDescription}`,
-      searchText: `${selection.productId} ${selection.productDescription} ${selection.recipeDescription}`,
+      searchText: `${selection.productId} ${selection.productDescription} ${selection.recipeDescription} ${selection.barcodes.join(" ")}`,
     }),
   );
 

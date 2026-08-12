@@ -372,7 +372,11 @@ export function RuptureCollectScreen() {
           return;
         }
 
-        setSelectedProduct(product);
+        const scannedProduct = {
+          ...product,
+          barcode: resolvedSelection.scannedCode.trim() || product.barcode,
+        };
+        setSelectedProduct(scannedProduct);
         setHasInteractedWithLookup(true);
         setQuery(
           resolvedSelection.scannedCode.trim()
@@ -388,7 +392,7 @@ export function RuptureCollectScreen() {
           setNoticeMessage(
             `Produto ${product.id} lido. Salvando automaticamente...`,
           );
-          await handleSave(product, {
+          await handleSave(scannedProduct, {
             origin: "scanner",
             reopenScannerOnSuccess: true,
           });

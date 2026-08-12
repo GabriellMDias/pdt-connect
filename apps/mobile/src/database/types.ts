@@ -180,6 +180,7 @@ export type CatalogProductRow = {
   id: number;
   store_id: number;
   barcode: string | null;
+  matched_barcode?: string | null;
   description: string;
   package_quantity: number | null;
   packaging_type_id: number | null;
@@ -198,10 +199,17 @@ export type CatalogProductRow = {
   updated_at: string;
 };
 
+export type CatalogProductBarcodeRow = {
+  store_id: number;
+  product_id: number;
+  barcode: string;
+};
+
 export type CatalogProductUpsertInput = {
   id: number;
   storeId: number;
   barcode?: string | null;
+  barcodes?: readonly string[];
   description: string;
   packageQuantity?: number | null;
   packagingTypeId?: number | null;

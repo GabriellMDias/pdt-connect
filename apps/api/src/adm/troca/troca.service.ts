@@ -17,6 +17,7 @@ export type MobileExchangeReasonItem = {
 export type MobileStockCatalogItem = {
   id: number;
   barcode: string | null;
+  barcodes: string[];
   description: string;
   packageQuantity: number | null;
   packagingTypeId: number | null;
@@ -95,6 +96,16 @@ export class TrocaService {
       SELECT DISTINCT ON (p.id)
         p.id,
         pa.codigobarras::text AS barcode,
+        COALESCE(
+          ARRAY(
+            SELECT DISTINCT pa_alias.codigobarras::text
+            FROM produtoautomacao pa_alias
+            WHERE pa_alias.id_produto = p.id
+              AND pa_alias.codigobarras IS NOT NULL
+            ORDER BY pa_alias.codigobarras::text
+          ),
+          ARRAY[]::text[]
+        ) AS barcodes,
         p.descricaocompleta AS description,
         pa.qtdembalagem AS "packageQuantity",
         COALESCE(p.id_tipoembalagem, pa.id_tipoembalagem) AS "packagingTypeId",
@@ -129,6 +140,13 @@ export class TrocaService {
     return response.rows.map((row) => ({
       id: Number(row.id),
       barcode: row.barcode ?? null,
+      barcodes: Array.isArray(row.barcodes)
+        ? row.barcodes
+            .map((barcode) => String(barcode).trim())
+            .filter((barcode) => barcode.length > 0)
+        : row.barcode != null
+          ? [String(row.barcode)]
+          : [],
       description: row.description,
       packageQuantity:
         row.packageQuantity != null ? Number(row.packageQuantity) : null,

@@ -48,6 +48,7 @@ export type MobileSyncCatalogDomain =
 export type RemoteStockCatalogProduct = {
   id: number;
   barcode: string | null;
+  barcodes?: string[];
   description: string;
   packageQuantity: number | null;
   packagingTypeId: number | null;

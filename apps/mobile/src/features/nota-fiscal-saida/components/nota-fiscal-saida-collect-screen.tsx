@@ -453,7 +453,10 @@ export function NotaFiscalSaidaCollectScreen() {
           return;
         }
 
-        changeSelectedProduct(product);
+        changeSelectedProduct({
+          ...product,
+          barcode: selection.scannedCode.trim() || product.barcode,
+        });
         setHasInteractedWithLookup(true);
         setQuery(
           selection.scannedCode.trim()

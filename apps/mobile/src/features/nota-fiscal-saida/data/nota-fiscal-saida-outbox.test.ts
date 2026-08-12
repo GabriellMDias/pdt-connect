@@ -6,6 +6,7 @@ import type { DatabaseExecutor } from '@/src/database/types';
 import { migration024AddOutgoingInvoiceTransmission } from '@/src/database/migrations/024-outgoing-invoice-transmission';
 import { migration025AddOutgoingInvoiceTransmissionCycles } from '@/src/database/migrations/025-outgoing-invoice-transmission-cycles';
 import {
+  buildNotaFiscalSaidaOutboxPayload,
   OUTGOING_INVOICE_EVENT_TYPE,
   prepareNotaFiscalSaidaOutboxEventsInTransaction,
 } from './nota-fiscal-saida-outbox';
@@ -33,6 +34,32 @@ function createMigrationAdapter(sqlite: DatabaseSync): SQLiteDatabase {
     getAllAsync: async (sql: string) => sqlite.prepare(sql).all() as never,
   } as unknown as SQLiteDatabase;
 }
+
+test('mantem duas coletas do produto 10818 como dois itens do mesmo produto', () => {
+  const payload = buildNotaFiscalSaidaOutboxPayload({
+    invoicePassword: '00007',
+    appVersion: '2.7.0',
+    items: [
+      {
+        product_id: 10818,
+        quantity_input: 1,
+        total_quantity: 2,
+        package_count: 2,
+      },
+      {
+        product_id: 10818,
+        quantity_input: 1,
+        total_quantity: 3,
+        package_count: 3,
+      },
+    ],
+  });
+
+  assert.deepEqual(payload.items, [
+    { id_produto: 10818, quantidade: 2, total: 2, qtdembalagem: 1 },
+    { id_produto: 10818, quantidade: 3, total: 3, qtdembalagem: 1 },
+  ]);
+});
 
 test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async () => {
   const sqlite = new DatabaseSync(':memory:');

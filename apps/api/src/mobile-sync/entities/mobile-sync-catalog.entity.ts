@@ -7,6 +7,9 @@ export class MobileSyncCatalogProductEntity {
   @ApiProperty({ nullable: true, required: false })
   barcode: string | null;
 
+  @ApiProperty({ type: String, isArray: true })
+  barcodes: string[];
+
   @ApiProperty()
   description: string;
 

@@ -6,8 +6,9 @@ describe('TrocaService catalogo mobile', () => {
       query: jest.fn().mockResolvedValue({
         rows: [
           {
-            id: 10,
-            barcode: '789',
+            id: 10818,
+            barcode: '7891203063311',
+            barcodes: ['7891203063311', '7891203069702'],
             description: 'Produto refrigerado',
             packageQuantity: '1',
             packagingTypeId: 2,
@@ -30,11 +31,18 @@ describe('TrocaService catalogo mobile', () => {
 
     const products = await service.listProductsForMobile(7);
 
-    expect(pg.query).toHaveBeenCalledWith(
-      expect.stringContaining('p.temperatura AS temperature'),
-      [7],
-    );
-    expect(products[0]).toMatchObject({ id: 10, temperature: 4.5 });
+    const catalogSql = pg.query.mock.calls[0]?.[0] as string;
+    expect(catalogSql).toContain('SELECT DISTINCT ON (p.id)');
+    expect(catalogSql).toContain('FROM produtoautomacao pa_alias');
+    expect(catalogSql).toContain('WHERE pa_alias.id_produto = p.id');
+    expect(pg.query).toHaveBeenCalledWith(catalogSql, [7]);
+    expect(products).toHaveLength(1);
+    expect(products[0]).toMatchObject({
+      id: 10818,
+      barcode: '7891203063311',
+      barcodes: ['7891203063311', '7891203069702'],
+      temperature: 4.5,
+    });
   });
 
   it('preserva temperatura null como produto sem limite', async () => {
