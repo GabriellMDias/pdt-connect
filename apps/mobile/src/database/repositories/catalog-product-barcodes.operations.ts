@@ -1,11 +1,19 @@
 import type {
+  CatalogProductRow,
   CatalogProductUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
+import { buildBarcodeLookupCandidates } from '@/src/features/shared/products/barcode-lookup';
 
 type CatalogProductQuery = {
   sql: string;
   bindings: (string | number)[];
+};
+
+type CatalogProductSearchPayload = {
+  storeId: number;
+  query: string;
+  limit?: number;
 };
 
 function normalizeProductBarcodes(product: CatalogProductUpsertInput): string[] {
@@ -158,6 +166,44 @@ export function buildCatalogProductSearchQuery(payload: {
       limit,
     ],
   };
+}
+
+export async function listCatalogProductsByBarcodeLookupInExecutor(
+  executor: DatabaseExecutor,
+  storeId: number,
+  barcode: string,
+): Promise<CatalogProductRow[]> {
+  for (const lookupCode of buildBarcodeLookupCandidates(barcode)) {
+    const query = buildCatalogProductExactBarcodeQuery(storeId, lookupCode);
+    const rows = await executor.getAllAsync<CatalogProductRow>(
+      query.sql,
+      query.bindings,
+    );
+    if (rows.length > 0) return rows;
+  }
+
+  return [];
+}
+
+export async function searchCatalogProductsInExecutor(
+  executor: DatabaseExecutor,
+  payload: CatalogProductSearchPayload,
+): Promise<CatalogProductRow[]> {
+  const barcodeRows = await listCatalogProductsByBarcodeLookupInExecutor(
+    executor,
+    payload.storeId,
+    payload.query,
+  );
+  if (barcodeRows.length > 0) {
+    const typedCode = payload.query.trim();
+    return barcodeRows.map((row) => ({
+      ...row,
+      matched_barcode: typedCode,
+    }));
+  }
+
+  const query = buildCatalogProductSearchQuery(payload);
+  return executor.getAllAsync<CatalogProductRow>(query.sql, query.bindings);
 }
 
 export function buildCatalogProductExactBarcodeQuery(

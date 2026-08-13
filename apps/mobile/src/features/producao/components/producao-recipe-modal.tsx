@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { InteractionManager, StyleSheet, Text, type TextInput, View } from "react-native";
 import { Button, Select, type SelectOption } from "@/src/components/ui";
 import { OperationalModalShell } from "@/src/features/shared/operational-entry/components/operational-modal-shell";
+import { buildBarcodeLookupCandidates } from "@/src/features/shared/products/barcode-lookup";
 import { QuantityInput } from "@/src/features/shared/quantity-input";
 import type {
   LocalProductionRecipeSelection,
@@ -106,6 +107,7 @@ export function ProducaoRecipeModal({
           options={recipeOptions}
           placeholder="Selecionar produto"
           searchPlaceholder="Pesquisar por código ou descrição"
+          searchQueryCandidates={buildBarcodeLookupCandidates}
           searchable
           value={selectedRecipeKey}
           onChange={(selectionKey) => {

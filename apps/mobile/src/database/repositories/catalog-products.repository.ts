@@ -9,8 +9,9 @@ import { getReadyDatabase } from '@/src/database/repositories/shared';
 import {
   buildCatalogProductBarcodesByProductIdsQuery,
   buildCatalogProductExactBarcodeQuery,
-  buildCatalogProductSearchQuery,
+  listCatalogProductsByBarcodeLookupInExecutor,
   replaceCatalogProductBarcodesInExecutor,
+  searchCatalogProductsInExecutor,
 } from '@/src/database/repositories/catalog-product-barcodes.operations';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -144,8 +145,7 @@ export async function searchCatalogProducts(payload: {
   db?: DatabaseExecutor;
 }): Promise<CatalogProductRow[]> {
   const executor = await resolveExecutor(payload.db);
-  const query = buildCatalogProductSearchQuery(payload);
-  return executor.getAllAsync<CatalogProductRow>(query.sql, query.bindings);
+  return searchCatalogProductsInExecutor(executor, payload);
 }
 
 export async function getCatalogProductById(
@@ -233,4 +233,13 @@ export async function listCatalogProductsByExactBarcode(
   const executor = await resolveExecutor(db);
   const query = buildCatalogProductExactBarcodeQuery(storeId, barcode);
   return executor.getAllAsync<CatalogProductRow>(query.sql, query.bindings);
+}
+
+export async function listCatalogProductsByBarcodeLookup(
+  storeId: number,
+  barcode: string,
+  db?: DatabaseExecutor,
+): Promise<CatalogProductRow[]> {
+  const executor = await resolveExecutor(db);
+  return listCatalogProductsByBarcodeLookupInExecutor(executor, storeId, barcode);
 }

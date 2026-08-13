@@ -4,7 +4,7 @@ import {
   getAppMeta,
   getCatalogProductById,
   listCatalogProductsByIds,
-  listCatalogProductsByExactBarcode,
+  listCatalogProductsByBarcodeLookup,
   searchCatalogProducts,
   setAppMeta,
 } from '@/src/database/repositories';
@@ -159,7 +159,10 @@ export async function lookupLocalCatalogProductByScannedCode(payload: {
     };
   }
 
-  const barcodeRows = await listCatalogProductsByExactBarcode(payload.storeId, scannedCode);
+  const barcodeRows = await listCatalogProductsByBarcodeLookup(
+    payload.storeId,
+    scannedCode,
+  );
   const barcodeMatches = dedupeProductsById(barcodeRows.map(mapCatalogProduct));
 
   if (barcodeMatches.length === 1) {

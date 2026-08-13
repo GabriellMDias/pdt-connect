@@ -35,6 +35,7 @@ type SelectProps<T extends string | number> = {
   maxDropdownHeight?: number;
   searchable?: boolean;
   searchPlaceholder?: string;
+  searchQueryCandidates?: (query: string) => readonly string[];
   hostVisible?: boolean;
   autoOpenToken?: number;
   onChange: (value: T) => void;
@@ -59,6 +60,7 @@ export function Select<T extends string | number>({
   maxDropdownHeight = 280,
   searchable = false,
   searchPlaceholder = 'Pesquisar...',
+  searchQueryCandidates,
   hostVisible = true,
   autoOpenToken,
   onChange,
@@ -95,14 +97,22 @@ export function Select<T extends string | number>({
       return options;
     }
 
+    const normalizedQueryCandidates = [
+      ...new Set(
+        (searchQueryCandidates?.(searchQuery) ?? [searchQuery])
+          .map(normalizeSearchValue)
+          .filter(Boolean),
+      ),
+    ];
+
     return options.filter((option) => {
       const haystack = normalizeSearchValue(
         [option.label, option.description ?? '', option.searchText ?? ''].join(' '),
       );
 
-      return haystack.includes(normalizedQuery);
+      return normalizedQueryCandidates.some((candidate) => haystack.includes(candidate));
     });
-  }, [options, searchable, searchQuery]);
+  }, [options, searchable, searchQuery, searchQueryCandidates]);
 
   const canOpen = !disabled && options.length > 0;
 

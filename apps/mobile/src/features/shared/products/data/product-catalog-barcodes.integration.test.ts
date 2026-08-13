@@ -21,9 +21,11 @@ import { migration036CreateCatalogProductBarcodes } from '@/src/database/migrati
 import {
   buildCatalogProductBarcodesByProductIdsQuery,
   buildCatalogProductExactBarcodeQuery,
-  buildCatalogProductSearchQuery,
+  listCatalogProductsByBarcodeLookupInExecutor,
   replaceCatalogProductBarcodesInExecutor,
+  searchCatalogProductsInExecutor,
 } from '@/src/database/repositories/catalog-product-barcodes.operations';
+import { buildBarcodeLookupCandidates } from '@/src/features/shared/products/barcode-lookup';
 
 const featureDirectory = dirname(fileURLToPath(import.meta.url));
 const srcDirectory = resolve(featureDirectory, '../../../..');
@@ -51,6 +53,25 @@ function createDatabase(sqlite: DatabaseSync): SQLiteDatabase {
     getAllAsync: async (sql: string, params: unknown = []) =>
       sqlite.prepare(sql).all(...bindValues(params)) as never,
   } as unknown as SQLiteDatabase;
+}
+
+function getOperationalCounts(sqlite: DatabaseSync) {
+  const countRows = (table: string) =>
+    Number(
+      (sqlite.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get() as {
+        total: number;
+      }).total,
+    );
+
+  return {
+    products: countRows('catalog_products'),
+    rupture: countRows('rupture_entries'),
+    balance: countRows('balance_entries'),
+    exchange: countRows('exchange_entries'),
+    consumption: countRows('consumption_entries'),
+    production: countRows('production_entries'),
+    outbox: countRows('sync_outbox_events'),
+  };
 }
 
 test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta ou outbox', async () => {
@@ -155,11 +176,10 @@ test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta
     assert.equal(exactMatches[0]?.matched_barcode, barcode);
     lookups.set(barcode, exactMatches[0]!);
 
-    const searchQuery = buildCatalogProductSearchQuery({ storeId: 7, query: barcode });
-    const searchMatches = await executor.getAllAsync<CatalogProductRow>(
-      searchQuery.sql,
-      searchQuery.bindings,
-    );
+    const searchMatches = await searchCatalogProductsInExecutor(executor, {
+      storeId: 7,
+      query: barcode,
+    });
     assert.deepEqual(searchMatches.map((item) => item.id), [10818]);
   }
 
@@ -200,6 +220,92 @@ test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta
     [],
   );
   await replaceCatalogProductBarcodesInExecutor(executor, product);
+
+  const storedBarcode = '70847033301';
+  const cameraBarcode = '0070847033301';
+  await replaceCatalogProductBarcodesInExecutor(executor, {
+    ...product,
+    barcodes: [...product.barcodes, storedBarcode],
+  });
+
+  assert.deepEqual(buildBarcodeLookupCandidates(cameraBarcode), [
+    cameraBarcode,
+    storedBarcode,
+  ]);
+  assert.deepEqual(buildBarcodeLookupCandidates('0000'), ['0000', '0']);
+  assert.deepEqual(buildBarcodeLookupCandidates('7891203063311'), [
+    '7891203063311',
+  ]);
+  assert.deepEqual(buildBarcodeLookupCandidates('00012345678901234567890'), [
+    '00012345678901234567890',
+    '12345678901234567890',
+  ]);
+
+  const operationalCountsBeforeLookup = getOperationalCounts(sqlite);
+
+  const cameraMatches = await listCatalogProductsByBarcodeLookupInExecutor(
+    executor,
+    7,
+    cameraBarcode,
+  );
+  assert.equal(cameraMatches.length, 1);
+  assert.equal(cameraMatches[0]?.id, 10818);
+  assert.equal(cameraMatches[0]?.matched_barcode, storedBarcode);
+  assert.equal(cameraBarcode, '0070847033301');
+
+  const manualPaddedMatches = await searchCatalogProductsInExecutor(executor, {
+    storeId: 7,
+    query: cameraBarcode,
+  });
+  assert.deepEqual(manualPaddedMatches.map((item) => item.id), [10818]);
+  assert.equal(manualPaddedMatches[0]?.matched_barcode, cameraBarcode);
+
+  const manualStoredMatches = await searchCatalogProductsInExecutor(executor, {
+    storeId: 7,
+    query: storedBarcode,
+  });
+  assert.deepEqual(manualStoredMatches.map((item) => item.id), [10818]);
+  assert.equal(manualStoredMatches[0]?.matched_barcode, storedBarcode);
+
+  for (const equivalentCode of [`0${storedBarcode}`, `000${storedBarcode}`]) {
+    const scannerEquivalentMatches =
+      await listCatalogProductsByBarcodeLookupInExecutor(
+        executor,
+        7,
+        equivalentCode,
+      );
+    assert.deepEqual(scannerEquivalentMatches.map((item) => item.id), [10818]);
+
+    const manualEquivalentMatches = await searchCatalogProductsInExecutor(executor, {
+      storeId: 7,
+      query: equivalentCode,
+    });
+    assert.deepEqual(manualEquivalentMatches.map((item) => item.id), [10818]);
+    assert.equal(manualEquivalentMatches[0]?.matched_barcode, equivalentCode);
+  }
+
+  const unchangedBarcodeMatches = await searchCatalogProductsInExecutor(executor, {
+    storeId: 7,
+    query: '7891203063311',
+  });
+  assert.deepEqual(unchangedBarcodeMatches.map((item) => item.id), [10818]);
+  assert.equal(unchangedBarcodeMatches[0]?.matched_barcode, '7891203063311');
+
+  for (const alias of product.barcodes) {
+    const paddedAlias = `0${alias}`;
+    const aliasCandidates = buildBarcodeLookupCandidates(paddedAlias);
+    assert.deepEqual(aliasCandidates, [paddedAlias, alias]);
+
+    const paddedAliasMatches = await searchCatalogProductsInExecutor(executor, {
+      storeId: 7,
+      query: paddedAlias,
+    });
+    assert.deepEqual(paddedAliasMatches.map((item) => item.id), [10818]);
+  }
+
+  assert.equal(cameraMatches[0]?.id, manualPaddedMatches[0]?.id);
+  assert.equal(cameraMatches[0]?.id, manualStoredMatches[0]?.id);
+  assert.deepEqual(getOperationalCounts(sqlite), operationalCountsBeforeLookup);
 
   const firstProduct = lookups.get('7891203063311');
   assert.ok(firstProduct);
@@ -364,6 +470,22 @@ test('todas as rotinas implementadas usam o resolvedor compartilhado e preservam
     'features/shared/products/components/product-barcode-scanner-screen.tsx',
   );
   assert.match(sharedScanner, /lookupLocalCatalogProductByScannedCode\(/);
+  assert.match(sharedScanner, /scannedCode:\s*result\.data/);
+  assert.match(sharedScanner, /scannedCode:\s*lookup\.scannedCode/);
+
+  const productCatalogDatabase = readSource(
+    'features/shared/products/data/product-catalog-db.ts',
+  );
+  assert.match(productCatalogDatabase, /listCatalogProductsByBarcodeLookup\(/);
+
+  const barcodeLookup = readSource('features/shared/products/barcode-lookup.ts');
+  assert.doesNotMatch(barcodeLookup, /\b(?:Number|parseInt|parseFloat)\s*\(/);
+
+  const catalogSearch = readSource(
+    'database/repositories/catalog-product-barcodes.operations.ts',
+  );
+  assert.match(catalogSearch, /buildBarcodeLookupCandidates\(barcode\)/);
+  assert.match(catalogSearch, /searchCatalogProductsInExecutor\(/);
 
   for (const relativePath of collectionScreens) {
     const source = readSource(relativePath);
@@ -411,6 +533,13 @@ test('producao pesquisa pelos aliases sem alterar a identidade da selecao ou do 
   assert.match(productionDatabase, /listCatalogProductBarcodesByProductIds\(/);
   assert.match(productionDatabase, /barcodesByProductId\.get\(output\.productId\)/);
   assert.match(productionModal, /selection\.barcodes\.join\(["'] ["']\)/);
+  assert.match(
+    productionModal,
+    /searchQueryCandidates=\{buildBarcodeLookupCandidates\}/,
+  );
+  const selectSource = readSource('components/ui/Select.tsx');
+  assert.match(selectSource, /searchQueryCandidates\?\.\(searchQuery\)/);
+  assert.match(selectSource, /normalizedQueryCandidates\.some\(/);
   assert.match(productionDatabase, /productId: input\.product\.id/);
   assert.doesNotMatch(productionDatabase, /payload\s*=\s*\{[^}]*barcodes?/s);
 });
