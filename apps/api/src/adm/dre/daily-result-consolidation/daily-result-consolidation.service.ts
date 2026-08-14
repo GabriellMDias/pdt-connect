@@ -585,6 +585,10 @@ export class DailyResultConsolidationService {
       sourceField,
     );
     const pdtConnectTotal = this.sumCurrentRows(pdtConnectRows);
+    const recBrutaRows = this.getPdtConnectLineRows(
+      input.pdtConnectRows,
+      "recBruta",
+    );
 
     if (input.lineId === "despesaPessoalRat") {
       return this.buildTemporaryZeroPreview({
@@ -633,6 +637,27 @@ export class DailyResultConsolidationService {
     const vrMasterTotal = this.sumTermPreviews(vrDreTermPreviews);
 
     if (distributionStrategy === "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT") {
+      if (input.lineId === "devolucao" && this.nearZero(pdtConnectTotal)) {
+        warnings.push(
+          "Linha devolucao com total atual zero no PDT Connect; usando os valores do VRMaster como base da consolidacao.",
+        );
+        return this.buildVrMasterBasePreview({
+          lineConfig: input.lineConfig,
+          storeId: input.storeId,
+          sourceField,
+          distributionStrategy:
+            "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT",
+          warnings,
+          pdtConnectRows,
+          pdtConnectTotal,
+          vrDreTerms,
+          vrDreTermPreviews,
+          vrMasterTotal,
+          vrMasterDetails: input.vrMasterDetails,
+          recBrutaRows,
+        });
+      }
+
       return this.buildPdtResultWithDifferencePreview({
         lineConfig: input.lineConfig,
         sourceField,
@@ -673,10 +698,7 @@ export class DailyResultConsolidationService {
       vrDreTermPreviews,
       vrMasterTotal,
       vrMasterDetails: input.vrMasterDetails,
-      recBrutaRows: this.getPdtConnectLineRows(
-        input.pdtConnectRows,
-        "recBruta",
-      ),
+      recBrutaRows,
     });
   }
 
