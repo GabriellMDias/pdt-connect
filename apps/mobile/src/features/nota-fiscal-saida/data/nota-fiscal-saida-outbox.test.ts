@@ -42,22 +42,36 @@ test('mantem duas coletas do produto 10818 como dois itens do mesmo produto', ()
     items: [
       {
         product_id: 10818,
-        quantity_input: 1,
-        total_quantity: 2,
+        packaging_description: 'UNIDADE',
+        quantity_input: 2,
+        total_quantity: 4,
         package_count: 2,
       },
       {
         product_id: 10818,
-        quantity_input: 1,
-        total_quantity: 3,
+        packaging_description: 'UNIDADE',
+        quantity_input: 5,
+        total_quantity: 15,
         package_count: 3,
       },
     ],
   });
 
   assert.deepEqual(payload.items, [
-    { id_produto: 10818, quantidade: 2, total: 2, qtdembalagem: 1 },
-    { id_produto: 10818, quantidade: 3, total: 3, qtdembalagem: 1 },
+    {
+      id_produto: 10818,
+      tipoEmbalagem: 'UNIDADE',
+      quantidade: 2,
+      total: 4,
+      qtdembalagem: 2,
+    },
+    {
+      id_produto: 10818,
+      tipoEmbalagem: 'UNIDADE',
+      quantidade: 5,
+      total: 15,
+      qtdembalagem: 3,
+    },
   ]);
 });
 
@@ -86,6 +100,7 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
       user_id INTEGER NOT NULL,
       store_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
+      packaging_description TEXT,
       quantity_input REAL NOT NULL,
       total_quantity REAL NOT NULL,
       package_count REAL NOT NULL,
@@ -129,10 +144,11 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
       ('event-nf-empty', 11, 7, '999', 'pending', '2026-08-04T10:00:01.000Z', '2026-08-04T10:00:01.000Z');
     INSERT INTO outgoing_invoice_items (
       id, conference_id, user_id, store_id, product_id,
-      quantity_input, total_quantity, package_count, created_at
+      packaging_description, quantity_input, total_quantity, package_count,
+      created_at
     ) VALUES
-      ('item-1', 'event-nf-1', 11, 7, 20, 4, 120, 30, '2026-08-04T10:00:02.000Z'),
-      ('item-2', 'event-nf-1', 11, 7, 30, 1, 2.5, 1, '2026-08-04T10:00:03.000Z');
+      ('item-1', 'event-nf-1', 11, 7, 20, 'UNIDADE', 4, 120, 30, '2026-08-04T10:00:02.000Z'),
+      ('item-2', 'event-nf-1', 11, 7, 30, 'KG', 1, 2.5, 1, '2026-08-04T10:00:03.000Z');
   `);
   await migration024AddOutgoingInvoiceTransmission.up(createMigrationAdapter(sqlite));
   await migration025AddOutgoingInvoiceTransmissionCycles.up(createMigrationAdapter(sqlite));
@@ -159,7 +175,7 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
   });
   const outbox = sqlite.prepare(`
     SELECT event_id, event_type, store_id, user_id, authorization_revision,
-           payload_json, payload_hash, status
+           schema_version, payload_json, payload_hash, status
     FROM sync_outbox_events
   `).get() as {
     event_id: string;
@@ -167,6 +183,7 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
     store_id: number;
     user_id: number;
     authorization_revision: number;
+    schema_version: number;
     payload_json: string;
     payload_hash: string;
     status: string;
@@ -176,13 +193,26 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
   assert.equal(outbox.store_id, 7);
   assert.equal(outbox.user_id, 11);
   assert.equal(outbox.authorization_revision, 9);
+  assert.equal(outbox.schema_version, 4);
   assert.equal(outbox.payload_hash, 'hash-nf-1');
   assert.deepEqual(JSON.parse(outbox.payload_json), {
     senha: '00123',
     appVersion: '2.7.0',
     items: [
-      { id_produto: 20, quantidade: 30, total: 120, qtdembalagem: 4 },
-      { id_produto: 30, quantidade: 2.5, total: 2.5, qtdembalagem: 1 },
+      {
+        id_produto: 20,
+        tipoEmbalagem: 'UNIDADE',
+        quantidade: 4,
+        total: 120,
+        qtdembalagem: 30,
+      },
+      {
+        id_produto: 30,
+        tipoEmbalagem: 'KG',
+        quantidade: 1,
+        total: 2.5,
+        qtdembalagem: 1,
+      },
     ],
   });
   assert.equal('id_loja' in JSON.parse(outbox.payload_json), false);
@@ -320,7 +350,15 @@ test('mantem a NF com erro e reutiliza o mesmo evento em qualquer retry', async 
   assert.deepEqual(JSON.parse(nextCycleOutbox.payload_json), {
     senha: '00123',
     appVersion: '2.7.0',
-    items: [{ id_produto: 60, quantidade: 5, total: 5, qtdembalagem: 1 }],
+    items: [
+      {
+        id_produto: 60,
+        tipoEmbalagem: null,
+        quantidade: 1,
+        total: 5,
+        qtdembalagem: 1,
+      },
+    ],
   });
   assert.equal(
     (sqlite.prepare(`

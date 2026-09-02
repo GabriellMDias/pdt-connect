@@ -20,6 +20,7 @@ import {
   buildSyncPayloadHash,
   ensureSyncDeviceId,
 } from '@/src/features/mobile-sync/services/mobile-sync-service';
+import { resolveInvoiceConferenceSyncStatus } from '@/src/features/shared/invoice-conference/sync-status';
 
 type NotaFiscalSaidaConferenceRow = {
   id: string;
@@ -41,25 +42,12 @@ type NotaFiscalSaidaConferenceRow = {
 function resolveConferenceSyncStatus(
   row: NotaFiscalSaidaConferenceRow,
 ): LocalNotaFiscalSaidaConference['syncStatus'] {
-  if (row.outbox_status === 'success' || row.transmission_status === 'sent') {
-    return 'sent';
-  }
-
-  if (
-    row.outbox_status === 'pending' ||
-    row.outbox_status === 'sending' ||
-    row.transmission_status === 'sending'
-  ) {
-    return 'sending';
-  }
-
-  if (row.outbox_status === 'failed' || row.transmission_status === 'failed') {
-    return row.failure_class === 'permanent' || row.server_ack_status === 'permanent_error'
-      ? 'error_permanent'
-      : 'error_temporary';
-  }
-
-  return 'pending';
+  return resolveInvoiceConferenceSyncStatus({
+    outboxStatus: row.outbox_status,
+    transmissionStatus: row.transmission_status,
+    failureClass: row.failure_class,
+    serverAckStatus: row.server_ack_status,
+  });
 }
 
 type NotaFiscalSaidaItemRow = {

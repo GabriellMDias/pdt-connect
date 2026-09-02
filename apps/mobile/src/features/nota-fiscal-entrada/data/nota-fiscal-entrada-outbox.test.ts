@@ -34,7 +34,7 @@ function createMigrationAdapter(sqlite: DatabaseSync): SQLiteDatabase {
   } as unknown as SQLiteDatabase;
 }
 
-test("mapeia Quantidade 4 e Embalagem 30 para quantidade 30 e qtdembalagem 4", () => {
+test("transmite quantidade, total e embalagem sem inverter os campos", () => {
   assert.deepEqual(
     buildNotaFiscalEntradaOutboxPayload({
       invoicePassword: "00007",
@@ -45,6 +45,7 @@ test("mapeia Quantidade 4 e Embalagem 30 para quantidade 30 e qtdembalagem 4", (
           id: "item-without-validity",
           product_id: 20,
           barcode: null,
+          packaging_description: "UNIDADE",
           quantity: 4,
           total_quantity: 120,
           package_quantity: 30,
@@ -62,9 +63,10 @@ test("mapeia Quantidade 4 e Embalagem 30 para quantidade 30 e qtdembalagem 4", (
         {
           id_produto: 20,
           codigobarras: null,
-          quantidade: 30,
+          tipoEmbalagem: "UNIDADE",
+          quantidade: 4,
           total: 120,
-          qtdembalagem: 4,
+          qtdembalagem: 30,
           pesoCaixa: 0,
           temperatura: null,
           validades: [],
@@ -84,6 +86,7 @@ test("transmite o total líquido e o código de barras associado à coleta", () 
         id: "net-item",
         product_id: 20,
         barcode: "7891203069702",
+        packaging_description: "KG",
         quantity: 1,
         total_quantity: 9,
         package_quantity: 10,
@@ -94,11 +97,12 @@ test("transmite o total líquido e o código de barras associado à coleta", () 
     ],
   });
 
-  assert.equal(payload.items[0]?.quantidade, 9);
+  assert.equal(payload.items[0]?.quantidade, 1);
   assert.equal(payload.items[0]?.codigobarras, "7891203069702");
+  assert.equal(payload.items[0]?.tipoEmbalagem, "KG");
   assert.equal(payload.items[0]?.total, 9);
   assert.equal(payload.items[0]?.pesoCaixa, 0.5);
-  assert.equal(payload.items[0]?.qtdembalagem, 1);
+  assert.equal(payload.items[0]?.qtdembalagem, 10);
 });
 
 test("mantém duas coletas do produto 10818 com os respectivos códigos lidos", () => {
@@ -111,8 +115,9 @@ test("mantém duas coletas do produto 10818 com os respectivos códigos lidos", 
         id: "item-primary",
         product_id: 10818,
         barcode: "7891203063311",
-        quantity: 1,
-        total_quantity: 2,
+        packaging_description: "UN",
+        quantity: 2,
+        total_quantity: 4,
         package_quantity: 2,
         box_weight: 0,
         temperature: null,
@@ -122,8 +127,9 @@ test("mantém duas coletas do produto 10818 com os respectivos códigos lidos", 
         id: "item-alias",
         product_id: 10818,
         barcode: "7891203069702",
-        quantity: 1,
-        total_quantity: 3,
+        packaging_description: "UN",
+        quantity: 5,
+        total_quantity: 15,
         package_quantity: 3,
         box_weight: 0,
         temperature: null,
@@ -137,18 +143,27 @@ test("mantém duas coletas do produto 10818 com os respectivos códigos lidos", 
     payload.items.map((item) => ({
       id_produto: item.id_produto,
       codigobarras: item.codigobarras,
+      tipoEmbalagem: item.tipoEmbalagem,
       quantidade: item.quantidade,
+      total: item.total,
+      qtdembalagem: item.qtdembalagem,
     })),
     [
       {
         id_produto: 10818,
         codigobarras: "7891203063311",
+        tipoEmbalagem: "UN",
         quantidade: 2,
+        total: 4,
+        qtdembalagem: 2,
       },
       {
         id_produto: 10818,
         codigobarras: "7891203069702",
-        quantidade: 3,
+        tipoEmbalagem: "UN",
+        quantidade: 5,
+        total: 15,
+        qtdembalagem: 3,
       },
     ],
   );
@@ -180,6 +195,7 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
       store_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
       barcode TEXT,
+      packaging_description TEXT,
       quantity REAL NOT NULL,
       total_quantity REAL NOT NULL,
       package_quantity REAL NOT NULL,
@@ -239,14 +255,15 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
     );
     INSERT INTO incoming_invoice_items (
       id, conference_id, user_id, store_id, product_id, barcode,
-      quantity, total_quantity, package_quantity, box_weight, temperature,
+      packaging_description, quantity, total_quantity, package_quantity,
+      box_weight, temperature,
       created_at, updated_at
     ) VALUES
       ('item-1', 'event-incoming-1', 11, 7, 20, '07891234567890',
-       1, 9, 10, 1, -2.5,
+       'KG', 1, 9, 10, 1, -2.5,
        '2026-08-07T10:00:01.000Z', '2026-08-07T10:00:01.000Z'),
       ('item-2', 'event-incoming-1', 11, 7, 30, NULL,
-       2, 2, 1, 0, NULL,
+       'UNIDADE', 2, 2, 1, 0, NULL,
        '2026-08-07T10:00:02.000Z', '2026-08-07T10:00:02.000Z');
     INSERT INTO incoming_invoice_item_validities (
       id, conference_id, item_id, user_id, store_id,
@@ -283,7 +300,7 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
   const outbox = sqlite
     .prepare(
       `
-    SELECT event_id, event_type, store_id, user_id, payload_json, status
+    SELECT event_id, event_type, store_id, user_id, schema_version, payload_json, status
     FROM sync_outbox_events
   `,
     )
@@ -292,6 +309,7 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
     event_type: string;
     store_id: number;
     user_id: number;
+    schema_version: number;
     payload_json: string;
     status: string;
   };
@@ -299,6 +317,7 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
   assert.equal(outbox.event_type, INCOMING_INVOICE_EVENT_TYPE);
   assert.equal(outbox.store_id, 7);
   assert.equal(outbox.user_id, 11);
+  assert.equal(outbox.schema_version, 4);
   assert.deepEqual(JSON.parse(outbox.payload_json), {
     senha: "00123",
     quantidadePaletes: 4,
@@ -307,9 +326,10 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
       {
         id_produto: 20,
         codigobarras: "07891234567890",
-        quantidade: 9,
+        tipoEmbalagem: "KG",
+        quantidade: 1,
         total: 9,
-        qtdembalagem: 1,
+        qtdembalagem: 10,
         pesoCaixa: 1,
         temperatura: -2.5,
         validades: [
@@ -320,9 +340,10 @@ test("cria um evento imutável por NF Entrada com itens, temperatura e validades
       {
         id_produto: 30,
         codigobarras: null,
-        quantidade: 1,
+        tipoEmbalagem: "UNIDADE",
+        quantidade: 2,
         total: 2,
-        qtdembalagem: 2,
+        qtdembalagem: 1,
         pesoCaixa: 0,
         temperatura: null,
         validades: [],

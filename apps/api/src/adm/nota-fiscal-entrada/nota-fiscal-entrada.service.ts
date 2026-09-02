@@ -11,6 +11,7 @@ export type NotaFiscalEntradaCollectedValidity = {
 export type NotaFiscalEntradaCollectedItem = {
   productId: number;
   barcode?: string | null;
+  packagingType?: string | null;
   quantity: number;
   total: number;
   packageQuantity: number;
@@ -25,6 +26,7 @@ export type RegisterNotaFiscalEntradaInput = {
   password: number;
   palletQuantity: number | null;
   appVersion: string;
+  aggregationMode?: "legacy_quantity" | "total_by_last_package";
   items: NotaFiscalEntradaCollectedItem[];
 };
 
@@ -44,8 +46,9 @@ type QueryExecutor = Pick<PoolClient, "query">;
 type GroupedProduct = {
   productId: number;
   barcode: string | null;
-  total: number;
+  collectedValues: string[];
   packageQuantity: number;
+  unitPackaging: boolean;
   boxWeight: number;
   validities: NotaFiscalEntradaCollectedValidity[];
 };
@@ -62,6 +65,19 @@ function isValidIsoDate(value: string): boolean {
     candidate.getUTCFullYear() === year &&
     candidate.getUTCMonth() === month - 1 &&
     candidate.getUTCDate() === day
+  );
+}
+
+function isUnitPackaging(value: string | null | undefined): boolean {
+  const normalized = value
+    ?.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
+
+  return (
+    normalized != null && ["UN", "UND", "UNID", "UNIDADE"].includes(normalized)
   );
 }
 
@@ -92,7 +108,10 @@ export class NotaFiscalEntradaService {
     this.validateInput(input);
 
     const appVersion = input.appVersion.trim();
-    const groupedProducts = this.groupProducts(input.items);
+    const groupedProducts = this.groupProducts(
+      input.items,
+      input.aggregationMode ?? "total_by_last_package",
+    );
     let validityCount = 0;
     const products: RegisterNotaFiscalEntradaResult["products"] = [];
 
@@ -129,28 +148,71 @@ export class NotaFiscalEntradaService {
         Number.isInteger(existingId) && existingId > 0
           ? await client.query<{ id: number }>(
               `
-              UPDATE public.notaentradacoletor
-              SET quantidade = quantidade + $1,
-                  qtdembalagem = $2,
+              WITH collected AS (
+                SELECT COALESCE(SUM(value), 0::numeric) AS total
+                FROM UNNEST($1::numeric[]) AS received(value)
+              )
+              UPDATE public.notaentradacoletor AS collector
+              SET quantidade = CASE
+                    WHEN $7::boolean THEN CASE
+                      WHEN $8::boolean AND MOD(
+                        collector.quantidade::numeric
+                        * collector.qtdembalagem::numeric
+                        + collected.total,
+                        $2::numeric
+                      ) <> 0::numeric THEN
+                        collector.quantidade::numeric
+                        * collector.qtdembalagem::numeric
+                        + collected.total
+                      ELSE ROUND(
+                        (
+                          collector.quantidade::numeric
+                          * collector.qtdembalagem::numeric
+                          + collected.total
+                        ) / $2::numeric,
+                        3
+                      )
+                    END
+                    ELSE collector.quantidade::numeric + collected.total
+                  END,
+                  qtdembalagem = CASE
+                    WHEN $7::boolean
+                      AND $8::boolean
+                      AND MOD(
+                        collector.quantidade::numeric
+                        * collector.qtdembalagem::numeric
+                        + collected.total,
+                        $2::numeric
+                      ) <> 0::numeric
+                    THEN 1
+                    ELSE $2
+                  END,
                   pesocaixa = $3,
                   codigobarras = $4,
                   pesobalanca = 0,
                   lancamentomanual = FALSE,
                   qtddescargapalete = $5
-              WHERE id = $6
-              RETURNING id
+              FROM collected
+              WHERE collector.id = $6
+              RETURNING collector.id
             `,
               [
-                product.total,
+                product.collectedValues,
                 product.packageQuantity,
                 product.boxWeight,
                 product.barcode,
                 input.palletQuantity,
                 existingId,
+                input.aggregationMode !== "legacy_quantity",
+                product.unitPackaging,
               ],
             )
           : await client.query<{ id: number }>(
               `
+              WITH collected AS (
+                SELECT COALESCE(SUM(value), 0::numeric) AS total
+                FROM UNNEST($4::numeric[]) AS received(value)
+              )
               INSERT INTO public.notaentradacoletor (
                 id_loja,
                 id_produto,
@@ -166,21 +228,40 @@ export class NotaFiscalEntradaService {
                 qtddescargapalete,
                 created_at
               )
-              VALUES (
-                $1, $2, NULL, $3, $4, $5, $6, CURRENT_DATE,
+              SELECT
+                $1, $2, NULL, $3,
+                CASE
+                  WHEN $9::boolean THEN CASE
+                    WHEN $10::boolean
+                      AND MOD(collected.total, $5::numeric) <> 0::numeric
+                    THEN collected.total
+                    ELSE ROUND(collected.total / $5::numeric, 3)
+                  END
+                  ELSE collected.total
+                END,
+                CASE
+                  WHEN $9::boolean
+                    AND $10::boolean
+                    AND MOD(collected.total, $5::numeric) <> 0::numeric
+                  THEN 1
+                  ELSE $5
+                END,
+                $6, CURRENT_DATE,
                 $7, 0, FALSE, $8, CURRENT_TIMESTAMP
-              )
+              FROM collected
               RETURNING id
             `,
               [
                 input.storeId,
                 product.productId,
                 input.password,
-                product.total,
+                product.collectedValues,
                 product.packageQuantity,
                 product.barcode,
                 product.boxWeight,
                 input.palletQuantity,
+                input.aggregationMode !== "legacy_quantity",
+                product.unitPackaging,
               ],
             );
 
@@ -240,15 +321,23 @@ export class NotaFiscalEntradaService {
 
   private groupProducts(
     items: NotaFiscalEntradaCollectedItem[],
+    aggregationMode: NonNullable<
+      RegisterNotaFiscalEntradaInput["aggregationMode"]
+    >,
   ): GroupedProduct[] {
     const grouped = new Map<number, GroupedProduct>();
+    const usesCollectedTotal = aggregationMode === "total_by_last_package";
 
     for (const item of items) {
+      const collectedValue = String(
+        usesCollectedTotal ? item.total : item.quantity,
+      );
       const current = grouped.get(item.productId);
       if (current) {
-        current.total += item.quantity;
+        current.collectedValues.push(collectedValue);
         current.barcode = item.barcode ?? null;
         current.packageQuantity = item.packageQuantity;
+        current.unitPackaging = isUnitPackaging(item.packagingType);
         current.boxWeight = item.boxWeight;
         current.validities.push(...item.validities);
         continue;
@@ -257,8 +346,9 @@ export class NotaFiscalEntradaService {
       grouped.set(item.productId, {
         productId: item.productId,
         barcode: item.barcode ?? null,
-        total: item.quantity,
+        collectedValues: [collectedValue],
         packageQuantity: item.packageQuantity,
+        unitPackaging: isUnitPackaging(item.packagingType),
         boxWeight: item.boxWeight,
         validities: [...item.validities],
       });
@@ -313,6 +403,16 @@ export class NotaFiscalEntradaService {
       ) {
         throw new BadRequestException(
           "Código de barras inválido na NF de entrada.",
+        );
+      }
+      if (
+        item.packagingType != null &&
+        (typeof item.packagingType !== "string" ||
+          !item.packagingType.trim() ||
+          item.packagingType.length > 40)
+      ) {
+        throw new BadRequestException(
+          "Tipo de embalagem inválido na NF de entrada.",
         );
       }
       if (!Number.isFinite(item.quantity) || item.quantity <= 0) {

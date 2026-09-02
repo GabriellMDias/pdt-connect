@@ -5,6 +5,7 @@ import { TransactionLogService } from "src/stock-movement/transaction-log.servic
 
 export type NotaFiscalSaidaCollectedItem = {
   productId: number;
+  packagingType?: string | null;
   quantity: number;
   total: number;
   packageQuantity: number;
@@ -15,6 +16,7 @@ export type RegisterNotaFiscalSaidaInput = {
   codigoUsuarioVrMaster: number;
   password: number;
   appVersion: string;
+  aggregationMode?: "legacy_quantity" | "total_by_last_package";
   items: NotaFiscalSaidaCollectedItem[];
 };
 
@@ -28,9 +30,23 @@ type QueryExecutor = Pick<PoolClient, "query">;
 
 type GroupedProduct = {
   productId: number;
-  quantity: number;
+  collectedValues: string[];
   packageQuantity: number;
+  unitPackaging: boolean;
 };
+
+function isUnitPackaging(value: string | null | undefined): boolean {
+  const normalized = value
+    ?.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
+
+  return (
+    normalized != null && ["UN", "UND", "UNID", "UNIDADE"].includes(normalized)
+  );
+}
 
 @Injectable()
 export class NotaFiscalSaidaService {
@@ -85,11 +101,18 @@ export class NotaFiscalSaidaService {
       );
     }
 
-    const groupedProducts = this.groupProducts(input.items);
+    const groupedProducts = this.groupProducts(
+      input.items,
+      input.aggregationMode ?? "total_by_last_package",
+    );
 
     for (const product of groupedProducts) {
       await client.query(
         `
+          WITH collected AS (
+            SELECT COALESCE(SUM(value), 0::numeric) AS total
+            FROM UNNEST($4::numeric[]) AS received(value)
+          )
           INSERT INTO notasaidacoletor (
             id_loja,
             id_produto,
@@ -98,18 +121,73 @@ export class NotaFiscalSaidaService {
             quantidade,
             qtdembalagem
           )
-          VALUES ($1, $2, $3, CURRENT_DATE, $4, $5)
+          SELECT
+            $1,
+            $2,
+            $3,
+            CURRENT_DATE,
+            CASE
+              WHEN $6::boolean THEN CASE
+                WHEN $7::boolean
+                  AND MOD(collected.total, $5::numeric) <> 0::numeric
+                THEN collected.total
+                ELSE ROUND(collected.total / $5::numeric, 3)
+              END
+              ELSE collected.total
+            END,
+            CASE
+              WHEN $6::boolean
+                AND $7::boolean
+                AND MOD(collected.total, $5::numeric) <> 0::numeric
+              THEN 1
+              ELSE $5
+            END
+          FROM collected
           ON CONFLICT (id_loja, id_produto, senha, data)
           DO UPDATE SET
-            quantidade = notasaidacoletor.quantidade + EXCLUDED.quantidade,
-            qtdembalagem = EXCLUDED.qtdembalagem
+            quantidade = CASE
+              WHEN $6::boolean THEN CASE
+                WHEN $7::boolean AND MOD(
+                  notasaidacoletor.quantidade::numeric
+                  * notasaidacoletor.qtdembalagem::numeric
+                  + (SELECT total FROM collected),
+                  $5::numeric
+                ) <> 0::numeric THEN
+                  notasaidacoletor.quantidade::numeric
+                  * notasaidacoletor.qtdembalagem::numeric
+                  + (SELECT total FROM collected)
+                ELSE ROUND(
+                  (
+                    notasaidacoletor.quantidade::numeric
+                    * notasaidacoletor.qtdembalagem::numeric
+                    + (SELECT total FROM collected)
+                  ) / $5::numeric,
+                  3
+                )
+              END
+              ELSE notasaidacoletor.quantidade + (SELECT total FROM collected)
+            END,
+            qtdembalagem = CASE
+              WHEN $6::boolean
+                AND $7::boolean
+                AND MOD(
+                  notasaidacoletor.quantidade::numeric
+                  * notasaidacoletor.qtdembalagem::numeric
+                  + (SELECT total FROM collected),
+                  $5::numeric
+                ) <> 0::numeric
+              THEN 1
+              ELSE $5
+            END
         `,
         [
           input.storeId,
           product.productId,
           input.password,
-          product.quantity,
+          product.collectedValues,
           product.packageQuantity,
+          input.aggregationMode !== "legacy_quantity",
+          product.unitPackaging,
         ],
       );
 
@@ -138,12 +216,27 @@ export class NotaFiscalSaidaService {
 
   private groupProducts(
     items: NotaFiscalSaidaCollectedItem[],
+    aggregationMode: NonNullable<
+      RegisterNotaFiscalSaidaInput["aggregationMode"]
+    >,
   ): GroupedProduct[] {
     const products = new Map<number, GroupedProduct>();
+    const usesCollectedTotal = aggregationMode === "total_by_last_package";
 
     for (const item of items) {
       if (!Number.isInteger(item.productId) || item.productId <= 0) {
         throw new BadRequestException("Produto inválido na NF de saída.");
+      }
+
+      if (
+        item.packagingType != null &&
+        (typeof item.packagingType !== "string" ||
+          !item.packagingType.trim() ||
+          item.packagingType.length > 40)
+      ) {
+        throw new BadRequestException(
+          "Tipo de embalagem inválido na NF de saída.",
+        );
       }
 
       if (!Number.isFinite(item.total) || item.total < 0) {
@@ -161,16 +254,19 @@ export class NotaFiscalSaidaService {
       }
 
       const current = products.get(item.productId);
+      const collectedValue = usesCollectedTotal ? item.total : item.quantity;
       if (current) {
-        current.quantity += item.quantity;
+        current.collectedValues.push(String(collectedValue));
         current.packageQuantity = item.packageQuantity;
+        current.unitPackaging = isUnitPackaging(item.packagingType);
         continue;
       }
 
       products.set(item.productId, {
         productId: item.productId,
-        quantity: item.quantity,
+        collectedValues: [String(collectedValue)],
         packageQuantity: item.packageQuantity,
+        unitPackaging: isUnitPackaging(item.packagingType),
       });
     }
 

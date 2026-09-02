@@ -9,6 +9,7 @@ import {
   calculateTransmissionProgress,
   isActiveTransmissionStatus,
 } from '@/src/features/transmission/engine/transmission-policy';
+import { recoverTransmissionStateInExecutor } from '@/src/database/repositories/transmission-recovery';
 
 export async function updateTransmissionJobCounters(
   transaction: DatabaseExecutor,
@@ -69,6 +70,8 @@ export async function createTransmissionJobSnapshotInTransaction(
   created: boolean;
   queuedBehindSync: boolean;
 }> {
+  await recoverTransmissionStateInExecutor(transaction, input.createdAt);
+
   await transaction.runAsync(
     `
       UPDATE transmission_job_items

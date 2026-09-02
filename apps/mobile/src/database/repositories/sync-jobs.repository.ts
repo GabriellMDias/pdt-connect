@@ -310,6 +310,19 @@ export async function claimSyncJob(payload: {
 
   return runInTransaction(db, async (transaction) => {
     await recoverAbandonedSyncJobs(payload.claimedAt, transaction);
+    const liveTransmission = await transaction.getFirstAsync<{ job_id: string }>(
+      `
+        SELECT job_id FROM transmission_jobs
+        WHERE status IN ('running', 'cancelling')
+          AND execution_id IS NOT NULL
+          AND lock_expires_at IS NOT NULL
+          AND lock_expires_at > ?
+        LIMIT 1
+      `,
+      [payload.claimedAt],
+    );
+    if (liveTransmission) return null;
+
     const job = await getSyncJobById(payload.jobId, transaction);
     if (!job) return null;
     if (job.attempt_count >= SYNC_JOB_MAX_ATTEMPTS && job.status !== 'running') {

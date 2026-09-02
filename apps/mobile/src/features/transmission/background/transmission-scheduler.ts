@@ -9,11 +9,11 @@ import {
   completeTransmissionCancellation,
   createTransmissionJobSnapshot,
   getActiveTransmissionJob,
+  getNextDeferredSyncOutboxRetryAt,
   getOldestRetransmittableSyncOutboxEvent,
   getTransmissionJobById,
   markTransmissionWaitingForNetwork,
-  recoverAbandonedSyncOutboxEvents,
-  recoverAbandonedTransmissionJobs,
+  recoverTransmissionState,
   requestTransmissionCancellation,
 } from '@/src/database/repositories';
 import type {
@@ -33,10 +33,49 @@ import { transmissionMustWaitForSync } from '@/src/features/background-jobs/back
 import { shouldSilentlyAcknowledgeTransmissionResult } from '@/src/features/transmission/components/transmission-modal-policy';
 import { resolveTransmissionRoutine } from '@/src/features/transmission/engine/transmission-routines';
 import { shouldStartTransmissionWorker } from '@/src/features/transmission/engine/transmission-policy';
+import { logTransmissionEvent } from '@/src/features/transmission/services/transmission-telemetry';
 
 const CANCELLATION_SETTLE_TIMEOUT_MS = 20_000;
 const CANCELLATION_POLL_INTERVAL_MS = 250;
+const LOCAL_RECOVERY_MAX_DELAY_MS = 60_000;
 export const TRANSMISSION_RECOVERY_TASK_NAME = 'pdt-connect-transmission-recovery';
+
+let localRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
+let localRecoveryDeadline = 0;
+
+function clearLocalRecoveryTimer(): void {
+  if (localRecoveryTimer) clearTimeout(localRecoveryTimer);
+  localRecoveryTimer = null;
+  localRecoveryDeadline = 0;
+}
+
+function scheduleLocalRecovery(retryAt: string | null, reason: string): void {
+  if (Platform.OS === 'android' && PdtSyncWorker) return;
+  const requestedDeadline = retryAt ? Date.parse(retryAt) : Date.now() + 1_000;
+  const deadline = Number.isFinite(requestedDeadline)
+    ? Math.max(Date.now() + 1_000, requestedDeadline)
+    : Date.now() + 1_000;
+  if (localRecoveryTimer && localRecoveryDeadline <= deadline) return;
+  clearLocalRecoveryTimer();
+  localRecoveryDeadline = deadline;
+  const delay = Math.min(
+    LOCAL_RECOVERY_MAX_DELAY_MS,
+    Math.max(1_000, deadline - Date.now()),
+  );
+  logTransmissionEvent('info', 'local_recovery_scheduled', {
+    reason,
+    retryAt,
+    delayMs: delay,
+  });
+  localRecoveryTimer = setTimeout(() => {
+    localRecoveryTimer = null;
+    localRecoveryDeadline = 0;
+    void resumePersistedTransmission().catch((error) => {
+      logTransmissionEvent('error', 'local_recovery_failed', { reason }, error);
+      scheduleLocalRecovery(null, 'recovery_error');
+    });
+  }, delay);
+}
 
 export type EnqueueTransmissionInput = {
   routineCode: TransmissionRoutineCode;
@@ -90,9 +129,19 @@ async function unregisterTransmissionRecoveryTask(): Promise<void> {
 }
 
 async function enqueueNativeOrLocal(jobId: string): Promise<void> {
+  logTransmissionEvent('info', 'worker_enqueue_requested', {
+    jobId,
+    platform: Platform.OS,
+    mechanism: Platform.OS === 'android' && PdtSyncWorker ? 'native' : 'local',
+  });
   if (Platform.OS === 'android' && PdtSyncWorker) {
     await requestAndroidNotificationPermission().catch(() => undefined);
-    await PdtSyncWorker.enqueueJob('transmission', jobId);
+    const nativeResult = await PdtSyncWorker.enqueueJob('transmission', jobId);
+    logTransmissionEvent('info', 'worker_enqueued', {
+      jobId,
+      mechanism: nativeResult.mechanism,
+      scheduled: nativeResult.scheduled,
+    });
     return;
   }
   void runTransmissionAndReportNative({
@@ -121,6 +170,11 @@ export async function runTransmissionAndReportNative(payload: {
   reportNative: boolean;
 }): Promise<TransmissionEngineOutcome> {
   try {
+    logTransmissionEvent('info', 'worker_execution_started', {
+      jobId: payload.jobId,
+      executionId: payload.executionId,
+      reportNative: payload.reportNative,
+    });
     const outcome = await executePersistedTransmissionJob({
       jobId: payload.jobId,
       executionId: payload.executionId,
@@ -163,8 +217,28 @@ export async function runTransmissionAndReportNative(payload: {
     if (['success', 'partial_success', 'failed'].includes(outcome.state)) {
       await resumePersistedTransmission();
     }
+    if (outcome.shouldNativeRetry && !payload.reportNative) {
+      const current = await getTransmissionJobById(payload.jobId);
+      if (current?.status !== 'waiting_network') {
+        scheduleLocalRecovery(
+          current?.lock_expires_at ?? current?.next_attempt_at ?? null,
+          outcome.state,
+        );
+      }
+    }
+    logTransmissionEvent('info', 'worker_execution_completed', {
+      jobId: payload.jobId,
+      executionId: payload.executionId,
+      outcome: outcome.state,
+      shouldNativeRetry: outcome.shouldNativeRetry,
+    });
     return outcome;
   } catch (error) {
+    logTransmissionEvent('error', 'worker_execution_failed', {
+      jobId: payload.jobId,
+      executionId: payload.executionId,
+      reportNative: payload.reportNative,
+    }, error);
     if (payload.reportNative && PdtSyncWorker) {
       await PdtSyncWorker.completeExecution(
         payload.executionId,
@@ -183,8 +257,10 @@ if (!TaskManager.isTaskDefined(TRANSMISSION_RECOVERY_TASK_NAME)) {
     try {
       await bootstrapDatabase();
       const now = new Date().toISOString();
-      await recoverAbandonedTransmissionJobs(now);
-      await recoverAbandonedSyncOutboxEvents(now);
+      const recovery = await recoverTransmissionState(now);
+      logTransmissionEvent('info', 'background_recovery_completed', {
+        ...recovery,
+      });
       const job =
         (await getActiveTransmissionJob()) ??
         (await createRecoveryJobFromOldestEligibleEvent(now));
@@ -203,7 +279,8 @@ if (!TaskManager.isTaskDefined(TRANSMISSION_RECOVERY_TASK_NAME)) {
       return outcome.shouldNativeRetry
         ? BackgroundTask.BackgroundTaskResult.Failed
         : BackgroundTask.BackgroundTaskResult.Success;
-    } catch {
+    } catch (error) {
+      logTransmissionEvent('error', 'background_recovery_failed', {}, error);
       return BackgroundTask.BackgroundTaskResult.Failed;
     }
   });
@@ -224,6 +301,17 @@ export async function enqueuePersistedTransmission(
     storeId: input.storeId,
     triggerSource: input.triggerSource,
     createdAt,
+  });
+  logTransmissionEvent('info', 'job_snapshot_resolved', {
+    jobId: result.job?.job_id,
+    routineCode: input.routineCode,
+    routineLabel: input.routineLabel,
+    requestedStoreId: input.storeId,
+    triggerSource: input.triggerSource,
+    created: result.created,
+    queuedBehindSync: result.queuedBehindSync,
+    totalItems: result.job?.total_items,
+    persistedStatus: result.job?.status,
   });
   notifyTransmissionJobChanged();
   if (!result.job) return { job: null, created: false };
@@ -253,16 +341,43 @@ export async function enqueuePersistedTransmission(
 export async function resumePersistedTransmission(): Promise<void> {
   await bootstrapDatabase();
   const now = new Date().toISOString();
-  await recoverAbandonedTransmissionJobs(now);
-  await recoverAbandonedSyncOutboxEvents(now);
-  if (await transmissionMustWaitForSync()) return;
+  const recovery = await recoverTransmissionState(now);
+  if (
+    recovery.recoveredOutboxEvents > 0 ||
+    recovery.recoveredRunningJobs > 0 ||
+    recovery.terminalizedJobs > 0 ||
+    recovery.yieldedJobs > 0
+  ) {
+    logTransmissionEvent('warn', 'resume_recovered_persisted_state', {
+      ...recovery,
+    });
+  }
+  if (await transmissionMustWaitForSync()) {
+    logTransmissionEvent('info', 'resume_waiting_for_global_sync', {
+      ...recovery,
+    });
+    return;
+  }
   const job =
     (await getActiveTransmissionJob()) ??
     (await createRecoveryJobFromOldestEligibleEvent(now));
   if (!job) {
+    logTransmissionEvent('info', 'resume_queue_empty', { ...recovery });
+    const retryAt = await getNextDeferredSyncOutboxRetryAt();
+    if (retryAt) scheduleLocalRecovery(retryAt, 'deferred_outbox');
+    else clearLocalRecoveryTimer();
     await unregisterTransmissionRecoveryTask().catch(() => undefined);
     return;
   }
+  logTransmissionEvent('info', 'resume_selected_job', {
+    jobId: job.job_id,
+    routineCode: job.routine_code,
+    routineLabel: job.routine_label,
+    persistedStatus: job.status,
+    lockOwner: job.lock_owner,
+    lockExpiresAt: job.lock_expires_at,
+    pendingItems: job.pending_items,
+  });
   await registerTransmissionRecoveryTask().catch(() => undefined);
   if (job.status === 'cancelling') {
     const leaseActive = Boolean(
@@ -273,6 +388,8 @@ export async function resumePersistedTransmission(): Promise<void> {
     if (!leaseActive) {
       await completeTransmissionCancellation(job.job_id, now);
       notifyTransmissionJobChanged();
+    } else {
+      scheduleLocalRecovery(job.lock_expires_at, 'cancellation_lease');
     }
     return;
   }

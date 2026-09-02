@@ -18,15 +18,27 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
       eventId: "6d35fc53-c87e-4766-b3f6-70d43f112f8c",
       eventType: OUTGOING_INVOICE_CONFERENCE_SUBMITTED_EVENT_TYPE,
       storeId: 3,
-      schemaVersion: 2,
+      schemaVersion: 4,
       payload: {
         senha: "000123",
         appVersion: "2.7.0",
         id_loja: 999,
         id_usuario: 999,
         items: [
-          { id_produto: 20, quantidade: 30, total: 120, qtdembalagem: 4 },
-          { id_produto: 20, quantidade: 3.25, total: 6.5, qtdembalagem: 2 },
+          {
+            id_produto: 20,
+            tipoEmbalagem: "UNIDADE",
+            quantidade: 2,
+            total: 4,
+            qtdembalagem: 2,
+          },
+          {
+            id_produto: 20,
+            tipoEmbalagem: "UNIDADE",
+            quantidade: 5,
+            total: 15,
+            qtdembalagem: 3,
+          },
         ],
       },
     },
@@ -60,9 +72,22 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
         codigoUsuarioVrMaster: 501,
         password: 123,
         appVersion: "2.7.0",
+        aggregationMode: "total_by_last_package",
         items: [
-          { productId: 20, quantity: 30, total: 120, packageQuantity: 4 },
-          { productId: 20, quantity: 3.25, total: 6.5, packageQuantity: 2 },
+          {
+            productId: 20,
+            packagingType: "UNIDADE",
+            quantity: 2,
+            total: 4,
+            packageQuantity: 2,
+          },
+          {
+            productId: 20,
+            packagingType: "UNIDADE",
+            quantity: 5,
+            total: 15,
+            packageQuantity: 3,
+          },
         ],
       },
       client,
@@ -98,8 +123,15 @@ describe("OutgoingInvoiceConferenceSubmittedProcessor", () => {
 
     expect(notaFiscalSaidaService.registerConference).toHaveBeenCalledWith(
       expect.objectContaining({
+        aggregationMode: "legacy_quantity",
         items: [
-          { productId: 20, quantity: 9, total: 9, packageQuantity: 10 },
+          {
+            productId: 20,
+            packagingType: null,
+            quantity: 9,
+            total: 9,
+            packageQuantity: 10,
+          },
         ],
       }),
       client,

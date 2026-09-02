@@ -1,6 +1,7 @@
 import type { SyncDispatchResult } from '@/src/features/mobile-sync/types';
 import { enqueuePersistedTransmission } from '@/src/features/transmission/background/transmission-scheduler';
 import { resolveTransmissionRoutine } from '@/src/features/transmission/engine/transmission-routines';
+import { logTransmissionEvent } from '@/src/features/transmission/services/transmission-telemetry';
 
 type EnqueuePendingSyncOutboxInput = {
   userId: number;
@@ -50,7 +51,13 @@ export function enqueueAutomaticPendingSyncOutbox(
   void enqueuePendingSyncOutbox({
     ...payload,
     triggerSource: 'auto_after_create',
-  }).catch(() => {
+  }).catch((error) => {
     // O evento permanece na outbox e podera ser retomado pela proxima tentativa.
+    logTransmissionEvent('warn', 'automatic_enqueue_failed', {
+      requestedStoreId: payload.storeId ?? null,
+      eventTypePrefix: payload.eventTypePrefix ?? null,
+      aggregateKeyPrefix: payload.aggregateKeyPrefix ?? null,
+      scope: payload.scope,
+    }, error);
   });
 }

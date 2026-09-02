@@ -127,8 +127,13 @@ describe("MobileSyncService", () => {
   });
 
   it("não executa novamente a NF de saída quando o eventId já foi processado", async () => {
+    const addQuantity = jest.fn().mockResolvedValue(undefined);
     const registerTransactionLog = jest.fn().mockResolvedValue(undefined);
-    const process = jest.fn().mockImplementation(async () => {
+    const process = jest.fn().mockImplementation(async (context) => {
+      const items = context.event.payload.items as Array<{ total: number }>;
+      await addQuantity(
+        items.reduce((total, item) => total + item.total, 0),
+      );
       await registerTransactionLog();
       return { accepted: true };
     });
@@ -136,10 +141,14 @@ describe("MobileSyncService", () => {
       ...event,
       eventType: "outgoing_invoice.conference.submitted",
       storeId: 1,
+      schemaVersion: 3,
       payload: {
         senha: "000123",
         appVersion: "2.7.0",
-        items: [{ id_produto: 191, total: 9, qtdembalagem: 10 }],
+        items: [
+          { id_produto: 191, quantidade: 2, total: 4, qtdembalagem: 2 },
+          { id_produto: 191, quantidade: 5, total: 10, qtdembalagem: 2 },
+        ],
       },
     };
     jest.spyOn(service as any, "computePayloadHash").mockReturnValue("nf-hash");
@@ -154,7 +163,7 @@ describe("MobileSyncService", () => {
         store_id: 1,
         user_id: user.id,
         device_id: null,
-        schema_version: 1,
+        schema_version: 3,
         payload_hash: "nf-hash",
         request_payload_json: outgoingInvoiceEvent,
         response_payload_json: { accepted: true },
@@ -180,25 +189,53 @@ describe("MobileSyncService", () => {
     expect(first.acknowledgements[0].status).toBe("processed");
     expect(retry.acknowledgements[0].status).toBe("duplicate");
     expect(process).toHaveBeenCalledTimes(1);
+    expect(addQuantity).toHaveBeenCalledTimes(1);
+    expect(addQuantity).toHaveBeenCalledWith(14);
     expect(registerTransactionLog).toHaveBeenCalledTimes(1);
   });
 
-  it("não duplica a NF de entrada no retry e processa outro eventId legítimo", async () => {
+  it("mantém 16 x 1 ao retransmitir a segunda NF Entrada", async () => {
     const addQuantity = jest.fn().mockResolvedValue(undefined);
     const insertValidity = jest.fn().mockResolvedValue(undefined);
     const registerTransactionLog = jest.fn().mockResolvedValue(undefined);
+    const collector = { quantity: 0, packageQuantity: 0 };
+    const collectorSnapshots: Array<{
+      quantity: number;
+      packageQuantity: number;
+      representedTotal: number;
+    }> = [];
     const process = jest.fn().mockImplementation(async (context) => {
       const items = context.event.payload.items as Array<{
         id_produto: number;
         total: number;
+        qtdembalagem: number;
         validades: unknown[];
       }>;
+      const groupedTotals = new Map<number, number>();
       for (const item of items) {
-        await addQuantity(item.total);
+        groupedTotals.set(
+          item.id_produto,
+          (groupedTotals.get(item.id_produto) ?? 0) + item.total,
+        );
         for (const validity of item.validades) {
           await insertValidity(validity);
         }
-        await registerTransactionLog(item.id_produto);
+      }
+      for (const [productId, total] of groupedTotals) {
+        const packageQuantity =
+          items[items.length - 1]?.qtdembalagem ?? 0;
+        const existingTotal =
+          collector.quantity * collector.packageQuantity;
+        collector.quantity = (existingTotal + total) / packageQuantity;
+        collector.packageQuantity = packageQuantity;
+        collectorSnapshots.push({
+          quantity: collector.quantity,
+          packageQuantity: collector.packageQuantity,
+          representedTotal:
+            collector.quantity * collector.packageQuantity,
+        });
+        await addQuantity(total);
+        await registerTransactionLog(productId);
       }
       return {
         accepted: true,
@@ -212,6 +249,7 @@ describe("MobileSyncService", () => {
       ...event,
       eventType: "incoming_invoice.conference.submitted",
       storeId: 1,
+      schemaVersion: 3,
       payload: {
         senha: "000123",
         quantidadePaletes: null,
@@ -219,15 +257,21 @@ describe("MobileSyncService", () => {
         items: [
           {
             id_produto: 191,
-            quantidade: 9,
-            total: 9,
-            qtdembalagem: 10,
+            quantidade: 2,
+            total: 4,
+            qtdembalagem: 2,
             pesoCaixa: 0,
             temperatura: null,
-            validades: [
-              { dataValidade: "2027-12-31", quantidade: 4 },
-              { dataValidade: "2028-01-31", quantidade: 5 },
-            ],
+            validades: [{ dataValidade: "2027-12-31", quantidade: 4 }],
+          },
+          {
+            id_produto: 191,
+            quantidade: 5,
+            total: 10,
+            qtdembalagem: 2,
+            pesoCaixa: 0,
+            temperatura: null,
+            validades: [{ dataValidade: "2028-01-31", quantidade: 10 }],
           },
         ],
       },
@@ -235,33 +279,47 @@ describe("MobileSyncService", () => {
     const secondIncomingInvoiceEvent = {
       ...incomingInvoiceEvent,
       eventId: "34c09238-1679-4b63-bfea-877e22a27b87",
+      payload: {
+        ...incomingInvoiceEvent.payload,
+        items: [
+          {
+            id_produto: 191,
+            quantidade: 2,
+            total: 2,
+            qtdembalagem: 1,
+            pesoCaixa: 0,
+            temperatura: null,
+            validades: [],
+          },
+        ],
+      },
     };
     jest
       .spyOn(service as any, "computePayloadHash")
       .mockReturnValue("incoming-nf-hash");
     receiptsRepositoryMock.findByEventId
       .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
         receipt_id: "receipt-incoming-nf",
-        event_id: incomingInvoiceEvent.eventId,
-        event_type: incomingInvoiceEvent.eventType,
+        event_id: secondIncomingInvoiceEvent.eventId,
+        event_type: secondIncomingInvoiceEvent.eventType,
         aggregate_type: null,
         aggregate_key: null,
         store_id: 1,
         user_id: user.id,
         device_id: null,
-        schema_version: 1,
+        schema_version: 3,
         payload_hash: "incoming-nf-hash",
-        request_payload_json: incomingInvoiceEvent,
-        response_payload_json: { accepted: true, validityCount: 2 },
+        request_payload_json: secondIncomingInvoiceEvent,
+        response_payload_json: { accepted: true, validityCount: 0 },
         status: "processed",
         error_code: null,
         error_message: null,
         processed_at: "2026-08-07T12:00:00.000Z",
         created_at: "2026-08-07T12:00:00.000Z",
         updated_at: "2026-08-07T12:00:00.000Z",
-      })
-      .mockResolvedValueOnce(null);
+      });
     processorRegistryMock.resolve.mockReturnValue({
       canHandle: () => true,
       process,
@@ -270,22 +328,27 @@ describe("MobileSyncService", () => {
     const first = await service.pushEvents(user, {
       events: [incomingInvoiceEvent],
     });
-    const retry = await service.pushEvents(user, {
-      events: [incomingInvoiceEvent],
+    const second = await service.pushEvents(user, {
+      events: [secondIncomingInvoiceEvent],
     });
-    const legitimateNewEvent = await service.pushEvents(user, {
+    const retry = await service.pushEvents(user, {
       events: [secondIncomingInvoiceEvent],
     });
 
     expect(first.acknowledgements[0].status).toBe("processed");
+    expect(second.acknowledgements[0].status).toBe("processed");
     expect(retry.acknowledgements[0].status).toBe("duplicate");
-    expect(legitimateNewEvent.acknowledgements[0].status).toBe("processed");
     expect(process).toHaveBeenCalledTimes(2);
     expect(addQuantity).toHaveBeenCalledTimes(2);
-    expect(addQuantity).toHaveBeenNthCalledWith(1, 9);
-    expect(addQuantity).toHaveBeenNthCalledWith(2, 9);
-    expect(insertValidity).toHaveBeenCalledTimes(4);
+    expect(addQuantity).toHaveBeenNthCalledWith(1, 14);
+    expect(addQuantity).toHaveBeenNthCalledWith(2, 2);
+    expect(insertValidity).toHaveBeenCalledTimes(2);
     expect(registerTransactionLog).toHaveBeenCalledTimes(2);
+    expect(collectorSnapshots).toEqual([
+      { quantity: 7, packageQuantity: 2, representedTotal: 14 },
+      { quantity: 16, packageQuantity: 1, representedTotal: 16 },
+    ]);
+    expect(collector).toEqual({ quantity: 16, packageQuantity: 1 });
   });
 
   it("deve rejeitar o mesmo event_id quando o payload for diferente", async () => {

@@ -97,8 +97,9 @@ describe("NotaFiscalEntradaService", () => {
     );
     expect(query.mock.calls[2][0]).toContain("CURRENT_DATE");
     expect(query.mock.calls[2][0]).toContain("CURRENT_TIMESTAMP");
+    expect(query.mock.calls[2][0]).toContain("UNNEST($4::numeric[])");
     expect(query.mock.calls[2][0]).toContain(
-      "$1, $2, NULL, $3, $4, $5, $6, CURRENT_DATE",
+      "ROUND(collected.total / $5::numeric, 3)",
     );
     expect(query.mock.calls[2][0]).toContain("$7, 0, FALSE, $8");
     expect(query.mock.calls[2][0]).not.toContain("ON CONFLICT");
@@ -106,11 +107,13 @@ describe("NotaFiscalEntradaService", () => {
       3,
       10818,
       7,
-      13.5,
+      ["9", "4.5"],
       1,
       "7891203069702",
       0.5,
       4,
+      true,
+      false,
     ]);
     expect(query.mock.calls[3][1]).toEqual([701, "2027-12-31", 9]);
     expect(query.mock.calls[4][1]).toEqual([701, "2028-01-31", 4.5]);
@@ -174,15 +177,286 @@ describe("NotaFiscalEntradaService", () => {
       3,
       14258,
       7,
-      30,
+      ["120"],
       4,
       "07891234567890",
       0,
       4,
+      true,
+      false,
     ]);
   });
 
-  it("soma a quantidade na linha existente com fornecedor nulo", async () => {
+  it("soma os Totais e divide pela embalagem da última coleta do produto", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 705 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14500,
+            quantity: 2,
+            total: 4,
+            packageQuantity: 2,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+          {
+            productId: 14500,
+            quantity: 5,
+            total: 10,
+            packageQuantity: 2,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14500,
+      7,
+      ["4", "10"],
+      2,
+      null,
+      0,
+      4,
+      true,
+      false,
+    ]);
+    expect(query.mock.calls[2][0]).toContain(
+      "ROUND(collected.total / $5::numeric, 3)",
+    );
+  });
+
+  it("preserva três casas ao usar a embalagem da última coleta", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 706 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14500,
+            quantity: 2,
+            total: 4,
+            packageQuantity: 2,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+          {
+            productId: 14500,
+            quantity: 5,
+            total: 15,
+            packageQuantity: 3,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14500,
+      7,
+      ["4", "15"],
+      3,
+      null,
+      0,
+      4,
+      true,
+      false,
+    ]);
+    expect(query.mock.calls[2][0]).toContain(
+      "ROUND(collected.total / $5::numeric, 3)",
+    );
+  });
+
+  it("força embalagem 1 no INSERT após agrupar várias coletas de UNIDADE", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 709 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14503,
+            quantity: 1,
+            total: 5,
+            packageQuantity: 5,
+            packagingType: "UNIDADE",
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+          {
+            productId: 14503,
+            quantity: 5,
+            total: 10,
+            packageQuantity: 2,
+            packagingType: "UNIDADE",
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14503,
+      7,
+      ["5", "10"],
+      2,
+      null,
+      0,
+      4,
+      true,
+      true,
+    ]);
+    expect(query.mock.calls[2][0]).toContain(
+      "MOD(collected.total, $5::numeric) <> 0::numeric",
+    );
+    expect(query.mock.calls[2][0]).toContain("THEN collected.total");
+    expect(query.mock.calls[2][0]).toContain("THEN 1");
+  });
+
+  it("persiste o Total líquido de KG sem descontar o peso da caixa novamente", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 707 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14501,
+            quantity: 1,
+            total: 9,
+            packageQuantity: 10,
+            packagingType: "KG",
+            boxWeight: 0.5,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14501,
+      7,
+      ["9"],
+      10,
+      null,
+      0.5,
+      4,
+      true,
+      false,
+    ]);
+  });
+
+  it("considera três coletas do mesmo produto antes de usar a última embalagem", async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 708 }] });
+    const service = new NotaFiscalEntradaService(
+      pg as never,
+      transactionLogService as never,
+    );
+
+    await service.registerConference(
+      createInput({
+        items: [
+          {
+            productId: 14502,
+            quantity: 1,
+            total: 2,
+            packageQuantity: 2,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+          {
+            productId: 14502,
+            quantity: 2,
+            total: 6,
+            packageQuantity: 3,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+          {
+            productId: 14502,
+            quantity: 3,
+            total: 12,
+            packageQuantity: 4,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
+      { query } as unknown as Pick<PoolClient, "query">,
+    );
+
+    expect(query.mock.calls[2][1]).toEqual([
+      3,
+      14502,
+      7,
+      ["2", "6", "12"],
+      4,
+      null,
+      0,
+      4,
+      true,
+      false,
+    ]);
+  });
+
+  it("recompõe o total existente antes de trocar a embalagem", async () => {
     const query = jest
       .fn()
       .mockResolvedValueOnce({ rows: [] })
@@ -194,7 +468,21 @@ describe("NotaFiscalEntradaService", () => {
     );
 
     const result = await service.registerConference(
-      createInput({ palletQuantity: null }),
+      createInput({
+        palletQuantity: null,
+        items: [
+          {
+            productId: 20,
+            barcode: "07891234567890",
+            quantity: 2,
+            total: 2,
+            packageQuantity: 1,
+            boxWeight: 0,
+            temperature: null,
+            validities: [],
+          },
+        ],
+      }),
       { query } as unknown as Pick<PoolClient, "query">,
     );
 
@@ -202,15 +490,29 @@ describe("NotaFiscalEntradaService", () => {
     expect(query.mock.calls[2][0]).toContain(
       "UPDATE public.notaentradacoletor",
     );
-    expect(query.mock.calls[2][0]).toContain("quantidade = quantidade + $1");
+    expect(query.mock.calls[2][0]).toContain("UNNEST($1::numeric[])");
+    expect(query.mock.calls[2][0]).toContain("WHEN $7::boolean THEN CASE");
+    expect(query.mock.calls[2][0]).toContain(
+      "collector.quantidade::numeric",
+    );
+    expect(query.mock.calls[2][0]).toContain(
+      "* collector.qtdembalagem::numeric",
+    );
+    expect(query.mock.calls[2][0]).toContain("+ collected.total");
+    expect(query.mock.calls[2][0]).toContain("/ $2::numeric");
+    expect(query.mock.calls[2][0]).not.toContain(
+      "quantidade = quantidade + $1",
+    );
     expect(query.mock.calls[2][0]).not.toContain("ON CONFLICT");
     expect(query.mock.calls[2][1]).toEqual([
-      9,
+      ["2"],
       1,
-      1,
+      0,
       "07891234567890",
       null,
       702,
+      true,
+      false,
     ]);
     expect(
       query.mock.calls.some(([sql]) =>

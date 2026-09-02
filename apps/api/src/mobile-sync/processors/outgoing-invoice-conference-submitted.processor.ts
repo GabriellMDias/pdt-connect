@@ -11,6 +11,7 @@ export const OUTGOING_INVOICE_CONFERENCE_SUBMITTED_EVENT_TYPE =
 
 type OutgoingInvoiceItemPayload = {
   id_produto?: unknown;
+  tipoEmbalagem?: unknown;
   quantidade?: unknown;
   total?: unknown;
   qtdembalagem?: unknown;
@@ -41,7 +42,7 @@ export class OutgoingInvoiceConferenceSubmittedProcessor
   }
 
   async process(context: MobileSyncProcessorContext): Promise<unknown> {
-    if (![1, 2].includes(context.event.schemaVersion)) {
+    if (![1, 2, 3, 4].includes(context.event.schemaVersion)) {
       throw new MobileSyncPermanentError(
         "outgoing_invoice_unsupported_schema",
         "Versão do contrato da NF de saída não suportada.",
@@ -104,6 +105,11 @@ export class OutgoingInvoiceConferenceSubmittedProcessor
       const item = (rawItem ?? {}) as OutgoingInvoiceItemPayload;
       return {
         productId: toNumber(item.id_produto),
+        packagingType:
+          context.event.schemaVersion >= 4 &&
+          typeof item.tipoEmbalagem === "string"
+            ? item.tipoEmbalagem.trim() || null
+            : null,
         quantity:
           context.event.schemaVersion >= 2
             ? toNumber(item.quantidade)
@@ -120,6 +126,10 @@ export class OutgoingInvoiceConferenceSubmittedProcessor
           codigoUsuarioVrMaster,
           password,
           appVersion,
+          aggregationMode:
+            context.event.schemaVersion >= 3
+              ? "total_by_last_package"
+              : "legacy_quantity",
           items,
         },
         context.client,

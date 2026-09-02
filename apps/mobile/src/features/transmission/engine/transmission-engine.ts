@@ -35,6 +35,7 @@ import {
   TransmissionCancelledError,
 } from '@/src/features/transmission/engine/transmission-cancellation';
 import { notifyTransmissionJobChanged } from '@/src/features/transmission/services/transmission-job-events';
+import { logTransmissionEvent } from '@/src/features/transmission/services/transmission-telemetry';
 
 export type TransmissionEngineOutcome = {
   jobId: string;
@@ -139,24 +140,51 @@ export async function executePersistedTransmissionJob(payload: {
     };
   }
 
+  logTransmissionEvent('info', 'lock_acquire_requested', {
+    jobId: initial.job_id,
+    executionId: payload.executionId,
+    routineCode: initial.routine_code,
+    routineLabel: initial.routine_label,
+    previousStatus: initial.status,
+    previousLockOwner: initial.lock_owner,
+    previousLockExpiresAt: initial.lock_expires_at,
+  });
   await recoverAbandonedSyncOutboxEvents(new Date().toISOString());
+  const claimedAt = new Date().toISOString();
+  const claimedLockExpiresAt = lockExpiresAt();
   const job = await claimTransmissionJob({
     jobId: payload.jobId,
     executionId: payload.executionId,
-    claimedAt: new Date().toISOString(),
-    lockExpiresAt: lockExpiresAt(),
+    claimedAt,
+    lockExpiresAt: claimedLockExpiresAt,
   });
   if (!job) {
     const current = await getTransmissionJobById(payload.jobId);
     if (current && ['success', 'partial_success', 'failed', 'cancelled'].includes(current.status)) {
       return terminalOutcome(current);
     }
+    logTransmissionEvent('warn', 'lock_not_acquired', {
+      jobId: payload.jobId,
+      executionId: payload.executionId,
+      routineCode: current?.routine_code,
+      currentStatus: current?.status,
+      currentLockOwner: current?.lock_owner,
+      currentLockExpiresAt: current?.lock_expires_at,
+    });
     return {
       jobId: payload.jobId,
       state: current?.status === 'cancelling' ? 'cancelled' : 'busy',
       shouldNativeRetry: true,
     };
   }
+  logTransmissionEvent('info', 'lock_acquired', {
+    jobId: job.job_id,
+    executionId: payload.executionId,
+    routineCode: job.routine_code,
+    routineLabel: job.routine_label,
+    acquiredAt: claimedAt,
+    lockExpiresAt: claimedLockExpiresAt,
+  });
 
   let heartbeat: ReturnType<typeof setInterval> | null = null;
   const cancellation = createTransmissionCancellationContext(job.job_id);
@@ -170,7 +198,11 @@ export async function executePersistedTransmissionJob(payload: {
         lockExpiresAt: lockExpiresAt(),
         updatedAt: new Date().toISOString(),
       }).catch((error) => {
-        console.warn('[transmission-engine] não foi possível renovar o lease', error);
+        logTransmissionEvent('warn', 'lock_renewal_failed', {
+          jobId: job.job_id,
+          executionId: payload.executionId,
+          routineCode: job.routine_code,
+        }, error);
       });
     }, Math.floor(TRANSMISSION_JOB_LEASE_MS / 3));
 
@@ -195,12 +227,31 @@ export async function executePersistedTransmissionJob(payload: {
       });
       if (claimedEvents.length === 0) break;
 
+      logTransmissionEvent('info', 'batch_claimed', {
+        jobId: job.job_id,
+        executionId: payload.executionId,
+        routineCode: job.routine_code,
+        batchId: claimedEvents[0]?.batch_id ?? null,
+        itemCount: claimedEvents.length,
+        eventIds: claimedEvents.map((event) => event.event_id),
+      });
+
       await cancellation.throwIfRequested();
       try {
         const requestEvents = limitTransmissionRequestBatch(claimedEvents);
         const response = await pushMobileSyncEvents({
           events: requestEvents.map(mapEventToEnvelope),
           signal: cancellation.signal,
+        });
+        logTransmissionEvent('info', 'batch_response_received', {
+          jobId: job.job_id,
+          executionId: payload.executionId,
+          routineCode: job.routine_code,
+          eventIds: requestEvents.map((event) => event.event_id),
+          acknowledgementStatuses: response.acknowledgements.map(
+            (acknowledgement) =>
+              `${acknowledgement.eventId}:${acknowledgement.status}`,
+          ),
         });
         const current = await confirmTransmissionBatch({
           jobId: job.job_id,
@@ -215,6 +266,15 @@ export async function executePersistedTransmissionJob(payload: {
       } catch (error) {
         if (await cancellation.isRequested()) throw error;
         const classified = classifyTransmissionError(error);
+        logTransmissionEvent('warn', 'batch_interrupted', {
+          jobId: job.job_id,
+          executionId: payload.executionId,
+          routineCode: job.routine_code,
+          eventIds: claimedEvents.map((event) => event.event_id),
+          errorClass: classified.errorClass,
+          retryable: classified.retryable,
+          httpStatus: classified.httpStatus,
+        }, error);
         const current = await failTransmissionBatch({
           jobId: job.job_id,
           claimedEvents,
@@ -231,17 +291,6 @@ export async function executePersistedTransmissionJob(payload: {
       }
     }
 
-    const beforeFinish = await getTransmissionJobById(job.job_id);
-    if (!beforeFinish) {
-      return { jobId: job.job_id, state: 'not_found', shouldNativeRetry: false };
-    }
-    if (beforeFinish.pending_items > 0) {
-      throw Object.assign(
-        new Error('Existem itens aguardando uma nova tentativa.'),
-        { response: { status: 503 } },
-      );
-    }
-
     await cancellation.throwIfRequested();
     const finished = await finishTransmissionJob({
       jobId: job.job_id,
@@ -251,6 +300,15 @@ export async function executePersistedTransmissionJob(payload: {
     if (!finished) {
       return { jobId: job.job_id, state: 'failed', shouldNativeRetry: false };
     }
+    logTransmissionEvent('info', 'job_finished', {
+      jobId: finished.job_id,
+      executionId: payload.executionId,
+      routineCode: finished.routine_code,
+      status: finished.status,
+      transmittedItems: finished.transmitted_items,
+      failedItems: finished.failed_items,
+      pendingItems: finished.pending_items,
+    });
     await reportProgress(finished, payload.onProgress);
     if (finished.status === 'retry' || finished.status === 'waiting_network') {
       return { jobId: job.job_id, state: 'retry', shouldNativeRetry: true };
@@ -263,6 +321,11 @@ export async function executePersistedTransmissionJob(payload: {
         new Date().toISOString(),
       );
       notifyTransmissionJobChanged();
+      logTransmissionEvent('warn', 'job_cancelled', {
+        jobId: job.job_id,
+        executionId: payload.executionId,
+        routineCode: job.routine_code,
+      }, error);
       return {
         jobId: job.job_id,
         state: cancelled ? 'cancelled' : 'failed',
@@ -312,10 +375,29 @@ export async function executePersistedTransmissionJob(payload: {
         : nextAttemptAt(current?.attempt_count ?? job.attempt_count),
       updatedAt: new Date().toISOString(),
     });
+    logTransmissionEvent('warn', 'job_waiting_for_retry', {
+      jobId: job.job_id,
+      executionId: payload.executionId,
+      routineCode: job.routine_code,
+      status: waitingForNetwork ? 'waiting_network' : 'retry',
+      errorClass: classified.errorClass,
+      eventIds: claimedEvents.map((event) => event.event_id),
+      retryable: true,
+      httpStatus: classified.httpStatus,
+    }, error);
     notifyTransmissionJobChanged();
     return { jobId: job.job_id, state: 'retry', shouldNativeRetry: true };
   } finally {
     if (heartbeat) clearInterval(heartbeat);
     cancellation.release();
+    const released = await getTransmissionJobById(job.job_id).catch(() => null);
+    logTransmissionEvent('info', 'execution_released', {
+      jobId: job.job_id,
+      executionId: payload.executionId,
+      routineCode: job.routine_code,
+      persistedStatus: released?.status,
+      persistedLockOwner: released?.lock_owner,
+      persistedLockExpiresAt: released?.lock_expires_at,
+    });
   }
 }

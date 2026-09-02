@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { DatabaseExecutor } from '@/src/database/types';
 import {
   claimSyncOutboxBatchInTransaction,
+  getNextDeferredSyncOutboxRetryAtInExecutor,
   markSyncOutboxEventFailureInExecutor,
   markSyncOutboxEventSuccessInExecutor,
   recoverAbandonedSyncOutboxEventsInExecutor,
@@ -270,5 +271,24 @@ test('falha real preserva elegibilidade sem confirmar metadados de sucesso', asy
   assert.equal(claimed[0]?.attempt_count, 9);
   assert.equal(claimed[0]?.server_ack_status, null);
   assert.equal(claimed[0]?.server_receipt_id, null);
+  sqlite.close();
+});
+
+test('agenda automaticamente o retry futuro mais próximo da outbox', async () => {
+  const { sqlite, executor } = createOutbox();
+  insertEvent(sqlite, 'later', 'failed', {
+    failureClass: 'temporary',
+    nextAttemptAt: '2026-08-03T03:10:00.000Z',
+  });
+  insertEvent(sqlite, 'sooner', 'failed', {
+    failureClass: 'temporary',
+    nextAttemptAt: '2026-08-03T03:05:00.000Z',
+  });
+  insertEvent(sqlite, 'ready-now', 'pending');
+
+  assert.equal(
+    await getNextDeferredSyncOutboxRetryAtInExecutor(executor),
+    '2026-08-03T03:05:00.000Z',
+  );
   sqlite.close();
 });

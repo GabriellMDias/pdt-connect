@@ -44,12 +44,21 @@ async function createDatabase(): Promise<{
     );
     CREATE TABLE sync_outbox_events (
       event_id TEXT PRIMARY KEY NOT NULL,
+      batch_id TEXT,
       event_type TEXT NOT NULL,
       aggregate_key TEXT NOT NULL,
       store_id INTEGER NOT NULL,
       user_id INTEGER NOT NULL,
       status TEXT NOT NULL,
+      failure_class TEXT NOT NULL DEFAULT 'none',
       next_attempt_at TEXT,
+      locked_at TEXT,
+      locked_by TEXT,
+      lease_expires_at TEXT,
+      last_error_code TEXT,
+      last_error_message TEXT,
+      server_receipt_id TEXT,
+      server_processed_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -120,7 +129,7 @@ function insertJobItem(
   `).run(jobId, eventId, status);
 }
 
-test('evento criado durante job ativo e anexado ao mesmo snapshot persistido', async () => {
+test('evento órfão é recuperado e evento novo é anexado ao mesmo snapshot persistido', async () => {
   const { sqlite, executor } = await createDatabase();
   insertOutbox(sqlite, 'event-existing', 'sending');
   insertOutbox(sqlite, 'event-new');
@@ -139,7 +148,7 @@ test('evento criado durante job ativo e anexado ao mesmo snapshot persistido', a
     .prepare('SELECT event_id, status FROM transmission_job_items ORDER BY event_id')
     .all() as { event_id: string; status: string }[];
   assert.deepEqual(items.map((item) => ({ ...item })), [
-    { event_id: 'event-existing', status: 'transmitting' },
+    { event_id: 'event-existing', status: 'retry' },
     { event_id: 'event-new', status: 'pending' },
   ]);
   sqlite.close();

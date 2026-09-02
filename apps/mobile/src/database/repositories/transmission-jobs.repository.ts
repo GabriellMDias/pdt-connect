@@ -22,6 +22,10 @@ import {
   createTransmissionJobSnapshotInTransaction,
   updateTransmissionJobCounters as updateJobCounters,
 } from '@/src/database/repositories/transmission-job-snapshot';
+import {
+  recoverTransmissionStateInExecutor,
+  type TransmissionRecoverySummary,
+} from '@/src/database/repositories/transmission-recovery';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
   return db ?? (await getReadyDatabase());
@@ -85,44 +89,38 @@ export async function getActiveTransmissionJob(
   );
 }
 
+export async function getLiveTransmissionExecution(
+  nowIso: string,
+  db?: DatabaseExecutor,
+): Promise<TransmissionJobRow | null> {
+  const executor = await resolveExecutor(db);
+  return executor.getFirstAsync<TransmissionJobRow>(
+    `
+      SELECT * FROM transmission_jobs
+      WHERE status IN ('running', 'cancelling')
+        AND execution_id IS NOT NULL
+        AND lock_expires_at IS NOT NULL
+        AND lock_expires_at > ?
+      ORDER BY created_at ASC
+      LIMIT 1
+    `,
+    [nowIso],
+  );
+}
+
+export async function recoverTransmissionState(
+  nowIso: string,
+): Promise<TransmissionRecoverySummary> {
+  const db = await getReadyDatabase();
+  return runInTransaction(db, (transaction) =>
+    recoverTransmissionStateInExecutor(transaction, nowIso),
+  );
+}
+
 export async function recoverAbandonedTransmissionJobs(
   nowIso: string,
 ): Promise<number> {
-  const db = await getReadyDatabase();
-  return runInTransaction(db, async (transaction) => {
-    const abandoned = await transaction.getAllAsync<{ job_id: string }>(
-      `
-        SELECT job_id FROM transmission_jobs
-        WHERE status = 'running'
-          AND (lock_expires_at IS NULL OR lock_expires_at <= ?)
-      `,
-      [nowIso],
-    );
-    for (const row of abandoned) {
-      await transaction.runAsync(
-        `
-          UPDATE transmission_job_items
-          SET status = 'retry', updated_at = ?,
-              last_error = 'Execução interrompida; o evento será reconciliado pelo event_id.',
-              last_error_class = 'unknown'
-          WHERE job_id = ? AND status = 'transmitting'
-        `,
-        [nowIso, row.job_id],
-      );
-      await transaction.runAsync(
-        `
-          UPDATE transmission_jobs
-          SET status = 'retry', execution_id = NULL, lock_owner = NULL,
-              lock_expires_at = NULL, next_attempt_at = ?, updated_at = ?,
-              last_error = 'Execução anterior interrompida; retomando sem reenviar itens confirmados.',
-              last_error_class = 'unknown'
-          WHERE job_id = ?
-        `,
-        [nowIso, nowIso, row.job_id],
-      );
-    }
-    return abandoned.length;
-  });
+  return (await recoverTransmissionState(nowIso)).recoveredRunningJobs;
 }
 
 async function reconcileAlreadyResolvedItems(

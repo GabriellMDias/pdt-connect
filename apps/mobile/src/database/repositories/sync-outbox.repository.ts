@@ -15,6 +15,7 @@ import {
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 import {
   claimSyncOutboxBatchInTransaction,
+  getNextDeferredSyncOutboxRetryAtInExecutor,
   getOldestRetransmittableSyncOutboxEventInExecutor,
   insertSyncOutboxEventInExecutor,
   markSyncOutboxEventFailureInExecutor,
@@ -171,6 +172,13 @@ export async function getOldestRetransmittableSyncOutboxEvent(
 ): Promise<SyncOutboxEventRow | null> {
   const executor = await resolveExecutor(db);
   return getOldestRetransmittableSyncOutboxEventInExecutor(executor, nowIso);
+}
+
+export async function getNextDeferredSyncOutboxRetryAt(
+  db?: DatabaseExecutor,
+): Promise<string | null> {
+  const executor = await resolveExecutor(db);
+  return getNextDeferredSyncOutboxRetryAtInExecutor(executor);
 }
 
 export async function markSyncOutboxEventSuccess(

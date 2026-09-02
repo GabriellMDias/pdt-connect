@@ -1,9 +1,7 @@
 import { insertSyncOutboxEventInExecutor } from '@/src/database/repositories/sync-outbox-operations';
 import type { DatabaseExecutor, SyncOutboxEventStatus } from '@/src/database/types';
-import { calculateInvoiceCollectorQuantity } from '@/src/features/shared/invoice-conference/transmission-values';
-
 export const INCOMING_INVOICE_EVENT_TYPE = 'incoming_invoice.conference.submitted';
-export const INCOMING_INVOICE_SCHEMA_VERSION = 2;
+export const INCOMING_INVOICE_SCHEMA_VERSION = 4;
 const INCOMING_INVOICE_AGGREGATE_TYPE = 'incoming_invoice_conference';
 
 type ConferenceCandidateRow = {
@@ -18,6 +16,7 @@ type ConferenceItemRow = {
   id: string;
   product_id: number;
   barcode: string | null;
+  packaging_description: string | null;
   quantity: number;
   total_quantity: number;
   package_quantity: number;
@@ -37,6 +36,7 @@ export type NotaFiscalEntradaOutboxPayload = {
   items: {
     id_produto: number;
     codigobarras: string | null;
+    tipoEmbalagem: string | null;
     quantidade: number;
     total: number;
     qtdembalagem: number;
@@ -77,12 +77,10 @@ export function buildNotaFiscalEntradaOutboxPayload(input: {
     items: input.items.map((item) => ({
       id_produto: Number(item.product_id),
       codigobarras: item.barcode?.trim() || null,
-      quantidade: calculateInvoiceCollectorQuantity({
-        totalQuantity: Number(item.total_quantity),
-        collectedQuantity: Number(item.quantity),
-      }),
+      tipoEmbalagem: item.packaging_description?.trim() || null,
+      quantidade: Number(item.quantity),
       total: Number(item.total_quantity),
-      qtdembalagem: Number(item.quantity),
+      qtdembalagem: Number(item.package_quantity),
       pesoCaixa: Number(item.box_weight),
       temperatura: item.temperature == null ? null : Number(item.temperature),
       validades: item.validities.map((validity) => ({
@@ -168,6 +166,7 @@ export async function prepareNotaFiscalEntradaOutboxEventsInTransaction(
           id,
           product_id,
           barcode,
+          packaging_description,
           quantity,
           total_quantity,
           package_quantity,

@@ -17,6 +17,7 @@ type IncomingInvoiceValidityPayload = {
 type IncomingInvoiceItemPayload = {
   id_produto?: unknown;
   codigobarras?: unknown;
+  tipoEmbalagem?: unknown;
   quantidade?: unknown;
   total?: unknown;
   qtdembalagem?: unknown;
@@ -51,7 +52,7 @@ export class IncomingInvoiceConferenceSubmittedProcessor
   }
 
   async process(context: MobileSyncProcessorContext): Promise<unknown> {
-    if (![1, 2].includes(context.event.schemaVersion)) {
+    if (![1, 2, 3, 4].includes(context.event.schemaVersion)) {
       throw new MobileSyncPermanentError(
         "incoming_invoice_unsupported_schema",
         "Versão do contrato da NF de entrada não suportada.",
@@ -142,6 +143,11 @@ export class IncomingInvoiceConferenceSubmittedProcessor
           item.codigobarras == null
             ? null
             : String(item.codigobarras).trim() || null,
+        packagingType:
+          context.event.schemaVersion >= 4 &&
+          typeof item.tipoEmbalagem === "string"
+            ? item.tipoEmbalagem.trim() || null
+            : null,
         quantity: usesCollectorFieldSemantics
           ? toNumber(item.quantidade)
           : toNumber(item.total),
@@ -162,6 +168,10 @@ export class IncomingInvoiceConferenceSubmittedProcessor
           password,
           palletQuantity,
           appVersion,
+          aggregationMode:
+            context.event.schemaVersion >= 3
+              ? "total_by_last_package"
+              : "legacy_quantity",
           items,
         },
         context.client,

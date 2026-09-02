@@ -178,6 +178,20 @@ export async function getOldestRetransmittableSyncOutboxEventInExecutor(
   );
 }
 
+export async function getNextDeferredSyncOutboxRetryAtInExecutor(
+  target: DatabaseExecutor,
+): Promise<string | null> {
+  const row = await target.getFirstAsync<{ retry_at: string | null }>(
+    `
+      SELECT MIN(next_attempt_at) AS retry_at
+      FROM sync_outbox_events
+      WHERE status IN ('pending', 'failed')
+        AND next_attempt_at IS NOT NULL
+    `,
+  );
+  return row?.retry_at ?? null;
+}
+
 export async function recoverAbandonedSyncOutboxEventsInExecutor(
   target: DatabaseExecutor,
   nowIso: string,

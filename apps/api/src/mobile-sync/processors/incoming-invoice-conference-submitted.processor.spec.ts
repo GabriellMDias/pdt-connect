@@ -18,7 +18,7 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
       eventId: "2cc3143a-e989-4fd8-9e0e-02ab508757ea",
       eventType: INCOMING_INVOICE_CONFERENCE_SUBMITTED_EVENT_TYPE,
       storeId: 3,
-      schemaVersion: 2,
+      schemaVersion: 4,
       payload: {
         senha: "000123",
         quantidadePaletes: 4,
@@ -29,9 +29,10 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
           {
             id_produto: 20,
             codigobarras: "07891234567890",
-            quantidade: 30,
+            tipoEmbalagem: "UNIDADE",
+            quantidade: 4,
             total: 120,
-            qtdembalagem: 4,
+            qtdembalagem: 30,
             pesoCaixa: 0.5,
             temperatura: -2.5,
             validades: [
@@ -75,13 +76,15 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
         password: 123,
         palletQuantity: 4,
         appVersion: "2.7.0",
+        aggregationMode: "total_by_last_package",
         items: [
           {
             productId: 20,
             barcode: "07891234567890",
-            quantity: 30,
+            packagingType: "UNIDADE",
+            quantity: 4,
             total: 120,
-            packageQuantity: 4,
+            packageQuantity: 30,
             boxWeight: 0.5,
             temperature: -2.5,
             validities: [
@@ -136,9 +139,11 @@ describe("IncomingInvoiceConferenceSubmittedProcessor", () => {
 
     expect(notaFiscalEntradaService.registerConference).toHaveBeenCalledWith(
       expect.objectContaining({
+        aggregationMode: "legacy_quantity",
         items: [
           expect.objectContaining({
             productId: 20,
+            packagingType: null,
             quantity: 9,
             total: 9,
             packageQuantity: 10,
