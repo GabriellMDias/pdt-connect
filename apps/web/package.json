@@ -1,12 +1,14 @@
 {
   "name": "front",
   "private": true,
-  "version": "2.6.8",
+  "version": "2.6.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test:mobile-devices": "node --experimental-strip-types --test src/pages/configuracoes/mobile-devices/presentation.test.ts",
+    "test:display-product-listings": "node --experimental-strip-types --test src/pages/configuracoes/display-product-listings/product-image.presentation.test.ts src/pages/configuracoes/displays/display-product-listing-assignment.presentation.test.ts",
+    "test:display-themes": "node --experimental-strip-types --test src/pages/configuracoes/displays/display-theme-preview.test.ts src/pages/configuracoes/displays/display-footer-marquee.test.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

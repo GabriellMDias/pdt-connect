@@ -1,11 +1,15 @@
 // src/parameters/parameters.service.ts
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ParameterScope, ParameterType } from '@prisma/client';
-import { PrismaService } from '../../db/prisma/prisma.service';
-import { UpdateParameterDto } from './dto/update-parameter.dto';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { ParameterScope, ParameterType } from "@prisma/client";
+import { PrismaService } from "../../db/prisma/prisma.service";
+import { UpdateParameterDto } from "./dto/update-parameter.dto";
 
-const SECRET_MASK = '********';
-const SECRET_PARAMETER_CODES = new Set(['SMTP_PASSWORD']);
+const SECRET_MASK = "********";
+const SECRET_PARAMETER_CODES = new Set(["SMTP_PASSWORD", "WEATHER_API_KEY"]);
 
 @Injectable()
 export class ParametersService {
@@ -20,7 +24,7 @@ export class ParametersService {
       type: def.type,
       scope: def.scope,
       value: this.formatValueForResponse(def.code, val.value, def.type) as T,
-      source: val.tenantKey.startsWith('STORE:') ? 'STORE' : 'GLOBAL',
+      source: val.tenantKey.startsWith("STORE:") ? "STORE" : "GLOBAL",
     };
   }
 
@@ -33,7 +37,7 @@ export class ParametersService {
       type: def.type,
       scope: def.scope,
       value: this.parseValue(val.value, def.type) as T,
-      source: val.tenantKey.startsWith('STORE:') ? 'STORE' : 'GLOBAL',
+      source: val.tenantKey.startsWith("STORE:") ? "STORE" : "GLOBAL",
     };
   }
 
@@ -41,14 +45,14 @@ export class ParametersService {
   async listAll(storeId?: number) {
     const defs = await this.prisma.parameterDefinition.findMany({
       include: { values: true, group: true },
-      orderBy: [{ groupId: 'asc' }, { code: 'asc' }],
+      orderBy: [{ groupId: "asc" }, { code: "asc" }],
     });
 
     return defs.map((def) => {
       const storeVal = storeId
         ? def.values.find((v) => v.tenantKey === `STORE:${storeId}`)
         : undefined;
-      const globalVal = def.values.find((v) => v.tenantKey === 'GLOBAL');
+      const globalVal = def.values.find((v) => v.tenantKey === "GLOBAL");
       const chosen = storeVal ?? globalVal;
 
       return {
@@ -58,33 +62,46 @@ export class ParametersService {
         groupName: def.group?.name ?? null,
         scope: def.scope,
         type: def.type,
-        value: chosen ? this.formatValueForResponse(def.code, chosen.value, def.type) : null,
-        source: chosen ? (chosen.tenantKey.startsWith('STORE:') ? 'STORE' : 'GLOBAL') : null,
+        value: chosen
+          ? this.formatValueForResponse(def.code, chosen.value, def.type)
+          : null,
+        source: chosen
+          ? chosen.tenantKey.startsWith("STORE:")
+            ? "STORE"
+            : "GLOBAL"
+          : null,
       };
     });
   }
 
   // Edita valor (GLOBAL ou por loja). Sem criar Definition, sem deletar nada.
   async patchValue(code: string, dto: UpdateParameterDto) {
-    const def = await this.prisma.parameterDefinition.findUnique({ where: { code } });
+    const def = await this.prisma.parameterDefinition.findUnique({
+      where: { code },
+    });
     if (!def) throw new NotFoundException(`Parameter '${code}' not found`);
 
     const wantsStore = dto.storeId !== undefined && dto.storeId !== null;
-    const tenantKey = wantsStore ? `STORE:${dto.storeId}` : 'GLOBAL';
+    const tenantKey = wantsStore ? `STORE:${dto.storeId}` : "GLOBAL";
 
     if (def.scope === ParameterScope.GLOBAL && wantsStore) {
-      throw new BadRequestException(`'${code}' is GLOBAL-only; do not provide storeId`);
+      throw new BadRequestException(
+        `'${code}' is GLOBAL-only; do not provide storeId`,
+      );
     }
     if (def.scope === ParameterScope.STORE && !wantsStore) {
       throw new BadRequestException(`'${code}' requires storeId`);
     }
 
-    if (this.isSecretParameter(def.code) && String(dto.value).trim() === SECRET_MASK) {
+    if (
+      this.isSecretParameter(def.code) &&
+      String(dto.value).trim() === SECRET_MASK
+    ) {
       const existing = await this.prisma.parameterValue.findUnique({
         where: { definitionId_tenantKey: { definitionId: def.id, tenantKey } },
       });
       if (!existing) {
-        throw new BadRequestException('Informe um valor para este parametro.');
+        throw new BadRequestException("Informe um valor para este parametro.");
       }
 
       return {
@@ -92,7 +109,7 @@ export class ParametersService {
         scope: def.scope,
         type: def.type,
         value: this.formatValueForResponse(def.code, existing.value, def.type),
-        source: wantsStore ? 'STORE' : 'GLOBAL',
+        source: wantsStore ? "STORE" : "GLOBAL",
       };
     }
 
@@ -116,7 +133,7 @@ export class ParametersService {
       scope: def.scope,
       type: def.type,
       value: this.formatValueForResponse(def.code, updated.value, def.type),
-      source: wantsStore ? 'STORE' : 'GLOBAL',
+      source: wantsStore ? "STORE" : "GLOBAL",
     };
   }
 
@@ -132,16 +149,20 @@ export class ParametersService {
       : undefined;
 
     if (!val) {
-      val = def.values.find((v) => v.tenantKey === 'GLOBAL');
+      val = def.values.find((v) => v.tenantKey === "GLOBAL");
     }
     if (!val) throw new NotFoundException(`No value set for '${code}'`);
 
     return { def, val };
   }
 
-  private formatValueForResponse(code: string, raw: string, type: ParameterType): any {
+  private formatValueForResponse(
+    code: string,
+    raw: string,
+    type: ParameterType,
+  ): any {
     if (this.isSecretParameter(code)) {
-      return raw ? SECRET_MASK : '';
+      return raw ? SECRET_MASK : "";
     }
     return this.parseValue(raw, type);
   }
@@ -153,11 +174,11 @@ export class ParametersService {
   // Conversao de saida.
   private parseValue(raw: string, type: ParameterType): any {
     switch (type) {
-      case 'INT':
+      case "INT":
         return Number(raw);
-      case 'BOOL':
-        return raw === 'true' || raw === '1' ? 'true' : 'false';
-      case 'JSON':
+      case "BOOL":
+        return raw === "true" || raw === "1" ? "true" : "false";
+      case "JSON":
         return JSON.parse(raw);
       default:
         return raw;
@@ -167,23 +188,26 @@ export class ParametersService {
   // Normalizacao na entrada.
   private normalize(input: string, type: ParameterType): string {
     switch (type) {
-      case 'INT': {
+      case "INT": {
         const n = Number(input);
-        if (!Number.isInteger(n)) throw new BadRequestException('Expected integer');
+        if (!Number.isInteger(n))
+          throw new BadRequestException("Expected integer");
         return String(n);
       }
-      case 'BOOL': {
+      case "BOOL": {
         const v = String(input).toLowerCase().trim();
-        if (!['true', 'false', '1', '0'].includes(v)) {
-          throw new BadRequestException("Expected boolean ('true'|'false'|'1'|'0')");
+        if (!["true", "false", "1", "0"].includes(v)) {
+          throw new BadRequestException(
+            "Expected boolean ('true'|'false'|'1'|'0')",
+          );
         }
-        return v === 'true' || v === '1' ? 'true' : 'false';
+        return v === "true" || v === "1" ? "true" : "false";
       }
-      case 'JSON': {
+      case "JSON": {
         try {
           JSON.parse(input);
         } catch {
-          throw new BadRequestException('Invalid JSON');
+          throw new BadRequestException("Invalid JSON");
         }
         return input;
       }

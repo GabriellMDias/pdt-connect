@@ -1,6 +1,6 @@
 # Guia de Versionamento
 
-Este monorepo usa versionamento centralizado para `API`, `Web` e `Mobile`.
+Este monorepo usa versionamento centralizado para `API`, `Web`, `Mobile` e `PDT Display`.
 
 ## Fonte oficial
 
@@ -15,14 +15,18 @@ O mesmo arquivo tambem concentra o contador Android monotonicamente crescente:
   "version": "2.2.2",
   "mobile": {
     "androidVersionCode": 10204
+  },
+  "display": {
+    "androidVersionCode": 12
   }
 }
 ```
 
 ## O que cada campo significa
 
-- `version`: versao funcional usada por `API`, `Web` e `Mobile`, seguindo SemVer.
+- `version`: versao funcional usada por `API`, `Web`, `Mobile` e `PDT Display`, seguindo SemVer.
 - `mobile.androidVersionCode`: inteiro crescente exigido pelo Android para upgrades reais de APK.
+- `display.androidVersionCode`: contador Android independente do PDT Display.
 
 ## Arquivos sincronizados
 
@@ -32,6 +36,10 @@ O script de sincronizacao atualiza:
 - [apps/api/package.json](../apps/api/package.json)
 - [apps/web/package.json](../apps/web/package.json)
 - [apps/mobile/package.json](../apps/mobile/package.json)
+- [apps/pdt-display/package.json](../apps/pdt-display/package.json)
+
+Os quatro `package-lock.json` das aplicações também são sincronizados para a
+mesma versão.
 
 No mobile, a configuracao nativa final vem de:
 
@@ -55,23 +63,31 @@ npm run version:bump -- patch
 npm run version:bump -- minor
 npm run version:bump -- major
 npm run mobile:buildcode:bump
+npm run display:buildcode:bump
+npm run display:build:check
+npm run display:build:apk
 ```
 
 ## O que cada comando faz
 
 - `db:migrate:api`: aplica as migrations pendentes da API no banco atual.
-- `version:sync`: copia a versao da raiz para API, Web e Mobile.
-- `version:set -- X.Y.Z`: define uma versao especifica e sincroniza os `package.json`.
-- `version:bump -- patch|minor|major`: incrementa a versao SemVer da raiz e sincroniza API, Web e Mobile.
+- `version:sync`: copia a versao da raiz para API, Web, Mobile e PDT Display.
+- `version:set -- X.Y.Z`: define uma versao especifica e sincroniza os `package.json` e lockfiles.
+- `version:bump -- patch|minor|major`: incrementa a versao SemVer da raiz e sincroniza as quatro aplicações.
 - `mobile:buildcode:bump`: incrementa em `+1` o `mobile.androidVersionCode` na raiz.
+- `display:buildcode:bump`: incrementa somente o `display.androidVersionCode`.
+- `display:build:check`: valida versão, ambiente e assinatura do PDT Display.
+- `display:build:apk`: gera e valida a APK release assinada do PDT Display.
 
 ## Regras praticas de evolucao
 
 - `API`: acompanha `package.json.version`.
 - `Web`: acompanha `package.json.version` e expoe a versao via `VITE_APP_VERSION`.
 - `Mobile`: usa `version` como `versionName` e `mobile.androidVersionCode` como `buildNumber`.
+- `PDT Display`: usa `version` como `versionName` e `display.androidVersionCode` como `versionCode`.
 
 Suba o `mobile.androidVersionCode` sempre que uma nova APK Android for distribuida.
+Suba o `display.androidVersionCode` sempre que uma nova APK do PDT Display for distribuida.
 
 ## Quando gerar nova APK
 

@@ -2,11 +2,12 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
-} from '@nestjs/common';
-import { createHash } from 'crypto';
-import { mkdir, readFile, rename, rm, stat } from 'fs/promises';
-import { existsSync } from 'fs';
-import { join, resolve } from 'path';
+} from "@nestjs/common";
+import { createHash } from "crypto";
+import { createReadStream, existsSync } from "fs";
+import { mkdir, open, rename, rm, stat } from "fs/promises";
+import { join, resolve } from "path";
+import { AppReleaseProduct } from "@prisma/client";
 
 type FinalizeUploadResult = {
   storagePath: string;
@@ -18,72 +19,95 @@ type FinalizeUploadResult = {
 };
 
 const APK_MIME_TYPES = new Set([
-  'application/vnd.android.package-archive',
-  'application/octet-stream',
-  'application/zip',
+  "application/vnd.android.package-archive",
+  "application/octet-stream",
+  "application/zip",
 ]);
 
 function slugify(input: string): string {
   return input
-    .normalize('NFKD')
-    .replace(/[^\w\s.-]/g, '')
+    .normalize("NFKD")
+    .replace(/[^\w\s.-]/g, "")
     .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
     .toLowerCase();
 }
 
 @Injectable()
 export class MobileUpdatesStorage {
-  private readonly uploadsRoot = resolve(process.cwd(), 'uploads', 'mobile-updates');
+  private readonly uploadsRoot = resolve(process.cwd(), "uploads");
 
-  getTempUploadsDir(): string {
-    return join(this.uploadsRoot, 'tmp');
+  getTempUploadsDir(
+    product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
+  ): string {
+    return join(this.uploadsRoot, this.storageNamespace(product), "tmp");
   }
 
-  getAndroidUploadsDir(): string {
-    return join(this.uploadsRoot, 'android');
+  getAndroidUploadsDir(
+    product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
+  ): string {
+    return join(this.uploadsRoot, this.storageNamespace(product), "android");
   }
 
   resolveAbsolutePath(storagePath: string): string {
-    return resolve(process.cwd(), 'uploads', storagePath);
+    return resolve(process.cwd(), "uploads", storagePath);
   }
 
-  async ensureDirectories(): Promise<void> {
-    await mkdir(this.getTempUploadsDir(), { recursive: true });
-    await mkdir(this.getAndroidUploadsDir(), { recursive: true });
+  async ensureDirectories(
+    product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
+  ): Promise<void> {
+    await mkdir(this.getTempUploadsDir(product), { recursive: true });
+    await mkdir(this.getAndroidUploadsDir(product), { recursive: true });
   }
 
   async finalizeAndroidUpload(params: {
     file: Express.Multer.File;
     versionName: string;
     buildNumber: number;
+    product?: AppReleaseProduct;
   }): Promise<FinalizeUploadResult> {
-    await this.ensureDirectories();
+    const product = params.product ?? AppReleaseProduct.PDT_MOBILE;
+    await this.ensureDirectories(product);
 
     this.assertLooksLikeApk(params.file);
 
-    const fileBuffer = await readFile(params.file.path);
-    const signature = fileBuffer.subarray(0, 2).toString('utf8');
-    if (signature !== 'PK') {
+    const fileHandle = await open(params.file.path, "r");
+    const signatureBuffer = Buffer.alloc(2);
+    try {
+      await fileHandle.read(signatureBuffer, 0, 2, 0);
+    } finally {
+      await fileHandle.close();
+    }
+    const signature = signatureBuffer.toString("utf8");
+    if (signature !== "PK") {
       throw new BadRequestException(
-        'O arquivo enviado não parece ser uma APK válida.',
+        "O arquivo enviado não parece ser uma APK válida.",
       );
     }
 
-    const sha256 = createHash('sha256').update(fileBuffer).digest('hex');
+    const sha256 = await this.sha256File(params.file.path);
     const fileStats = await stat(params.file.path);
-    const downloadFilename = `pdt-mobile-${params.versionName}+${params.buildNumber}.apk`;
+    const productSlug =
+      product === AppReleaseProduct.PDT_DISPLAY ? "pdt-display" : "pdt-mobile";
+    const downloadFilename = `${productSlug}-${params.versionName}+${params.buildNumber}.apk`;
     const storedFilename = `${Date.now()}-${params.buildNumber}-${slugify(params.versionName)}.apk`;
-    const relativeStoragePath = ['mobile-updates', 'android', storedFilename].join('/');
-    const absoluteTargetPath = join(this.getAndroidUploadsDir(), storedFilename);
+    const relativeStoragePath = [
+      this.storageNamespace(product),
+      "android",
+      storedFilename,
+    ].join("/");
+    const absoluteTargetPath = join(
+      this.getAndroidUploadsDir(product),
+      storedFilename,
+    );
 
     try {
       await rename(params.file.path, absoluteTargetPath);
     } catch (error) {
       throw new InternalServerErrorException(
         `Não foi possível mover a APK enviada para o armazenamento final. ${
-          error instanceof Error ? error.message : ''
+          error instanceof Error ? error.message : ""
         }`.trim(),
       );
     }
@@ -95,13 +119,15 @@ export class MobileUpdatesStorage {
       mimeType:
         params.file.mimetype && APK_MIME_TYPES.has(params.file.mimetype)
           ? params.file.mimetype
-          : 'application/vnd.android.package-archive',
+          : "application/vnd.android.package-archive",
       fileSizeBytes: BigInt(fileStats.size),
       sha256,
     };
   }
 
-  async deleteStoredFile(storagePath: string | null | undefined): Promise<void> {
+  async deleteStoredFile(
+    storagePath: string | null | undefined,
+  ): Promise<void> {
     if (!storagePath) return;
 
     const absolutePath = this.resolveAbsolutePath(storagePath);
@@ -109,20 +135,43 @@ export class MobileUpdatesStorage {
     await rm(absolutePath, { force: true });
   }
 
-  async deleteTempUpload(file: Express.Multer.File | null | undefined): Promise<void> {
+  async deleteTempUpload(
+    file: Express.Multer.File | null | undefined,
+  ): Promise<void> {
     if (!file?.path) return;
     if (!existsSync(file.path)) return;
     await rm(file.path, { force: true });
   }
 
   private assertLooksLikeApk(file: Express.Multer.File) {
-    const originalName = String(file.originalname ?? '').trim().toLowerCase();
-    if (!originalName.endsWith('.apk')) {
-      throw new BadRequestException('Envie um arquivo APK válido.');
+    if (!file?.path) {
+      throw new BadRequestException("Selecione um arquivo APK.");
+    }
+    const originalName = String(file.originalname ?? "")
+      .trim()
+      .toLowerCase();
+    if (!originalName.endsWith(".apk")) {
+      throw new BadRequestException("Envie um arquivo APK válido.");
     }
 
     if (file.size <= 0) {
-      throw new BadRequestException('O arquivo APK enviado está vazio.');
+      throw new BadRequestException("O arquivo APK enviado está vazio.");
     }
+  }
+
+  private storageNamespace(product: AppReleaseProduct): string {
+    return product === AppReleaseProduct.PDT_DISPLAY
+      ? "display-updates"
+      : "mobile-updates";
+  }
+
+  private sha256File(path: string): Promise<string> {
+    return new Promise((resolveHash, reject) => {
+      const hash = createHash("sha256");
+      const stream = createReadStream(path);
+      stream.on("data", (chunk) => hash.update(chunk));
+      stream.on("error", reject);
+      stream.on("end", () => resolveHash(hash.digest("hex")));
+    });
   }
 }

@@ -1,13 +1,16 @@
 {
   "name": "pdt-monorepo",
   "private": true,
-  "version": "2.6.8",
+  "version": "2.6.9",
   "mobile": {
     "androidVersionCode": 10212
   },
+  "display": {
+    "androidVersionCode": 2
+  },
   "description": "Monorepo com API NestJS, web React e app mobile Expo",
   "scripts": {
-    "setup": "npm --prefix apps/api install && npm --prefix apps/web install && npm --prefix apps/mobile install",
+    "setup": "npm --prefix apps/api install && npm --prefix apps/web install && npm --prefix apps/mobile install && npm --prefix apps/pdt-display install",
     "db:migrate:api": "npm --prefix apps/api run db:migrate:deploy",
     "version:sync": "node scripts/version-manager.mjs sync",
     "version:set": "node scripts/version-manager.mjs set",
@@ -24,6 +27,17 @@
     "dev:api": "npm --prefix apps/api run start:dev",
     "dev:web": "npm --prefix apps/web run dev",
     "dev:mobile": "npm --prefix apps/mobile run start",
+    "dev:pdt-display": "npm --prefix apps/pdt-display run start",
+    "pdt-display:prebuild": "npm --prefix apps/pdt-display run prebuild:android",
+    "pdt-display:android": "npm --prefix apps/pdt-display run android",
+    "pdt-display:build:android": "npm --prefix apps/pdt-display run build:android:debug",
+    "display:buildcode:bump": "node scripts/version-manager.mjs display-buildcode:bump",
+    "display:version:show": "node scripts/version-manager.mjs display-release:show",
+    "display:version:bump": "node scripts/version-manager.mjs display-release:bump",
+    "display:build:check": "npm --prefix apps/pdt-display run build:android:check",
+    "display:build:apk": "npm --prefix apps/pdt-display run build:android:release",
+    "display:build:verify": "npm --prefix apps/pdt-display run build:android:verify --",
+    "pdt-display:typecheck": "npm --prefix apps/pdt-display run typecheck",
     "build:api": "npm --prefix apps/api run build",
     "build:web": "npm --prefix apps/web run build",
     "build": "npm run build:api && npm run build:web",

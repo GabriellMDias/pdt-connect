@@ -70,7 +70,10 @@ export default function StoreSelect({
 }: Props) {
   const { token, permissions, userId } = useAuth();
   const [stores, setStores] = useState<Store[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Começa carregando para não validar/limpar um valor controlado antes que as
+  // opções da API estejam disponíveis no primeiro render.
+  const [loading, setLoading] = useState(true);
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [sp, setSearchParams] = useSearchParams();
@@ -112,6 +115,7 @@ export default function StoreSelect({
   useEffect(() => {
     const ac = new AbortController();
     setLoading(true);
+    setOptionsLoaded(false);
     setFetchError(null);
     const qs = new URLSearchParams();
     if (permissionCode) qs.set("permissionCode", permissionCode);
@@ -125,7 +129,10 @@ export default function StoreSelect({
         if (!r.ok) throw new Error("Falha ao carregar lojas");
         return r.json();
       })
-      .then((data: Store[]) => setStores(data.filter((s) => s.id !== 0)))
+      .then((data: Store[]) => {
+        setStores(data.filter((s) => s.id !== 0));
+        setOptionsLoaded(true);
+      })
       .catch((e) => {
         if (e.name !== "AbortError") setFetchError(String(e.message || e));
       })
@@ -148,15 +155,27 @@ export default function StoreSelect({
 
   // 4) Aplica filtros
   const filteredStores = useMemo(() => {
-    const base = onlyActive ? stores.filter((s) => s.activeStatus) : stores;
+    const selectedId =
+      value === null || value === undefined || value === ""
+        ? null
+        : String(value);
+    // Uma loja já vinculada continua visível caso tenha sido inativada, mas
+    // lojas inativas não ficam disponíveis para novas seleções.
+    const base = onlyActive
+      ? stores.filter(
+          (store) =>
+            store.activeStatus ||
+            (selectedId !== null && String(store.id) === selectedId),
+        )
+      : stores;
     if (allowedIds === null) return base;
     const set = new Set(allowedIds.map(String));
     return base.filter((s) => set.has(String(s.id)));
-  }, [stores, onlyActive, allowedIds]);
+  }, [stores, onlyActive, allowedIds, value]);
 
   // 5) Normaliza seleção e auto‑seleção
   useEffect(() => {
-    if (loading || !permsReady) return;
+    if (loading || !optionsLoaded || fetchError || !permsReady) return;
 
     const allowedSet = new Set(filteredStores.map((s) => String(s.id)));
     const current =
@@ -179,6 +198,8 @@ export default function StoreSelect({
     onChange,
     autoSelectIfSingle,
     loading,
+    optionsLoaded,
+    fetchError,
     permsReady,
   ]);
 
@@ -212,9 +233,11 @@ export default function StoreSelect({
     () =>
       filteredStores.map((s) => ({
         value: s.id,
-        label: `${s.storeName} (#${s.id})`,
+        label: `${s.storeName} (#${s.id})${
+          onlyActive && !s.activeStatus ? " — inativa (vinculada)" : ""
+        }`,
       })),
-    [filteredStores],
+    [filteredStores, onlyActive],
   );
 
   const isDisabled =

@@ -2,14 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import AndroidIcon from "@mui/icons-material/Android";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DownloadIcon from "@mui/icons-material/Download";
+import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PublishedWithChangesIcon from "@mui/icons-material/PublishedWithChanges";
 import RadioButtonCheckedIcon from "@mui/icons-material/RadioButtonChecked";
 import Layout from "../../../components/Layout";
+import ConfirmModal from "../../../components/modals/ConfirmModal";
 import { useAuth } from "../../../hooks/useAuth";
-import { hasPermission, type PermissionBag } from "../../../services/permission";
+import {
+  hasPermission,
+  type PermissionBag,
+} from "../../../services/permission";
 import { toast } from "react-toastify";
 import {
   mobileReleasesApi,
+  displayReleasesApi,
   type MobileRelease,
 } from "./api";
 import ReleaseDownloadQrCode from "./ReleaseDownloadQrCode";
@@ -33,14 +41,25 @@ function formatFileSize(bytes: number) {
   return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
-const VIEW_PERMISSIONS = [
-  "mobile-releases:consultar",
-  "mobile-releases:publicar",
-  "mobile-releases:baixar",
-];
-const PUBLISH_PERMISSION = "mobile-releases:publicar";
+type ReleaseProduct = "mobile" | "display";
 
-export default function MobileReleasesPage() {
+export default function MobileReleasesPage({
+  product = "mobile",
+}: {
+  product?: ReleaseProduct;
+}) {
+  const isDisplay = product === "display";
+  const releasesApi = isDisplay ? displayReleasesApi : mobileReleasesApi;
+  const permissionPrefix = isDisplay ? "display-releases" : "mobile-releases";
+  const productLabel = isDisplay ? "PDT Display" : "Mobile";
+  const pageTitle = isDisplay ? "Versões do PDT Display" : "Versoes Mobile";
+  const viewPermissions = [
+    `${permissionPrefix}:consultar`,
+    `${permissionPrefix}:publicar`,
+    `${permissionPrefix}:baixar`,
+  ];
+  const publishPermission = `${permissionPrefix}:publicar`;
+  const deletePermission = `${permissionPrefix}:excluir`;
   const { token, permissions, userId } = useAuth();
   const [releases, setReleases] = useState<MobileRelease[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,28 +71,37 @@ export default function MobileReleasesPage() {
   const [changelog, setChangelog] = useState("");
   const [required, setRequired] = useState(false);
   const [publishNow, setPublishNow] = useState(true);
-  const perms = useMemo(() => (permissions ?? []) as PermissionBag, [permissions]);
+  const [deletingRelease, setDeletingRelease] = useState<MobileRelease | null>(
+    null,
+  );
+  const perms = useMemo(
+    () => (permissions ?? []) as PermissionBag,
+    [permissions],
+  );
   const isAdmin = userId === 0;
-  const canPublish = isAdmin || hasPermission(perms, PUBLISH_PERMISSION);
+  const canPublish = isAdmin || hasPermission(perms, publishPermission);
   const canDownload =
-    isAdmin || VIEW_PERMISSIONS.some((permission) => hasPermission(perms, permission));
-  const hasReleaseActions = canDownload || canPublish;
+    isAdmin ||
+    viewPermissions.some((permission) => hasPermission(perms, permission));
+  const canDelete =
+    isDisplay && (isAdmin || hasPermission(perms, deletePermission));
+  const hasReleaseActions = canDownload || canPublish || canDelete;
 
   const loadReleases = useCallback(async () => {
     setLoading(true);
     try {
-      const nextReleases = await mobileReleasesApi.list(token);
+      const nextReleases = await releasesApi.list(token);
       setReleases(nextReleases);
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : "Nao foi possivel carregar as versoes mobile.";
+          : `Nao foi possivel carregar as versoes do ${productLabel}.`;
       toast.error(message);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [productLabel, releasesApi, token]);
 
   useEffect(() => {
     void loadReleases();
@@ -83,7 +111,8 @@ export default function MobileReleasesPage() {
     () => releases.find((release) => release.isLatest) ?? null,
     [releases],
   );
-  const latestReleaseDownloadUrl = latestRelease?.latestDownloadUrl?.trim() || null;
+  const latestReleaseDownloadUrl =
+    latestRelease?.latestDownloadUrl?.trim() || null;
 
   async function handleUpload() {
     if (!file) {
@@ -92,14 +121,18 @@ export default function MobileReleasesPage() {
     }
 
     const parsedBuild = Number(buildNumber);
-    if (!versionName.trim() || !Number.isInteger(parsedBuild) || parsedBuild <= 0) {
+    if (
+      !versionName.trim() ||
+      !Number.isInteger(parsedBuild) ||
+      parsedBuild <= 0
+    ) {
       toast.error("Informe versao e build validos.");
       return;
     }
 
     setSubmitting(true);
     try {
-      await mobileReleasesApi.upload(
+      await releasesApi.upload(
         {
           file,
           versionName: versionName.trim(),
@@ -121,7 +154,9 @@ export default function MobileReleasesPage() {
       await loadReleases();
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Nao foi possivel publicar a APK.";
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel publicar a APK.";
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -131,7 +166,7 @@ export default function MobileReleasesPage() {
   async function handlePromoteLatest(release: MobileRelease) {
     setBusyReleaseId(release.id);
     try {
-      await mobileReleasesApi.update(
+      await releasesApi.update(
         release.id,
         {
           isPublished: true,
@@ -139,7 +174,9 @@ export default function MobileReleasesPage() {
         },
         token,
       );
-      toast.success(`Build ${release.buildNumber} marcado como versao mais recente.`);
+      toast.success(
+        `Build ${release.buildNumber} marcado como versao mais recente.`,
+      );
       await loadReleases();
     } catch (error) {
       const message =
@@ -155,7 +192,7 @@ export default function MobileReleasesPage() {
   async function handleTogglePublished(release: MobileRelease) {
     setBusyReleaseId(release.id);
     try {
-      await mobileReleasesApi.update(
+      await releasesApi.update(
         release.id,
         {
           isPublished: !release.isPublished,
@@ -182,18 +219,48 @@ export default function MobileReleasesPage() {
   async function handleDownload(release: MobileRelease) {
     setBusyReleaseId(release.id);
     try {
-      await mobileReleasesApi.downloadRelease(release, token);
+      await releasesApi.downloadRelease(release, token);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Nao foi possivel baixar a APK.";
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel baixar a APK.";
       toast.error(message);
     } finally {
       setBusyReleaseId(null);
     }
   }
 
+  async function handleDelete() {
+    if (!deletingRelease) return;
+    setBusyReleaseId(deletingRelease.id);
+    try {
+      await releasesApi.delete(deletingRelease.id, token);
+      toast.success(`Build ${deletingRelease.buildNumber} excluído.`);
+      setDeletingRelease(null);
+      await loadReleases();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível excluir a release.",
+      );
+    } finally {
+      setBusyReleaseId(null);
+    }
+  }
+
+  async function handleCopyPublicLink(release: MobileRelease) {
+    try {
+      await navigator.clipboard.writeText(release.downloadUrl);
+      toast.success("Link público copiado.");
+    } catch {
+      toast.error("Não foi possível copiar o link público.");
+    }
+  }
+
   return (
-    <Layout title="Versoes Mobile">
+    <Layout title={pageTitle}>
       <div className="h-full p-4 md:p-6">
         <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/95 p-4 text-neutral-800 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark dark:text-neutral-100">
           <section
@@ -303,7 +370,9 @@ export default function MobileReleasesPage() {
             <div className="rounded-2xl border border-neutral-200 bg-gradient-to-br from-neutral-100 to-white p-4 shadow-sm dark:border-neutral-700 dark:from-neutral-900/50 dark:to-neutral-950/30">
               <div className="flex items-center gap-2">
                 <AndroidIcon fontSize="small" />
-                <h2 className="text-lg font-semibold">Resumo da release atual</h2>
+                <h2 className="text-lg font-semibold">
+                  Resumo da release atual
+                </h2>
               </div>
 
               {latestRelease ? (
@@ -364,7 +433,8 @@ export default function MobileReleasesPage() {
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400">
-                  Ainda nao existe nenhuma release Android marcada como versao mais recente.
+                  Ainda nao existe nenhuma release Android marcada como versao
+                  mais recente.
                 </p>
               )}
             </div>
@@ -374,7 +444,8 @@ export default function MobileReleasesPage() {
             <div className="border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
               <h2 className="text-lg font-semibold">Historico de versoes</h2>
               <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                Upload, publicacao e download de APKs Android distribuídas fora da Play Store.
+                Upload, publicacao e download de APKs Android distribuídas fora
+                da Play Store.
               </p>
             </div>
 
@@ -447,7 +518,9 @@ export default function MobileReleasesPage() {
                           </p>
                           <p className="md:col-span-2 xl:col-span-2">
                             <span className="font-semibold">SHA-256:</span>{" "}
-                            <span className="break-all text-xs">{release.sha256}</span>
+                            <span className="break-all text-xs">
+                              {release.sha256}
+                            </span>
                           </p>
                         </div>
 
@@ -456,13 +529,37 @@ export default function MobileReleasesPage() {
                             Changelog
                           </p>
                           <p className="whitespace-pre-wrap text-neutral-700 dark:text-neutral-200">
-                            {release.changelog?.trim() || "Sem anotacoes para esta versao."}
+                            {release.changelog?.trim() ||
+                              "Sem anotacoes para esta versao."}
                           </p>
                         </div>
                       </div>
 
                       {hasReleaseActions ? (
                         <div className="flex flex-col gap-2 xl:items-end">
+                          {isDisplay && release.isPublished ? (
+                            <>
+                              <a
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-100 dark:hover:bg-neutral-900"
+                                href={release.downloadUrl}
+                                rel="noreferrer"
+                                target="_blank"
+                              >
+                                <OpenInNewIcon fontSize="small" />
+                                Abrir link público
+                              </a>
+                              <button
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-100 dark:hover:bg-neutral-900"
+                                onClick={() =>
+                                  void handleCopyPublicLink(release)
+                                }
+                                type="button"
+                              >
+                                <ContentCopyIcon fontSize="small" />
+                                Copiar link público
+                              </button>
+                            </>
+                          ) : null}
                           {canDownload ? (
                             <button
                               className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-100 dark:hover:bg-neutral-900"
@@ -488,7 +585,9 @@ export default function MobileReleasesPage() {
                                 type="button"
                               >
                                 <RadioButtonCheckedIcon fontSize="small" />
-                                {release.isLatest ? "Ja e latest" : "Marcar como latest"}
+                                {release.isLatest
+                                  ? "Ja e latest"
+                                  : "Marcar como latest"}
                               </button>
 
                               <button
@@ -500,9 +599,23 @@ export default function MobileReleasesPage() {
                                 type="button"
                               >
                                 <PublishedWithChangesIcon fontSize="small" />
-                                {release.isPublished ? "Despublicar" : "Publicar"}
+                                {release.isPublished
+                                  ? "Despublicar"
+                                  : "Publicar"}
                               </button>
                             </>
+                          ) : null}
+
+                          {canDelete ? (
+                            <button
+                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-700 bg-red-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                              disabled={isBusy}
+                              onClick={() => setDeletingRelease(release)}
+                              type="button"
+                            >
+                              <DeleteForeverIcon fontSize="small" />
+                              Excluir release
+                            </button>
                           ) : null}
                         </div>
                       ) : null}
@@ -514,6 +627,16 @@ export default function MobileReleasesPage() {
           </section>
         </div>
       </div>
+      <ConfirmModal
+        open={deletingRelease !== null}
+        title="Excluir release do PDT Display"
+        message={`Excluir definitivamente a versão ${deletingRelease?.versionName ?? ""} (build ${deletingRelease?.buildNumber ?? ""})? O arquivo APK e o cadastro desta release serão removidos.`}
+        confirmLabel="Excluir release"
+        confirmTone="danger"
+        loading={busyReleaseId === deletingRelease?.id}
+        onCancel={() => setDeletingRelease(null)}
+        onConfirm={() => void handleDelete()}
+      />
     </Layout>
   );
 }

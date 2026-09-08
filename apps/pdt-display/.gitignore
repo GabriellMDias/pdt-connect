@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+
+# generated native projects (Expo CNG)
+/android
+/ios
+
+# local build and environment files
+*.log
+*.tsbuildinfo
+.env*.local
+

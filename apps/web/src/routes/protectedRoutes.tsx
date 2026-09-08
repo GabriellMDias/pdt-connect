@@ -51,13 +51,23 @@ import VendaDiariaCentroCustoPage from "../pages/administrativo/venda-diaria-cen
 import ControleQuebrasPage from "../pages/administrativo/controle-quebras/ControleQuebrasPage";
 import AndroidIcon from "@mui/icons-material/Android";
 import DevicesIcon from "@mui/icons-material/Devices";
+import TvIcon from "@mui/icons-material/Tv";
+import PermMediaIcon from "@mui/icons-material/PermMedia";
+import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import MobileReleasesPage from "../pages/configuracoes/mobile-releases/MobileReleasesPage";
+import DisplayReleasesPage from "../pages/configuracoes/mobile-releases/DisplayReleasesPage";
 import MobileSyncLogsPage from "../pages/configuracoes/mobile-sync-logs/MobileSyncLogsPage";
 import MobileDevicesPage from "../pages/configuracoes/mobile-devices/MobileDevicesPage";
 import MobileDeviceDetailsPage from "../pages/configuracoes/mobile-devices/MobileDeviceDetailsPage";
 import DailyResultLineConfigPage from "../pages/configuracoes/cadastro/resultado-diario/DailyResultLineConfigPage";
 import SpedAnalysisGroupsPage from "../pages/configuracoes/fiscal/sped-analysis-groups/SpedAnalysisGroupsPage";
 import FluxoMensalPage from "../pages/financeiro/fluxo-mensal/FluxoMensalPage";
+import DisplaysPage from "../pages/configuracoes/displays/DisplaysPage";
+import DisplayDetailsPage from "../pages/configuracoes/displays/DisplayDetailsPage";
+import MediaPlaylistsPage from "../pages/configuracoes/display-media/MediaPlaylistsPage";
+import MediaPlaylistEditorPage from "../pages/configuracoes/display-media/MediaPlaylistEditorPage";
+import ProductListingsPage from "../pages/configuracoes/display-product-listings/ProductListingsPage";
+import ProductListingEditorPage from "../pages/configuracoes/display-product-listings/ProductListingEditorPage";
 
 export interface ProtectedRoute {
   path?: string;
@@ -425,6 +435,88 @@ export const protectedRoutes: ProtectedRoute[] = [
               "mobile-releases:publicar",
               "mobile-releases:baixar",
             ],
+          },
+        ],
+      },
+      {
+        label: "Displays",
+        showInSidebar: true,
+        icon: <TvIcon />,
+        children: [
+          {
+            path: "/configuracoes/displays",
+            label: "Dispositivos",
+            showInSidebar: true,
+            icon: <TvIcon />,
+            element: <DisplaysPage />,
+            requiredPermissions: ["displays:consultar"],
+            keywords: ["televisao", "android tv", "google tv", "display"],
+          },
+          {
+            path: "/configuracoes/displays/:id",
+            label: "Configuração do Display",
+            showInSidebar: false,
+            element: <DisplayDetailsPage />,
+            requiredPermissions: ["displays:consultar"],
+          },
+          {
+            path: "/configuracoes/display-media/playlists",
+            label: "Playlists de Mídia",
+            showInSidebar: true,
+            icon: <PermMediaIcon />,
+            element: <MediaPlaylistsPage />,
+            requiredPermissions: ["display-media:consultar"],
+            keywords: ["playlist", "imagem", "video", "midia", "display"],
+          },
+          {
+            path: "/configuracoes/display-media/playlists/nova",
+            label: "Criar Playlist de Mídia",
+            showInSidebar: false,
+            element: <MediaPlaylistEditorPage />,
+            requiredPermissions: ["display-media:gerenciar"],
+          },
+          {
+            path: "/configuracoes/display-media/playlists/:id",
+            label: "Editar Playlist de Mídia",
+            showInSidebar: false,
+            element: <MediaPlaylistEditorPage />,
+            requiredPermissions: ["display-media:consultar"],
+          },
+          {
+            path: "/configuracoes/display-product-listings",
+            label: "Listagens de Produtos",
+            showInSidebar: true,
+            icon: <FormatListBulletedIcon />,
+            element: <ProductListingsPage />,
+            requiredPermissions: ["display-product-listings:consultar"],
+            keywords: ["produtos", "listagem", "precos", "display"],
+          },
+          {
+            path: "/configuracoes/display-product-listings/nova",
+            label: "Criar Listagem de Produtos",
+            showInSidebar: false,
+            element: <ProductListingEditorPage />,
+            requiredPermissions: ["display-product-listings:gerenciar"],
+          },
+          {
+            path: "/configuracoes/display-product-listings/:id",
+            label: "Editar Listagem de Produtos",
+            showInSidebar: false,
+            element: <ProductListingEditorPage />,
+            requiredPermissions: ["display-product-listings:consultar"],
+          },
+          {
+            path: "/configuracoes/display/releases",
+            label: "Versões do PDT Display",
+            showInSidebar: true,
+            icon: <AndroidIcon />,
+            element: <DisplayReleasesPage />,
+            requiredPermissions: [
+              "display-releases:consultar",
+              "display-releases:publicar",
+              "display-releases:baixar",
+            ],
+            keywords: ["apk", "versao", "release", "display", "android tv"],
           },
         ],
       },

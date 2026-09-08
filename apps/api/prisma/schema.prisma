@@ -35,6 +35,8 @@ model User {
   spedRuleTestRuns            SpedRuleTestRun[]
   mobileDevicesProvisioned    MobileDevice[]               @relation("MobileDeviceProvisioner")
   mobileDeviceAuditEvents     MobileDeviceAuditEvent[]     @relation("MobileDeviceAuditActor")
+  displaysLinked              Display[]                    @relation("DisplayLinkedByUser")
+  displaysUnlinked            Display[]                    @relation("DisplayUnlinkedByUser")
 }
 
 model Store {
@@ -57,12 +59,356 @@ model Store {
   costCenterTypeItems        CostCenterTypeItem[]
   MonthlyResultConsolidation MonthlyResultConsolidation[]
   mobileDevices              MobileDeviceStore[]
+  displays                   Display[]
+  displayProductListings     DisplayProductListing[]
+  displayProductImageCaches  DisplayProductImageCache[]
 }
 
 enum MobileDeviceStatus {
   ACTIVE
   REVOKED
   BLOCKED
+}
+
+enum DisplayLinkStatus {
+  PENDING
+  LINKED
+  UNLINKED
+}
+
+enum DisplayTheme {
+  DEFAULT
+  BAKERY
+  ROTISSERIE
+  PRODUCE
+  BUTCHERY
+}
+
+enum DisplayScreenOrientation {
+  LANDSCAPE
+  PORTRAIT
+  SQUARE
+  UNKNOWN
+}
+
+enum DisplayMediaType {
+  IMAGE
+  VIDEO
+}
+
+enum DisplayPlaylistScheduleType {
+  SPECIFIC_PERIOD
+  WEEKLY
+  WEEKLY_WITH_DATE_RANGE
+}
+
+enum DisplayPlayerState {
+  STARTING
+  PLAYING
+  IDLE_NO_SCHEDULE
+  IDLE_NO_VALID_MEDIA
+}
+
+enum DisplayWeatherState {
+  UPDATED
+  CACHED
+  STALE_HIDDEN
+  UNAVAILABLE
+}
+
+enum DisplayUpdaterState {
+  IDLE
+  AVAILABLE
+  DOWNLOADING
+  READY
+  ERROR
+}
+
+enum DisplayProductListingStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Display {
+  id                      String            @id @default(uuid()) @db.Uuid
+  name                    String?
+  deviceIdentifier        String            @unique @db.Uuid
+  status                  DisplayLinkStatus @default(PENDING)
+  pairingCodeHash         String?           @unique
+  pairingCodeExpiresAt    DateTime?
+  pairingSecretHash       String?
+  pairingSessionExpiresAt DateTime?
+  credentialHash          String?           @unique
+  credentialVersion       Int               @default(1)
+  credentialIssuedAt      DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  linkedAt                DateTime?
+  lastSeenAt              DateTime?
+  linkedByUserId          Int?
+  storeId                 Int?
+  locationState           String?           @db.Char(2)
+  locationCityCode        Int?
+  locationCityName        String?
+  timeZone                String?
+  listTransitionSeconds   Int               @default(15)
+  promoTransitionSeconds  Int               @default(10)
+  theme                   DisplayTheme      @default(DEFAULT)
+  footerText              String?
+  verticalLayout          Boolean           @default(false)
+  showLogo                Boolean           @default(true)
+  promotionalOnly         Boolean           @default(false)
+  showNews                Boolean           @default(false)
+  configurationRevision   Int               @default(1)
+  contentRevision         Int               @default(1)
+  unlinkedAt              DateTime?
+  unlinkedByUserId        Int?
+
+  linkedByUser              User?                             @relation("DisplayLinkedByUser", fields: [linkedByUserId], references: [id], onDelete: SetNull)
+  unlinkedByUser            User?                             @relation("DisplayUnlinkedByUser", fields: [unlinkedByUserId], references: [id], onDelete: SetNull)
+  store                     Store?                            @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  telemetry                 DisplayTelemetry?
+  playlistAssignments       DisplayMediaPlaylistAssignment[]
+  productListingAssignments DisplayProductListingAssignment[]
+
+  @@index([status, createdAt])
+  @@index([lastSeenAt])
+  @@index([storeId])
+  @@index([locationState, locationCityCode])
+}
+
+model DisplayTelemetry {
+  displayId                   String                   @id @db.Uuid
+  receivedAt                  DateTime                 @default(now())
+  lastHeartbeatAt             DateTime
+  lastConfigurationSyncAt     DateTime?
+  manufacturer                String?
+  model                       String?
+  androidVersion              String?
+  appVersion                  String?
+  appBuild                    String?
+  screenWidthPixels           Int?
+  screenHeightPixels          Int?
+  screenResolution            String?
+  screenOrientation           DisplayScreenOrientation @default(UNKNOWN)
+  storageTotalBytes           BigInt?
+  storageAvailableBytes       BigInt?
+  storageUsedBytes            BigInt?
+  appStorageBytes             BigInt?
+  imagesStorageBytes          BigInt?
+  videosStorageBytes          BigInt?
+  temporaryStorageBytes       BigInt?
+  memoryTotalBytes            BigInt?
+  memoryAvailableBytes        BigInt?
+  lowMemory                   Boolean?
+  lastErrorCode               String?
+  lastErrorMessage            String?
+  lastErrorAt                 DateTime?
+  configuredContentRevision   Int?
+  activeContentRevision       Int?
+  lastContentSyncAt           DateTime?
+  assignedPlaylistCount       Int?
+  localPlaylistCount          Int?
+  activePlaylistIds           String[]                 @default([]) @db.Uuid
+  nextScheduleChangeAt        DateTime?
+  contentTimeZone             String?
+  deviceObservedAt            DateTime?
+  serverClockOffsetMs         Int?
+  pendingDownloadCount        Int?
+  pendingDownloadBytes        BigInt?
+  insufficientStorage         Boolean?
+  storageAllocationError      String?
+  lastDownloadErrorCode       String?
+  lastDownloadErrorMessage    String?
+  lastDownloadErrorAt         DateTime?
+  localImageCount             Int?
+  localVideoCount             Int?
+  localMediaBytes             BigInt?
+  playerState                 DisplayPlayerState?
+  currentPlaylistId           String?                  @db.Uuid
+  currentPlaylistTitle        String?
+  currentMediaId              String?                  @db.Uuid
+  currentMediaName            String?
+  currentMediaType            DisplayMediaType?
+  currentItemStartedAt        DateTime?
+  currentProductListingId     String?                  @db.Uuid
+  currentProductListingTitle  String?
+  currentProductPage          Int?
+  currentProductTotalPages    Int?
+  currentProductIds           Int[]                    @default([])
+  currentHighlightProductId   Int?
+  currentProductPageStartedAt DateTime?
+  lastPlayedPlaylistId        String?                  @db.Uuid
+  lastPlayedPlaylistTitle     String?
+  lastPlayedMediaId           String?                  @db.Uuid
+  lastPlayedMediaName         String?
+  lastPlayedMediaType         DisplayMediaType?
+  lastPlayedAt                DateTime?
+  lastPlaybackErrorPlaylistId String?                  @db.Uuid
+  lastPlaybackErrorMediaId    String?                  @db.Uuid
+  lastPlaybackErrorCode       String?
+  lastPlaybackErrorMessage    String?
+  lastPlaybackErrorAt         DateTime?
+  weatherLastSuccessAt        DateTime?
+  weatherAgeSeconds           Int?
+  weatherLocation             String?
+  weatherState                DisplayWeatherState?
+  configuredProductsRevision  String?                  @db.Char(64)
+  activeProductsRevision      String?                  @db.Char(64)
+  localProductListingCount    Int?
+  localProductCount           Int?
+  localProductImageCount      Int?
+  localProductImageBytes      BigInt?
+  pendingProductImageCount    Int?
+  pendingProductImageBytes    BigInt?
+  lastProductSyncAt           DateTime?
+  lastProductErrorCode        String?
+  lastProductErrorMessage     String?
+  lastProductErrorAt          DateTime?
+  updateAvailable             Boolean?
+  availableAppVersion         String?
+  availableAppBuild           Int?
+  updaterState                DisplayUpdaterState?
+  updaterLastError            String?
+
+  display Display @relation(fields: [displayId], references: [id], onDelete: Cascade)
+
+  @@index([lastHeartbeatAt])
+}
+
+model DisplayMedia {
+  id              String           @id @default(uuid()) @db.Uuid
+  originalName    String
+  type            DisplayMediaType
+  mimeType        String
+  sizeBytes       BigInt
+  sha256          String           @unique @db.Char(64)
+  storageKey      String           @unique
+  widthPixels     Int?
+  heightPixels    Int?
+  durationSeconds Float?
+  createdAt       DateTime         @default(now())
+
+  playlistItems DisplayMediaPlaylistItem[]
+
+  @@index([type, createdAt])
+}
+
+model DisplayMediaPlaylist {
+  id                    String   @id @default(uuid()) @db.Uuid
+  title                 String
+  defaultDisplaySeconds Int      @default(10)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  items              DisplayMediaPlaylistItem[]
+  displayAssignments DisplayMediaPlaylistAssignment[]
+
+  @@index([updatedAt])
+}
+
+model DisplayMediaPlaylistAssignment {
+  id                  String                      @id @default(uuid()) @db.Uuid
+  displayId           String                      @db.Uuid
+  playlistId          String                      @db.Uuid
+  position            Int
+  active              Boolean                     @default(true)
+  scheduleType        DisplayPlaylistScheduleType
+  specificStartLocal  String?                     @db.VarChar(16)
+  specificEndLocal    String?                     @db.VarChar(16)
+  weekdays            Int[]                       @default([])
+  dailyStartTime      String?                     @db.Char(5)
+  dailyEndTime        String?                     @db.Char(5)
+  validFromLocalDate  String?                     @db.Char(10)
+  validUntilLocalDate String?                     @db.Char(10)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  display  Display              @relation(fields: [displayId], references: [id], onDelete: Cascade)
+  playlist DisplayMediaPlaylist @relation(fields: [playlistId], references: [id], onDelete: Restrict)
+
+  @@unique([displayId, playlistId])
+  @@unique([displayId, position])
+  @@index([playlistId])
+  @@index([displayId, active])
+}
+
+model DisplayMediaPlaylistItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  playlistId String   @db.Uuid
+  mediaId    String   @db.Uuid
+  position   Int
+  createdAt  DateTime @default(now())
+
+  playlist DisplayMediaPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  media    DisplayMedia         @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([playlistId, position])
+  @@index([mediaId])
+}
+
+model DisplayProductListing {
+  id          String                      @id @default(uuid()) @db.Uuid
+  storeId     Int
+  description String
+  status      DisplayProductListingStatus @default(ACTIVE)
+  createdAt   DateTime                    @default(now())
+  updatedAt   DateTime                    @updatedAt
+
+  store              Store                             @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  products           DisplayProductListingItem[]
+  displayAssignments DisplayProductListingAssignment[]
+
+  @@index([storeId, status])
+  @@index([updatedAt])
+}
+
+model DisplayProductListingItem {
+  listingId String  @db.Uuid
+  productId Int
+  highlight Boolean @default(false)
+
+  listing DisplayProductListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, productId])
+  @@index([productId])
+}
+
+model DisplayProductListingAssignment {
+  id        String   @id @default(uuid()) @db.Uuid
+  displayId String   @db.Uuid
+  listingId String   @db.Uuid
+  position  Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  display Display               @relation(fields: [displayId], references: [id], onDelete: Cascade)
+  listing DisplayProductListing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@unique([displayId, listingId])
+  @@unique([displayId, position])
+  @@index([listingId])
+  @@index([displayId, active])
+}
+
+model DisplayProductImageCache {
+  id             String   @id @default(uuid()) @db.Uuid
+  storeId        Int
+  productId      Int
+  ean            String   @db.VarChar(32)
+  imageHash      String   @db.VarChar(128)
+  storageKey     String
+  mimeType       String   @db.VarChar(100)
+  sizeBytes      BigInt
+  obtainedAt     DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@unique([storeId, productId])
+  @@index([imageHash])
+  @@index([lastVerifiedAt])
 }
 
 model MobileDevice {
@@ -942,8 +1288,14 @@ enum MobileAppPlatform {
   ANDROID
 }
 
+enum AppReleaseProduct {
+  PDT_MOBILE
+  PDT_DISPLAY
+}
+
 model MobileAppRelease {
   id               Int               @id @default(autoincrement())
+  product          AppReleaseProduct @default(PDT_MOBILE)
   platform         MobileAppPlatform
   versionName      String
   buildNumber      Int
@@ -962,9 +1314,9 @@ model MobileAppRelease {
   createdByUserId  Int?
   createdByUser    User?             @relation("MobileReleaseCreator", fields: [createdByUserId], references: [id])
 
-  @@unique([platform, buildNumber])
-  @@index([platform, isLatest, publishedAt(sort: Desc)])
-  @@index([platform, isPublished, createdAt(sort: Desc)])
+  @@unique([product, platform, buildNumber])
+  @@index([product, platform, isLatest, publishedAt(sort: Desc)])
+  @@index([product, platform, isPublished, createdAt(sort: Desc)])
 }
 
 /**

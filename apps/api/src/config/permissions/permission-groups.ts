@@ -22,6 +22,10 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "mobile-devices": "configuracoes/mobile/dispositivos",
   "mobile-device-audit": "configuracoes/mobile/dispositivos",
   "mobile-device-sessions": "configuracoes/mobile/dispositivos",
+  displays: "configuracoes/displays",
+  "display-media": "configuracoes/displays",
+  "display-product-listings": "configuracoes/displays",
+  "display-releases": "configuracoes/displays",
 };
 
 export function permissionPrefix(code: string): string {

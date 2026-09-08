@@ -1,0 +1,15 @@
+# Copie estas propriedades para %USERPROFILE%/.gradle/gradle.properties.
+# Nunca salve valores reais dentro do repositório.
+
+PDT_DISPLAY_UPLOAD_STORE_FILE=C:/caminho/seguro/pdt-display-release.keystore
+PDT_DISPLAY_UPLOAD_KEY_ALIAS=pdt-display
+PDT_DISPLAY_UPLOAD_STORE_PASSWORD=senha
+PDT_DISPLAY_UPLOAD_KEY_PASSWORD=senha
+
+# Use uma APK oficial já instalada nas TVs para validar certificado e versionCode.
+PDT_DISPLAY_RELEASE_REFERENCE_APK=C:/caminho/seguro/pdt-display-atual.apk
+
+# Alternativa para a primeira release: SHA-256 do certificado, não do APK.
+PDT_DISPLAY_RELEASE_CERT_SHA256=
+
+PDT_DISPLAY_JAVA_HOME=C:/Program Files/Android/Android Studio/jbr

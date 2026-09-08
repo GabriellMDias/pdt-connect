@@ -155,6 +155,9 @@ uploads/*
 apps/api/uploads/*
 storage/sped/*
 apps/api/storage/sped/*
+storage/pdt-display-media/*
+apps/api/storage/pdt-display-media/*
+apps/pdt-display/reference/*
 
 # Ignora versão legacy do app mobile
 apps/mobile_old

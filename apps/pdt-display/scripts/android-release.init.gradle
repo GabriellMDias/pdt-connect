@@ -1,0 +1,81 @@
+/*
+ * Overlay de release do PDT Display. Segredos chegam somente pelo ambiente do
+ * processo filho criado por build-android-release.mjs.
+ */
+gradle.beforeProject { project ->
+  def expectedRoot = System.getenv('PDT_DISPLAY_ANDROID_PROJECT_DIR')
+  if (
+    expectedRoot == null ||
+    project.rootProject.projectDir.canonicalFile != new File(expectedRoot).canonicalFile ||
+    project.path != ':app'
+  ) {
+    return
+  }
+
+  project.pluginManager.withPlugin('com.android.application') {
+    def versionNameValue = System.getenv('PDT_DISPLAY_ANDROID_VERSION_NAME')
+    def versionCodeValue = System.getenv('PDT_DISPLAY_ANDROID_VERSION_CODE')
+    if (versionNameValue == null || versionNameValue.trim().isEmpty()) {
+      throw new GradleException('PDT_DISPLAY_ANDROID_VERSION_NAME is required.')
+    }
+    if (versionCodeValue == null || !(versionCodeValue ==~ /^[1-9][0-9]*$/)) {
+      throw new GradleException('PDT_DISPLAY_ANDROID_VERSION_CODE must be positive.')
+    }
+
+    def signingValues = [
+      storeFile: System.getenv('ANDROID_RELEASE_STORE_FILE'),
+      storePassword: System.getenv('ANDROID_RELEASE_STORE_PASSWORD'),
+      keyAlias: System.getenv('ANDROID_RELEASE_KEY_ALIAS'),
+      keyPassword: System.getenv('ANDROID_RELEASE_KEY_PASSWORD'),
+    ]
+    if (signingValues.any { _, value -> value == null || value.toString().trim().isEmpty() }) {
+      throw new GradleException('PDT Display release signing was not supplied by preflight.')
+    }
+
+    def androidComponents = project.extensions.findByName('androidComponents')
+    if (androidComponents == null) {
+      throw new GradleException('Android Components extension is unavailable.')
+    }
+
+    def expectedCode = Integer.parseInt(versionCodeValue)
+    androidComponents.finalizeDsl { android ->
+      android.defaultConfig.versionName = versionNameValue
+      android.defaultConfig.versionCode = expectedCode
+      def signingConfig = android.signingConfigs.findByName('pdtDisplayRelease')
+      if (signingConfig == null) {
+        signingConfig = android.signingConfigs.create('pdtDisplayRelease')
+      }
+      signingConfig.storeFile = project.file(signingValues.storeFile)
+      signingConfig.storePassword = signingValues.storePassword
+      signingConfig.keyAlias = signingValues.keyAlias
+      signingConfig.keyPassword = signingValues.keyPassword
+      android.buildTypes.getByName('release').signingConfig = signingConfig
+    }
+
+    def releaseOutputs = []
+    androidComponents.onVariants(
+      androidComponents.selector().withBuildType('release')
+    ) { variant ->
+      variant.outputs.each { output ->
+        output.versionName.set(versionNameValue)
+        output.versionCode.set(expectedCode)
+        releaseOutputs.add(output)
+      }
+    }
+
+    project.tasks.register('validatePdtDisplayReleaseMetadata') {
+      group = 'verification'
+      doLast {
+        if (releaseOutputs.isEmpty()) {
+          throw new GradleException('No PDT Display release output was found.')
+        }
+        releaseOutputs.each { output ->
+          if (output.versionName.get() != versionNameValue || output.versionCode.get() != expectedCode) {
+            throw new GradleException('PDT Display release metadata mismatch.')
+          }
+        }
+        logger.lifecycle("PDT Display release metadata: ${versionNameValue} (${expectedCode})")
+      }
+    }
+  }
+}

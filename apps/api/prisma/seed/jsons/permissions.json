@@ -175,5 +175,32 @@
   },
   { "code": "mobile-releases:consultar", "label": "Consultar versoes Mobile" },
   { "code": "mobile-releases:publicar", "label": "Publicar versoes Mobile" },
-  { "code": "mobile-releases:baixar", "label": "Baixar versoes Mobile" }
+  { "code": "mobile-releases:baixar", "label": "Baixar versoes Mobile" },
+  { "code": "displays:consultar", "label": "Consultar Displays" },
+  { "code": "displays:vincular", "label": "Vincular Displays" },
+  { "code": "displays:editar", "label": "Editar e desvincular Displays" },
+  {
+    "code": "display-media:consultar",
+    "label": "Consultar midias e playlists de Displays"
+  },
+  {
+    "code": "display-media:gerenciar",
+    "label": "Gerenciar midias e playlists de Displays"
+  },
+  {
+    "code": "display-releases:consultar",
+    "label": "Consultar versoes do PDT Display"
+  },
+  {
+    "code": "display-releases:publicar",
+    "label": "Publicar versoes do PDT Display"
+  },
+  {
+    "code": "display-releases:baixar",
+    "label": "Baixar versoes do PDT Display"
+  },
+  {
+    "code": "display-releases:excluir",
+    "label": "Excluir versoes do PDT Display"
+  }
 ]

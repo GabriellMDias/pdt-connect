@@ -1,0 +1,90 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { Permissions } from "src/auth/decorators/permissions.decorator";
+import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
+import { PermissionsGuard } from "src/auth/guards/permissions.guard";
+import { DisplayService } from "./display.service";
+import { LinkDisplayDto } from "./dto/link-display.dto";
+import { LookupDisplayPairingDto } from "./dto/lookup-display-pairing.dto";
+import { UnlinkDisplayDto } from "./dto/unlink-display.dto";
+import { UpdateDisplayConfigurationDto } from "./dto/update-display-configuration.dto";
+
+@ApiTags("display-admin")
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Controller("displays")
+export class DisplayAdminController {
+  constructor(private readonly displayService: DisplayService) {}
+
+  @Get()
+  @Permissions("displays:consultar")
+  listDisplays() {
+    return this.displayService.listDisplays();
+  }
+
+  @Get(":id")
+  @Permissions("displays:consultar")
+  getDisplay(@Param("id", new ParseUUIDPipe()) displayId: string) {
+    return this.displayService.getDisplay(displayId);
+  }
+
+  @Patch(":id")
+  @Permissions("displays:editar")
+  updateDisplay(
+    @Param("id", new ParseUUIDPipe()) displayId: string,
+    @Body() dto: UpdateDisplayConfigurationDto,
+  ) {
+    return this.displayService.updateConfiguration(displayId, dto);
+  }
+
+  @Post(":id/unlink")
+  @HttpCode(200)
+  @Permissions("displays:editar")
+  unlinkDisplay(
+    @Req() req: any,
+    @Param("id", new ParseUUIDPipe()) displayId: string,
+    @Body() dto: UnlinkDisplayDto,
+  ) {
+    return this.displayService.unlinkDisplay(
+      displayId,
+      Number(req.user?.id ?? req.user?.userId),
+      dto,
+    );
+  }
+
+  @Delete(":id")
+  @HttpCode(200)
+  @Permissions("displays:editar")
+  deleteDisplay(@Param("id", new ParseUUIDPipe()) displayId: string) {
+    return this.displayService.deleteDisplay(displayId);
+  }
+
+  @Post("pairing/lookup")
+  @HttpCode(200)
+  @Permissions("displays:vincular")
+  lookupPairing(@Body() dto: LookupDisplayPairingDto) {
+    return this.displayService.lookupPairing(dto);
+  }
+
+  @Post("pairing/link")
+  @HttpCode(200)
+  @Permissions("displays:vincular")
+  linkDisplay(@Req() req: any, @Body() dto: LinkDisplayDto) {
+    return this.displayService.linkDisplay(
+      Number(req.user?.id ?? req.user?.userId),
+      dto,
+    );
+  }
+}

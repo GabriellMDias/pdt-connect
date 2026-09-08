@@ -37,6 +37,9 @@ import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
 import { EmailModule } from "./email/email.module";
 import { FinanceiroFluxoMensalModule } from "./financeiro/fluxo-mensal/fluxo-mensal.module";
 import { MobileDeviceModule } from "./mobile-device/mobile-device.module";
+import { DisplayModule } from "./display/display.module";
+import { DisplayMediaModule } from "./display-media/display-media.module";
+import { DisplayProductListingModule } from "./display-product-listing/display-product-listing.module";
 
 @Module({
   imports: [
@@ -84,6 +87,9 @@ import { MobileDeviceModule } from "./mobile-device/mobile-device.module";
     MobileSyncModule,
     MobileUpdatesModule,
     MobileDeviceModule,
+    DisplayModule,
+    DisplayMediaModule,
+    DisplayProductListingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

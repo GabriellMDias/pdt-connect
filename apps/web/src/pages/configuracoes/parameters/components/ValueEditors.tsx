@@ -7,6 +7,7 @@ export type EditorProps = {
   value: unknown;
   disabled?: boolean;
   secret?: boolean;
+  ariaLabel?: string;
   onChange: (value: unknown) => void;
 };
 
@@ -63,7 +64,14 @@ function JsonEditor({
   );
 }
 
-export function ValueEditor({ type, value, disabled, secret, onChange }: EditorProps) {
+export function ValueEditor({
+  type,
+  value,
+  disabled,
+  secret,
+  ariaLabel,
+  onChange,
+}: EditorProps) {
   if (type === "BOOL") {
     const checked = coerceBool(value);
 
@@ -72,7 +80,9 @@ export function ValueEditor({ type, value, disabled, secret, onChange }: EditorP
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={checked ? "Parametro ativo" : "Parametro inativo"}
+        aria-label={
+          ariaLabel ?? (checked ? "Parametro ativo" : "Parametro inativo")
+        }
         onClick={() => {
           if (!disabled) onChange(!checked);
         }}

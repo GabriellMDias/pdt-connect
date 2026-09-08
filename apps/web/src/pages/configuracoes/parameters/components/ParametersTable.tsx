@@ -4,7 +4,10 @@ import DefaultButton from "../../../../components/inputs/DefaultButton";
 import StoreSelect from "../../../../components/inputs/StoreSelect";
 import Tag from "../../../../components/Tag";
 import { getParameter, patchParameter } from "../services/parametersApi";
-import type { ParameterEffective, ParameterListItem } from "../types/parameters";
+import type {
+  ParameterEffective,
+  ParameterListItem,
+} from "../types/parameters";
 import { ValueEditor } from "./ValueEditors";
 
 type Source = ParameterListItem["source"];
@@ -28,7 +31,7 @@ type PendingChange = {
 
 const GLOBAL_TARGET = "GLOBAL";
 const SECRET_MASK = "********";
-const SECRET_PARAMETER_CODES = new Set(["SMTP_PASSWORD"]);
+const SECRET_PARAMETER_CODES = new Set(["SMTP_PASSWORD", "WEATHER_API_KEY"]);
 const SENSITIVE_CODE_PATTERN =
   /(password|senha|secret|token|x-token|client[_.-]?secret|refresh[_.-]?token|api[_.-]?key|access[_.-]?key)/i;
 
@@ -50,7 +53,9 @@ function parseTargetKey(key: string) {
   };
 }
 
-function valueForEditor(item: Pick<ParameterListItem, "code" | "type" | "value">) {
+function valueForEditor(
+  item: Pick<ParameterListItem, "code" | "type" | "value">,
+) {
   if (!isSensitiveParameter(item.code)) {
     return normalizeForEditor(item.type, item.value);
   }
@@ -70,7 +75,8 @@ function normalizeForEditor(type: ParameterListItem["type"], value: unknown) {
       if (typeof value === "string") {
         const normalized = value.trim().toLowerCase();
         if (normalized === "true" || normalized === "1") return true;
-        if (normalized === "false" || normalized === "0" || normalized === "") return false;
+        if (normalized === "false" || normalized === "0" || normalized === "")
+          return false;
       }
       return Boolean(value);
     }
@@ -82,7 +88,8 @@ function normalizeForEditor(type: ParameterListItem["type"], value: unknown) {
     }
     case "DECIMAL": {
       if (value === null || value === undefined || value === "") return null;
-      if (typeof value === "number" && Number.isFinite(value)) return String(value);
+      if (typeof value === "number" && Number.isFinite(value))
+        return String(value);
       const normalized = String(value).trim().replace(",", ".");
       return /^-?\d+(\.\d+)?$/.test(normalized) ? normalized : null;
     }
@@ -137,9 +144,12 @@ function toWireString(value: unknown, type: ParameterListItem["type"]): string {
 
 function valuesEqual(type: ParameterListItem["type"], a: unknown, b: unknown) {
   if (type === "BOOL") return Boolean(a) === Boolean(b);
-  if (type === "INT") return (a == null ? "" : String(a)) === (b == null ? "" : String(b));
-  if (type === "DECIMAL") return (a == null ? "" : String(a)) === (b == null ? "" : String(b));
-  if (type === "JSON") return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  if (type === "INT")
+    return (a == null ? "" : String(a)) === (b == null ? "" : String(b));
+  if (type === "DECIMAL")
+    return (a == null ? "" : String(a)) === (b == null ? "" : String(b));
+  if (type === "JSON")
+    return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   return (a == null ? "" : String(a)) === (b == null ? "" : String(b));
 }
 
@@ -156,7 +166,10 @@ function draftFromItem(item: ParameterListItem): DraftState {
   };
 }
 
-function draftFromEffective(item: ParameterListItem, effective: ParameterEffective): DraftState {
+function draftFromEffective(
+  item: ParameterListItem,
+  effective: ParameterEffective,
+): DraftState {
   const value = valueForEditor({
     code: item.code,
     type: item.type,
@@ -248,9 +261,12 @@ function groupLabel(item: ParameterListItem) {
 
 function helperText(item: ParameterListItem, storeId: number | null) {
   if (item.scope === "GLOBAL") return "Parametro global.";
-  if (item.scope === "STORE" && !storeId) return "Selecione uma loja para editar este parametro.";
-  if (item.scope === "STORE" && storeId) return `Valor especifico da loja #${storeId}.`;
-  if (item.scope === "BOTH" && !storeId) return "Sem loja selecionada: edita o valor global padrao.";
+  if (item.scope === "STORE" && !storeId)
+    return "Selecione uma loja para editar este parametro.";
+  if (item.scope === "STORE" && storeId)
+    return `Valor especifico da loja #${storeId}.`;
+  if (item.scope === "BOTH" && !storeId)
+    return "Sem loja selecionada: edita o valor global padrao.";
   return `Editando override para a loja #${storeId}.`;
 }
 
@@ -270,7 +286,9 @@ export default function ParameterTable({
   showGroupLabel?: boolean;
 }) {
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({});
-  const [selectedStoreByCode, setSelectedStoreByCode] = useState<Record<string, number | null>>({});
+  const [selectedStoreByCode, setSelectedStoreByCode] = useState<
+    Record<string, number | null>
+  >({});
   const [savingAll, setSavingAll] = useState(false);
 
   const itemByCode = useMemo(() => {
@@ -298,7 +316,9 @@ export default function ParameterTable({
       const key = targetKey(item.code, storeId);
 
       if (storeId === null) {
-        setDrafts((prev) => (prev[key] ? prev : { ...prev, [key]: draftFromItem(item) }));
+        setDrafts((prev) =>
+          prev[key] ? prev : { ...prev, [key]: draftFromItem(item) },
+        );
         return;
       }
 
@@ -339,7 +359,10 @@ export default function ParameterTable({
               saved: false,
             }),
             loading: false,
-            error: error instanceof Error ? error.message : "Erro ao carregar valor da loja.",
+            error:
+              error instanceof Error
+                ? error.message
+                : "Erro ao carregar valor da loja.",
           },
         }));
       }
@@ -355,23 +378,26 @@ export default function ParameterTable({
     [ensureDraftForTarget],
   );
 
-  const updateDraftValue = useCallback((item: ParameterListItem, storeId: number | null, value: unknown) => {
-    const key = targetKey(item.code, storeId);
-    setDrafts((prev) => {
-      const current = prev[key] || draftFromItem(item);
-      return {
-        ...prev,
-        [key]: {
-          ...current,
-          value,
-          loaded: true,
-          loading: false,
-          error: null,
-          saved: false,
-        },
-      };
-    });
-  }, []);
+  const updateDraftValue = useCallback(
+    (item: ParameterListItem, storeId: number | null, value: unknown) => {
+      const key = targetKey(item.code, storeId);
+      setDrafts((prev) => {
+        const current = prev[key] || draftFromItem(item);
+        return {
+          ...prev,
+          [key]: {
+            ...current,
+            value,
+            loaded: true,
+            loading: false,
+            error: null,
+            saved: false,
+          },
+        };
+      });
+    },
+    [],
+  );
 
   const pendingChanges = useMemo<PendingChange[]>(() => {
     const changes: PendingChange[] = [];
@@ -379,7 +405,8 @@ export default function ParameterTable({
       const { code, storeId } = parseTargetKey(key);
       const item = itemByCode.get(code);
       if (!item) continue;
-      if (isDraftDirty(item, draft)) changes.push({ key, item, storeId, draft });
+      if (isDraftDirty(item, draft))
+        changes.push({ key, item, storeId, draft });
     }
     return changes;
   }, [drafts, itemByCode]);
@@ -393,7 +420,9 @@ export default function ParameterTable({
     if (savingAll || pendingChanges.length === 0) return;
 
     setSavingAll(true);
-    const theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    const theme = document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light";
     let savedCount = 0;
     let failedCount = 0;
 
@@ -430,7 +459,8 @@ export default function ParameterTable({
           ...prev,
           [key]: {
             ...prev[key],
-            error: "Informe um novo valor para alterar este parametro sensivel.",
+            error:
+              "Informe um novo valor para alterar este parametro sensivel.",
           },
         }));
         continue;
@@ -461,7 +491,12 @@ export default function ParameterTable({
       }));
 
       try {
-        const effective = await patchParameter(token, item.code, wireValue, storeId ?? undefined);
+        const effective = await patchParameter(
+          token,
+          item.code,
+          wireValue,
+          storeId ?? undefined,
+        );
         setDrafts((prev) => ({
           ...prev,
           [key]: {
@@ -487,7 +522,10 @@ export default function ParameterTable({
     if (savedCount > 0 && failedCount === 0) {
       toast.success("Alteracoes salvas com sucesso.", { theme });
     } else if (savedCount > 0) {
-      toast.warn(`${savedCount} alteracao(oes) salva(s), ${failedCount} com erro.`, { theme });
+      toast.warn(
+        `${savedCount} alteracao(oes) salva(s), ${failedCount} com erro.`,
+        { theme },
+      );
     } else {
       toast.error("Nao foi possivel salvar as alteracoes.", { theme });
     }
@@ -507,7 +545,9 @@ export default function ParameterTable({
               </span>
               {pendingChanges.length > 0 && (
                 <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-200">
-                  {pendingChanges.length.toLocaleString("pt-BR")} alteracao{pendingChanges.length === 1 ? "" : "es"} pendente{pendingChanges.length === 1 ? "" : "s"}
+                  {pendingChanges.length.toLocaleString("pt-BR")} alteracao
+                  {pendingChanges.length === 1 ? "" : "es"} pendente
+                  {pendingChanges.length === 1 ? "" : "s"}
                 </span>
               )}
             </div>
@@ -530,7 +570,10 @@ export default function ParameterTable({
         ) : (
           <div className="min-h-0 flex-1 divide-y divide-neutral-200 overflow-y-auto overflow-x-hidden dark:divide-white/10">
             {items.map((item) => {
-              const storeId = item.scope === "GLOBAL" ? null : (selectedStoreByCode[item.code] ?? null);
+              const storeId =
+                item.scope === "GLOBAL"
+                  ? null
+                  : (selectedStoreByCode[item.code] ?? null);
               const key = targetKey(item.code, storeId);
               const draft = drafts[key] || draftFromItem(item);
               const dirty = isDraftDirty(item, draft);
@@ -592,7 +635,11 @@ export default function ParameterTable({
                       <StoreSelect
                         value={storeId}
                         onChange={(id) => handleStoreChange(item, id)}
-                        placeholder={item.scope === "BOTH" ? "Valor global padrao" : "Selecione a loja..."}
+                        placeholder={
+                          item.scope === "BOTH"
+                            ? "Valor global padrao"
+                            : "Selecione a loja..."
+                        }
                         syncUrl={false}
                         onlyActive
                         autoSelectIfSingle={item.scope === "STORE"}
@@ -617,7 +664,9 @@ export default function ParameterTable({
                       <ValueEditor
                         type={item.type}
                         value={draft.value}
-                        onChange={(value) => updateDraftValue(item, storeId, value)}
+                        onChange={(value) =>
+                          updateDraftValue(item, storeId, value)
+                        }
                         disabled={disabled}
                         secret={isSensitive}
                       />

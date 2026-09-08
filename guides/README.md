@@ -7,6 +7,7 @@ Esta pasta contem apenas documentacao oficial e canonicamente mantida.
 - [Mobile-Arquitetura-e-Operacao.md](./Mobile-Arquitetura-e-Operacao.md): consultar para arquitetura do `apps/mobile`, sync, outbox, legado e diretrizes de continuidade.
 - [Identidade-Visual-Mobile.md](./Identidade-Visual-Mobile.md): consultar para paridade visual entre `apps/web` e `apps/mobile`.
 - [versionamento.md](./versionamento.md): consultar para versao SemVer do monorepo, build Android e fluxo de release.
+- [pdt-display-releases.md](./pdt-display-releases.md): consultar para preparar assinatura, gerar, validar, publicar e testar uma APK release do PDT Display.
 - [GridForm-Guide.md](./GridForm-Guide.md): consultar apenas ao manter CRUDs do `apps/web` baseados no `GridForm`.
 
 ## Regra
