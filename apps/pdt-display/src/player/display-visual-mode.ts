@@ -1,16 +1,17 @@
+import type { ContentPlaybackTurn } from "./content-orchestrator";
 import type { DisplayPlayerViewState } from "./use-display-player";
 
-export type DisplayVisualMode =
-  | "MEDIA"
-  | "PRODUCTS"
-  | "PROMOTIONAL_IDLE"
-  | "LOADING";
+export type DisplayVisualMode = "MEDIA" | "PRODUCTS" | "EMPTY" | "LOADING";
 
-export function resolveDisplayVisualMode(
-  state: Pick<DisplayPlayerViewState, "kind">,
-  promotionalOnly: boolean,
-): DisplayVisualMode {
-  if (state.kind === "playing") return "MEDIA";
-  if (state.kind === "loading") return "LOADING";
-  return promotionalOnly ? "PROMOTIONAL_IDLE" : "PRODUCTS";
+export function resolveDisplayVisualMode(input: {
+  turn: ContentPlaybackTurn;
+  mediaState: Pick<DisplayPlayerViewState, "kind">;
+  availabilityReady: boolean;
+}): DisplayVisualMode {
+  if (!input.availabilityReady) return "LOADING";
+  if (input.turn === "PRODUCTS") return "PRODUCTS";
+  if (input.turn === "MEDIA") {
+    return input.mediaState.kind === "playing" ? "MEDIA" : "LOADING";
+  }
+  return "EMPTY";
 }

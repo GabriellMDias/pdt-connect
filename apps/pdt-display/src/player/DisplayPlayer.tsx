@@ -1,7 +1,7 @@
 import { useEventListener } from "expo";
 import { useKeepAwake } from "expo-keep-awake";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -16,7 +16,15 @@ import type {
   LinkedDisplayCredential,
 } from "../display/types";
 import { ProductView } from "../products/ProductView";
+import { useActiveProductView } from "../products/use-active-product-view";
 import { colors } from "../theme";
+import {
+  contentTurnAfterCompletion,
+  reconcileContentPlaybackTurn,
+  resolveContentPlaybackStrategy,
+  type ContentPlaybackStrategy,
+  type ContentPlaybackTurn,
+} from "./content-orchestrator";
 import { resolveDisplayVisualMode } from "./display-visual-mode";
 import type { PlayableItem } from "./use-display-player";
 import { useDisplayPlayer } from "./use-display-player";
@@ -38,13 +46,59 @@ export function DisplayPlayer({
 }: Props) {
   useKeepAwake();
   const { width, height } = useWindowDimensions();
-  const { state, completeCurrent, failCurrent } = useDisplayPlayer(displayId);
+  const [turn, setTurn] = useState<ContentPlaybackTurn>(null);
+  const strategyRef = useRef<ContentPlaybackStrategy>("IDLE");
+  const handleProductPageComplete = useCallback(() => {
+    setTurn(
+      contentTurnAfterCompletion(strategyRef.current, "PRODUCTS"),
+    );
+  }, []);
+  const handleMediaItemComplete = useCallback(() => {
+    const nextTurn = contentTurnAfterCompletion(
+      strategyRef.current,
+      "MEDIA",
+    );
+    setTurn(nextTurn);
+    return nextTurn === "MEDIA";
+  }, []);
+  const products = useActiveProductView(configuration.listTransitionSeconds, {
+    active: turn === "PRODUCTS",
+    onPageComplete: handleProductPageComplete,
+  });
+  const {
+    state,
+    availabilityReady: mediaAvailabilityReady,
+    hasEligibleMedia,
+    completeCurrent,
+    failCurrent,
+  } = useDisplayPlayer(displayId, {
+    active: turn === "MEDIA",
+    onItemComplete: handleMediaItemComplete,
+  });
+  const strategy = resolveContentPlaybackStrategy({
+    promotionalOnly: configuration.promotionalOnly,
+    hasEligibleMedia,
+    hasEligibleProducts: products.hasEligibleProducts,
+  });
+  strategyRef.current = strategy;
+  const availabilityReady = products.ready && mediaAvailabilityReady;
+
+  useEffect(() => {
+    setTurn((currentTurn) =>
+      reconcileContentPlaybackTurn(strategy, currentTurn, {
+        mediaItemInProgress:
+          currentTurn === "MEDIA" && state.kind === "playing",
+      }),
+    );
+  }, [state.kind, strategy]);
+
   const weather = useDisplayWeather(credential, configuration);
   const verticalWidth = Math.min(width, Math.round((height * 9) / 16));
-  const visualMode = resolveDisplayVisualMode(
-    state,
-    configuration.promotionalOnly,
-  );
+  const visualMode = resolveDisplayVisualMode({
+    turn,
+    mediaState: state,
+    availabilityReady,
+  });
 
   return (
     <View style={styles.root}>
@@ -80,17 +134,25 @@ export function DisplayPlayer({
             )}
           </View>
         ) : visualMode === "PRODUCTS" ? (
-          <ProductView configuration={configuration} weather={weather} />
+          <ProductView
+            configuration={configuration}
+            weather={weather}
+            products={products}
+          />
         ) : visualMode === "LOADING" ? (
           <View style={styles.emptyState}>
             <ActivityIndicator size="large" color={colors.brand.secondary} />
             <Text style={styles.emptyTitle}>Preparando conteúdo</Text>
           </View>
         ) : (
-          <View testID="promotional-idle-view" style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>Nenhum conteúdo programado</Text>
+          <View testID="empty-content-view" style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>
+              Nenhum conteúdo programado no momento
+            </Text>
             <Text style={styles.emptyText}>
-              Este Display está configurado somente para playlists de mídia.
+              {configuration.promotionalOnly
+                ? "Nenhuma playlist de mídia está elegível agora."
+                : "Aguardando uma playlist ou Listagem de Produtos elegível."}
             </Text>
           </View>
         )}

@@ -23,6 +23,7 @@ import {
 const MINIMUM_PAGE_TRANSITION_SECONDS = 1;
 
 type ProductViewState = {
+  ready: boolean;
   revision: string | null;
   snapshot: ActiveProductSnapshot | null;
   pages: ProductPage[];
@@ -30,8 +31,18 @@ type ProductViewState = {
   visit: number;
 };
 
-export function useActiveProductView(transitionSeconds: number) {
+type ProductViewOptions = {
+  active?: boolean;
+  onPageComplete?: () => void;
+};
+
+export function useActiveProductView(
+  transitionSeconds: number,
+  options: ProductViewOptions = {},
+) {
+  const active = options.active ?? true;
   const [state, setState] = useState<ProductViewState>({
+    ready: false,
     revision: null,
     snapshot: null,
     pages: [],
@@ -44,6 +55,8 @@ export function useActiveProductView(transitionSeconds: number) {
   const refreshVersionRef = useRef(0);
   const highlightVisitsRef = useRef(new Map<string, number>());
   const rejectedHashesRef = useRef(new Set<string>());
+  const onPageCompleteRef = useRef(options.onPageComplete);
+  onPageCompleteRef.current = options.onPageComplete;
 
   const refresh = useCallback(async () => {
     const refreshVersion = ++refreshVersionRef.current;
@@ -56,6 +69,7 @@ export function useActiveProductView(transitionSeconds: number) {
     setRejectedVersion((current) => current + 1);
     setHighlight(null);
     setState({
+      ready: true,
       revision: snapshot?.revision ?? null,
       snapshot,
       pages: buildProductPages(snapshot?.listings ?? []),
@@ -79,7 +93,7 @@ export function useActiveProductView(transitionSeconds: number) {
   }, [refresh]);
 
   useEffect(() => {
-    if (state.pages.length === 0) return;
+    if (!active || state.pages.length === 0) return;
     const seconds = Math.max(
       MINIMUM_PAGE_TRANSITION_SECONDS,
       Number.isFinite(transitionSeconds) ? transitionSeconds : 1,
@@ -90,9 +104,10 @@ export function useActiveProductView(transitionSeconds: number) {
         currentIndex: nextProductPageIndex(current.pages, current.currentIndex),
         visit: current.visit + 1,
       }));
+      onPageCompleteRef.current?.();
     }, seconds * 1_000);
     return () => clearTimeout(timer);
-  }, [state.currentIndex, state.pages, state.visit, transitionSeconds]);
+  }, [active, state.currentIndex, state.pages, state.visit, transitionSeconds]);
 
   const page = state.pages[state.currentIndex] ?? null;
   const listing = useMemo(
@@ -101,7 +116,7 @@ export function useActiveProductView(transitionSeconds: number) {
   );
 
   useEffect(() => {
-    if (!page || !listing) {
+    if (!active || !page || !listing) {
       setHighlight(null);
       void clearProductPageTelemetry();
       return;
@@ -123,7 +138,7 @@ export function useActiveProductView(transitionSeconds: number) {
       highlightedProductId: selected?.idProduto ?? null,
       occurredAt: new Date().toISOString(),
     });
-  }, [listing, page, rejectedVersion, state.revision, state.visit]);
+  }, [active, listing, page, rejectedVersion, state.revision, state.visit]);
 
   const rejectHighlightImage = useCallback((product: DisplayProduct) => {
     if (!product.imghash) return;
@@ -139,7 +154,9 @@ export function useActiveProductView(transitionSeconds: number) {
   }, []);
 
   return {
-    loading: state.revision === null && state.snapshot === null,
+    ready: state.ready,
+    loading: !state.ready,
+    hasEligibleProducts: state.pages.length > 0,
     page,
     listing,
     highlight,

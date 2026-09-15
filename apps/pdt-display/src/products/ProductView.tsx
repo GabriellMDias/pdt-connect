@@ -20,18 +20,21 @@ import {
   type ProductViewTheme,
 } from "./product-theme";
 import { productThemeHeaderImage } from "./product-theme-assets";
-import { useActiveProductView } from "./use-active-product-view";
+import type { useActiveProductView } from "./use-active-product-view";
+
+type ActiveProductView = ReturnType<typeof useActiveProductView>;
 
 export function ProductView({
   configuration,
   weather,
+  products,
 }: {
   configuration: DisplayConfiguration;
   weather: DisplayWeatherState;
+  products: ActiveProductView;
 }) {
   const presentation = buildProductViewPresentation(configuration);
   const { theme, verticalLayout: vertical } = presentation;
-  const products = useActiveProductView(configuration.listTransitionSeconds);
 
   return (
     <View

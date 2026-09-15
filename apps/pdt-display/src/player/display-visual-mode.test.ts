@@ -3,22 +3,54 @@ import test from "node:test";
 
 import { resolveDisplayVisualMode } from "./display-visual-mode.ts";
 
-test("mídia em reprodução sempre ocupa o modo fullscreen", () => {
-  assert.equal(resolveDisplayVisualMode({ kind: "playing" }, false), "MEDIA");
-  assert.equal(resolveDisplayVisualMode({ kind: "playing" }, true), "MEDIA");
-});
-
-test("estado ocioso usa a visão de produtos quando permitido", () => {
-  assert.equal(resolveDisplayVisualMode({ kind: "idle" }, false), "PRODUCTS");
-});
-
-test("apenas uso promocional nunca usa a visão de produtos", () => {
+test("mídia só ocupa fullscreen durante seu turno e com source ativo", () => {
   assert.equal(
-    resolveDisplayVisualMode({ kind: "idle" }, true),
-    "PROMOTIONAL_IDLE",
+    resolveDisplayVisualMode({
+      turn: "MEDIA",
+      mediaState: { kind: "playing" },
+      availabilityReady: true,
+    }),
+    "MEDIA",
   );
 });
 
-test("carregamento permanece neutro e não monta a visão de produtos", () => {
-  assert.equal(resolveDisplayVisualMode({ kind: "loading" }, false), "LOADING");
+test("turno de produtos monta a visão de produtos", () => {
+  assert.equal(
+    resolveDisplayVisualMode({
+      turn: "PRODUCTS",
+      mediaState: { kind: "idle" },
+      availabilityReady: true,
+    }),
+    "PRODUCTS",
+  );
+});
+
+test("sem turno exibe estado neutro", () => {
+  assert.equal(
+    resolveDisplayVisualMode({
+      turn: null,
+      mediaState: { kind: "idle" },
+      availabilityReady: true,
+    }),
+    "EMPTY",
+  );
+});
+
+test("carregamento e preparação de mídia não deixam conteúdo antigo visível", () => {
+  assert.equal(
+    resolveDisplayVisualMode({
+      turn: null,
+      mediaState: { kind: "loading" },
+      availabilityReady: false,
+    }),
+    "LOADING",
+  );
+  assert.equal(
+    resolveDisplayVisualMode({
+      turn: "MEDIA",
+      mediaState: { kind: "loading" },
+      availabilityReady: true,
+    }),
+    "LOADING",
+  );
 });
