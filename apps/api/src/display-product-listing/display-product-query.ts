@@ -52,12 +52,6 @@ export function buildProductFilter(
         AND pc_filter.id_loja = $1::int
         AND pc_filter.id_situacaocadastro = 1
     )`,
-    `EXISTS (
-      SELECT 1
-      FROM produtoautomacao pa_filter
-      WHERE pa_filter.id_produto = p.id
-        AND pa_filter.lojavirtual = true
-    )`,
   ];
 
   const addParameter = (value: unknown) => {
@@ -79,7 +73,6 @@ export function buildProductFilter(
       SELECT 1
       FROM produtoautomacao pa_search
       WHERE pa_search.id_produto = p.id
-        AND pa_search.lojavirtual = true
         AND (
           pa_search.codigobarras::text = ANY(${reference}::text[])
           OR COALESCE(NULLIF(LTRIM(pa_search.codigobarras::text, '0'), ''), '0') = ANY(${reference}::text[])
@@ -122,13 +115,13 @@ const PRODUCT_SELECT = `
     p.id AS "idProduto",
     p.descricaocompleta AS "descricaoCompleta",
     plv.descricao AS "descricaoLojaVirtual",
-    barcode.codigobarras AS "codigoBarras",
+    COALESCE(barcode.codigobarras, '') AS "codigoBarras",
     (CASE
       WHEN active_offer.id IS NOT NULL THEN active_offer.preconormal
       ELSE pc.precovenda
     END)::text AS "precoNormal",
     active_offer.precooferta::text AS "precoOferta",
-    connect_offer.precoconnect::text AS "precoConnect",
+    active_offer.precoconnect::text AS "precoConnect",
     p.mercadologico1 AS "mercadologico1",
     m1.descricao AS "descricaoMercadologico1",
     p.mercadologico2 AS "mercadologico2",
@@ -150,12 +143,14 @@ const PRODUCT_SELECT = `
     ORDER BY pc_source.id DESC
     LIMIT 1
   ) pc ON true
-  JOIN LATERAL (
+  LEFT JOIN LATERAL (
     SELECT pa_source.codigobarras::text AS codigobarras
     FROM produtoautomacao pa_source
     WHERE pa_source.id_produto = p.id
-      AND pa_source.lojavirtual = true
-    ORDER BY pa_source.codigobarras ASC, pa_source.id ASC
+    ORDER BY
+      pa_source.lojavirtual DESC NULLS LAST,
+      pa_source.codigobarras ASC,
+      pa_source.id ASC
     LIMIT 1
   ) barcode ON true
   LEFT JOIN LATERAL (
@@ -168,25 +163,57 @@ const PRODUCT_SELECT = `
     LIMIT 1
   ) plv ON true
   LEFT JOIN LATERAL (
-    SELECT offer_source.id, offer_source.preconormal, offer_source.precooferta
+    SELECT
+      offer_source.id,
+      offer_source.preconormal,
+      offer_source.precooferta,
+      COALESCE(direct_connect.precoconnect, family_connect.precoconnect) AS precoconnect
     FROM oferta offer_source
+    LEFT JOIN LATERAL (
+      SELECT NULLIF(connect_source.precoconnect, 0) AS precoconnect
+      FROM connect.oferta connect_source
+      WHERE connect_source.id_oferta = offer_source.id
+        AND NULLIF(connect_source.precoconnect, 0) IS NOT NULL
+      ORDER BY connect_source.prioridade DESC NULLS LAST, connect_source.id DESC
+      LIMIT 1
+    ) direct_connect ON true
+    LEFT JOIN LATERAL (
+      -- VRMaster can generate one offer per family member but attach Connect
+      -- to only one of them. Inherit within that campaign, never by family alone.
+      SELECT NULLIF(connect_source.precoconnect, 0) AS precoconnect
+      FROM oferta family_offer
+      JOIN produto family_product ON family_product.id = family_offer.id_produto
+      JOIN connect.oferta connect_source ON connect_source.id_oferta = family_offer.id
+      WHERE direct_connect.precoconnect IS NULL
+        AND offer_source.controle > 0
+        AND p.id_familiaproduto > 0
+        AND family_offer.controle = offer_source.controle
+        AND family_product.id_familiaproduto = p.id_familiaproduto
+        AND family_product.id <> p.id
+        AND family_offer.id_loja = offer_source.id_loja
+        AND family_offer.datainicio = offer_source.datainicio
+        AND family_offer.datatermino = offer_source.datatermino
+        AND family_offer.id_situacaooferta = 1
+        AND family_offer.datainicio <= CURRENT_DATE
+        AND family_offer.datatermino >= CURRENT_DATE
+        AND NULLIF(connect_source.precoconnect, 0) IS NOT NULL
+      ORDER BY connect_source.prioridade DESC NULLS LAST, connect_source.id DESC,
+        family_offer.id DESC
+      LIMIT 1
+    ) family_connect ON true
     WHERE offer_source.id_produto = p.id
       AND offer_source.id_loja = $1::int
-      AND CURRENT_DATE BETWEEN offer_source.datainicio AND offer_source.datatermino
+      AND offer_source.datainicio <= CURRENT_DATE
+      AND offer_source.datatermino >= CURRENT_DATE
       AND offer_source.id_situacaooferta = 1
-    ORDER BY offer_source.datainicio DESC, offer_source.id DESC
+    -- Normal/offer remain those of this product's offer. Effective Connect
+    -- (direct or same family campaign) wins over an offer without Connect.
+    ORDER BY
+      (COALESCE(direct_connect.precoconnect, family_connect.precoconnect) IS NOT NULL) DESC,
+      offer_source.datainicio DESC,
+      offer_source.id DESC
     LIMIT 1
   ) active_offer ON true
-  LEFT JOIN LATERAL (
-    SELECT NULLIF(connect_source.precoconnect, 0) AS precoconnect
-    FROM connect.oferta connect_source
-    WHERE connect_source.id_oferta = active_offer.id
-    ORDER BY
-      (NULLIF(connect_source.precoconnect, 0) IS NOT NULL) DESC,
-      connect_source.prioridade DESC NULLS LAST,
-      connect_source.id DESC
-    LIMIT 1
-  ) connect_offer ON true
   LEFT JOIN LATERAL (
     SELECT m.descricao FROM mercadologico m
     WHERE m.nivel = 1 AND m.mercadologico1 = p.mercadologico1

@@ -3,8 +3,11 @@ import test from "node:test";
 
 import type { DisplayTheme } from "../display/types.ts";
 import {
+  PRODUCT_HEADER_GRADIENT_LOCATIONS,
+  PRODUCT_HEADER_VISUAL,
   PRODUCT_VIEW_THEMES,
   buildProductViewPresentation,
+  productHeaderGradientColors,
   productViewTheme,
 } from "./product-theme.ts";
 
@@ -32,6 +35,18 @@ test("define uma identidade completa para cada tema persistido", () => {
 
 test("preserva PRODUCE como valor estável para o tema FLV", () => {
   assert.equal(productViewTheme("PRODUCE").title, "FLV");
+});
+
+test("replica os stops e a opacidade oficiais da preview Web no cabeçalho", () => {
+  assert.equal(PRODUCT_HEADER_VISUAL.heightPercent, "13.6%");
+  assert.equal(PRODUCT_HEADER_VISUAL.photoToneOpacity, 0.14);
+  assert.deepEqual(PRODUCT_HEADER_GRADIENT_LOCATIONS, [0, 0.38, 0.72, 1]);
+  assert.deepEqual(productHeaderGradientColors("#241F1E"), [
+    "#241F1E",
+    "#241F1E",
+    "#241F1E00",
+    "#241F1E00",
+  ]);
 });
 
 test("aplica logo, rodapé e orientação diretamente da configuração", () => {

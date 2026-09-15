@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import type {
@@ -16,7 +17,10 @@ import {
   type ProductPage,
 } from "./product-view-domain";
 import {
+  PRODUCT_HEADER_GRADIENT_LOCATIONS,
+  PRODUCT_HEADER_VISUAL,
   buildProductViewPresentation,
+  productHeaderGradientColors,
   type ProductViewTheme,
 } from "./product-theme";
 import { productThemeHeaderImage } from "./product-theme-assets";
@@ -122,7 +126,10 @@ function ProductHeader({
       style={[
         styles.header,
         vertical && styles.headerVertical,
-        { backgroundColor: theme.header },
+        {
+          backgroundColor: theme.header,
+          height: PRODUCT_HEADER_VISUAL.heightPercent,
+        },
       ]}
     >
       <Image
@@ -132,19 +139,21 @@ function ProductHeader({
       />
       <View
         pointerEvents="none"
-        style={[styles.headerTone, { backgroundColor: theme.header }]}
+        style={[
+          styles.headerTone,
+          {
+            backgroundColor: theme.header,
+            opacity: PRODUCT_HEADER_VISUAL.photoToneOpacity,
+          },
+        ]}
       />
-      <View
+      <LinearGradient
         pointerEvents="none"
-        style={[styles.headerScrimStrong, { backgroundColor: theme.header }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.headerScrimMedium, { backgroundColor: theme.header }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.headerScrimSoft, { backgroundColor: theme.header }]}
+        colors={productHeaderGradientColors(theme.header)}
+        locations={PRODUCT_HEADER_GRADIENT_LOCATIONS}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={styles.headerGradient}
       />
       <View
         pointerEvents="none"
@@ -158,61 +167,79 @@ function ProductHeader({
             vertical && styles.headerTitleVertical,
             { color: theme.headerText },
           ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.68}
         >
           {theme.title}
         </Text>
       </View>
 
-      <View
-        style={[styles.headerRight, vertical && styles.headerRightVertical]}
-      >
-        <View style={styles.weatherPanel}>
-          {weather.weather ? (
-            <View style={styles.weatherIconBox}>
-              <Text style={[styles.weatherIcon, { color: theme.headerText }]}>
-                {weatherSymbol(weather.weather)}
-              </Text>
-            </View>
-          ) : null}
-          {weather.weather ? (
+      {weather.weather ? (
+        <View
+          style={[styles.weatherPanel, vertical && styles.weatherPanelVertical]}
+        >
+          <View
+            style={[
+              styles.weatherIconBox,
+              vertical && styles.weatherIconBoxVertical,
+            ]}
+          >
             <Text
               style={[
-                styles.weatherTemperature,
-                vertical && styles.weatherTemperatureVertical,
+                styles.weatherIcon,
+                vertical && styles.weatherIconVertical,
                 { color: theme.headerText },
               ]}
             >
-              {Math.round(weather.weather.temperatureC)}°
+              {weatherSymbol(weather.weather)}
             </Text>
-          ) : null}
-          <View style={styles.weatherCopy}>
+          </View>
+          <Text
+            style={[
+              styles.weatherTemperature,
+              vertical && styles.weatherTemperatureVertical,
+              { color: theme.headerText },
+            ]}
+          >
+            {Math.round(weather.weather.temperatureC)}°
+          </Text>
+          <View
+            style={[styles.weatherCopy, vertical && styles.weatherCopyVertical]}
+          >
             <Text
               style={[styles.weatherLocation, { color: theme.headerText }]}
               numberOfLines={1}
             >
-              {weather.weather?.city || location}
+              {weather.weather.city || location}
             </Text>
             <Text
               style={[styles.weatherMeta, { color: theme.headerText }]}
               numberOfLines={1}
             >
-              {weather.weather
-                ? weather.weather.condition
-                : "CLIMA INDISPONÍVEL"}
+              {weather.weather.condition}
             </Text>
           </View>
         </View>
+      ) : null}
 
-        {showLogo ? (
-          <View style={styles.logoBox}>
-            <Image
-              source={require("../../assets/tv-icon.png")}
-              style={[styles.logo, vertical && styles.logoVertical]}
-              resizeMode="contain"
-            />
-          </View>
-        ) : null}
-      </View>
+      {showLogo ? (
+        <View style={[styles.logoBox, vertical && styles.logoBoxVertical]}>
+          <Image
+            source={require("../../assets/tv-icon.png")}
+            style={[styles.logo, vertical && styles.logoVertical]}
+            resizeMode="contain"
+          />
+        </View>
+      ) : null}
+
+      <View
+        pointerEvents="none"
+        style={[
+          styles.headerPhotoSpace,
+          vertical && styles.headerPhotoSpaceVertical,
+        ]}
+      />
     </View>
   );
 }
@@ -431,33 +458,30 @@ function HighlightCard({
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: "hidden" },
   header: {
-    height: 96,
-    minHeight: 96,
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    gap: 12,
     overflow: "hidden",
     paddingHorizontal: 30,
     paddingVertical: 7,
   },
   headerVertical: {
-    height: 132,
-    minHeight: 132,
-    flexDirection: "column",
-    alignItems: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingHorizontal: 18,
+    gap: 6,
+    paddingHorizontal: 12,
     paddingVertical: 6,
   },
   headerPhoto: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
+    ...StyleSheet.absoluteFillObject,
+    // Static require() assets inject their intrinsic size (1600 x 560 dp).
+    // Clear it explicitly, as ImageBackground does, so cover uses the header
+    // bounds, including its padding, instead of an oversized clipped image.
+    width: undefined,
+    height: undefined,
   },
   headerTone: {
     position: "absolute",
@@ -465,81 +489,59 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    opacity: 0.14,
   },
-  headerScrimStrong: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: "44%",
-    opacity: 0.82,
-  },
-  headerScrimMedium: {
-    position: "absolute",
-    top: 0,
-    left: "44%",
-    bottom: 0,
-    width: "12%",
-    opacity: 0.55,
-  },
-  headerScrimSoft: {
-    position: "absolute",
-    top: 0,
-    left: "56%",
-    bottom: 0,
-    width: "12%",
-    opacity: 0.25,
-  },
+  headerGradient: StyleSheet.absoluteFillObject,
   headerAccent: { position: "absolute", left: 0, top: 0, bottom: 0, width: 10 },
-  headerCopy: { flex: 1, zIndex: 1 },
+  headerCopy: { zIndex: 1, flexShrink: 1 },
   headerTitle: {
-    fontSize: 43,
-    lineHeight: 47,
+    fontSize: 30,
+    lineHeight: 34,
     fontWeight: "900",
     letterSpacing: 1.5,
   },
-  headerTitleVertical: { fontSize: 30, lineHeight: 33 },
-  headerRight: {
-    zIndex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginRight: "15%",
-  },
-  headerRightVertical: {
-    width: "94%",
-    justifyContent: "space-between",
-    marginRight: "6%",
-  },
+  headerTitleVertical: { fontSize: 15, lineHeight: 18 },
+  headerPhotoSpace: { flex: 1, minWidth: 96, alignSelf: "stretch" },
+  headerPhotoSpaceVertical: { minWidth: 28 },
   weatherPanel: {
-    minHeight: 62,
+    zIndex: 1,
+    flexShrink: 0,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.22)",
-    borderRadius: 15,
+    borderRadius: 12,
     backgroundColor: "rgba(5, 9, 8, 0.62)",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 7,
     elevation: 4,
   },
+  weatherPanelVertical: {
+    minHeight: 30,
+    gap: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
   weatherIconBox: {
-    width: 39,
-    height: 39,
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
+    borderRadius: 14,
     backgroundColor: "rgba(255, 255, 255, 0.1)",
   },
-  weatherIcon: { fontSize: 25, lineHeight: 31, textAlign: "center" },
-  weatherCopy: { minWidth: 92, maxWidth: 130, alignItems: "flex-start" },
-  weatherLocation: { fontSize: 14, fontWeight: "800" },
+  weatherIconBoxVertical: { width: 18, height: 18, borderRadius: 9 },
+  weatherIcon: { fontSize: 18, lineHeight: 22, textAlign: "center" },
+  weatherIconVertical: { fontSize: 11, lineHeight: 14 },
+  weatherCopy: { minWidth: 78, maxWidth: 105, alignItems: "flex-start" },
+  weatherCopyVertical: { minWidth: 40, maxWidth: 52 },
+  weatherLocation: { fontSize: 11, fontWeight: "800" },
   weatherMeta: {
     marginTop: 2,
     maxWidth: 120,
@@ -549,23 +551,25 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   weatherTemperature: {
-    minWidth: 52,
-    fontSize: 36,
-    lineHeight: 41,
+    minWidth: 42,
+    fontSize: 30,
+    lineHeight: 34,
     fontWeight: "900",
     textAlign: "center",
   },
-  weatherTemperatureVertical: { fontSize: 28 },
+  weatherTemperatureVertical: { minWidth: 22, fontSize: 16, lineHeight: 19 },
   logoBox: {
-    width: 70,
-    height: 70,
+    zIndex: 1,
+    flexShrink: 0,
+    width: 50,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.24)",
-    borderRadius: 15,
+    borderRadius: 12,
     backgroundColor: "rgba(5, 9, 8, 0.58)",
-    padding: 6,
+    padding: 4,
     overflow: "hidden",
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 3 },
@@ -573,8 +577,9 @@ const styles = StyleSheet.create({
     shadowRadius: 7,
     elevation: 4,
   },
-  logo: { width: 56, height: 54, borderRadius: 9 },
-  logoVertical: { width: 48, height: 48, borderRadius: 8 },
+  logoBoxVertical: { width: 28, height: 28, borderRadius: 7, padding: 2 },
+  logo: { width: 42, height: 42, borderRadius: 8 },
+  logoVertical: { width: 24, height: 24, borderRadius: 5 },
   main: { flex: 1, flexDirection: "row", gap: 24, padding: 28 },
   mainVertical: { flexDirection: "column", gap: 18, padding: 20 },
   productTable: {

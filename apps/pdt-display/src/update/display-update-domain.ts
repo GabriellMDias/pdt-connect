@@ -115,3 +115,10 @@ export function parseBuildFromUpdateFilename(name: string): number | null {
   const parsed = Number(match[1]);
   return isSafePositiveInteger(parsed) ? parsed : null;
 }
+
+export function shouldDeleteDisplayUpdateEntry(
+  entryName: string,
+  keepFileName: string | null,
+): boolean {
+  return keepFileName === null || entryName !== keepFileName;
+}

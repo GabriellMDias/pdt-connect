@@ -27,6 +27,32 @@ export type ProductViewTheme = {
   footerText: string;
 };
 
+export const PRODUCT_HEADER_VISUAL = {
+  heightPercent: "13.6%",
+  photoToneOpacity: 0.14,
+  gradientSolidUntil: 0.38,
+  gradientTransparentAt: 0.72,
+} as const;
+
+export function productHeaderGradientColors(
+  headerColor: string,
+): [string, string, string, string] {
+  const transparentHeader = `${headerColor}00`;
+  return [headerColor, headerColor, transparentHeader, transparentHeader];
+}
+
+export const PRODUCT_HEADER_GRADIENT_LOCATIONS: [
+  number,
+  number,
+  number,
+  number,
+] = [
+  0,
+  PRODUCT_HEADER_VISUAL.gradientSolidUntil,
+  PRODUCT_HEADER_VISUAL.gradientTransparentAt,
+  1,
+];
+
 export const PRODUCT_VIEW_THEMES: Record<DisplayTheme, ProductViewTheme> = {
   DEFAULT: {
     id: "DEFAULT",

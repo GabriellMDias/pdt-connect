@@ -139,6 +139,8 @@ export function DisplayPlayer({
             weather={weather}
             products={products}
           />
+        ) : visualMode === "MEDIA_TRANSITION" ? (
+          <View testID="media-transition-view" style={styles.mediaTransition} />
         ) : visualMode === "LOADING" ? (
           <View style={styles.emptyState}>
             <ActivityIndicator size="large" color={colors.brand.secondary} />
@@ -201,13 +203,6 @@ function ImageItem({
 
   return (
     <View style={styles.mediaContainer}>
-      {!loaded && (
-        <ActivityIndicator
-          style={styles.mediaLoader}
-          size="large"
-          color={colors.brand.secondary}
-        />
-      )}
       <Image
         source={{ uri: item.localPath }}
         resizeMode="contain"
@@ -322,6 +317,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#11110F",
   },
   contentArea: { flex: 1 },
+  mediaTransition: { flex: 1, backgroundColor: "#000000" },
   mediaContainer: {
     flex: 1,
     alignItems: "center",

@@ -36,7 +36,7 @@ test("sem turno exibe estado neutro", () => {
   );
 });
 
-test("carregamento e preparação de mídia não deixam conteúdo antigo visível", () => {
+test("carregamento inicial mantém o estado de preparação visível", () => {
   assert.equal(
     resolveDisplayVisualMode({
       turn: null,
@@ -45,12 +45,15 @@ test("carregamento e preparação de mídia não deixam conteúdo antigo visíve
     }),
     "LOADING",
   );
+});
+
+test("transição para uma mídia usa fundo silencioso após a carga inicial", () => {
   assert.equal(
     resolveDisplayVisualMode({
       turn: "MEDIA",
       mediaState: { kind: "loading" },
       availabilityReady: true,
     }),
-    "LOADING",
+    "MEDIA_TRANSITION",
   );
 });

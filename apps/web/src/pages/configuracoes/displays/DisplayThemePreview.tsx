@@ -14,6 +14,7 @@ type Props = {
   verticalLayout: boolean;
   promotionalOnly: boolean;
   locationCityName?: string | null;
+  weatherAvailable?: boolean;
 };
 
 export default function DisplayThemePreview({
@@ -23,6 +24,7 @@ export default function DisplayThemePreview({
   verticalLayout,
   promotionalOnly,
   locationCityName,
+  weatherAvailable = false,
 }: Props) {
   const presentation = buildDisplayThemePreviewPresentation({
     theme,
@@ -73,7 +75,7 @@ export default function DisplayThemePreview({
           <MediaOnlyPreview />
         ) : (
           <>
-            <header className="relative flex min-h-[13.6%] items-center justify-between gap-3 overflow-hidden bg-[var(--preview-header)] px-[3.2%] py-[1%] text-[var(--preview-header-text)]">
+            <header className="relative flex min-h-[13.6%] items-center justify-start gap-[clamp(0.25rem,0.8vw,0.75rem)] overflow-hidden bg-[var(--preview-header)] px-[3.2%] py-[1%] text-[var(--preview-header-text)]">
               <img
                 src={tokens.headerImageUrl}
                 alt=""
@@ -84,49 +86,92 @@ export default function DisplayThemePreview({
               <span className="absolute inset-0 bg-[linear-gradient(to_right,var(--preview-header)_0%,var(--preview-header)_38%,transparent_72%)]" />
               <span className="absolute inset-y-0 left-0 w-1.5 bg-[var(--preview-header-accent)]" />
 
-              <div className="relative min-w-0">
-                <p className="truncate text-[clamp(0.9rem,3.2vw,2.65rem)] font-black tracking-wide">
+              <div className="relative min-w-0 shrink overflow-hidden">
+                <p
+                  className={[
+                    "whitespace-nowrap font-black tracking-wide",
+                    verticalLayout
+                      ? "text-[clamp(0.58rem,1.5vw,1.2rem)]"
+                      : "text-[clamp(0.72rem,2.7vw,2.3rem)]",
+                  ].join(" ")}
+                >
                   {tokens.title}
                 </p>
               </div>
 
-              <div
-                className={[
-                  "relative flex shrink-0 items-center gap-[clamp(0.35rem,1.2vw,0.85rem)]",
-                  verticalLayout ? "mr-[5%]" : "mr-[15%]",
-                ].join(" ")}
-              >
+              {weatherAvailable && (
                 <div
                   className={[
-                    "items-center gap-[clamp(0.3rem,0.75vw,0.65rem)] rounded-xl border border-white/20 bg-neutral-950/60 px-[clamp(0.35rem,1vw,0.75rem)] py-[clamp(0.25rem,0.65vw,0.5rem)] shadow-lg shadow-black/20 backdrop-blur-sm",
-                    verticalLayout ? "flex" : "hidden min-[540px]:flex",
+                    "relative flex shrink-0 items-center gap-[clamp(0.2rem,0.6vw,0.55rem)] rounded-xl border border-white/20 bg-neutral-950/60 px-[clamp(0.28rem,0.75vw,0.65rem)] py-[clamp(0.2rem,0.5vw,0.42rem)] shadow-lg shadow-black/20 backdrop-blur-sm",
+                    verticalLayout
+                      ? "max-w-[42%] gap-1 px-1.5 py-1"
+                      : "",
                   ].join(" ")}
                 >
-                  <span className="flex aspect-square h-[clamp(1.1rem,2.7vw,2rem)] items-center justify-center rounded-full bg-white/10 text-[clamp(0.65rem,1.8vw,1.3rem)]">
+                  <span
+                    className={[
+                      "flex aspect-square items-center justify-center rounded-full bg-white/10",
+                      verticalLayout
+                        ? "h-5 text-xs"
+                        : "h-[clamp(1.1rem,2.7vw,2rem)] text-[clamp(0.65rem,1.8vw,1.3rem)]",
+                    ].join(" ")}
+                  >
                     ☁
                   </span>
-                  <strong className="text-[clamp(0.9rem,3vw,2.3rem)] leading-none">
+                  <strong
+                    className={[
+                      "leading-none",
+                      verticalLayout
+                        ? "text-lg"
+                        : "text-[clamp(0.9rem,3vw,2.3rem)]",
+                    ].join(" ")}
+                  >
                     --°
                   </strong>
-                  <div className="text-left">
-                    <p className="max-w-24 truncate text-[clamp(0.42rem,1vw,0.72rem)] font-bold">
+                  <div className="min-w-0 text-left">
+                    <p
+                      className={[
+                        "truncate font-bold",
+                        verticalLayout
+                          ? "max-w-16 text-[0.5rem]"
+                          : "max-w-24 text-[clamp(0.42rem,1vw,0.72rem)]",
+                      ].join(" ")}
+                    >
                       {locationCityName || "Sua cidade"}
                     </p>
-                    <p className="text-[clamp(0.32rem,0.72vw,0.52rem)] font-bold tracking-wider opacity-75">
+                    <p
+                      className={[
+                        "font-bold tracking-wider opacity-75",
+                        verticalLayout
+                          ? "text-[0.36rem]"
+                          : "text-[clamp(0.32rem,0.72vw,0.52rem)]",
+                      ].join(" ")}
+                    >
                       CLIMA NO DISPLAY
                     </p>
                   </div>
                 </div>
-                {presentation.showLogo && (
-                  <span className="flex h-[clamp(2rem,5.4vw,4rem)] w-[clamp(2rem,5.4vw,4rem)] items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-neutral-950/60 p-[clamp(0.18rem,0.45vw,0.38rem)] shadow-lg shadow-black/20 backdrop-blur-sm">
-                    <img
-                      src="/logo.png"
-                      alt="Pilar da Terra"
-                      className="h-full w-full rounded-lg object-contain"
-                    />
-                  </span>
-                )}
-              </div>
+              )}
+              {presentation.showLogo && (
+                <span
+                  className={[
+                    "relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-neutral-950/60 shadow-lg shadow-black/20 backdrop-blur-sm",
+                    verticalLayout
+                      ? "h-8 w-8 p-0.5"
+                      : "h-[clamp(1.8rem,4.8vw,3.75rem)] w-[clamp(1.8rem,4.8vw,3.75rem)] p-[clamp(0.15rem,0.38vw,0.34rem)]",
+                  ].join(" ")}
+                >
+                  <img
+                    src="/logo.png"
+                    alt="Pilar da Terra"
+                    className="h-full w-full rounded-lg object-contain"
+                  />
+                </span>
+              )}
+              <span
+                aria-hidden="true"
+                className="relative min-w-[8%] flex-1 self-stretch"
+              />
             </header>
 
             <main

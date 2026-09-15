@@ -1,6 +1,6 @@
 {
   "name": "pdt-display",
-  "version": "2.6.9",
+  "version": "2.6.12",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -28,6 +28,7 @@
     "expo-file-system": "~19.0.24",
     "expo-intent-launcher": "~13.0.8",
     "expo-keep-awake": "~15.0.8",
+    "expo-linear-gradient": "~15.0.8",
     "expo-secure-store": "~15.0.8",
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",

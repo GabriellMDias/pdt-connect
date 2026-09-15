@@ -161,3 +161,6 @@ apps/pdt-display/reference/*
 
 # Ignora versão legacy do app mobile
 apps/mobile_old
+
+# Android / Gradle build artifacts
+apps/pdt-display/modules/pdt-display-device-health/android/build/

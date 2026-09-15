@@ -391,48 +391,49 @@ export default function App() {
   const compact = width < 1300 || height < 720;
   const state = useDisplayConnection();
 
-  if (state.kind === "linked" && state.configuration) {
-    return (
-      <View style={styles.playerScreen}>
-        <StatusBar hidden />
-        <DisplayPlayer
-          displayId={state.credential.displayId}
-          credential={state.credential}
-          configuration={state.configuration.configuration}
-          connection={state.connection}
-        />
-        <DisplayUpdateCoordinator credential={state.credential} />
-      </View>
-    );
-  }
-
   return (
-    <View style={[styles.screen, compact && styles.screenCompact]}>
-      <StatusBar hidden />
-      <View pointerEvents="none" style={styles.brandRail} />
-      <View pointerEvents="none" style={styles.orangeAccent} />
-      <View pointerEvents="none" style={styles.greenGlow} />
-
-      <BrandHeader status={state} />
-
-      {state.kind === "starting" || state.kind === "connecting" ? (
-        <ConnectingScreen state={state} compact={compact} />
-      ) : state.kind === "pairing" ? (
-        <PairingScreen state={state} compact={compact} />
-      ) : state.kind === "linked" ? (
-        <LinkedScreen state={state} compact={compact} />
+    <>
+      {state.kind === "linked" && state.configuration ? (
+        <View style={styles.playerScreen}>
+          <StatusBar hidden />
+          <DisplayPlayer
+            displayId={state.credential.displayId}
+            credential={state.credential}
+            configuration={state.configuration.configuration}
+            connection={state.connection}
+          />
+        </View>
       ) : (
-        <AttentionScreen state={state} compact={compact} />
-      )}
+        <View style={[styles.screen, compact && styles.screenCompact]}>
+          <StatusBar hidden />
+          <View pointerEvents="none" style={styles.brandRail} />
+          <View pointerEvents="none" style={styles.orangeAccent} />
+          <View pointerEvents="none" style={styles.greenGlow} />
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>PDT DISPLAY</Text>
-        <Text style={styles.footerMeta}>Android TV / Google TV</Text>
-      </View>
+          <BrandHeader status={state} />
+
+          {state.kind === "starting" || state.kind === "connecting" ? (
+            <ConnectingScreen state={state} compact={compact} />
+          ) : state.kind === "pairing" ? (
+            <PairingScreen state={state} compact={compact} />
+          ) : state.kind === "linked" ? (
+            <LinkedScreen state={state} compact={compact} />
+          ) : (
+            <AttentionScreen state={state} compact={compact} />
+          )}
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>PDT DISPLAY</Text>
+            <Text style={styles.footerMeta}>Android TV / Google TV</Text>
+          </View>
+        </View>
+      )}
+      {/* Montagem única: evita duplicar timer/listener e preservar o download
+          quando a tela muda entre vinculação, configuração e player. */}
       <DisplayUpdateCoordinator
         credential={state.kind === "linked" ? state.credential : null}
       />
-    </View>
+    </>
   );
 }
 

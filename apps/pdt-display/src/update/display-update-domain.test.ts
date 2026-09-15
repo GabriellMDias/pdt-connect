@@ -7,6 +7,7 @@ import {
   isTrustedDisplayReleaseUrl,
   parseBuildFromUpdateFilename,
   parseDisplayReleaseMetadata,
+  shouldDeleteDisplayUpdateEntry,
   validateDownloadedArtifact,
 } from "./display-update-domain.ts";
 
@@ -89,4 +90,17 @@ test("gera nome estável e recupera o build", () => {
   assert.equal(filename, "pdt-display-1.1.0+11-aaaaaaaaaaaa.apk");
   assert.equal(parseBuildFromUpdateFilename(filename), 11);
   assert.equal(parseBuildFromUpdateFilename("arquivo.apk.part"), null);
+});
+
+test("limpeza preserva a APK validada e remove parciais ou versões antigas", () => {
+  const ready = displayUpdateFilename(metadata);
+  assert.equal(shouldDeleteDisplayUpdateEntry(ready, ready), false);
+  assert.equal(shouldDeleteDisplayUpdateEntry(`${ready}.part`, ready), true);
+  assert.equal(
+    shouldDeleteDisplayUpdateEntry(
+      "pdt-display-1.0.0+10-bbbbbbbbbbbb.apk",
+      ready,
+    ),
+    true,
+  );
 });

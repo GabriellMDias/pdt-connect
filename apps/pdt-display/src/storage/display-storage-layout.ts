@@ -20,6 +20,7 @@ const images = new Directory(media, "images");
 const productImages = new Directory(images, "products");
 const videos = new Directory(media, "videos");
 const temporary = new Directory(root, "temporary");
+const appUpdates = new Directory(root, "app-updates");
 
 export const DISPLAY_STORAGE_PATHS = Object.freeze({
   root,
@@ -32,6 +33,7 @@ export const DISPLAY_STORAGE_PATHS = Object.freeze({
   productImages,
   videos,
   temporary,
+  appUpdates,
 });
 
 const persistentDirectories = [
@@ -45,6 +47,7 @@ const persistentDirectories = [
   productImages,
   videos,
   temporary,
+  appUpdates,
 ];
 
 function createDirectory(directory: Directory): void {
@@ -77,7 +80,8 @@ function scanStorageUsage(): DisplayStorageUsage {
     if (directory.uri === DISPLAY_STORAGE_PATHS.videos.uri) bucket = "videos";
     if (
       directory.uri === DISPLAY_STORAGE_PATHS.temporary.uri ||
-      directory.uri === DISPLAY_STORAGE_PATHS.stagingFiles.uri
+      directory.uri === DISPLAY_STORAGE_PATHS.stagingFiles.uri ||
+      directory.uri === DISPLAY_STORAGE_PATHS.appUpdates.uri
     ) {
       bucket = "temporary";
     }

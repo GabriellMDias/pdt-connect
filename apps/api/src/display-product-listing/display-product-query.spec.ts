@@ -48,10 +48,8 @@ describe("display product VRMaster query", () => {
     const query = buildProductSearchQueries({ storeId: 1 }, 1, 50);
 
     expect(query.dataSql).not.toContain("DISTINCT");
-    expect(query.dataSql.match(/JOIN LATERAL/g)?.length).toBeGreaterThanOrEqual(
-      9,
-    );
-    expect(query.dataSql).toContain("ORDER BY pa_source.codigobarras ASC");
+    expect(query.dataSql.match(/JOIN LATERAL/g)?.length).toBeGreaterThanOrEqual(9);
+    expect(query.dataSql).toContain("pa_source.lojavirtual DESC NULLS LAST");
     expect(query.dataSql).toContain("offer_source.datainicio DESC");
     expect(query.dataSql).toContain(
       "connect_source.prioridade DESC NULLS LAST",
@@ -68,7 +66,7 @@ describe("display product VRMaster query", () => {
       merchandisingPaths: ["10.20"],
     });
     expect(query.sql).toContain("pc_filter.id_loja = $1::int");
-    expect(query.sql).toContain("pa_filter.lojavirtual = true");
+    expect(query.sql).not.toContain("produtoautomacao");
     expect(query.sql).toContain("p.mercadologico1 = $3::int");
     expect(query.parameters).toEqual([2, "café", 10, 20]);
   });

@@ -461,10 +461,6 @@ export class DisplayProductListingService {
                   AND pc.id_loja = $2::int
                   AND pc.id_situacaocadastro = 1
               )
-              AND EXISTS (
-                SELECT 1 FROM produtoautomacao pa
-                WHERE pa.id_produto = p.id AND pa.lojavirtual = true
-              )
           )
         ORDER BY m.descricao, m.mercadologico${query.level}
       `,

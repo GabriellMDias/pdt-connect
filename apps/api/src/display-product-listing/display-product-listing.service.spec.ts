@@ -381,6 +381,8 @@ describe("DisplayProductListingService", () => {
       items: [{ code: 30, description: "Arroz", path: "10.20.30" }],
     });
     expect(pg.query.mock.calls[0][1]).toEqual([3, 1, 10, 20]);
+    expect(pg.query.mock.calls[0][0]).not.toContain("produtoautomacao");
+    expect(pg.query.mock.calls[0][0]).toContain("pc.id_situacaocadastro = 1");
 
     await expect(
       service.listMerchandising({

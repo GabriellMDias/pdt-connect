@@ -21,8 +21,19 @@ export type InstalledDisplayVersion = {
 
 export type DownloadedDisplayApk = {
   fileUri: string;
-  contentUri: string;
 };
+
+export type DisplayUpdaterPhase =
+  | "IDLE"
+  | "CHECKING"
+  | "AVAILABLE"
+  | "DOWNLOADING"
+  | "VALIDATING"
+  | "READY_TO_INSTALL"
+  | "PERMISSION_REQUIRED"
+  | "OPENING_INSTALLER"
+  | "DEFERRED"
+  | "ERROR";
 
 export type DisplayUpdaterState =
   | "IDLE"

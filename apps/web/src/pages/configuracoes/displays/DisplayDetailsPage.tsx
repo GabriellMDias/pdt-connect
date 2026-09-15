@@ -854,6 +854,10 @@ export default function DisplayDetailsPage() {
               footerText={form.footerText}
               verticalLayout={form.verticalLayout}
               promotionalOnly={form.promotionalOnly}
+              weatherAvailable={
+                display.diagnostics.weather.state === "UPDATED" ||
+                display.diagnostics.weather.state === "CACHED"
+              }
               locationCityName={
                 effectiveCities.find(
                   (city) => String(city.id) === form.locationCityCode,
