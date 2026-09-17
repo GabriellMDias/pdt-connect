@@ -6,6 +6,7 @@ describe("DisplayContentService", () => {
   const principal = {
     type: "display" as const,
     displayId,
+    deviceId: "118fcaf8-49ab-451e-9a3f-af38f35ae24e",
     deviceIdentifier: "tv-test",
     credentialVersion: 1,
   };

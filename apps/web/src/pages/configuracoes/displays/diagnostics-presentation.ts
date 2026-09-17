@@ -25,13 +25,19 @@ export function formatPercentage(value: number | null): string {
 }
 
 export function connectionLabel(status: DisplayConnectionStatus): string {
-  return status === "ONLINE" ? "Online" : "Offline";
+  if (status === "ONLINE") return "Online";
+  if (status === "NOT_LINKED") return "Não vinculado";
+  return "Offline";
 }
 
 export function connectionClassName(status: DisplayConnectionStatus): string {
-  return status === "ONLINE"
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
-    : "border-neutral-300 bg-neutral-100 text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300";
+  if (status === "ONLINE") {
+    return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200";
+  }
+  if (status === "NOT_LINKED") {
+    return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200";
+  }
+  return "border-neutral-300 bg-neutral-100 text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300";
 }
 
 export function storageHealthLabel(health: DisplayStorageHealth): string {

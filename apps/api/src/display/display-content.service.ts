@@ -26,8 +26,13 @@ export class DisplayContentService {
   ) {
     const credentialWhere = {
       id: principal.displayId,
-      status: "LINKED" as const,
-      credentialVersion: principal.credentialVersion,
+      device: {
+        is: {
+          id: principal.deviceId,
+          status: "LINKED" as const,
+          credentialVersion: principal.credentialVersion,
+        },
+      },
     };
     const head = await this.prisma.display.findFirst({
       where: credentialWhere,
@@ -185,8 +190,13 @@ export class DisplayContentService {
           active: true,
           listingId,
           display: {
-            status: "LINKED",
-            credentialVersion: principal.credentialVersion,
+            device: {
+              is: {
+                id: principal.deviceId,
+                status: "LINKED",
+                credentialVersion: principal.credentialVersion,
+              },
+            },
           },
           listing: {
             status: "ACTIVE",
@@ -219,8 +229,13 @@ export class DisplayContentService {
                 some: {
                   displayId: principal.displayId,
                   display: {
-                    status: "LINKED",
-                    credentialVersion: principal.credentialVersion,
+                    device: {
+                      is: {
+                        id: principal.deviceId,
+                        status: "LINKED",
+                        credentialVersion: principal.credentialVersion,
+                      },
+                    },
                   },
                 },
               },

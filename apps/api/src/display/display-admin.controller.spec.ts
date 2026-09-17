@@ -23,6 +23,7 @@ describe("DisplayAdminController", () => {
   let app: INestApplication;
   const service = {
     listDisplays: jest.fn().mockResolvedValue([]),
+    createDisplay: jest.fn().mockResolvedValue({ id: "display-id" }),
     getDisplay: jest.fn().mockResolvedValue({ id: "display-id" }),
     updateConfiguration: jest.fn().mockResolvedValue({ id: "display-id" }),
     unlinkDisplay: jest.fn().mockResolvedValue({ id: "display-id" }),
@@ -30,7 +31,7 @@ describe("DisplayAdminController", () => {
       id: "display-id",
       deleted: true,
     }),
-    lookupPairing: jest.fn().mockResolvedValue({ displayId: "display-id" }),
+    lookupPairing: jest.fn().mockResolvedValue({ deviceId: "device-id" }),
     linkDisplay: jest.fn().mockResolvedValue({ displayId: "display-id" }),
   };
   const prisma = {
@@ -80,14 +81,29 @@ describe("DisplayAdminController", () => {
       { permission: { code: "displays:vincular" } },
     ]);
 
+    const id = "5fc7244a-a902-4b44-86bd-74548841db9b";
     await request(app.getHttpServer())
-      .post("/displays/pairing/link")
-      .send({ code: "ABC234", name: "TV Padaria" })
+      .post(`/displays/${id}/link`)
+      .send({ code: "ABC234" })
       .expect(200);
 
-    expect(service.linkDisplay).toHaveBeenCalledWith(10, {
+    expect(service.linkDisplay).toHaveBeenCalledWith(id, 10, {
       code: "ABC234",
-      name: "TV Padaria",
+    });
+  });
+
+  it("cria um Display lógico sem exigir uma TV", async () => {
+    prisma.userPermission.findMany.mockResolvedValue([
+      { permission: { code: "displays:editar" } },
+    ]);
+
+    await request(app.getHttpServer())
+      .post("/displays")
+      .send({ name: "TV Açougue 01" })
+      .expect(201);
+
+    expect(service.createDisplay).toHaveBeenCalledWith({
+      name: "TV Açougue 01",
     });
   });
 

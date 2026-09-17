@@ -20,6 +20,14 @@ export const displaysApi = {
     });
   },
 
+  create(token: string | null | undefined, name: string) {
+    return api<DisplayDetail>(DISPLAYS_BASE, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ name }),
+    });
+  },
+
   get(token: string | null | undefined, displayId: string) {
     return api<DisplayDetail>(
       `${DISPLAYS_BASE}/${encodeURIComponent(displayId)}`,
@@ -242,12 +250,16 @@ export const displaysApi = {
 
   link(
     token: string | null | undefined,
-    input: { code: string; name?: string },
+    displayId: string,
+    input: { code: string },
   ) {
-    return api<DisplayListItem>(`${DISPLAYS_BASE}/pairing/link`, {
-      method: "POST",
-      headers: authHeaders(token),
-      body: JSON.stringify(input),
-    });
+    return api<DisplayListItem>(
+      `${DISPLAYS_BASE}/${encodeURIComponent(displayId)}/link`,
+      {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify(input),
+      },
+    );
   },
 };

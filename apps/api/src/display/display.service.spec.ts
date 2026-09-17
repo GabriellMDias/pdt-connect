@@ -12,6 +12,7 @@ describe("DisplayService", () => {
 
   const deviceIdentifier = "118fcaf8-49ab-451e-9a3f-af38f35ae24e";
   const displayId = "5fc7244a-a902-4b44-86bd-74548841db9b";
+  const deviceId = "62b3f8e0-7db7-40a7-bb40-465f2d028724";
 
   beforeEach(() => {
     tx = {
@@ -22,6 +23,13 @@ describe("DisplayService", () => {
         update: jest.fn(),
         updateMany: jest.fn(),
         deleteMany: jest.fn(),
+      },
+      displayDevice: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       displayTelemetry: {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -38,9 +46,15 @@ describe("DisplayService", () => {
       display: {
         findUnique: jest.fn(),
         findMany: jest.fn(),
+        create: jest.fn(),
         update: jest.fn(),
         updateMany: jest.fn(),
         deleteMany: jest.fn(),
+      },
+      displayDevice: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
       },
       store: {
         findUnique: jest.fn(),
@@ -61,32 +75,32 @@ describe("DisplayService", () => {
   });
 
   async function createPendingDisplay() {
-    tx.display.findUnique.mockResolvedValue(null);
-    tx.display.create.mockImplementation(({ data }: any) => ({
-      id: displayId,
-      name: null,
+    tx.displayDevice.findUnique.mockResolvedValue(null);
+    tx.displayDevice.create.mockImplementation(({ data }: any) => ({
+      id: deviceId,
       credentialHash: null,
       credentialVersion: 1,
       credentialIssuedAt: null,
       linkedAt: null,
       linkedByUserId: null,
+      displayId: null,
       createdAt: new Date("2026-09-04T12:00:00.000Z"),
       updatedAt: new Date("2026-09-04T12:00:00.000Z"),
       ...data,
     }));
     const response = await service.initiatePairing({ deviceIdentifier });
-    const persisted = tx.display.create.mock.calls[0][0].data;
+    const persisted = tx.displayDevice.create.mock.calls[0][0].data;
     return {
       response,
       persisted,
       record: {
-        id: displayId,
-        name: null,
+        id: deviceId,
         credentialHash: null,
         credentialVersion: 1,
         credentialIssuedAt: null,
         linkedAt: null,
         linkedByUserId: null,
+        displayId: null,
         createdAt: new Date("2026-09-04T12:00:00.000Z"),
         updatedAt: new Date("2026-09-04T12:00:00.000Z"),
         ...persisted,
@@ -108,10 +122,54 @@ describe("DisplayService", () => {
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it("cria um Display lógico configurável sem criar ou exigir um dispositivo", async () => {
+    const createdAt = new Date("2026-09-16T12:00:00.000Z");
+    prisma.display.create.mockResolvedValue({
+      id: displayId,
+      name: "TV Açougue 01",
+      createdAt,
+      updatedAt: createdAt,
+      storeId: null,
+      store: null,
+      locationState: null,
+      locationCityCode: null,
+      locationCityName: null,
+      timeZone: null,
+      listTransitionSeconds: 15,
+      promoTransitionSeconds: 10,
+      theme: "DEFAULT",
+      footerText: null,
+      verticalLayout: false,
+      showLogo: true,
+      promotionalOnly: false,
+      showNews: false,
+      configurationRevision: 1,
+      contentRevision: 1,
+      device: null,
+    });
+
+    await expect(
+      service.createDisplay({ name: "TV Açougue 01" }),
+    ).resolves.toMatchObject({
+      id: displayId,
+      name: "TV Açougue 01",
+      status: "UNLINKED",
+      device: null,
+      diagnostics: { connectionStatus: "NOT_LINKED" },
+    });
+    expect(prisma.display.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name: "TV Açougue 01" }),
+        include: { device: { include: { telemetry: true } } },
+      }),
+    );
+    expect(tx.displayDevice.create).not.toHaveBeenCalled();
+  });
+
   it("permite consultar uma solicitacao pendente somente com o segredo da sessao", async () => {
     const { response, record } = await createPendingDisplay();
-    prisma.display.findUnique.mockResolvedValue(record);
-    prisma.display.update.mockResolvedValue(record);
+    prisma.displayDevice.findUnique.mockResolvedValue(record);
+    prisma.displayDevice.update.mockResolvedValue(record);
 
     await expect(
       service.getPairingStatus(deviceIdentifier, response.pairingToken),
@@ -123,27 +181,39 @@ describe("DisplayService", () => {
 
   it("vincula uma unica vez e entrega uma credencial propria ao Display", async () => {
     const { response, record } = await createPendingDisplay();
-    prisma.display.findUnique.mockResolvedValue(record);
-    tx.display.updateMany.mockResolvedValue({ count: 1 });
-    tx.display.findUnique.mockImplementation(() => {
-      const data = tx.display.updateMany.mock.calls[0][0].data;
-      return { ...record, ...data };
-    });
+    prisma.displayDevice.findUnique.mockResolvedValue(record);
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 1 });
+    tx.display.findUnique
+      .mockResolvedValueOnce({ id: displayId, device: null })
+      .mockImplementation(() => ({
+        id: displayId,
+        name: "TV Padaria",
+        createdAt: new Date("2026-09-04T12:00:00.000Z"),
+        store: null,
+        device: {
+          ...record,
+          ...tx.displayDevice.updateMany.mock.calls[0][0].data,
+          telemetry: null,
+        },
+      }));
 
-    const linked = await service.linkDisplay(10, {
+    const linked = await service.linkDisplay(displayId, 10, {
       code: response.pairingCode,
-      name: "TV Padaria",
     });
 
     expect(linked).toMatchObject({ name: "TV Padaria", status: "LINKED" });
     expect(linked).not.toHaveProperty("deviceToken");
-    const claimedData = tx.display.updateMany.mock.calls[0][0].data;
+    const claimedData = tx.displayDevice.updateMany.mock.calls[0][0].data;
     expect(claimedData.credentialHash).toMatch(/^[a-f0-9]{64}$/);
     expect(claimedData.status).toBe("LINKED");
 
-    const linkedRecord = { ...record, ...claimedData };
-    prisma.display.findUnique.mockResolvedValue(linkedRecord);
-    prisma.display.update.mockResolvedValue(linkedRecord);
+    const linkedRecord = {
+      ...record,
+      ...claimedData,
+      display: { id: displayId, name: "TV Padaria" },
+    };
+    prisma.displayDevice.findUnique.mockResolvedValue(linkedRecord);
+    prisma.displayDevice.update.mockResolvedValue(linkedRecord);
     const status = await service.getPairingStatus(
       deviceIdentifier,
       response.pairingToken,
@@ -151,29 +221,45 @@ describe("DisplayService", () => {
     expect(status).toMatchObject({ status: "LINKED", linked: true });
     expect(status.deviceToken).toMatch(/^pdt_display_/);
 
-    prisma.display.findUnique.mockResolvedValue(linkedRecord);
+    prisma.displayDevice.findUnique.mockResolvedValue(linkedRecord);
     await expect(
       service.authenticateDeviceCredential(status.deviceToken),
     ).resolves.toMatchObject({
       type: "display",
       displayId,
+      deviceId,
       deviceIdentifier,
     });
   });
 
   it("rejeita a segunda confirmacao concorrente do mesmo codigo", async () => {
     const { response, record } = await createPendingDisplay();
-    prisma.display.findUnique.mockResolvedValue(record);
-    tx.display.updateMany.mockResolvedValue({ count: 0 });
+    prisma.displayDevice.findUnique.mockResolvedValue(record);
+    tx.display.findUnique.mockResolvedValue({ id: displayId, device: null });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
-      service.linkDisplay(10, { code: response.pairingCode }),
+      service.linkDisplay(displayId, 10, { code: response.pairingCode }),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("impede vincular uma segunda TV ao mesmo Display lógico", async () => {
+    const { response, record } = await createPendingDisplay();
+    prisma.displayDevice.findUnique.mockResolvedValue(record);
+    tx.display.findUnique.mockResolvedValue({
+      id: displayId,
+      device: { id: "already-linked-device" },
+    });
+
+    await expect(
+      service.linkDisplay(displayId, 10, { code: response.pairingCode }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.displayDevice.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejeita codigo expirado e codigo de um Display ja vinculado", async () => {
     const { response, record } = await createPendingDisplay();
-    prisma.display.findUnique.mockResolvedValue({
+    prisma.displayDevice.findUnique.mockResolvedValue({
       ...record,
       pairingCodeExpiresAt: new Date("2020-01-01T00:00:00.000Z"),
     });
@@ -181,7 +267,7 @@ describe("DisplayService", () => {
       service.lookupPairing({ code: response.pairingCode }),
     ).rejects.toBeInstanceOf(GoneException);
 
-    prisma.display.findUnique.mockResolvedValue({
+    prisma.displayDevice.findUnique.mockResolvedValue({
       ...record,
       status: "LINKED",
     });
@@ -332,7 +418,7 @@ describe("DisplayService", () => {
 
   it("entrega a configuracao ao Display autenticado e atualiza o ultimo acesso", async () => {
     const updatedAt = new Date("2026-09-04T14:00:00.000Z");
-    tx.display.updateMany.mockResolvedValue({ count: 1 });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 1 });
     tx.display.findUnique.mockResolvedValue({
       id: displayId,
       name: "TV Padaria",
@@ -359,12 +445,18 @@ describe("DisplayService", () => {
     const result = await service.getDeviceConfiguration({
       type: "display",
       displayId,
+      deviceId,
       deviceIdentifier,
       credentialVersion: 1,
     });
 
-    expect(tx.display.updateMany).toHaveBeenCalledWith({
-      where: { id: displayId, status: "LINKED", credentialVersion: 1 },
+    expect(tx.displayDevice.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: deviceId,
+        displayId,
+        status: "LINKED",
+        credentialVersion: 1,
+      },
       data: { lastSeenAt: expect.any(Date) },
     });
     expect(result).toEqual({
@@ -394,12 +486,13 @@ describe("DisplayService", () => {
   });
 
   it("rejeita a consulta de configuracao se a credencial foi revogada", async () => {
-    tx.display.updateMany.mockResolvedValue({ count: 0 });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
       service.getDeviceConfiguration({
         type: "display",
         displayId,
+        deviceId,
         deviceIdentifier,
         credentialVersion: 1,
       }),
@@ -435,18 +528,22 @@ describe("DisplayService", () => {
       unlinkedAt: new Date("2026-09-04T13:00:00.000Z"),
     };
     prisma.display.findUnique
-      .mockResolvedValueOnce({ id: displayId, status: "LINKED" })
-      .mockResolvedValueOnce(unlinkedRecord);
-    prisma.display.updateMany.mockResolvedValue({ count: 1 });
+      .mockResolvedValueOnce({
+        id: displayId,
+        device: { id: deviceId, credentialVersion: 1 },
+      })
+      .mockResolvedValueOnce({ ...unlinkedRecord, device: null, store: null });
+    prisma.displayDevice.updateMany.mockResolvedValue({ count: 1 });
 
     const result = await service.unlinkDisplay(displayId, 10, {
       expectedCredentialVersion: 1,
     });
 
-    expect(prisma.display.updateMany).toHaveBeenCalledWith(
+    expect(prisma.displayDevice.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          id: displayId,
+          id: deviceId,
+          displayId,
           status: "LINKED",
           credentialVersion: 1,
         },
@@ -460,9 +557,20 @@ describe("DisplayService", () => {
     );
     expect(result).toMatchObject({
       id: displayId,
+      name: "TV Padaria",
       status: "UNLINKED",
-      credentialVersion: 2,
+      credentialVersion: null,
+      configuration: {
+        listTransitionSeconds: 15,
+        theme: "DEFAULT",
+        showLogo: true,
+      },
     });
+    expect(prisma.display.updateMany).not.toHaveBeenCalled();
+    expect(tx.displayMediaPlaylistAssignment.deleteMany).not.toHaveBeenCalled();
+    expect(
+      tx.displayProductListingAssignment.deleteMany,
+    ).not.toHaveBeenCalled();
   });
 
   it("exclui o Display e somente suas relações exclusivas em uma transação", async () => {
@@ -470,7 +578,7 @@ describe("DisplayService", () => {
       id: displayId,
       name: "TV Padaria",
     });
-    tx.displayTelemetry.deleteMany.mockResolvedValue({ count: 1 });
+    tx.displayDevice.deleteMany.mockResolvedValue({ count: 1 });
     tx.displayMediaPlaylistAssignment.deleteMany.mockResolvedValue({
       count: 3,
     });
@@ -484,13 +592,13 @@ describe("DisplayService", () => {
       name: "TV Padaria",
       deleted: true,
       removed: {
-        telemetry: 1,
+        removedDevices: 1,
         playlistAssignments: 3,
         productListingAssignments: 2,
       },
     });
 
-    expect(tx.displayTelemetry.deleteMany).toHaveBeenCalledWith({
+    expect(tx.displayDevice.deleteMany).toHaveBeenCalledWith({
       where: { displayId },
     });
     expect(tx.displayMediaPlaylistAssignment.deleteMany).toHaveBeenCalledWith({
@@ -534,7 +642,7 @@ describe("DisplayService", () => {
   });
 
   it("rejeita imediatamente o token antigo quando o Display não existe mais", async () => {
-    prisma.display.findUnique.mockResolvedValue(null);
+    prisma.displayDevice.findUnique.mockResolvedValue(null);
 
     await expect(
       service.authenticateDeviceCredential("pdt_display_token-antigo"),
@@ -542,13 +650,14 @@ describe("DisplayService", () => {
   });
 
   it("salva somente o estado mais recente da telemetria no heartbeat", async () => {
-    tx.display.updateMany.mockResolvedValue({ count: 1 });
-    tx.displayTelemetry.upsert.mockResolvedValue({ displayId });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 1 });
+    tx.displayTelemetry.upsert.mockResolvedValue({ deviceId });
 
     const result = await service.heartbeat(
       {
         type: "display",
         displayId,
+        deviceId,
         deviceIdentifier,
         credentialVersion: 1,
       },
@@ -658,9 +767,9 @@ describe("DisplayService", () => {
       lastHeartbeatAt: expect.any(Date),
     });
     expect(tx.displayTelemetry.upsert).toHaveBeenCalledWith({
-      where: { displayId },
+      where: { deviceId },
       create: expect.objectContaining({
-        displayId,
+        deviceId,
         manufacturer: "Google",
         appVersion: "0.1.0",
         storageTotalBytes: 32_000_000_000n,
@@ -707,14 +816,15 @@ describe("DisplayService", () => {
   });
 
   it("persiste somente os identificadores da página de produtos atual", async () => {
-    tx.display.updateMany.mockResolvedValue({ count: 1 });
-    tx.displayTelemetry.upsert.mockResolvedValue({ displayId });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 1 });
+    tx.displayTelemetry.upsert.mockResolvedValue({ deviceId });
     const listingId = "83ca65dd-672f-4ac0-853e-06bc46c68f28";
 
     await service.heartbeat(
       {
         type: "display",
         displayId,
+        deviceId,
         deviceIdentifier,
         credentialVersion: 1,
       },
@@ -759,20 +869,23 @@ describe("DisplayService", () => {
       {
         id: displayId,
         name: "TV Padaria",
-        deviceIdentifier,
-        status: "LINKED",
-        pairingCodeExpiresAt: null,
         createdAt: new Date("2026-09-04T12:00:00.000Z"),
-        linkedAt: new Date("2026-09-04T12:05:00.000Z"),
-        lastSeenAt: new Date(),
-        telemetry: {
-          lastHeartbeatAt: new Date(),
-          receivedAt: new Date(),
-          appVersion: "0.1.0",
-          appBuild: "1",
-          storageTotalBytes: 10_000n,
-          storageAvailableBytes: 500n,
-          storageUsedBytes: 9_500n,
+        store: null,
+        device: {
+          id: deviceId,
+          deviceIdentifier,
+          credentialVersion: 1,
+          linkedAt: new Date("2026-09-04T12:05:00.000Z"),
+          lastSeenAt: new Date(),
+          telemetry: {
+            lastHeartbeatAt: new Date(),
+            receivedAt: new Date(),
+            appVersion: "0.1.0",
+            appBuild: "1",
+            storageTotalBytes: 10_000n,
+            storageAvailableBytes: 500n,
+            storageUsedBytes: 9_500n,
+          },
         },
       },
     ]);
@@ -840,18 +953,21 @@ describe("DisplayService", () => {
         {
           id: displayId,
           name: "TV Padaria",
-          deviceIdentifier,
-          status: "LINKED",
-          pairingCodeExpiresAt: null,
           createdAt: new Date("2026-09-04T12:00:00.000Z"),
-          linkedAt: new Date("2026-09-04T12:05:00.000Z"),
-          lastSeenAt: new Date(),
-          telemetry: {
-            lastHeartbeatAt: new Date(),
-            receivedAt: new Date(),
-            storageTotalBytes: 10_000n,
-            storageAvailableBytes: availableBytes,
-            storageUsedBytes: 10_000n - availableBytes,
+          store: null,
+          device: {
+            id: deviceId,
+            deviceIdentifier,
+            credentialVersion: 1,
+            linkedAt: new Date("2026-09-04T12:05:00.000Z"),
+            lastSeenAt: new Date(),
+            telemetry: {
+              lastHeartbeatAt: new Date(),
+              receivedAt: new Date(),
+              storageTotalBytes: 10_000n,
+              storageAvailableBytes: availableBytes,
+              storageUsedBytes: 10_000n - availableBytes,
+            },
           },
         },
       ]);
@@ -866,20 +982,22 @@ describe("DisplayService", () => {
   );
 
   it("rejeita heartbeat se o vinculo for invalidado depois da autenticacao", async () => {
-    tx.display.updateMany.mockResolvedValue({ count: 0 });
+    tx.displayDevice.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
       service.heartbeat({
         type: "display",
         displayId,
+        deviceId,
         deviceIdentifier,
         credentialVersion: 1,
       }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
-    expect(tx.display.updateMany).toHaveBeenCalledWith({
+    expect(tx.displayDevice.updateMany).toHaveBeenCalledWith({
       where: {
-        id: displayId,
+        id: deviceId,
+        displayId,
         status: "LINKED",
         credentialVersion: 1,
       },

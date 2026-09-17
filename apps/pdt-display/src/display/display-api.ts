@@ -98,7 +98,8 @@ export async function requestPairing(
   deviceIdentifier: string,
 ): Promise<PendingPairingSession> {
   const response = await apiRequest<{
-    displayId: string;
+    deviceId?: string;
+    displayId?: string;
     deviceIdentifier: string;
     status: "PENDING";
     pairingCode: string;
@@ -110,8 +111,10 @@ export async function requestPairing(
     body: JSON.stringify({ deviceIdentifier }),
   });
 
+  const deviceId = response?.deviceId ?? response?.displayId;
+
   if (
-    !response?.displayId ||
+    !deviceId ||
     !response.pairingCode ||
     !response.pairingToken ||
     !response.expiresAt
@@ -124,7 +127,7 @@ export async function requestPairing(
   }
 
   return {
-    displayId: response.displayId,
+    deviceId,
     deviceIdentifier: response.deviceIdentifier || deviceIdentifier,
     pairingCode: response.pairingCode,
     pairingToken: response.pairingToken,

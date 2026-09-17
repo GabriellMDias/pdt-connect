@@ -1,5 +1,5 @@
 export type PendingPairingSession = {
-  displayId: string;
+  deviceId: string;
   deviceIdentifier: string;
   pairingCode: string;
   pairingToken: string;
@@ -214,7 +214,7 @@ export type DisplayHeartbeatTelemetry = {
 
 export type PairingStatusResponse =
   | {
-      displayId: string;
+      deviceId: string;
       deviceIdentifier: string;
       status: "PENDING" | "EXPIRED";
       linked: false;
@@ -222,6 +222,7 @@ export type PairingStatusResponse =
     }
   | {
       displayId: string;
+      deviceId: string;
       deviceIdentifier: string;
       name: string | null;
       status: "LINKED";

@@ -1,4 +1,5 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import AddLinkIcon from "@mui/icons-material/AddLink";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import SaveIcon from "@mui/icons-material/Save";
 import TvOffIcon from "@mui/icons-material/TvOff";
@@ -24,6 +25,7 @@ import {
 import { ValueEditor } from "../parameters/components/ValueEditors";
 import { displaysApi } from "./api";
 import DisplayPlaylistsSection from "./DisplayPlaylistsSection";
+import DisplayPairingModal from "./DisplayPairingModal";
 import DisplayProductListingsSection from "./DisplayProductListingsSection";
 import DisplayThemePreview from "./DisplayThemePreview";
 import { listBrazilCities, listBrazilStates } from "./brazil-locations-api";
@@ -46,6 +48,7 @@ import type {
 
 const VIEW_PERMISSION = "displays:consultar";
 const EDIT_PERMISSION = "displays:editar";
+const LINK_PERMISSION = "displays:vincular";
 const MEDIA_VIEW_PERMISSION = "display-media:consultar";
 const PRODUCT_LISTING_VIEW_PERMISSION = "display-product-listings:consultar";
 
@@ -119,22 +122,14 @@ function formatDateTimeInZone(value: string | null, timeZone: string | null) {
 
 function statusLabel(status: DisplayStatus) {
   if (status === "LINKED") return "Vinculado";
-  if (status === "PENDING") return "Aguardando vínculo";
-  if (status === "UNLINKED") return "Desvinculado";
-  return "Código expirado";
+  return "Não vinculado";
 }
 
 function statusClassName(status: DisplayStatus) {
   if (status === "LINKED") {
     return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200";
   }
-  if (status === "PENDING") {
-    return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200";
-  }
-  if (status === "UNLINKED") {
-    return "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200";
-  }
-  return "border-neutral-300 bg-neutral-100 text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300";
+  return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200";
 }
 
 function Section({
@@ -304,6 +299,7 @@ export default function DisplayDetailsPage() {
   const [unlinking, setUnlinking] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pairingOpen, setPairingOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("general");
 
   const permissionBag = useMemo(
@@ -311,6 +307,7 @@ export default function DisplayDetailsPage() {
     [permissions],
   );
   const canEdit = userId === 0 || hasPermission(permissionBag, EDIT_PERMISSION);
+  const canLink = userId === 0 || hasPermission(permissionBag, LINK_PERMISSION);
   const canAddPlaylists =
     canEdit &&
     (userId === 0 || hasPermission(permissionBag, MEDIA_VIEW_PERMISSION));
@@ -546,14 +543,26 @@ export default function DisplayDetailsPage() {
   }
 
   async function unlink() {
-    if (!display || unlinking) return;
+    if (
+      !display ||
+      !display.device ||
+      display.credentialVersion === null ||
+      unlinking
+    )
+      return;
     setUnlinking(true);
     try {
-      await displaysApi.unlink(token, display.id, display.credentialVersion);
-      toast.success(
-        "Display desvinculado. A credencial anterior foi invalidada.",
+      const updated = await displaysApi.unlink(
+        token,
+        display.id,
+        display.credentialVersion,
       );
-      navigate("/configuracoes/displays");
+      toast.success(
+        "TV desvinculada. A configuração do Display foi preservada.",
+      );
+      setDisplay(updated);
+      setForm(formFromDisplay(updated));
+      setUnlinkOpen(false);
     } catch (cause) {
       toast.error(
         cause instanceof Error
@@ -610,7 +619,7 @@ export default function DisplayDetailsPage() {
               </Tag>
             </div>
             <p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">
-              {display.deviceIdentifierMasked}
+              {display.device?.identifierMasked ?? "Sem TV vinculada"}
             </p>
           </div>
         </div>
@@ -674,24 +683,31 @@ export default function DisplayDetailsPage() {
                   className="w-full"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm dark:border-neutral-700 dark:bg-neutral-900/35">
-                <div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Vinculado em
-                  </p>
-                  <p className="mt-1 font-medium">
-                    {formatDateTime(display.linkedAt)}
-                  </p>
+              {display.device ? (
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm dark:border-neutral-700 dark:bg-neutral-900/35">
+                  <div>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Vinculado em
+                    </p>
+                    <p className="mt-1 font-medium">
+                      {formatDateTime(display.linkedAt)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Último acesso
+                    </p>
+                    <p className="mt-1 font-medium">
+                      {formatDateTime(display.lastSeenAt)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Último acesso
-                  </p>
-                  <p className="mt-1 font-medium">
-                    {formatDateTime(display.lastSeenAt)}
-                  </p>
+              ) : (
+                <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
+                  Este Display já pode ser configurado. Vincule uma TV quando
+                  ela estiver disponível.
                 </div>
-              </div>
+              )}
             </div>
           </Section>
 
@@ -903,7 +919,12 @@ export default function DisplayDetailsPage() {
           title="Diagnóstico"
           description="Último estado de saúde recebido da televisão. Os dados permanecem disponíveis mesmo quando ela está offline."
         >
-          {!display.diagnostics?.telemetryReceivedAt ? (
+          {display.status === "UNLINKED" ? (
+            <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/60 p-5 text-sm text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-200">
+              Este Display não possui uma TV vinculada. A telemetria física será
+              exibida depois do vínculo.
+            </div>
+          ) : !display.diagnostics?.telemetryReceivedAt ? (
             <div className="rounded-xl border border-dashed border-neutral-300 p-5 text-sm text-neutral-500 dark:border-neutral-600 dark:text-neutral-400">
               Aguardando o primeiro heartbeat com telemetria deste Display.
             </div>
@@ -1496,18 +1517,18 @@ export default function DisplayDetailsPage() {
 
       {activeTab === "general" && (
         <Section
-          title="Ações do dispositivo"
-          description="Ações perigosas que afetam a credencial instalada na televisão."
-          danger
+          title="Vínculo e ações do Display"
+          description="Vincular ou desvincular afeta somente a televisão física. Excluir remove o Display lógico."
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-neutral-900 dark:text-neutral-100">
-                Desvincular TV
+                {display.status === "LINKED" ? "Desvincular TV" : "Vincular TV"}
               </p>
               <p className="mt-1 max-w-3xl text-sm text-neutral-500 dark:text-neutral-400">
-                Invalida imediatamente o token atual. O registro e as datas são
-                preservados para rastreabilidade.
+                {display.status === "LINKED"
+                  ? "Invalida o token do aparelho atual, preservando integralmente nome, loja, tema, playlists, produtos e demais configurações."
+                  : "Informe o código temporário exibido em uma TV para que ela passe a executar esta configuração."}
               </p>
             </div>
             {display.status === "LINKED" && canEdit ? (
@@ -1519,11 +1540,20 @@ export default function DisplayDetailsPage() {
                 <TvOffIcon fontSize="small" />
                 Desvincular TV
               </button>
+            ) : display.status === "UNLINKED" && canLink ? (
+              <button
+                type="button"
+                onClick={() => setPairingOpen(true)}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-pilar-green px-4 py-2 font-semibold text-white transition hover:brightness-110"
+              >
+                <AddLinkIcon fontSize="small" />
+                Vincular TV
+              </button>
             ) : (
               <Tag className={statusClassName(display.status)}>
                 {display.status === "LINKED"
                   ? "Sem permissão para desvincular"
-                  : statusLabel(display.status)}
+                  : "Sem permissão para vincular"}
               </Tag>
             )}
           </div>
@@ -1533,8 +1563,8 @@ export default function DisplayDetailsPage() {
                 Excluir Display
               </p>
               <p className="mt-1 max-w-3xl text-sm text-neutral-500 dark:text-neutral-400">
-                Exclui definitivamente o cadastro, a credencial, configurações,
-                telemetria e vínculos deste Display. Playlists, mídias e
+                Exclui definitivamente o cadastro, configurações e vínculos
+                deste Display e invalida uma eventual TV. Playlists, mídias e
                 Listagens de Produtos compartilhadas serão preservadas.
               </p>
             </div>
@@ -1565,6 +1595,28 @@ export default function DisplayDetailsPage() {
         loading={unlinking}
         onCancel={() => setUnlinkOpen(false)}
         onConfirm={() => void unlink()}
+      />
+      <DisplayPairingModal
+        open={pairingOpen}
+        token={token}
+        display={display}
+        onClose={() => setPairingOpen(false)}
+        onLinked={() => {
+          setPairingOpen(false);
+          void displaysApi
+            .get(token, display.id)
+            .then((updated) => {
+              setDisplay(updated);
+              setForm(formFromDisplay(updated));
+            })
+            .catch((cause) => {
+              toast.error(
+                cause instanceof Error
+                  ? cause.message
+                  : "A TV foi vinculada, mas não foi possível atualizar a tela.",
+              );
+            });
+        }}
       />
       <ConfirmModal
         open={deleteOpen}

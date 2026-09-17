@@ -1,4 +1,4 @@
-import AddLinkIcon from "@mui/icons-material/AddLink";
+import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TvIcon from "@mui/icons-material/Tv";
@@ -25,11 +25,11 @@ import {
   formatPercentage,
   storageHealthClassName,
 } from "./diagnostics-presentation";
-import DisplayPairingModal from "./DisplayPairingModal";
+import DisplayCreateModal from "./DisplayCreateModal";
 import type { DisplayListItem, DisplayStatus } from "./types";
 
 const VIEW_PERMISSION = "displays:consultar";
-const LINK_PERMISSION = "displays:vincular";
+const EDIT_PERMISSION = "displays:editar";
 
 function formatDateTime(value: string | null) {
   return value ? new Date(value).toLocaleString("pt-BR") : "-";
@@ -37,22 +37,14 @@ function formatDateTime(value: string | null) {
 
 function statusLabel(status: DisplayStatus) {
   if (status === "LINKED") return "Vinculado";
-  if (status === "PENDING") return "Aguardando vínculo";
-  if (status === "UNLINKED") return "Desvinculado";
-  return "Código expirado";
+  return "Não vinculado";
 }
 
 function statusClassName(status: DisplayStatus) {
   if (status === "LINKED") {
     return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200";
   }
-  if (status === "PENDING") {
-    return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200";
-  }
-  if (status === "UNLINKED") {
-    return "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200";
-  }
-  return "border-neutral-300 bg-neutral-100 text-neutral-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300";
+  return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200";
 }
 
 export default function DisplaysPage() {
@@ -61,12 +53,13 @@ export default function DisplaysPage() {
   const [rows, setRows] = useState<DisplayListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pairingOpen, setPairingOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const permissionBag = useMemo(
     () => (permissions ?? []) as PermissionBag,
     [permissions],
   );
-  const canLink = userId === 0 || hasPermission(permissionBag, LINK_PERMISSION);
+  const canCreate =
+    userId === 0 || hasPermission(permissionBag, EDIT_PERMISSION);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,11 +100,18 @@ export default function DisplaysPage() {
                 {row.name || "Display sem nome"}
               </p>
               <p className="truncate font-mono text-xs text-neutral-500 dark:text-neutral-400">
-                {row.deviceIdentifierMasked}
+                {row.device?.identifierMasked ?? "Sem TV vinculada"}
               </p>
             </div>
           </div>
         ),
+      },
+      {
+        key: "store",
+        header: "Loja",
+        width: 190,
+        sortable: true,
+        cell: (row) => row.store?.name ?? "Não configurada",
       },
       {
         key: "status",
@@ -182,7 +182,7 @@ export default function DisplaysPage() {
       },
       {
         key: "createdAt",
-        header: "Solicitado em",
+        header: "Criado em",
         width: 210,
         sortable: true,
         cell: (row) => formatDateTime(row.createdAt),
@@ -215,7 +215,8 @@ export default function DisplaysPage() {
         <div>
           <h2 className="text-lg font-semibold">Displays cadastrados</h2>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Vincule televisões usando o código temporário exibido no aparelho.
+            Cadastre e configure posições lógicas; a televisão pode ser
+            vinculada depois.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -229,14 +230,14 @@ export default function DisplaysPage() {
           >
             Atualizar
           </DefaultButton>
-          {canLink && (
+          {canCreate && (
             <DefaultButton
               type="button"
               className="text-sm"
-              onClick={() => setPairingOpen(true)}
-              iconLeft={<AddLinkIcon fontSize="small" />}
+              onClick={() => setCreateOpen(true)}
+              iconLeft={<AddIcon fontSize="small" />}
             >
-              Vincular Display
+              Novo Display
             </DefaultButton>
           )}
         </div>
@@ -268,13 +269,13 @@ export default function DisplaysPage() {
         />
       </div>
 
-      <DisplayPairingModal
-        open={pairingOpen}
+      <DisplayCreateModal
+        open={createOpen}
         token={token}
-        onClose={() => setPairingOpen(false)}
-        onLinked={() => {
-          setPairingOpen(false);
-          void load();
+        onClose={() => setCreateOpen(false)}
+        onCreated={(display) => {
+          setCreateOpen(false);
+          navigate(`/configuracoes/displays/${display.id}`);
         }}
       />
     </div>

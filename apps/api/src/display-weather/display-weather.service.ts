@@ -42,8 +42,13 @@ export class DisplayWeatherService {
     const display = await this.prisma.display.findFirst({
       where: {
         id: principal.displayId,
-        status: "LINKED",
-        credentialVersion: principal.credentialVersion,
+        device: {
+          is: {
+            id: principal.deviceId,
+            status: "LINKED",
+            credentialVersion: principal.credentialVersion,
+          },
+        },
       },
       select: {
         locationState: true,

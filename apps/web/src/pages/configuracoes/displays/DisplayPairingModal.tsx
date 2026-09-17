@@ -12,6 +12,7 @@ import type { DisplayListItem, DisplayPairingLookup } from "./types";
 type DisplayPairingModalProps = {
   open: boolean;
   token: string | null;
+  display: Pick<DisplayListItem, "id" | "name">;
   onClose: () => void;
   onLinked: (display: DisplayListItem) => void;
 };
@@ -29,18 +30,17 @@ function formatCodeInput(value: string) {
 export default function DisplayPairingModal({
   open,
   token,
+  display,
   onClose,
   onLinked,
 }: DisplayPairingModalProps) {
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
   const [found, setFound] = useState<DisplayPairingLookup | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setCode("");
-    setName("");
     setFound(null);
     setLoading(false);
   }, [open]);
@@ -56,8 +56,7 @@ export default function DisplayPairingModal({
 
   if (!open) return null;
 
-  async function handleLookup(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleLookup() {
     if (code.replace("-", "").length !== 6) {
       toast.error("Informe os seis caracteres exibidos na televisão.");
       return;
@@ -77,20 +76,12 @@ export default function DisplayPairingModal({
     }
   }
 
-  async function handleLink(event: React.FormEvent) {
-    event.preventDefault();
-    if (!name.trim()) {
-      toast.error("Informe o nome do Display.");
-      return;
-    }
+  async function handleLink() {
     setLoading(true);
     try {
-      const display = await displaysApi.link(token, {
-        code,
-        name: name.trim(),
-      });
-      toast.success("Display vinculado com sucesso.");
-      onLinked(display);
+      const linkedDisplay = await displaysApi.link(token, display.id, { code });
+      toast.success("TV vinculada com sucesso.");
+      onLinked(linkedDisplay);
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -119,12 +110,12 @@ export default function DisplayPairingModal({
               id="display-pairing-title"
               className="text-lg font-semibold text-neutral-900 dark:text-white"
             >
-              Vincular Display
+              Vincular TV
             </h2>
             <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
               {found
-                ? "Dê um nome ao equipamento e confirme o vínculo."
-                : "Digite o código exibido na televisão."}
+                ? `Confirme que esta TV deve executar a configuração de “${display.name}”.`
+                : `Digite o código exibido na TV que será vinculada a “${display.name}”.`}
             </p>
           </div>
           <button
@@ -139,7 +130,7 @@ export default function DisplayPairingModal({
         </div>
 
         {!found ? (
-          <form onSubmit={handleLookup} className="space-y-5 p-5">
+          <div className="space-y-5 p-5">
             <DefaultInput
               label="Código de vinculação"
               value={code}
@@ -169,7 +160,8 @@ export default function DisplayPairingModal({
                 Cancelar
               </DefaultButton>
               <DefaultButton
-                type="submit"
+                type="button"
+                onClick={() => void handleLookup()}
                 className="text-sm"
                 disabled={loading || code.replace("-", "").length !== 6}
                 iconLeft={<LinkIcon fontSize="small" />}
@@ -177,9 +169,9 @@ export default function DisplayPairingModal({
                 {loading ? "Localizando..." : "Continuar"}
               </DefaultButton>
             </div>
-          </form>
+          </div>
         ) : (
-          <form onSubmit={handleLink} className="space-y-5 p-5">
+          <div className="space-y-5 p-5">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircleOutlineIcon fontSize="small" />
@@ -194,16 +186,6 @@ export default function DisplayPairingModal({
               </p>
             </div>
 
-            <DefaultInput
-              label="Nome do Display"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: TV Padaria"
-              maxLength={120}
-              required
-              autoFocus
-            />
-
             <div className="flex flex-col-reverse justify-end gap-2 border-t border-neutral-200 pt-4 sm:flex-row dark:border-white/10">
               <DefaultButton
                 type="button"
@@ -216,15 +198,16 @@ export default function DisplayPairingModal({
                 Alterar código
               </DefaultButton>
               <DefaultButton
-                type="submit"
+                type="button"
+                onClick={() => void handleLink()}
                 className="text-sm"
-                disabled={loading || !name.trim()}
+                disabled={loading}
                 iconLeft={<LinkIcon fontSize="small" />}
               >
                 {loading ? "Vinculando..." : "Confirmar vínculo"}
               </DefaultButton>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </div>

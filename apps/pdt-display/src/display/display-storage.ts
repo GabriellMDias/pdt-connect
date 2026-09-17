@@ -57,18 +57,33 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isPendingPairingSession(
+function normalizePendingPairingSession(
   value: unknown,
-): value is PendingPairingSession {
-  return (
-    isObject(value) &&
-    typeof value.displayId === "string" &&
-    typeof value.deviceIdentifier === "string" &&
-    typeof value.pairingCode === "string" &&
-    typeof value.pairingToken === "string" &&
-    typeof value.expiresAt === "string" &&
-    Number.isFinite(Date.parse(value.expiresAt))
-  );
+): PendingPairingSession | null {
+  if (!isObject(value)) return null;
+  const deviceId =
+    typeof value.deviceId === "string"
+      ? value.deviceId
+      : typeof value.displayId === "string"
+        ? value.displayId
+        : null;
+  if (
+    !deviceId ||
+    typeof value.deviceIdentifier !== "string" ||
+    typeof value.pairingCode !== "string" ||
+    typeof value.pairingToken !== "string" ||
+    typeof value.expiresAt !== "string" ||
+    !Number.isFinite(Date.parse(value.expiresAt))
+  ) {
+    return null;
+  }
+  return {
+    deviceId,
+    deviceIdentifier: value.deviceIdentifier,
+    pairingCode: value.pairingCode,
+    pairingToken: value.pairingToken,
+    expiresAt: value.expiresAt,
+  };
 }
 
 function isLinkedDisplayCredential(
@@ -171,8 +186,23 @@ export async function getOrCreateDeviceIdentifier(): Promise<string> {
   return generated;
 }
 
-export function getPendingPairingSession() {
-  return readJson(storageKeys.pairingSession, isPendingPairingSession);
+export async function getPendingPairingSession() {
+  const raw = await read(storageKeys.pairingSession);
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const normalized = normalizePendingPairingSession(parsed);
+    if (normalized) {
+      if (!isObject(parsed) || parsed.deviceId !== normalized.deviceId) {
+        await write(storageKeys.pairingSession, JSON.stringify(normalized));
+      }
+      return normalized;
+    }
+  } catch {
+    // A entrada corrompida e removida abaixo para permitir recuperação.
+  }
+  await remove(storageKeys.pairingSession);
+  return null;
 }
 
 export async function savePendingPairingSession(

@@ -35,8 +35,8 @@ model User {
   spedRuleTestRuns            SpedRuleTestRun[]
   mobileDevicesProvisioned    MobileDevice[]               @relation("MobileDeviceProvisioner")
   mobileDeviceAuditEvents     MobileDeviceAuditEvent[]     @relation("MobileDeviceAuditActor")
-  displaysLinked              Display[]                    @relation("DisplayLinkedByUser")
-  displaysUnlinked            Display[]                    @relation("DisplayUnlinkedByUser")
+  displayDevicesLinked        DisplayDevice[]              @relation("DisplayDeviceLinkedByUser")
+  displayDevicesUnlinked      DisplayDevice[]              @relation("DisplayDeviceUnlinkedByUser")
 }
 
 model Store {
@@ -130,8 +130,37 @@ enum DisplayProductListingStatus {
 }
 
 model Display {
+  id                        String                            @id @default(uuid()) @db.Uuid
+  name                      String
+  createdAt                 DateTime                          @default(now())
+  updatedAt                 DateTime                          @updatedAt
+  storeId                   Int?
+  locationState             String?                           @db.Char(2)
+  locationCityCode          Int?
+  locationCityName          String?
+  timeZone                  String?
+  listTransitionSeconds     Int                               @default(15)
+  promoTransitionSeconds    Int                               @default(10)
+  theme                     DisplayTheme                      @default(DEFAULT)
+  footerText                String?
+  verticalLayout            Boolean                           @default(false)
+  showLogo                  Boolean                           @default(true)
+  promotionalOnly           Boolean                           @default(false)
+  showNews                  Boolean                           @default(false)
+  configurationRevision     Int                               @default(1)
+  contentRevision           Int                               @default(1)
+  device                    DisplayDevice?
+  store                     Store?                            @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  playlistAssignments       DisplayMediaPlaylistAssignment[]
+  productListingAssignments DisplayProductListingAssignment[]
+
+  @@index([createdAt])
+  @@index([storeId])
+  @@index([locationState, locationCityCode])
+}
+
+model DisplayDevice {
   id                      String            @id @default(uuid()) @db.Uuid
-  name                    String?
   deviceIdentifier        String            @unique @db.Uuid
   status                  DisplayLinkStatus @default(PENDING)
   pairingCodeHash         String?           @unique
@@ -141,44 +170,26 @@ model Display {
   credentialHash          String?           @unique
   credentialVersion       Int               @default(1)
   credentialIssuedAt      DateTime?
+  displayId               String?           @unique @db.Uuid
   createdAt               DateTime          @default(now())
   updatedAt               DateTime          @updatedAt
   linkedAt                DateTime?
   lastSeenAt              DateTime?
   linkedByUserId          Int?
-  storeId                 Int?
-  locationState           String?           @db.Char(2)
-  locationCityCode        Int?
-  locationCityName        String?
-  timeZone                String?
-  listTransitionSeconds   Int               @default(15)
-  promoTransitionSeconds  Int               @default(10)
-  theme                   DisplayTheme      @default(DEFAULT)
-  footerText              String?
-  verticalLayout          Boolean           @default(false)
-  showLogo                Boolean           @default(true)
-  promotionalOnly         Boolean           @default(false)
-  showNews                Boolean           @default(false)
-  configurationRevision   Int               @default(1)
-  contentRevision         Int               @default(1)
   unlinkedAt              DateTime?
   unlinkedByUserId        Int?
 
-  linkedByUser              User?                             @relation("DisplayLinkedByUser", fields: [linkedByUserId], references: [id], onDelete: SetNull)
-  unlinkedByUser            User?                             @relation("DisplayUnlinkedByUser", fields: [unlinkedByUserId], references: [id], onDelete: SetNull)
-  store                     Store?                            @relation(fields: [storeId], references: [id], onDelete: SetNull)
-  telemetry                 DisplayTelemetry?
-  playlistAssignments       DisplayMediaPlaylistAssignment[]
-  productListingAssignments DisplayProductListingAssignment[]
+  display        Display?          @relation(fields: [displayId], references: [id], onDelete: SetNull)
+  linkedByUser   User?             @relation("DisplayDeviceLinkedByUser", fields: [linkedByUserId], references: [id], onDelete: SetNull)
+  unlinkedByUser User?             @relation("DisplayDeviceUnlinkedByUser", fields: [unlinkedByUserId], references: [id], onDelete: SetNull)
+  telemetry      DisplayTelemetry?
 
   @@index([status, createdAt])
   @@index([lastSeenAt])
-  @@index([storeId])
-  @@index([locationState, locationCityCode])
 }
 
 model DisplayTelemetry {
-  displayId                   String                   @id @db.Uuid
+  deviceId                    String                   @id @db.Uuid
   receivedAt                  DateTime                 @default(now())
   lastHeartbeatAt             DateTime
   lastConfigurationSyncAt     DateTime?
@@ -271,7 +282,7 @@ model DisplayTelemetry {
   updaterState                DisplayUpdaterState?
   updaterLastError            String?
 
-  display Display @relation(fields: [displayId], references: [id], onDelete: Cascade)
+  device DisplayDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
   @@index([lastHeartbeatAt])
 }

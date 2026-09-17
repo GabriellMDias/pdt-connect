@@ -1,11 +1,11 @@
-export type DisplayStatus = "PENDING" | "LINKED" | "UNLINKED" | "EXPIRED";
+export type DisplayStatus = "LINKED" | "UNLINKED";
 
 export type DeleteDisplayResponse = {
   id: string;
   name: string | null;
   deleted: true;
   removed: {
-    telemetry: number;
+    removedDevices: number;
     playlistAssignments: number;
     productListingAssignments: number;
   };
@@ -16,7 +16,7 @@ export type DisplayTheme =
   | "ROTISSERIE"
   | "PRODUCE"
   | "BUTCHERY";
-export type DisplayConnectionStatus = "ONLINE" | "OFFLINE";
+export type DisplayConnectionStatus = "ONLINE" | "OFFLINE" | "NOT_LINKED";
 export type DisplayStorageHealth =
   | "HEALTHY"
   | "ATTENTION"
@@ -37,17 +37,24 @@ export type DisplayDiagnosticsSummary = {
 export type DisplayListItem = {
   id: string;
   name: string | null;
-  deviceIdentifier: string;
-  deviceIdentifierMasked: string;
   status: DisplayStatus;
   createdAt: string;
   linkedAt: string | null;
   lastSeenAt: string | null;
+  store: { id: number; name: string } | null;
+  device: {
+    id: string;
+    identifier: string;
+    identifierMasked: string;
+    credentialVersion: number;
+    linkedAt: string | null;
+    lastSeenAt: string | null;
+  } | null;
   diagnostics: DisplayDiagnosticsSummary;
 };
 
 export type DisplayPairingLookup = {
-  displayId: string;
+  deviceId: string;
   deviceIdentifier: string;
   deviceIdentifierMasked: string;
   status: "PENDING";
@@ -176,10 +183,9 @@ export type DisplayPlaylistScheduleInput = {
 
 export type DisplayDetail = DisplayListItem & {
   updatedAt: string;
-  credentialVersion: number;
+  credentialVersion: number | null;
   configurationRevision: number;
   contentRevision: number;
-  unlinkedAt: string | null;
   configuration: DisplayConfiguration;
   diagnostics: DisplayDiagnosticsSummary & {
     device: {

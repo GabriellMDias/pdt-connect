@@ -18,6 +18,7 @@ import {
   DISPLAY_ONLINE_THRESHOLD_MS,
 } from "./display.constants";
 import { DisplayHeartbeatDto } from "./dto/display-heartbeat.dto";
+import { CreateDisplayDto } from "./dto/create-display.dto";
 import { InitiateDisplayPairingDto } from "./dto/initiate-display-pairing.dto";
 import { LinkDisplayDto } from "./dto/link-display.dto";
 import { LookupDisplayPairingDto } from "./dto/lookup-display-pairing.dto";
@@ -30,7 +31,7 @@ const PAIRING_CODE_LENGTH = 6;
 const MAX_CODE_GENERATION_ATTEMPTS = 8;
 
 type DisplayTelemetryRecord = {
-  displayId: string;
+  deviceId: string;
   receivedAt: Date;
   lastHeartbeatAt: Date;
   lastConfigurationSyncAt: Date | null;
@@ -125,13 +126,7 @@ type DisplayTelemetryRecord = {
   updateAvailable: boolean | null;
   availableAppVersion: string | null;
   availableAppBuild: number | null;
-  updaterState:
-    | "IDLE"
-    | "AVAILABLE"
-    | "DOWNLOADING"
-    | "READY"
-    | "ERROR"
-    | null;
+  updaterState: "IDLE" | "AVAILABLE" | "DOWNLOADING" | "READY" | "ERROR" | null;
   updaterLastError: string | null;
 };
 
@@ -181,18 +176,18 @@ export class DisplayService {
       const expiresAt = new Date(now.getTime() + this.pairingCodeTtlMs);
 
       try {
-        const display = await this.prisma.$transaction(async (tx) => {
+        const device = await this.prisma.$transaction(async (tx) => {
           // Prisma's pg adapter cannot deserialize PostgreSQL's native `void`
           // result, so cast the advisory-lock result before reading it.
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${deviceIdentifier}, 0))::text`;
-          const existing = await tx.display.findUnique({
+          const existing = await tx.displayDevice.findUnique({
             where: { deviceIdentifier },
           });
 
           if (existing?.status === "LINKED") {
             throw new ConflictException({
               code: "display_already_linked",
-              message: "Este Display ja esta vinculado.",
+              message: "Este dispositivo ja esta vinculado.",
             });
           }
 
@@ -206,23 +201,26 @@ export class DisplayService {
           };
 
           return existing
-            ? tx.display.update({ where: { id: existing.id }, data })
-            : tx.display.create({
+            ? tx.displayDevice.update({ where: { id: existing.id }, data })
+            : tx.displayDevice.create({
                 data: {
                   deviceIdentifier,
-                  ...DISPLAY_CONFIGURATION_DEFAULTS,
                   ...data,
                 },
               });
         });
 
         return {
-          displayId: display.id,
-          deviceIdentifier: display.deviceIdentifier,
+          deviceId: device.id,
+          // Compatibilidade com APKs anteriores: neste estado pendente o valor
+          // identifica o aparelho, não um Display lógico. Remover somente após
+          // a atualização da base instalada.
+          displayId: device.id,
+          deviceIdentifier: device.deviceIdentifier,
           status: "PENDING" as const,
           pairingCode: this.formatPairingCode(normalizedCode),
           pairingToken,
-          expiresAt: display.pairingCodeExpiresAt,
+          expiresAt: device.pairingCodeExpiresAt,
           serverTime: now,
         };
       } catch (error) {
@@ -244,35 +242,38 @@ export class DisplayService {
   }
 
   async getPairingStatus(deviceIdentifier: string, pairingToken?: string) {
-    const display = await this.prisma.display.findUnique({
+    const device = await this.prisma.displayDevice.findUnique({
       where: { deviceIdentifier: deviceIdentifier.toLowerCase() },
+      include: { display: { select: { id: true, name: true } } },
     });
-    this.assertPairingSession(display, pairingToken);
+    this.assertPairingSession(device, pairingToken);
 
     const now = new Date();
-    await this.prisma.display.update({
-      where: { id: display!.id },
+    await this.prisma.displayDevice.update({
+      where: { id: device!.id },
       data: { lastSeenAt: now },
     });
 
-    if (display!.status === "PENDING") {
+    if (device!.status === "PENDING") {
       const expired =
-        !display!.pairingCodeExpiresAt || display!.pairingCodeExpiresAt <= now;
+        !device!.pairingCodeExpiresAt || device!.pairingCodeExpiresAt <= now;
       return {
-        displayId: display!.id,
-        deviceIdentifier: display!.deviceIdentifier,
+        deviceId: device!.id,
+        displayId: device!.id,
+        deviceIdentifier: device!.deviceIdentifier,
         status: expired ? ("EXPIRED" as const) : ("PENDING" as const),
         linked: false,
-        expiresAt: display!.pairingCodeExpiresAt,
+        expiresAt: device!.pairingCodeExpiresAt,
         serverTime: now,
       };
     }
 
     if (
-      !display!.pairingSessionExpiresAt ||
-      display!.pairingSessionExpiresAt <= now ||
-      !display!.credentialHash ||
-      !display!.credentialIssuedAt
+      !device!.pairingSessionExpiresAt ||
+      device!.pairingSessionExpiresAt <= now ||
+      !device!.credentialHash ||
+      !device!.credentialIssuedAt ||
+      !device!.display
     ) {
       throw new UnauthorizedException({
         code: "display_pairing_session_expired",
@@ -281,68 +282,93 @@ export class DisplayService {
     }
 
     return {
-      displayId: display!.id,
-      deviceIdentifier: display!.deviceIdentifier,
-      name: display!.name,
+      displayId: device!.display.id,
+      deviceId: device!.id,
+      deviceIdentifier: device!.deviceIdentifier,
+      name: device!.display.name,
       status: "LINKED" as const,
       linked: true,
-      linkedAt: display!.linkedAt,
+      linkedAt: device!.linkedAt,
       deviceToken: this.buildDeviceCredential(
-        display!.id,
-        display!.credentialVersion,
+        device!.id,
+        device!.credentialVersion,
       ),
       serverTime: now,
     };
   }
 
   async lookupPairing(dto: LookupDisplayPairingDto) {
-    const display = await this.findByPairingCode(dto.code);
-    this.assertCodeCanBeLinked(display);
+    const device = await this.findByPairingCode(dto.code);
+    this.assertCodeCanBeLinked(device);
     return {
-      displayId: display.id,
-      deviceIdentifier: display.deviceIdentifier,
-      deviceIdentifierMasked: this.maskIdentifier(display.deviceIdentifier),
+      deviceId: device.id,
+      deviceIdentifier: device.deviceIdentifier,
+      deviceIdentifierMasked: this.maskIdentifier(device.deviceIdentifier),
       status: "PENDING" as const,
-      createdAt: display.createdAt,
-      expiresAt: display.pairingCodeExpiresAt,
+      createdAt: device.createdAt,
+      expiresAt: device.pairingCodeExpiresAt,
     };
   }
 
-  async linkDisplay(userId: number, dto: LinkDisplayDto) {
-    const display = await this.findByPairingCode(dto.code);
-    this.assertCodeCanBeLinked(display);
+  async linkDisplay(displayId: string, userId: number, dto: LinkDisplayDto) {
+    const device = await this.findByPairingCode(dto.code);
+    this.assertCodeCanBeLinked(device);
 
     const now = new Date();
     const pairingSessionExpiresAt = new Date(
       now.getTime() + this.pairingDeliveryTtlMs,
     );
     const deviceToken = this.buildDeviceCredential(
-      display.id,
-      display.credentialVersion,
+      device.id,
+      device.credentialVersion,
     );
     const credentialHash = this.hashDeviceCredential(deviceToken);
 
     const linked = await this.prisma.$transaction(async (tx) => {
-      const claimed = await tx.display.updateMany({
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${displayId}, 0))::text`;
+      const display = await tx.display.findUnique({
+        where: { id: displayId },
+        select: { id: true, device: { select: { id: true } } },
+      });
+      if (!display) throw this.displayNotFound();
+      if (display.device) {
+        throw new ConflictException({
+          code: "display_already_linked",
+          message: "Este Display ja possui uma TV vinculada.",
+        });
+      }
+
+      const claimed = await tx.displayDevice.updateMany({
         where: {
-          id: display.id,
+          id: device.id,
           status: "PENDING",
-          pairingCodeHash: display.pairingCodeHash,
+          displayId: null,
+          pairingCodeHash: device.pairingCodeHash,
           pairingCodeExpiresAt: { gt: now },
         },
         data: {
-          name: dto.name ?? display.name ?? null,
           status: "LINKED",
+          displayId,
           linkedAt: now,
           linkedByUserId: userId,
+          unlinkedAt: null,
+          unlinkedByUserId: null,
           credentialHash,
           credentialIssuedAt: now,
+          pairingCodeHash: null,
+          pairingCodeExpiresAt: null,
           pairingSessionExpiresAt,
         },
       });
 
       if (claimed.count !== 1) return null;
-      return tx.display.findUnique({ where: { id: display.id } });
+      return tx.display.findUnique({
+        where: { id: displayId },
+        include: {
+          store: true,
+          device: { include: { telemetry: true } },
+        },
+      });
     });
 
     if (!linked) {
@@ -352,13 +378,21 @@ export class DisplayService {
       });
     }
 
-    return this.toDisplayListItem(linked);
+    return this.toDisplayListItem(linked!);
+  }
+
+  async createDisplay(dto: CreateDisplayDto) {
+    const display = await this.prisma.display.create({
+      data: { name: dto.name, ...DISPLAY_CONFIGURATION_DEFAULTS },
+      include: { device: { include: { telemetry: true } } },
+    });
+    return this.toDisplayDetails(display);
   }
 
   async listDisplays() {
     const displays = await this.prisma.display.findMany({
-      orderBy: [{ linkedAt: "desc" }, { createdAt: "desc" }],
-      include: { telemetry: true },
+      orderBy: [{ createdAt: "desc" }],
+      include: { device: { include: { telemetry: true } }, store: true },
     });
     return displays.map((display) => this.toDisplayListItem(display));
   }
@@ -370,7 +404,7 @@ export class DisplayService {
         store: {
           select: { id: true, storeName: true, description: true },
         },
-        telemetry: true,
+        device: { include: { telemetry: true } },
       },
     });
     if (!display) throw this.displayNotFound();
@@ -436,31 +470,35 @@ export class DisplayService {
   ) {
     const existing = await this.prisma.display.findUnique({
       where: { id: displayId },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        device: { select: { id: true, credentialVersion: true } },
+      },
     });
     if (!existing) throw this.displayNotFound();
-    if (existing.status !== "LINKED") {
+    if (!existing.device) {
       throw new ConflictException({
         code: "display_not_linked",
         message: "Este Display nao esta vinculado.",
       });
     }
 
-    const unlinked = await this.prisma.display.updateMany({
+    const unlinked = await this.prisma.displayDevice.updateMany({
       where: {
-        id: displayId,
+        id: existing.device.id,
+        displayId,
         status: "LINKED",
         credentialVersion: dto.expectedCredentialVersion,
       },
       data: {
         status: "UNLINKED",
+        displayId: null,
         pairingCodeHash: null,
         pairingCodeExpiresAt: null,
         pairingSecretHash: null,
         pairingSessionExpiresAt: null,
         credentialHash: null,
         credentialVersion: { increment: 1 },
-        configurationRevision: { increment: 1 },
         unlinkedAt: new Date(),
         unlinkedByUserId: userId,
       },
@@ -485,7 +523,10 @@ export class DisplayService {
       });
       if (!existing) throw this.displayNotFound();
 
-      const telemetry = await tx.displayTelemetry.deleteMany({
+      // Excluir o Display continua sendo a operação destrutiva: remove também
+      // o vínculo físico e sua telemetria (cascade). Uma nova solicitação da
+      // mesma TV recriará um dispositivo pendente sem herdar o histórico.
+      const removedDevices = await tx.displayDevice.deleteMany({
         where: { displayId },
       });
       const playlistAssignments =
@@ -508,7 +549,7 @@ export class DisplayService {
         name: existing.name,
         deleted: true as const,
         removed: {
-          telemetry: telemetry.count,
+          removedDevices: removedDevices.count,
           playlistAssignments: playlistAssignments.count,
           productListingAssignments: productListingAssignments.count,
         },
@@ -522,17 +563,18 @@ export class DisplayService {
     if (!rawToken.startsWith("pdt_display_")) {
       throw this.invalidCredential();
     }
-    const display = await this.prisma.display.findUnique({
+    const device = await this.prisma.displayDevice.findUnique({
       where: { credentialHash: this.hashDeviceCredential(rawToken) },
     });
-    if (!display || display.status !== "LINKED") {
+    if (!device || device.status !== "LINKED" || !device.displayId) {
       throw this.invalidCredential();
     }
     return {
       type: "display",
-      displayId: display.id,
-      deviceIdentifier: display.deviceIdentifier,
-      credentialVersion: display.credentialVersion,
+      displayId: device.displayId,
+      deviceId: device.id,
+      deviceIdentifier: device.deviceIdentifier,
+      credentialVersion: device.credentialVersion,
     };
   }
 
@@ -540,9 +582,10 @@ export class DisplayService {
     const lastSeenAt = new Date();
     const telemetryData = this.telemetryUpdateData(dto, lastSeenAt);
     const accepted = await this.prisma.$transaction(async (tx) => {
-      const heartbeat = await tx.display.updateMany({
+      const heartbeat = await tx.displayDevice.updateMany({
         where: {
-          id: principal.displayId,
+          id: principal.deviceId,
+          displayId: principal.displayId,
           status: "LINKED",
           credentialVersion: principal.credentialVersion,
         },
@@ -551,9 +594,9 @@ export class DisplayService {
       if (heartbeat.count !== 1) return false;
 
       await tx.displayTelemetry.upsert({
-        where: { displayId: principal.displayId },
+        where: { deviceId: principal.deviceId },
         create: {
-          displayId: principal.displayId,
+          deviceId: principal.deviceId,
           ...telemetryData,
         },
         update: telemetryData,
@@ -572,9 +615,10 @@ export class DisplayService {
   async getDeviceConfiguration(principal: DisplayPrincipal) {
     const lastSeenAt = new Date();
     const display = await this.prisma.$transaction(async (tx) => {
-      const validCredential = await tx.display.updateMany({
+      const validCredential = await tx.displayDevice.updateMany({
         where: {
-          id: principal.displayId,
+          id: principal.deviceId,
+          displayId: principal.displayId,
           status: "LINKED",
           credentialVersion: principal.credentialVersion,
         },
@@ -592,7 +636,7 @@ export class DisplayService {
       });
     });
 
-    if (!display || display.status !== "LINKED") {
+    if (!display) {
       throw this.invalidCredential();
     }
 
@@ -629,7 +673,7 @@ export class DisplayService {
 
   private async findByPairingCode(code: string) {
     const pairingCodeHash = this.hashPairingCode(this.normalizeCode(code));
-    const display = await this.prisma.display.findUnique({
+    const display = await this.prisma.displayDevice.findUnique({
       where: { pairingCodeHash },
     });
     if (!display) {
@@ -776,45 +820,53 @@ export class DisplayService {
 
   private toDisplayListItem(display: {
     id: string;
-    name: string | null;
-    deviceIdentifier: string;
-    status: "PENDING" | "LINKED" | "UNLINKED";
-    pairingCodeExpiresAt: Date | null;
+    name: string;
     createdAt: Date;
-    linkedAt: Date | null;
-    lastSeenAt: Date | null;
-    telemetry?: DisplayTelemetryRecord | null;
+    store?: {
+      id: number;
+      storeName: string | null;
+      description: string | null;
+    } | null;
+    device?: {
+      id: string;
+      deviceIdentifier: string;
+      credentialVersion: number;
+      linkedAt: Date | null;
+      lastSeenAt: Date | null;
+      telemetry?: DisplayTelemetryRecord | null;
+    } | null;
   }) {
-    const status =
-      display.status === "PENDING" &&
-      (!display.pairingCodeExpiresAt ||
-        display.pairingCodeExpiresAt <= new Date())
-        ? ("EXPIRED" as const)
-        : display.status;
+    const device = display.device ?? null;
+    const linked = device !== null;
     return {
       id: display.id,
       name: display.name,
-      deviceIdentifier: display.deviceIdentifier,
-      deviceIdentifierMasked: this.maskIdentifier(display.deviceIdentifier),
-      status,
+      status: linked ? ("LINKED" as const) : ("UNLINKED" as const),
       createdAt: display.createdAt,
-      linkedAt: display.linkedAt,
-      lastSeenAt: display.lastSeenAt,
-      diagnostics: this.toDiagnosticsSummary(display.status, display.telemetry),
+      linkedAt: device?.linkedAt ?? null,
+      lastSeenAt: device?.lastSeenAt ?? null,
+      store: display.store
+        ? { id: display.store.id, name: this.storeName(display.store) }
+        : null,
+      device: device
+        ? {
+            id: device.id,
+            identifier: device.deviceIdentifier,
+            identifierMasked: this.maskIdentifier(device.deviceIdentifier),
+            credentialVersion: device.credentialVersion,
+            linkedAt: device.linkedAt,
+            lastSeenAt: device.lastSeenAt,
+          }
+        : null,
+      diagnostics: this.toDiagnosticsSummary(linked, device?.telemetry),
     };
   }
 
   private toDisplayDetails(display: {
     id: string;
-    name: string | null;
-    deviceIdentifier: string;
-    status: "PENDING" | "LINKED" | "UNLINKED";
-    pairingCodeExpiresAt: Date | null;
-    credentialVersion: number;
+    name: string;
     createdAt: Date;
     updatedAt: Date;
-    linkedAt: Date | null;
-    lastSeenAt: Date | null;
     locationState: string | null;
     locationCityCode: number | null;
     locationCityName: string | null;
@@ -829,21 +881,28 @@ export class DisplayService {
     showNews: boolean;
     configurationRevision: number;
     contentRevision: number;
-    unlinkedAt: Date | null;
     storeId: number | null;
     store?: {
       id: number;
       storeName: string | null;
       description: string | null;
     } | null;
-    telemetry?: DisplayTelemetryRecord | null;
+    device?: {
+      id: string;
+      deviceIdentifier: string;
+      credentialVersion: number;
+      linkedAt: Date | null;
+      lastSeenAt: Date | null;
+      telemetry?: DisplayTelemetryRecord | null;
+    } | null;
   }) {
+    const device = display.device ?? null;
     return {
       ...this.toDisplayListItem(display),
       updatedAt: display.updatedAt,
-      credentialVersion: display.credentialVersion,
+      credentialVersion: device?.credentialVersion ?? null,
       configurationRevision: display.configurationRevision,
-      unlinkedAt: display.unlinkedAt,
+      contentRevision: display.contentRevision,
       configuration: {
         storeId: display.storeId,
         store: display.store
@@ -866,9 +925,9 @@ export class DisplayService {
         showNews: display.showNews,
       },
       diagnostics: this.toDiagnostics(
-        display.status,
+        device !== null,
         display.contentRevision,
-        display.telemetry,
+        device?.telemetry,
       ),
     };
   }
@@ -876,7 +935,7 @@ export class DisplayService {
   private telemetryUpdateData(
     dto: DisplayHeartbeatDto,
     receivedAt: Date,
-  ): Omit<Prisma.DisplayTelemetryUncheckedCreateInput, "displayId"> {
+  ): Omit<Prisma.DisplayTelemetryUncheckedCreateInput, "deviceId"> {
     const configurationSyncAt = this.acceptedClientDate(
       dto.lastConfigurationSyncAt,
       receivedAt,
@@ -1220,13 +1279,17 @@ export class DisplayService {
   }
 
   private toDiagnosticsSummary(
-    status: "PENDING" | "LINKED" | "UNLINKED",
+    linked: boolean,
     telemetry?: DisplayTelemetryRecord | null,
   ) {
-    const online = this.isDisplayOnline(status, telemetry?.lastHeartbeatAt);
+    const online = this.isDisplayOnline(linked, telemetry?.lastHeartbeatAt);
     const storage = this.storageDiagnostics(telemetry);
     return {
-      connectionStatus: online ? ("ONLINE" as const) : ("OFFLINE" as const),
+      connectionStatus: !linked
+        ? ("NOT_LINKED" as const)
+        : online
+          ? ("ONLINE" as const)
+          : ("OFFLINE" as const),
       online,
       appVersion: telemetry?.appVersion ?? null,
       appBuild: telemetry?.appBuild ?? null,
@@ -1238,11 +1301,11 @@ export class DisplayService {
   }
 
   private toDiagnostics(
-    status: "PENDING" | "LINKED" | "UNLINKED",
+    linked: boolean,
     configuredContentRevision: number,
     telemetry?: DisplayTelemetryRecord | null,
   ) {
-    const summary = this.toDiagnosticsSummary(status, telemetry);
+    const summary = this.toDiagnosticsSummary(linked, telemetry);
     const storage = this.storageDiagnostics(telemetry);
     return {
       ...summary,
@@ -1500,11 +1563,11 @@ export class DisplayService {
   }
 
   private isDisplayOnline(
-    status: "PENDING" | "LINKED" | "UNLINKED",
+    linked: boolean,
     lastHeartbeatAt?: Date | null,
   ): boolean {
     return (
-      status === "LINKED" &&
+      linked &&
       !!lastHeartbeatAt &&
       lastHeartbeatAt.getTime() >= Date.now() - DISPLAY_ONLINE_THRESHOLD_MS
     );
@@ -1542,12 +1605,12 @@ export class DisplayService {
       .digest("hex");
   }
 
-  private buildDeviceCredential(displayId: string, version: number): string {
+  private buildDeviceCredential(deviceId: string, version: number): string {
     const material = createHmac(
       "sha256",
       this.deriveSecret("display-device-credential:v1"),
     )
-      .update(`${displayId}:${version}`, "utf8")
+      .update(`${deviceId}:${version}`, "utf8")
       .digest("base64url");
     return `pdt_display_${material}`;
   }

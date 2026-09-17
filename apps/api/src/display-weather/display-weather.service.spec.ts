@@ -78,12 +78,14 @@ describe("DisplayWeatherService", () => {
     await service.getForDisplay({
       type: "display",
       displayId: "10000000-0000-4000-8000-000000000001",
+      deviceId: "30000000-0000-4000-8000-000000000001",
       deviceIdentifier: "20000000-0000-4000-8000-000000000001",
       credentialVersion: 1,
     });
     await service.getForDisplay({
       type: "display",
       displayId: "10000000-0000-4000-8000-000000000002",
+      deviceId: "30000000-0000-4000-8000-000000000002",
       deviceIdentifier: "20000000-0000-4000-8000-000000000002",
       credentialVersion: 1,
     });
