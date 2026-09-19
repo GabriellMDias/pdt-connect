@@ -322,9 +322,6 @@ export default function MediaPlaylistEditorPage() {
               <h2 className="text-lg font-semibold">
                 {playlist ? playlist.title : "Nova playlist"}
               </h2>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                Defina os dados gerais e monte a sequência de imagens e vídeos.
-              </p>
             </div>
           </div>
           {canManage ? (
@@ -338,13 +335,6 @@ export default function MediaPlaylistEditorPage() {
             </DefaultButton>
           ) : null}
         </header>
-
-        {!canManage ? (
-          <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
-            Visualização somente leitura. Sua conta não possui permissão para
-            gerenciar mídias.
-          </div>
-        ) : null}
 
         <section className="grid gap-4 rounded-2xl border border-neutral-200 bg-white/95 p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_280px] dark:border-neutral-700 dark:bg-pilar-default-bg2-dark">
           <DefaultInput
@@ -396,10 +386,6 @@ export default function MediaPlaylistEditorPage() {
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <h3 className="font-semibold">Adicionar mídias</h3>
-                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                  Selecione várias imagens ou vídeos; cada arquivo será enviado
-                  e incluído ao final da sequência.
-                </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-pilar-green px-4 py-2 font-semibold text-white transition-opacity hover:opacity-90 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
@@ -478,14 +464,12 @@ export default function MediaPlaylistEditorPage() {
             <h3 className="font-semibold">Sequência da playlist</h3>
             <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
               {playlist?.items.length ?? 0}{" "}
-              {(playlist?.items.length ?? 0) === 1 ? "item" : "itens"}. A ordem
-              abaixo é persistida no backend.
+              {(playlist?.items.length ?? 0) === 1 ? "item" : "itens"}
             </p>
           </div>
           {!playlist || playlist.items.length === 0 ? (
             <p className="p-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-              Nenhuma mídia adicionada. Envie novos arquivos ou reutilize uma
-              mídia cadastrada.
+              Nenhuma mídia adicionada.
             </p>
           ) : (
             <ol className="divide-y divide-neutral-200 dark:divide-neutral-700">
@@ -511,12 +495,6 @@ export default function MediaPlaylistEditorPage() {
                     <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
                       {item.media.type === "IMAGE" ? "Imagem" : "Vídeo"} ·{" "}
                       {formatBytes(item.media.sizeBytes)} · ordem {index + 1}
-                    </p>
-                    <p
-                      className="mt-1 truncate font-mono text-xs text-neutral-400"
-                      title={item.media.sha256}
-                    >
-                      SHA-256 {item.media.sha256.slice(0, 16)}…
                     </p>
                   </div>
                   {canManage ? (

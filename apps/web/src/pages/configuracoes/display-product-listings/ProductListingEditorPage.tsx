@@ -74,14 +74,15 @@ function formatCurrency(value: string | null) {
 
 function filtersForApi(
   form: FilterForm,
-  listing: ProductListingSummary,
+  listingId: string,
+  storeId: number,
   page: number,
   pageSize: number,
   selectedOnly: boolean,
 ): ProductFilters {
   return {
-    storeId: listing.storeId,
-    listingId: listing.id,
+    storeId,
+    listingId,
     ...(form.productId ? { productId: Number(form.productId) } : {}),
     ...(form.barcode.trim() ? { barcode: form.barcode.trim() } : {}),
     ...(form.description.trim()
@@ -130,6 +131,8 @@ export default function ProductListingEditorPage() {
     Record<number, boolean | undefined>
   >({});
   const searchControllerRef = useRef<AbortController | null>(null);
+  const listingId = listing?.id;
+  const listingStoreId = listing?.storeId;
 
   const permissionBag = useMemo(
     () => (permissions ?? []) as PermissionBag,
@@ -172,7 +175,7 @@ export default function ProductListingEditorPage() {
   }, [loadSummary]);
 
   const loadProducts = useCallback(async () => {
-    if (!listing) return;
+    if (!listingId || listingStoreId === undefined) return;
     searchControllerRef.current?.abort();
     const controller = new AbortController();
     searchControllerRef.current = controller;
@@ -182,7 +185,8 @@ export default function ProductListingEditorPage() {
       const response = await displayProductListingsApi.searchProducts(
         filtersForApi(
           appliedFilters,
-          listing,
+          listingId,
+          listingStoreId,
           productPage,
           productPageSize,
           selectedOnly,
@@ -211,7 +215,8 @@ export default function ProductListingEditorPage() {
     }
   }, [
     appliedFilters,
-    listing,
+    listingId,
+    listingStoreId,
     productPage,
     productPageSize,
     selectedOnly,
@@ -442,7 +447,8 @@ export default function ProductListingEditorPage() {
     try {
       const filters = filtersForApi(
         appliedFilters,
-        listing,
+        listing.id,
+        listing.storeId,
         1,
         productPageSize,
         false,
@@ -541,6 +547,7 @@ export default function ProductListingEditorPage() {
             !canManage ||
             storeChangePending ||
             mutationLoading ||
+            productsLoading ||
             busyProductIds.has(row.idProduto)
           }
           onChange={() => void toggleProduct(row)}
@@ -564,15 +571,6 @@ export default function ProductListingEditorPage() {
           <p className="font-semibold">
             {row.descricaoLojaVirtual || row.descricaoCompleta}
           </p>
-          {row.descricaoLojaVirtual ? (
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {row.descricaoCompleta}
-            </p>
-          ) : (
-            <p className="mt-1 text-xs text-neutral-400">
-              Descrição completa utilizada como fallback
-            </p>
-          )}
         </div>
       ),
     },
@@ -626,6 +624,7 @@ export default function ProductListingEditorPage() {
                 !row.selected ||
                 imageState !== true ||
                 mutationLoading ||
+                productsLoading ||
                 busyProductIds.has(row.idProduto)
               }
               onChange={(value) => void toggleHighlight(row, Boolean(value))}
@@ -682,11 +681,11 @@ export default function ProductListingEditorPage() {
                 ? "Nova Listagem de Produtos"
                 : listing?.description || "Listagem de Produtos"}
             </h1>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              {isNew
-                ? "Defina a loja e salve antes de selecionar produtos."
-                : `Produtos selecionados: ${listing?.productCount ?? 0}`}
-            </p>
+            {!isNew && (
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                Produtos selecionados: {listing?.productCount ?? 0}
+              </p>
+            )}
           </div>
         </div>
         {canManage ? (
@@ -704,9 +703,6 @@ export default function ProductListingEditorPage() {
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-pilar-default-bg2-dark">
         <div className="mb-5 border-b border-neutral-200 pb-3 dark:border-neutral-700">
           <h2 className="font-semibold">Informações gerais</h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            A loja determina disponibilidade e preços dos produtos no VRMaster.
-          </p>
         </div>
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr_auto] lg:items-end">
           <div>
@@ -762,9 +758,6 @@ export default function ProductListingEditorPage() {
           <div className="mb-5 flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700">
             <div>
               <h2 className="font-semibold">Seleção de produtos</h2>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                A pesquisa e a paginação são processadas no servidor.
-              </p>
             </div>
             <Tag className="border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
               Produtos selecionados: {listing.productCount}
@@ -917,7 +910,7 @@ export default function ProductListingEditorPage() {
             <SimpleTable
               columns={columns}
               data={products}
-              loading={productsLoading}
+              loading={productsLoading && products.length === 0}
               emptyMessage={
                 productsError ??
                 (selectedOnly
@@ -926,7 +919,7 @@ export default function ProductListingEditorPage() {
               }
               getRowKey={(row) => row.idProduto}
               stickyHeader
-              wrapperClassName="max-h-[620px] overflow-auto bg-white dark:bg-pilar-default-bg-dark"
+              wrapperClassName="h-[clamp(360px,60vh,620px)] overflow-auto bg-white dark:bg-pilar-default-bg-dark"
               tableClassName="min-w-[1500px] w-full border-collapse text-left text-sm"
               headerWrapperClassName="bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
               rowClassName={(row) =>
@@ -935,6 +928,15 @@ export default function ProductListingEditorPage() {
                   : "text-neutral-700 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800/60"
               }
             />
+            {productsLoading && products.length > 0 ? (
+              <div
+                className="pointer-events-none absolute right-3 top-3 z-30 rounded-full border border-neutral-200 bg-white/90 px-3 py-1 text-xs font-medium text-neutral-600 shadow-sm backdrop-blur-sm dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-300"
+                role="status"
+                aria-live="polite"
+              >
+                Atualizando...
+              </div>
+            ) : null}
           </div>
 
           <PaginationBar

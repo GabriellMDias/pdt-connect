@@ -180,10 +180,6 @@ export default function MediaPlaylistsPage() {
       <section className="flex flex-none flex-col gap-3 rounded-2xl border border-neutral-200 bg-white/95 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700 dark:bg-pilar-default-bg2-dark">
         <div>
           <h2 className="text-lg font-semibold">Playlists cadastradas</h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Organize imagens e vídeos na sequência que será usada futuramente
-            pelos Displays.
-          </p>
         </div>
         <div className="flex gap-2">
           <DefaultButton

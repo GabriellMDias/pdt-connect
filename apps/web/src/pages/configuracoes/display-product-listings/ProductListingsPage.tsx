@@ -211,10 +211,6 @@ export default function ProductListingsPage() {
       <section className="flex flex-none flex-col gap-3 rounded-2xl border border-neutral-200 bg-white/95 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700 dark:bg-pilar-default-bg2-dark">
         <div>
           <h2 className="text-lg font-semibold">Listagens cadastradas</h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Organize os produtos e destaques que serão associados aos Displays
-            futuramente.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <DefaultButton

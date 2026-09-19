@@ -134,12 +134,10 @@ function statusClassName(status: DisplayStatus) {
 
 function Section({
   title,
-  description,
   children,
   danger = false,
 }: {
   title: string;
-  description: string;
   children: React.ReactNode;
   danger?: boolean;
 }) {
@@ -161,9 +159,6 @@ function Section({
         >
           {title}
         </h2>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          {description}
-        </p>
       </div>
       {children}
     </section>
@@ -239,13 +234,11 @@ function formatAge(seconds: number | null) {
 
 function SettingSwitch({
   label,
-  description,
   checked,
   disabled,
   onChange,
 }: {
   label: string;
-  description: string;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
@@ -255,9 +248,6 @@ function SettingSwitch({
       <div>
         <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
           {label}
-        </p>
-        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-          {description}
         </p>
       </div>
       <ValueEditor
@@ -658,7 +648,6 @@ export default function DisplayDetailsPage() {
         <div className="flex flex-col gap-4">
           <Section
             title="Informações gerais"
-            description="Identificação administrativa e situação atual do equipamento."
           >
             <div className="grid gap-4 lg:grid-cols-3">
               <DefaultInput
@@ -702,18 +691,12 @@ export default function DisplayDetailsPage() {
                     </p>
                   </div>
                 </div>
-              ) : (
-                <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
-                  Este Display já pode ser configurado. Vincule uma TV quando
-                  ela estiver disponível.
-                </div>
-              )}
+              ) : null}
             </div>
           </Section>
 
           <Section
             title="Localização"
-            description="Municípios carregados da API oficial de Localidades do IBGE."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <DefaultSelect
@@ -763,7 +746,6 @@ export default function DisplayDetailsPage() {
 
           <Section
             title="Exibição"
-            description="Comportamento visual e tempos que serão usados pelo Display."
           >
             <div className="grid gap-4 lg:grid-cols-3">
               <div>
@@ -814,14 +796,12 @@ export default function DisplayDetailsPage() {
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <SettingSwitch
                 label="Layout Vertical"
-                description="Prepara o Display para uma tela em orientação vertical."
                 checked={form.verticalLayout}
                 disabled={!canEdit || saving}
                 onChange={(value) => updateForm("verticalLayout", value)}
               />
               <SettingSwitch
                 label="Exibir logo"
-                description="Exibe a marca do PDT Connect no layout do Display."
                 checked={form.showLogo}
                 disabled={!canEdit || saving}
                 onChange={(value) => updateForm("showLogo", value)}
@@ -831,7 +811,6 @@ export default function DisplayDetailsPage() {
 
           <Section
             title="Conteúdo"
-            description="Preferências que serão consumidas pelas próximas etapas do PDT Display."
           >
             <DefaultTextarea
               label="Texto de rodapé"
@@ -840,19 +819,16 @@ export default function DisplayDetailsPage() {
               maxLength={280}
               rows={3}
               disabled={!canEdit || saving}
-              placeholder="Texto opcional exibido futuramente no rodapé"
             />
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <SettingSwitch
                 label="Apenas uso promocional"
-                description="Reserva o equipamento para conteúdo promocional."
                 checked={form.promotionalOnly}
                 disabled={!canEdit || saving}
                 onChange={(value) => updateForm("promotionalOnly", value)}
               />
               <SettingSwitch
                 label="Exibir notícias"
-                description="Autoriza a futura exibição de notícias neste Display."
                 checked={form.showNews}
                 disabled={!canEdit || saving}
                 onChange={(value) => updateForm("showNews", value)}
@@ -862,7 +838,6 @@ export default function DisplayDetailsPage() {
 
           <Section
             title="Pré-visualização"
-            description="Representação da visão de produtos na TV. O preview acompanha as alterações do formulário antes mesmo de salvar."
           >
             <DisplayThemePreview
               theme={form.theme}
@@ -887,7 +862,6 @@ export default function DisplayDetailsPage() {
       {activeTab === "playlists" && (
         <Section
           title="Playlists"
-          description="Playlists associadas, prioridade de execução e regras de agendamento local."
         >
           <DisplayPlaylistsSection
             canAdd={canAddPlaylists}
@@ -904,7 +878,6 @@ export default function DisplayDetailsPage() {
       {activeTab === "products" && (
         <Section
           title="Listagens de Produtos"
-          description="Listagens vinculadas, situação e ordem prevista para exibição futura."
         >
           <DisplayProductListingsSection
             canAdd={canAddProductListings}
@@ -917,7 +890,6 @@ export default function DisplayDetailsPage() {
       {activeTab === "diagnostics" && (
         <Section
           title="Diagnóstico"
-          description="Último estado de saúde recebido da televisão. Os dados permanecem disponíveis mesmo quando ela está offline."
         >
           {display.status === "UNLINKED" ? (
             <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/60 p-5 text-sm text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-200">
@@ -1518,19 +1490,11 @@ export default function DisplayDetailsPage() {
       {activeTab === "general" && (
         <Section
           title="Vínculo e ações do Display"
-          description="Vincular ou desvincular afeta somente a televisão física. Excluir remove o Display lógico."
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="font-semibold text-neutral-900 dark:text-neutral-100">
-                {display.status === "LINKED" ? "Desvincular TV" : "Vincular TV"}
-              </p>
-              <p className="mt-1 max-w-3xl text-sm text-neutral-500 dark:text-neutral-400">
-                {display.status === "LINKED"
-                  ? "Invalida o token do aparelho atual, preservando integralmente nome, loja, tema, playlists, produtos e demais configurações."
-                  : "Informe o código temporário exibido em uma TV para que ela passe a executar esta configuração."}
-              </p>
-            </div>
+            <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+              {display.status === "LINKED" ? "Desvincular TV" : "Vincular TV"}
+            </p>
             {display.status === "LINKED" && canEdit ? (
               <button
                 type="button"
@@ -1558,16 +1522,9 @@ export default function DisplayDetailsPage() {
             )}
           </div>
           <div className="mt-5 flex flex-col gap-4 border-t border-red-200 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-red-500/30">
-            <div>
-              <p className="font-semibold text-red-800 dark:text-red-200">
-                Excluir Display
-              </p>
-              <p className="mt-1 max-w-3xl text-sm text-neutral-500 dark:text-neutral-400">
-                Exclui definitivamente o cadastro, configurações e vínculos
-                deste Display e invalida uma eventual TV. Playlists, mídias e
-                Listagens de Produtos compartilhadas serão preservadas.
-              </p>
-            </div>
+            <p className="font-semibold text-red-800 dark:text-red-200">
+              Excluir Display
+            </p>
             {canEdit ? (
               <button
                 type="button"
