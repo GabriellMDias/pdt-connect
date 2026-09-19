@@ -1,7 +1,7 @@
 {
   "name": "pdt-mobile",
   "main": "index.js",
-  "version": "2.6.13",
+  "version": "2.6.14",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",

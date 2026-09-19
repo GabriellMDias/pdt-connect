@@ -25,8 +25,8 @@ import {
 import { displayProductListingsApi } from "./api";
 import type { ProductListingSummary } from "./types";
 
-const VIEW_PERMISSION = "display-product-listings:consultar";
-const MANAGE_PERMISSION = "display-product-listings:gerenciar";
+const VIEW_PERMISSIONS = ["display-product-listings:consultar", "displays:consultar"];
+const MANAGE_PERMISSIONS = ["display-product-listings:gerenciar", "displays:editar"];
 const PAGE_SIZE = 20;
 
 function formatDateTime(value: string) {
@@ -48,7 +48,7 @@ export default function ProductListingsPage() {
     [permissions],
   );
   const canManage =
-    userId === 0 || hasPermission(permissionBag, MANAGE_PERMISSION);
+    userId === 0 || MANAGE_PERMISSIONS.some((code) => hasPermission(permissionBag, code));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -296,7 +296,7 @@ export default function ProductListingsPage() {
       {userId === 0 ? (
         content
       ) : (
-        <PermissionGate required={VIEW_PERMISSION}>{content}</PermissionGate>
+        <PermissionGate required={VIEW_PERMISSIONS}>{content}</PermissionGate>
       )}
     </Layout>
   );

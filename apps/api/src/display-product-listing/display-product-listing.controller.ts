@@ -17,7 +17,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
-import { Permissions } from "src/auth/decorators/permissions.decorator";
+import { PermissionsAny } from "src/auth/decorators/permissions.decorator";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { PermissionsGuard } from "src/auth/guards/permissions.guard";
 import { CreateProductListingDto } from "./dto/create-product-listing.dto";
@@ -52,31 +52,31 @@ export class DisplayProductListingController {
   ) {}
 
   @Get("products/search")
-  @Permissions("display-product-listings:consultar")
+  @PermissionsAny("display-product-listings:consultar", "displays:consultar")
   searchProducts(@Query() query: SearchDisplayProductsQueryDto) {
     return this.service.searchProducts(query);
   }
 
   @Get("merchandising")
-  @Permissions("display-product-listings:consultar")
+  @PermissionsAny("display-product-listings:consultar", "displays:consultar")
   listMerchandising(@Query() query: ListMerchandisingQueryDto) {
     return this.service.listMerchandising(query);
   }
 
   @Get()
-  @Permissions("display-product-listings:consultar")
+  @PermissionsAny("display-product-listings:consultar", "displays:consultar")
   list(@Query() query: ListProductListingsQueryDto) {
     return this.service.list(query);
   }
 
   @Post()
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   create(@Body() dto: CreateProductListingDto) {
     return this.service.create(dto);
   }
 
   @Get(":id")
-  @Permissions("display-product-listings:consultar")
+  @PermissionsAny("display-product-listings:consultar", "displays:consultar")
   get(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Query() query: GetProductListingQueryDto,
@@ -85,7 +85,7 @@ export class DisplayProductListingController {
   }
 
   @Get(":id/products/:productId/image")
-  @Permissions("display-product-listings:consultar")
+  @PermissionsAny("display-product-listings:consultar", "displays:consultar")
   async getProductImage(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Param("productId", ParseIntPipe) productId: number,
@@ -120,7 +120,7 @@ export class DisplayProductListingController {
   }
 
   @Patch(":id")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   update(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Body() dto: UpdateProductListingDto,
@@ -129,13 +129,13 @@ export class DisplayProductListingController {
   }
 
   @Delete(":id")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   remove(@Param("id", new ParseUUIDPipe()) listingId: string) {
     return this.service.remove(listingId);
   }
 
   @Post(":id/products")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   addProducts(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Body() dto: ProductListingItemsBatchDto,
@@ -144,7 +144,7 @@ export class DisplayProductListingController {
   }
 
   @Delete(":id/products")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   removeProducts(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Body() dto: ProductListingItemsBatchDto,
@@ -153,7 +153,7 @@ export class DisplayProductListingController {
   }
 
   @Post(":id/products/select-filtered")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   selectFiltered(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Body() filters: ProductFilterDto,
@@ -162,7 +162,7 @@ export class DisplayProductListingController {
   }
 
   @Patch(":id/products/:productId")
-  @Permissions("display-product-listings:gerenciar")
+  @PermissionsAny("display-product-listings:gerenciar", "displays:editar")
   updateHighlight(
     @Param("id", new ParseUUIDPipe()) listingId: string,
     @Param("productId", ParseIntPipe) productId: number,

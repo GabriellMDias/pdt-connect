@@ -4,7 +4,7 @@ import { UpdateUserPermissionDto } from './dto/update-user-permission.dto';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { PermissionEntity } from './entities/permission.entity';
-import { Permissions } from 'src/auth/decorators/permissions.decorator';
+import { Permissions, PermissionsAny } from 'src/auth/decorators/permissions.decorator';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import { UserPermissionEntity } from './entities/user-permission.entity';
 
@@ -18,7 +18,7 @@ export class PermissionsController {
   /* Shows the all the permissions of every user */
   @Get()
   @ApiBearerAuth()
-  @Permissions('permissions:consultar')
+  @PermissionsAny('permissions:consultar', 'permissions:editar')
   @ApiOkResponse({type: PermissionEntity, isArray: true})
   findAllPermissions() {
     return this.permissionsService.findAllPermissions();

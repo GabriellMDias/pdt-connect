@@ -37,7 +37,9 @@ import type {
 } from "./types";
 
 const VIEW_PERMISSION = "display-product-listings:consultar";
+const VIEW_PERMISSIONS = ["display-product-listings:consultar", "displays:consultar"];
 const MANAGE_PERMISSION = "display-product-listings:gerenciar";
+const MANAGE_PERMISSIONS = ["display-product-listings:gerenciar", "displays:editar"];
 const LARGE_SELECTION_THRESHOLD = 100;
 
 type GeneralForm = {
@@ -134,7 +136,14 @@ export default function ProductListingEditorPage() {
     [permissions],
   );
   const canManage =
-    userId === 0 || hasPermission(permissionBag, MANAGE_PERMISSION);
+    userId === 0 || MANAGE_PERMISSIONS.some((code) => hasPermission(permissionBag, code));
+  const storePermissionCode = hasPermission(permissionBag, MANAGE_PERMISSION)
+    ? MANAGE_PERMISSION
+    : hasPermission(permissionBag, "displays:editar")
+      ? "displays:editar"
+      : hasPermission(permissionBag, VIEW_PERMISSION)
+        ? VIEW_PERMISSION
+        : "displays:consultar";
 
   const loadSummary = useCallback(async () => {
     if (!id) return;
@@ -705,7 +714,7 @@ export default function ProductListingEditorPage() {
             <StoreSelect
               value={form.storeId}
               onChange={requestStoreChange}
-              permissionCode={canManage ? MANAGE_PERMISSION : VIEW_PERMISSION}
+              permissionCode={canManage ? storePermissionCode : VIEW_PERMISSION}
               onlyActive
               autoSelectIfSingle
               syncUrl={false}
@@ -982,7 +991,7 @@ export default function ProductListingEditorPage() {
       {userId === 0 ? (
         content
       ) : (
-        <PermissionGate required={isNew ? MANAGE_PERMISSION : VIEW_PERMISSION}>
+        <PermissionGate required={isNew ? MANAGE_PERMISSIONS : VIEW_PERMISSIONS}>
           {content}
         </PermissionGate>
       )}

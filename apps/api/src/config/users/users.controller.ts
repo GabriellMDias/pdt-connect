@@ -25,7 +25,7 @@ export class UsersController {
   }
 
   @Get()
-  @PermissionsAny('users:consultar', 'permissions:consultar')
+  @PermissionsAny('users:consultar', 'permissions:consultar', 'permissions:editar')
   @ApiOkResponse({type: UserEntity, isArray: true})
   async findAll() {
     const users = await this.usersService.findAll();
@@ -33,7 +33,7 @@ export class UsersController {
   }
 
   @Get('vrmaster')
-  @PermissionsAny('users:consultar', 'permissions:consultar')
+  @PermissionsAny('users:consultar', 'permissions:consultar', 'permissions:editar')
   @ApiOkResponse({ type: VrMasterUserEntity, isArray: true })
   async findVrMasterUsers() {
     const users = await this.usersService.findVrMasterUsers();
@@ -47,7 +47,7 @@ export class UsersController {
   }
 
   @Get(':id')
-  @PermissionsAny('users:consultar', 'permissions:consultar')
+  @PermissionsAny('users:consultar', 'permissions:consultar', 'permissions:editar')
   @ApiOkResponse({type: UserEntity})
   async findOne(@Param('id', ParseIntPipe) id: number) {
     const user = await this.usersService.findOne(id);

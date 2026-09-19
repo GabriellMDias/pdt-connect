@@ -6,6 +6,7 @@ import { NotificationsProvider } from '../context/NotificationsProvider';
 import { useAuth } from '../hooks/useAuth';
 import { protectedRoutes } from './protectedRoutes';
 import { flattenRoutes } from './flattenRoutes';
+import { ScreenMetadataProvider } from '../context/ScreenMetadataContext';
 import GoogleDriveOAuthCallbackPage from '../pages/configuracoes/acoes-agendadas/backup-google-drive/GoogleDriveOAuthCallbackPage';
 
 function NotFoundRedirect() {
@@ -27,7 +28,9 @@ export function AppRouter() {
                 path={route.path}
                 element={
                   <PrivateRoute requiredPermissions={route.requiredPermissions}>
-                    {route.element}
+                    <ScreenMetadataProvider requiredPermissions={route.requiredPermissions ?? []}>
+                      {route.element}
+                    </ScreenMetadataProvider>
                   </PrivateRoute>
                 }
               />

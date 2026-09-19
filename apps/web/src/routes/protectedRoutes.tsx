@@ -441,7 +441,6 @@ export const protectedRoutes: ProtectedRoute[] = [
       {
         label: "Displays",
         showInSidebar: true,
-        icon: <TvIcon />,
         children: [
           {
             path: "/configuracoes/displays",
@@ -488,7 +487,10 @@ export const protectedRoutes: ProtectedRoute[] = [
             showInSidebar: true,
             icon: <FormatListBulletedIcon />,
             element: <ProductListingsPage />,
-            requiredPermissions: ["display-product-listings:consultar"],
+            // A listagem faz parte do módulo Displays. Usuários que receberam
+            // a permissão-base de consulta de Displays também devem enxergar
+            // esta entrada; a permissão específica continua sendo aceita.
+            requiredPermissions: ["display-product-listings:consultar", "displays:consultar"],
             keywords: ["produtos", "listagem", "precos", "display"],
           },
           {
@@ -496,14 +498,14 @@ export const protectedRoutes: ProtectedRoute[] = [
             label: "Criar Listagem de Produtos",
             showInSidebar: false,
             element: <ProductListingEditorPage />,
-            requiredPermissions: ["display-product-listings:gerenciar"],
+            requiredPermissions: ["display-product-listings:gerenciar", "displays:editar"],
           },
           {
             path: "/configuracoes/display-product-listings/:id",
             label: "Editar Listagem de Produtos",
             showInSidebar: false,
             element: <ProductListingEditorPage />,
-            requiredPermissions: ["display-product-listings:consultar"],
+            requiredPermissions: ["display-product-listings:consultar", "displays:consultar"],
           },
           {
             path: "/configuracoes/display/releases",
