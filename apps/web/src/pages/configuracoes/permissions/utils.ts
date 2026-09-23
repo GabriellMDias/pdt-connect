@@ -10,6 +10,8 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "cost-center-types": "configuracoes/cadastro/tipos-centro-custo",
   permissions: "configuracoes/permissoes",
   parameters: "configuracoes/parametros",
+  "data-dictionary": "configuracoes/dicionario-de-dados",
+  reports: "configuracoes/relatorios",
   dbScripts: "configuracoes/acoes-agendadas/scripts-bd",
   codeJobs: "configuracoes/acoes-agendadas/jobs",
   dre: "administrativo/dre",

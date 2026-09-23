@@ -1,11 +1,11 @@
 // src/components/Sidebar/SidebarItem.tsx
-import { memo, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, matchPath } from 'react-router-dom';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import SidebarButton from './SidebarButton';
-import type { ProtectedRoute } from '../../routes/protectedRoutes';
-import clsx from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
+import { memo, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, matchPath } from "react-router-dom";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import SidebarButton from "./SidebarButton";
+import type { ProtectedRoute } from "../../routes/protectedRoutes";
+import clsx from "clsx";
+import { AnimatePresence, motion } from "framer-motion";
 
 interface Props {
   item: ProtectedRoute;
@@ -14,23 +14,34 @@ interface Props {
   onRequestOpen?: () => void; // <- novo: pedir para abrir o sidebar
 }
 
-function useIsRouteActive(path?: string) {
-  const location = useLocation();
-  return useMemo(() => {
-    if (!path) return false;
-    const exact = matchPath({ path, end: true }, location.pathname);
-    const partial = matchPath({ path, end: false }, location.pathname);
-    return Boolean(exact || partial);
-  }, [location.pathname, path]);
+function isRouteActive(path: string | undefined, pathname: string) {
+  if (!path) return false;
+  const exact = matchPath({ path, end: true }, pathname);
+  const partial = matchPath({ path, end: false }, pathname);
+  return Boolean(exact || partial);
 }
 
-export default memo(function SidebarItem({ item, isOpen, level = 0, onRequestOpen }: Props) {
+export default memo(function SidebarItem({
+  item,
+  isOpen,
+  level = 0,
+  onRequestOpen,
+}: Props) {
   const navigate = useNavigate();
-  const isActiveSelf = useIsRouteActive(item.path);
+  const location = useLocation();
+  const isActiveSelf = useMemo(
+    () => isRouteActive(item.path, location.pathname),
+    [item.path, location.pathname],
+  );
   const [expanded, setExpanded] = useState(false);
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const anyChildActive = (item.children ?? []).some((c) => useIsRouteActive(c.path));
+  const anyChildActive = useMemo(
+    () =>
+      (item.children ?? []).some((child) =>
+        isRouteActive(child.path, location.pathname),
+      ),
+    [item.children, location.pathname],
+  );
   const isActive = isActiveSelf || anyChildActive;
 
   // Auto-expand quando rota atual estiver dentro do grupo
@@ -64,8 +75,8 @@ export default memo(function SidebarItem({ item, isOpen, level = 0, onRequestOpe
           (item.children && (
             <ExpandMoreIcon
               className={clsx(
-                'transition-transform duration-300',
-                expanded ? 'rotate-180' : 'rotate-0'
+                "transition-transform duration-300",
+                expanded ? "rotate-180" : "rotate-0",
               )}
             />
           ))
@@ -84,7 +95,7 @@ export default memo(function SidebarItem({ item, isOpen, level = 0, onRequestOpe
           <motion.div
             key="submenu"
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
+            animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
             aria-label={`Submenu de ${item.label}`}

@@ -1,0 +1,1 @@
+ALTER TABLE "ReportVersion" ADD COLUMN "groups" JSONB NOT NULL DEFAULT '[]';

@@ -1,18 +1,48 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { PermissionsService } from './permissions.service';
+import { ForbiddenException } from "@nestjs/common";
+import { PermissionsService } from "./permissions.service";
 
-describe('PermissionsService', () => {
-  let service: PermissionsService;
+describe("PermissionsService", () => {
+  function setup(grant: { id: number } | null = null) {
+    const prisma = {
+      userPermission: {
+        findFirst: jest.fn().mockResolvedValue(grant),
+      },
+    };
+    return {
+      prisma,
+      service: new PermissionsService(prisma as never),
+    };
+  }
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [PermissionsService],
-    }).compile();
-
-    service = module.get<PermissionsService>(PermissionsService);
+  it("allows users to read their own grants", async () => {
+    const ctx = setup();
+    await expect(
+      ctx.service.assertCanReadUserPermissions(7, 7),
+    ).resolves.toBeUndefined();
+    expect(ctx.prisma.userPermission.findFirst).not.toHaveBeenCalled();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it("preserves the admin id=0 bypass", async () => {
+    const ctx = setup();
+    await expect(
+      ctx.service.assertCanReadUserPermissions(0, 7),
+    ).resolves.toBeUndefined();
+  });
+
+  it("requires an active management permission to inspect another user", async () => {
+    const ctx = setup();
+    await expect(
+      ctx.service.assertCanReadUserPermissions(8, 7),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(ctx.prisma.userPermission.findFirst).toHaveBeenCalledWith({
+      where: {
+        userId: 8,
+        permission: {
+          code: { in: ["permissions:consultar", "permissions:editar"] },
+          active: true,
+        },
+      },
+      select: { id: true },
+    });
   });
 });

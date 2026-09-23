@@ -17,6 +17,7 @@ COPY package.json ./package.json
 COPY apps/api/package*.json ./apps/api/
 COPY apps/web/package*.json ./apps/web/
 COPY apps/api/prisma/schema.prisma ./apps/api/prisma/schema.prisma
+COPY apps/api/prisma/data-dictionary-generator.cjs ./apps/api/prisma/data-dictionary-generator.cjs
 
 # Instala dependencias dos dois projetos usados em producao
 RUN npm ci --prefix apps/api && npm ci --prefix apps/web
@@ -26,7 +27,6 @@ COPY apps/api ./apps/api
 COPY apps/web ./apps/web
 
 # Gera Prisma Client e builda os projetos
-RUN npx prisma generate --schema apps/api/prisma/schema.prisma
 RUN npm run build --prefix apps/api
 RUN npm run build --prefix apps/web
 

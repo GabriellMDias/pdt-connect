@@ -68,8 +68,20 @@ import MediaPlaylistsPage from "../pages/configuracoes/display-media/MediaPlayli
 import MediaPlaylistEditorPage from "../pages/configuracoes/display-media/MediaPlaylistEditorPage";
 import ProductListingsPage from "../pages/configuracoes/display-product-listings/ProductListingsPage";
 import ProductListingEditorPage from "../pages/configuracoes/display-product-listings/ProductListingEditorPage";
+import StorageIcon from "@mui/icons-material/Storage";
+import DataDictionaryPage from "../pages/configuracoes/data-dictionary/DataDictionaryPage";
+import AssessmentIcon from "@mui/icons-material/Assessment";
+import ReportCatalogPage from "../features/report-builder/ReportCatalogPage";
+import DashboardCatalogPage from "../features/dashboard-builder/DashboardCatalogPage";
+import DashboardEditorPage from "../features/dashboard-builder/DashboardEditorPage";
+import DashboardLauncherPage from "../features/dashboard-builder/DashboardView";
+import ReportDesignerPage from "../features/report-builder/ReportDesignerPage";
+import ReportLauncherPage from "../features/report-builder/ReportLauncherPage";
+import ReportEmailSchedulesPage from "../features/report-builder/ReportEmailSchedulesPage";
+import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 
 export interface ProtectedRoute {
+  menuKey?: string;
   path?: string;
   label: string;
   icon?: JSX.Element;
@@ -82,6 +94,7 @@ export interface ProtectedRoute {
 
 export const protectedRoutes: ProtectedRoute[] = [
   {
+    menuKey: "home",
     path: "/home",
     label: "Home",
     icon: <HomeIcon />,
@@ -89,6 +102,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     showInSidebar: true,
   },
   {
+    menuKey: "administrative",
     label: "Administrativo",
     icon: <CasesIcon />,
     showInSidebar: true,
@@ -158,6 +172,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     ],
   },
   {
+    menuKey: "stock",
     label: "Estoque",
     icon: <InventoryIcon />,
     showInSidebar: true,
@@ -203,6 +218,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     ],
   },
   {
+    menuKey: "accounting",
     label: "Contábil",
     icon: <CalculateIcon />,
     showInSidebar: true,
@@ -218,6 +234,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     ],
   },
   {
+    menuKey: "financial",
     label: "Financeiro",
     icon: <AccountBalanceWalletIcon />,
     showInSidebar: true,
@@ -234,6 +251,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     ],
   },
   {
+    menuKey: "fiscal",
     label: "Fiscal",
     icon: <SummarizeIcon />,
     showInSidebar: true,
@@ -273,6 +291,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     ],
   },
   {
+    menuKey: "settings",
     label: "Configurações",
     icon: <SettingsIcon />,
     showInSidebar: true,
@@ -378,6 +397,15 @@ export const protectedRoutes: ProtectedRoute[] = [
             icon: <WorkHistoryIcon />,
             element: <JobsPage />,
             requiredPermissions: ["codeJobs:consultar"],
+          },
+          {
+            path: "/configuracoes/acoesagendadas/relatorios-email",
+            label: "Relatórios por e-mail",
+            showInSidebar: true,
+            icon: <ForwardToInboxIcon />,
+            element: <ReportEmailSchedulesPage />,
+            requiredPermissions: ["codeJobs:consultar"],
+            keywords: ["relatorio", "email", "pdf", "agendamento"],
           },
           {
             path: "/configuracoes/acoesagendadas/backup-google-drive",
@@ -490,7 +518,10 @@ export const protectedRoutes: ProtectedRoute[] = [
             // A listagem faz parte do módulo Displays. Usuários que receberam
             // a permissão-base de consulta de Displays também devem enxergar
             // esta entrada; a permissão específica continua sendo aceita.
-            requiredPermissions: ["display-product-listings:consultar", "displays:consultar"],
+            requiredPermissions: [
+              "display-product-listings:consultar",
+              "displays:consultar",
+            ],
             keywords: ["produtos", "listagem", "precos", "display"],
           },
           {
@@ -498,14 +529,20 @@ export const protectedRoutes: ProtectedRoute[] = [
             label: "Criar Listagem de Produtos",
             showInSidebar: false,
             element: <ProductListingEditorPage />,
-            requiredPermissions: ["display-product-listings:gerenciar", "displays:editar"],
+            requiredPermissions: [
+              "display-product-listings:gerenciar",
+              "displays:editar",
+            ],
           },
           {
             path: "/configuracoes/display-product-listings/:id",
             label: "Editar Listagem de Produtos",
             showInSidebar: false,
             element: <ProductListingEditorPage />,
-            requiredPermissions: ["display-product-listings:consultar", "displays:consultar"],
+            requiredPermissions: [
+              "display-product-listings:consultar",
+              "displays:consultar",
+            ],
           },
           {
             path: "/configuracoes/display/releases",
@@ -519,6 +556,70 @@ export const protectedRoutes: ProtectedRoute[] = [
               "display-releases:baixar",
             ],
             keywords: ["apk", "versao", "release", "display", "android tv"],
+          },
+        ],
+      },
+      {
+        path: "/configuracoes/dicionario-de-dados",
+        label: "Dicionário de Dados",
+        showInSidebar: true,
+        icon: <StorageIcon />,
+        element: <DataDictionaryPage />,
+        requiredPermissions: [
+          "data-dictionary:consultar",
+          "data-dictionary:manter",
+        ],
+        keywords: ["dicionario", "metadados", "tabelas", "views", "campos"],
+      },
+      {
+        path: "/configuracoes/dashboards",
+        label: "Construtor de Dashboards",
+        showInSidebar: true,
+        icon: <AssessmentIcon />,
+        element: <DashboardCatalogPage />,
+        requiredPermissions: ["dashboards:consultar", "dashboards:manter"],
+        keywords: ["dashboard", "bi", "painel"],
+      },
+      {
+        path: "/configuracoes/dashboards/:id/editor",
+        label: "Editor de Dashboard",
+        showInSidebar: false,
+        element: <DashboardEditorPage />,
+        requiredPermissions: ["dashboards:manter"],
+      },
+      {
+        path: "/dashboards/run/:launcherId",
+        label: "Executar Dashboard",
+        showInSidebar: false,
+        element: <DashboardLauncherPage />,
+      },
+      {
+        menuKey: "settings.reports",
+        label: "Relatórios",
+        showInSidebar: true,
+        icon: <AssessmentIcon />,
+        keywords: ["report builder", "designer", "relatorios"],
+        children: [
+          {
+            path: "/configuracoes/relatorios",
+            label: "Gerenciar Relatórios",
+            showInSidebar: true,
+            icon: <AssessmentIcon />,
+            element: <ReportCatalogPage />,
+            requiredPermissions: ["reports:consultar", "reports:manter"],
+          },
+          {
+            path: "/configuracoes/relatorios/:id/designer",
+            label: "Designer de Relatório",
+            showInSidebar: false,
+            element: <ReportDesignerPage />,
+            requiredPermissions: ["reports:manter"],
+          },
+          {
+            path: "/reports/run/:launcherId",
+            label: "Executar Relatório",
+            showInSidebar: false,
+            element: <ReportLauncherPage />,
           },
         ],
       },

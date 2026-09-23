@@ -1,8 +1,12 @@
 // src/permissions/permissions.service.ts
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { UpdateUserPermissionDto } from './dto/update-user-permission.dto';
-import { PrismaService } from 'src/db/prisma/prisma.service';
-import { getPermissionGroupPath } from './permission-groups';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { UpdateUserPermissionDto } from "./dto/update-user-permission.dto";
+import { PrismaService } from "src/db/prisma/prisma.service";
+import { getPermissionGroupPath } from "./permission-groups";
 
 type UserPermissionView = {
   code: string;
@@ -18,17 +22,41 @@ export class PermissionsService {
 
   findAllPermissions() {
     // útil para montar catálogo no front
-    return this.prisma.permission.findMany({
-      orderBy: { code: 'asc' },
-    }).then((items) => items.map((item) => ({
-      ...item,
-      groupPath: getPermissionGroupPath(item.code),
-    })));
+    return this.prisma.permission
+      .findMany({
+        where: { active: true },
+        orderBy: { code: "asc" },
+      })
+      .then((items) =>
+        items.map((item) => ({
+          ...item,
+          groupPath:
+            item.groupPath?.trim() || getPermissionGroupPath(item.code),
+        })),
+      );
+  }
+
+  async assertCanReadUserPermissions(
+    requesterId: number,
+    targetUserId: number,
+  ) {
+    if (requesterId === 0 || requesterId === targetUserId) return;
+    const grant = await this.prisma.userPermission.findFirst({
+      where: {
+        userId: requesterId,
+        permission: {
+          code: { in: ["permissions:consultar", "permissions:editar"] },
+          active: true,
+        },
+      },
+      select: { id: true },
+    });
+    if (!grant) throw new ForbiddenException("Você não tem permissão.");
   }
 
   async findPermissionsPerUser(userId: number) {
     const rows = await this.prisma.userPermission.findMany({
-      where: { userId },
+      where: { userId, permission: { active: true } },
       include: { permission: true },
     });
 
@@ -42,7 +70,8 @@ export class PermissionsService {
           global: false,
           stores: [],
           useStorePermission: Boolean(r.permission.useStorePermission),
-          groupPath: getPermissionGroupPath(code),
+          groupPath:
+            r.permission.groupPath?.trim() || getPermissionGroupPath(code),
         });
       }
       const item = map.get(code)!;
@@ -60,7 +89,9 @@ export class PermissionsService {
     //   map.set(p.code, { code: p.code, global: false, stores: [], useStorePermission: p.useStorePermission });
     // }
 
-    const permissions = Array.from(map.values()).sort((a, b) => a.code.localeCompare(b.code));
+    const permissions = Array.from(map.values()).sort((a, b) =>
+      a.code.localeCompare(b.code),
+    );
     return { userId, permissions };
   }
 
@@ -69,15 +100,17 @@ export class PermissionsService {
 
     // Resolve IDs e valida códigos inexistentes
     const perms = await this.prisma.permission.findMany({
-      where: { code: { in: permissionsCode } },
+      where: { code: { in: permissionsCode }, active: true },
       select: { id: true, code: true },
     });
     if (perms.length !== permissionsCode.length) {
-      const found = new Set(perms.map(p => p.code));
-      const missing = permissionsCode.filter(c => !found.has(c));
-      throw new NotFoundException(`Código(s) de permissão inválido(s): ${missing.join(', ')}`);
+      const found = new Set(perms.map((p) => p.code));
+      const missing = permissionsCode.filter((c) => !found.has(c));
+      throw new NotFoundException(
+        `Código(s) de permissão inválido(s): ${missing.join(", ")}`,
+      );
     }
-    const permissionIds = perms.map(p => p.id);
+    const permissionIds = perms.map((p) => p.id);
 
     await this.prisma.$transaction(async (tx) => {
       if (enable) {
@@ -98,7 +131,9 @@ export class PermissionsService {
           // POR LOJA: usa unique composta [userId, permissionId, storeId]
           for (const permissionId of permissionIds) {
             await tx.userPermission.upsert({
-              where: { userId_permissionId_storeId: { userId, permissionId, storeId } },
+              where: {
+                userId_permissionId_storeId: { userId, permissionId, storeId },
+              },
               update: {},
               create: { userId, permissionId, storeId },
             });

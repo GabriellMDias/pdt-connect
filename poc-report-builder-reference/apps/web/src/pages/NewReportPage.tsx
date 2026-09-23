@@ -1,0 +1,1 @@
+export { NewReportPage } from "./ReportFormPage";

@@ -4,9 +4,9 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { PrismaService } from 'src/db/prisma/prisma.service';
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { PrismaService } from "src/db/prisma/prisma.service";
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -19,8 +19,16 @@ export class PermissionsGuard implements CanActivate {
     const handler = context.getHandler();
 
     // ALL (E) e ANY (OU)
-    const requiredAll = this.reflector.get<string[]>('permissions', handler) ?? [];
-    const requiredAny = this.reflector.get<string[]>('permissions:any', handler) ?? [];
+    const requiredAll =
+      this.reflector.getAllAndOverride<string[]>("permissions", [
+        handler,
+        context.getClass(),
+      ]) ?? [];
+    const requiredAny =
+      this.reflector.getAllAndOverride<string[]>("permissions:any", [
+        handler,
+        context.getClass(),
+      ]) ?? [];
 
     // Se não exigiu nada, libera
     if (requiredAll.length === 0 && requiredAny.length === 0) return true;
@@ -29,24 +37,28 @@ export class PermissionsGuard implements CanActivate {
     const uid = Number(req.user?.id ?? req.user?.userId);
 
     // bypass admin ou token com '*'
-    if (uid === 0 || req.user?.permissions?.includes?.('*')) return true;
+    if (uid === 0 || req.user?.permissions?.includes?.("*")) return true;
 
     // Busca no banco somente os códigos que interessam (ALL ∪ ANY)
     const toCheck = Array.from(new Set([...requiredAll, ...requiredAny]));
     if (toCheck.length === 0) return true;
 
     const rows = await this.prisma.userPermission.findMany({
-      where: { userId: uid, permission: { code: { in: toCheck } } },
+      where: {
+        userId: uid,
+        permission: { code: { in: toCheck }, active: true },
+      },
       select: { permission: { select: { code: true } } },
     });
 
-    const got = new Set(rows.map(r => r.permission.code));
+    const got = new Set(rows.map((r) => r.permission.code));
 
-    const hasAll = requiredAll.every(code => got.has(code));
-    const hasAny = requiredAny.length === 0 || requiredAny.some(code => got.has(code));
+    const hasAll = requiredAll.every((code) => got.has(code));
+    const hasAny =
+      requiredAny.length === 0 || requiredAny.some((code) => got.has(code));
 
     const ok = hasAll && hasAny;
-    if (!ok) throw new ForbiddenException('Você não tem permissão.');
+    if (!ok) throw new ForbiddenException("Você não tem permissão.");
 
     return true;
   }

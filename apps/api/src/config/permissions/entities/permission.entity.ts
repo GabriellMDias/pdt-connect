@@ -1,19 +1,28 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Permission } from "@prisma/client";
+import { Permission, PermissionSourceType } from "@prisma/client";
 
 export class PermissionEntity implements Permission {
-    @ApiProperty()
-    id: number;
+  @ApiProperty()
+  id: number;
 
-    @ApiProperty()
-    code: string;
+  @ApiProperty()
+  code: string;
 
-    @ApiProperty()
-    label: string;
+  @ApiProperty()
+  label: string;
 
-    @ApiProperty()
-    useStorePermission: boolean;
+  @ApiProperty()
+  useStorePermission: boolean;
 
-    @ApiProperty({ required: false })
-    groupPath?: string;
+  @ApiProperty({ required: false })
+  groupPath: string | null;
+
+  @ApiProperty({ enum: PermissionSourceType })
+  sourceType: PermissionSourceType;
+
+  @ApiProperty({ required: false })
+  sourceId: string | null;
+
+  @ApiProperty()
+  active: boolean;
 }

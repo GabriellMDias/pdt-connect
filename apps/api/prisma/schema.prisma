@@ -3,6 +3,11 @@ generator client {
   binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
+generator dataDictionary {
+  provider = "node ./prisma/data-dictionary-generator.cjs"
+  output   = "../src/data-dictionary/generated"
+}
+
 datasource db {
   provider = "postgresql"
 }
@@ -24,26 +29,41 @@ model User {
   UserPermission              UserPermission[]
   ArquivoAnalise              ArquivoAnalise[]
   NotificationRecipient       NotificationRecipient[]
-  mobileAppReleasesCreated    MobileAppRelease[]           @relation("MobileReleaseCreator")
-  monthlyResultConsolidations MonthlyResultConsolidation[] @relation("MonthlyResultConsolidatedByUser")
-  monthlyResultReversals      MonthlyResultConsolidation[] @relation("MonthlyResultReversedByUser")
-  spedRulesCreated            SpedRule[]                   @relation("SpedRuleCreatedBy")
-  spedRuleVersionsCreated     SpedRuleVersion[]            @relation("SpedRuleVersionCreatedBy")
-  spedRuleVersionsApproved    SpedRuleVersion[]            @relation("SpedRuleVersionApprovedBy")
+  mobileAppReleasesCreated    MobileAppRelease[]             @relation("MobileReleaseCreator")
+  monthlyResultConsolidations MonthlyResultConsolidation[]   @relation("MonthlyResultConsolidatedByUser")
+  monthlyResultReversals      MonthlyResultConsolidation[]   @relation("MonthlyResultReversedByUser")
+  spedRulesCreated            SpedRule[]                     @relation("SpedRuleCreatedBy")
+  spedRuleVersionsCreated     SpedRuleVersion[]              @relation("SpedRuleVersionCreatedBy")
+  spedRuleVersionsApproved    SpedRuleVersion[]              @relation("SpedRuleVersionApprovedBy")
   spedRuleAuditLogs           SpedRuleAuditLog[]
-  spedAnalysisGroupAuditLogs  SpedAnalysisGroupAuditLog[]  @relation("SpedAnalysisGroupAuditUser")
+  spedAnalysisGroupAuditLogs  SpedAnalysisGroupAuditLog[]    @relation("SpedAnalysisGroupAuditUser")
   spedRuleTestRuns            SpedRuleTestRun[]
-  mobileDevicesProvisioned    MobileDevice[]               @relation("MobileDeviceProvisioner")
-  mobileDeviceAuditEvents     MobileDeviceAuditEvent[]     @relation("MobileDeviceAuditActor")
-  displayDevicesLinked        DisplayDevice[]              @relation("DisplayDeviceLinkedByUser")
-  displayDevicesUnlinked      DisplayDevice[]              @relation("DisplayDeviceUnlinkedByUser")
+  mobileDevicesProvisioned    MobileDevice[]                 @relation("MobileDeviceProvisioner")
+  mobileDeviceAuditEvents     MobileDeviceAuditEvent[]       @relation("MobileDeviceAuditActor")
+  displayDevicesLinked        DisplayDevice[]                @relation("DisplayDeviceLinkedByUser")
+  displayDevicesUnlinked      DisplayDevice[]                @relation("DisplayDeviceUnlinkedByUser")
+  reportExecutions            ReportExecution[]
+  reportEmailSchedulesCreated ReportEmailSchedule[]          @relation("ReportEmailScheduleCreatedBy")
+  reportEmailRecipients       ReportEmailScheduleRecipient[]
 }
 
+/// @dictionary.label Lojas
+/// @dictionary.description Lojas do PDT Connect utilizadas nos filtros e nas permissões de acesso.
 model Store {
+  /// @dictionary.label Código da loja
+  /// @dictionary.description Identificador da loja utilizado nas integrações e permissões.
   id           Int      @id
+  /// @dictionary.label Descrição
+  /// @dictionary.description Descrição complementar da loja.
   description  String?  @default("")
+  /// @dictionary.label Nome da loja
+  /// @dictionary.description Nome apresentado nos filtros e seletores de lojas.
   storeName    String?  @default("")
+  /// @dictionary.label Ativa
+  /// @dictionary.description Indica se a loja está ativa no PDT Connect.
   activeStatus Boolean? @default(false)
+  /// @dictionary.label CNPJ
+  /// @dictionary.description Cadastro Nacional da Pessoa Jurídica da loja.
   cnpj         String   @unique
 
   expenses                Expense[]
@@ -670,12 +690,391 @@ model PreExpense {
 }
 
 model Permission {
-  id                 Int     @id @default(autoincrement())
-  code               String  @unique // Ex: "users:consultar"
+  id                 Int                  @id @default(autoincrement())
+  code               String               @unique // Ex: "users:consultar"
   label              String // Ex: "Consultar usuários"
-  useStorePermission Boolean @default(false)
+  useStorePermission Boolean              @default(false)
+  groupPath          String?
+  sourceType         PermissionSourceType @default(STATIC)
+  sourceId           String?              @unique @db.Uuid
+  active             Boolean              @default(true)
 
   users UserPermission[]
+
+  @@index([active, sourceType])
+}
+
+enum PermissionSourceType {
+  STATIC
+  REPORT
+  DASHBOARD
+}
+
+enum DashboardVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum DashboardComponentType {
+  TABLE
+  TEXT
+}
+
+model Dashboard {
+  id             String               @id @default(uuid()) @db.Uuid
+  key            String               @unique
+  name           String
+  description    String?              @db.Text
+  dataSource     DataDictionarySource
+  active         Boolean              @default(true)
+  controlAccess  Boolean              @default(true)
+  permissionCode String               @unique
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  versions       DashboardVersion[]
+  launchers      DashboardLauncher[]
+
+  @@index([active, name])
+}
+
+model DashboardVersion {
+  id          String                 @id @default(uuid()) @db.Uuid
+  dashboardId String                 @db.Uuid
+  version     Int
+  status      DashboardVersionStatus @default(DRAFT)
+  revision    Int                    @default(1)
+  parameters  Json
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  publishedAt DateTime?
+  dashboard   Dashboard              @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  levels      DashboardLevel[]
+
+  @@unique([dashboardId, version])
+  @@index([dashboardId, status, version])
+}
+
+model DashboardLevel {
+  id         String               @id @default(uuid()) @db.Uuid
+  versionId  String               @db.Uuid
+  key        String
+  name       String
+  sortOrder  Int                  @default(0)
+  arguments  Json                 @default("[]")
+  version    DashboardVersion     @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  components DashboardComponent[]
+
+  @@unique([versionId, key])
+  @@index([versionId, sortOrder])
+}
+
+model DashboardComponent {
+  id          String                 @id @default(uuid()) @db.Uuid
+  levelId     String                 @db.Uuid
+  key         String
+  title       String
+  type        DashboardComponentType
+  sortOrder   Int                    @default(0)
+  x           Int                    @default(0)
+  y           Int                    @default(0)
+  width       Int                    @default(12)
+  height      Int                    @default(260)
+  sqlText     String                 @default("") @db.Text
+  text        String                 @default("") @db.Text
+  fields      Json
+  dataSource  DataDictionarySource?
+  tableConfig Json                   @default("{}")
+  textConfig  Json                   @default("{}")
+  events      Json?
+  level       DashboardLevel         @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  @@unique([levelId, key])
+  @@index([levelId, sortOrder])
+}
+
+model DashboardLauncher {
+  id              String    @id @default(uuid()) @db.Uuid
+  dashboardId     String    @db.Uuid
+  label           String
+  parentMenuKey   String
+  iconKey         String    @default("analytics")
+  sortOrder       Int       @default(0)
+  enabled         Boolean   @default(true)
+  parameterPreset Json?
+  keywords        String[]  @default([])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  dashboard       Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([parentMenuKey, enabled, sortOrder])
+  @@index([dashboardId, enabled])
+}
+
+enum DataDictionarySource {
+  VRMASTER
+  PDT_CONNECT
+}
+
+enum DataDictionaryObjectType {
+  TABLE
+  VIEW
+}
+
+enum DataDictionaryLogicalType {
+  TEXT
+  INTEGER
+  DECIMAL
+  BOOLEAN
+  DATE
+  DATETIME
+  TIME
+  UUID
+  MONEY
+  PERCENT
+  JSON
+}
+
+enum DataDictionaryRelationType {
+  ONE_TO_ONE
+  ONE_TO_MANY
+  MANY_TO_ONE
+  MANY_TO_MANY
+}
+
+enum ReportVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+}
+
+enum ReportExecutionStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum ReportOutputType {
+  PREVIEW
+  PDF
+  LAUNCHER
+  SCHEDULED_EMAIL
+}
+
+enum ScheduledActionType {
+  CODE_JOB
+  REPORT_EMAIL
+}
+
+enum ReportEmailFormat {
+  PDF
+}
+
+enum ReportScheduleParameterMode {
+  STATIC
+  TODAY
+  YESTERDAY
+  START_OF_MONTH
+  END_OF_MONTH
+  DAYS_AGO
+}
+
+enum ReportEmailDeliveryStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+enum ReportEmailErrorCategory {
+  VALIDATION
+  SQL
+  TIMEOUT
+  PDF
+  SMTP
+  INTERNAL
+}
+
+model Report {
+  id                 String               @id @default(uuid()) @db.Uuid
+  key                String               @unique
+  name               String
+  description        String?              @db.Text
+  dataSource         DataDictionarySource
+  active             Boolean              @default(true)
+  controlAccess      Boolean              @default(false)
+  permissionCode     String?              @unique
+  draftVersionId     String?              @unique @db.Uuid
+  publishedVersionId String?              @unique @db.Uuid
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  versions         ReportVersion[]       @relation("ReportVersions")
+  draftVersion     ReportVersion?        @relation("ReportDraft", fields: [draftVersionId], references: [id], onDelete: SetNull)
+  publishedVersion ReportVersion?        @relation("ReportPublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  launchers        ReportLauncher[]
+  executions       ReportExecution[]
+  emailSchedules   ReportEmailSchedule[]
+
+  @@index([active, name])
+}
+
+model ReportVersion {
+  id            String              @id @default(uuid()) @db.Uuid
+  reportId      String              @db.Uuid
+  version       Int
+  status        ReportVersionStatus @default(DRAFT)
+  schemaVersion Int                 @default(1)
+  revision      Int                 @default(1)
+  sqlText       String              @default("") @db.Text
+  pageConfig    Json
+  layout        Json
+  parameters    Json
+  fields        Json
+  variables     Json
+  groups        Json
+  checksum      String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  publishedAt   DateTime?
+
+  report          Report                @relation("ReportVersions", fields: [reportId], references: [id], onDelete: Cascade)
+  draftFor        Report?               @relation("ReportDraft")
+  publishedFor    Report?               @relation("ReportPublished")
+  executions      ReportExecution[]
+  emailDeliveries ReportEmailDelivery[]
+
+  @@unique([reportId, version])
+  @@index([reportId, status])
+}
+
+model ReportLauncher {
+  id              String   @id @default(uuid()) @db.Uuid
+  launcherKey     String   @unique
+  reportId        String   @db.Uuid
+  parentMenuKey   String
+  label           String
+  description     String?  @db.Text
+  iconKey         String?
+  sortOrder       Int      @default(0)
+  enabled         Boolean  @default(true) @map("active")
+  parameterPreset Json?
+  keywords        String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([parentMenuKey, enabled, sortOrder])
+  @@index([reportId, enabled])
+}
+
+model ReportExecution {
+  id              String                @id @default(uuid()) @db.Uuid
+  reportId        String                @db.Uuid
+  reportVersionId String                @db.Uuid
+  userId          Int?
+  source          DataDictionarySource
+  parameters      Json
+  outputType      ReportOutputType
+  status          ReportExecutionStatus @default(RUNNING)
+  startedAt       DateTime              @default(now())
+  finishedAt      DateTime?
+  durationMs      Int?
+  rowCount        Int?
+  errorCode       String?
+  errorMessage    String?               @db.Text
+  createdAt       DateTime              @default(now())
+
+  report        Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reportVersion ReportVersion @relation(fields: [reportVersionId], references: [id], onDelete: Restrict)
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, startedAt])
+  @@index([reportVersionId])
+  @@index([userId, startedAt])
+  @@index([status, startedAt])
+}
+
+model DataDictionaryEntity {
+  id          Int                      @id @default(autoincrement())
+  source      DataDictionarySource
+  schemaName  String
+  objectName  String
+  objectType  DataDictionaryObjectType
+  label       String
+  description String?                  @db.Text
+  active      Boolean                  @default(true)
+  isPresent   Boolean                  @default(true)
+  prismaModel String?
+  schemaMetadata Json?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  fields          DataDictionaryField[]
+  sourceRelations DataDictionaryRelation[] @relation("DataDictionarySourceEntity")
+  targetRelations DataDictionaryRelation[] @relation("DataDictionaryTargetEntity")
+
+  @@unique([source, schemaName, objectName])
+  @@index([source, active])
+  @@index([label])
+}
+
+model DataDictionaryField {
+  id            Int                       @id @default(autoincrement())
+  entityId      Int
+  columnName    String
+  label         String
+  description   String?                   @db.Text
+  databaseType  String
+  logicalType   DataDictionaryLogicalType
+  nullable      Boolean
+  primaryKey    Boolean                   @default(false)
+  isPresent     Boolean                   @default(true)
+  sensitive     Boolean                   @default(false)
+  prismaField   String?
+  schemaMetadata Json?
+  visible       Boolean                   @default(true)
+  searchable    Boolean                   @default(false)
+  filterable    Boolean                   @default(true)
+  sortable      Boolean                   @default(true)
+  defaultFormat String?
+  displayOrder  Int                       @default(0)
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  entity          DataDictionaryEntity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  sourceRelations DataDictionaryRelation[] @relation("DataDictionarySourceField")
+  targetRelations DataDictionaryRelation[] @relation("DataDictionaryTargetField")
+
+  @@unique([entityId, columnName])
+  @@index([entityId, displayOrder])
+}
+
+model DataDictionaryRelation {
+  id             Int                        @id @default(autoincrement())
+  name           String
+  sourceEntityId Int
+  sourceFieldId  Int
+  targetEntityId Int
+  targetFieldId  Int
+  relationType   DataDictionaryRelationType
+  active         Boolean                    @default(true)
+  isPresent      Boolean                    @default(true)
+  origin         String                     @default("MANUAL")
+  physicalKey    String?
+  fieldPairs     Json?
+
+  sourceEntity DataDictionaryEntity @relation("DataDictionarySourceEntity", fields: [sourceEntityId], references: [id], onDelete: Restrict)
+  sourceField  DataDictionaryField  @relation("DataDictionarySourceField", fields: [sourceFieldId], references: [id], onDelete: Restrict)
+  targetEntity DataDictionaryEntity @relation("DataDictionaryTargetEntity", fields: [targetEntityId], references: [id], onDelete: Restrict)
+  targetField  DataDictionaryField  @relation("DataDictionaryTargetField", fields: [targetFieldId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceEntityId, name])
+  @@unique([sourceEntityId, physicalKey])
+  @@index([sourceEntityId, active])
+  @@index([targetEntityId, active])
+  @@index([sourceFieldId])
+  @@index([targetFieldId])
 }
 
 model UserPermission {
@@ -1148,14 +1547,17 @@ model DailyResultLineConfig {
 }
 
 model CodeJob {
-  id               Int     @id @default(autoincrement())
-  name             String
-  description      String?
-  handler          String
-  enabled          Boolean @default(true)
-  notificarSucesso Boolean @default(false)
-  notificarFalha   Boolean @default(false)
-  timezone         String? @default("America/Sao_Paulo")
+  id                Int                 @id @default(autoincrement())
+  name              String
+  description       String?
+  handler           String
+  enabled           Boolean             @default(true)
+  notificarSucesso  Boolean             @default(false)
+  notificarFalha    Boolean             @default(false)
+  timezone          String?             @default("America/Sao_Paulo")
+  actionType        ScheduledActionType @default(CODE_JOB)
+  maxAttempts       Int                 @default(1)
+  retryDelaySeconds Int                 @default(60)
 
   scheduleType    ScriptScheduleType
   cronExpression  String?
@@ -1170,23 +1572,88 @@ model CodeJob {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  runs CodeJobRun[]
+  runs                CodeJobRun[]
+  reportEmailSchedule ReportEmailSchedule?
+
+  @@index([actionType, enabled])
 }
 
 model CodeJobRun {
-  id         Int             @id @default(autoincrement())
-  jobId      Int
-  job        CodeJob         @relation(fields: [jobId], references: [id])
-  status     ScriptRunStatus // agora aceita RUNNING/SUCCESS/FAILED/SKIPPED
-  source     String // 'SCHEDULE' | 'MANUAL' | 'RETRY'
-  startedAt  DateTime        @default(now())
-  finishedAt DateTime?
-  durationMs Int?
-  log        Json?
-  error      String?
-  createdAt  DateTime        @default(now())
+  id           Int             @id @default(autoincrement())
+  jobId        Int
+  job          CodeJob         @relation(fields: [jobId], references: [id])
+  status       ScriptRunStatus // agora aceita RUNNING/SUCCESS/FAILED/SKIPPED
+  source       String // 'SCHEDULE' | 'MANUAL' | 'RETRY'
+  startedAt    DateTime        @default(now())
+  finishedAt   DateTime?
+  durationMs   Int?
+  log          Json?
+  error        String?
+  createdAt    DateTime        @default(now())
+  attemptCount Int             @default(1)
 
   @@index([jobId, createdAt])
+}
+
+model ReportEmailSchedule {
+  id              String            @id @default(uuid()) @db.Uuid
+  codeJobId       Int               @unique
+  reportId        String            @db.Uuid
+  format          ReportEmailFormat @default(PDF)
+  parameterValues Json
+  subjectTemplate String
+  bodyTemplate    String            @db.Text
+  createdByUserId Int?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  codeJob    CodeJob                        @relation(fields: [codeJobId], references: [id], onDelete: Cascade)
+  report     Report                         @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  createdBy  User?                          @relation("ReportEmailScheduleCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  recipients ReportEmailScheduleRecipient[]
+  deliveries ReportEmailDelivery[]
+
+  @@index([reportId])
+  @@index([createdByUserId])
+}
+
+model ReportEmailScheduleRecipient {
+  scheduleId String   @db.Uuid
+  userId     Int
+  createdAt  DateTime @default(now())
+
+  schedule ReportEmailSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user     User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([scheduleId, userId])
+  @@index([userId])
+}
+
+model ReportEmailDelivery {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  scheduleId         String                    @db.Uuid
+  codeJobRunId       Int?
+  reportVersionId    String?                   @db.Uuid
+  reportExecutionId  String?                   @db.Uuid
+  idempotencyKey     String                    @unique
+  status             ReportEmailDeliveryStatus @default(RUNNING)
+  errorCategory      ReportEmailErrorCategory?
+  errorMessage       String?                   @db.Text
+  attemptCount       Int                       @default(1)
+  resolvedParameters Json
+  recipientUserIds   Int[]
+  recipientEmails    String[]
+  startedAt          DateTime                  @default(now())
+  finishedAt         DateTime?
+  durationMs         Int?
+  createdAt          DateTime                  @default(now())
+
+  schedule      ReportEmailSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  reportVersion ReportVersion?      @relation(fields: [reportVersionId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, startedAt])
+  @@index([status, startedAt])
+  @@index([codeJobRunId])
 }
 
 model CostCenterApportionmentPreviewRun {

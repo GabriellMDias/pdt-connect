@@ -40,6 +40,9 @@ import { MobileDeviceModule } from "./mobile-device/mobile-device.module";
 import { DisplayModule } from "./display/display.module";
 import { DisplayMediaModule } from "./display-media/display-media.module";
 import { DisplayProductListingModule } from "./display-product-listing/display-product-listing.module";
+import { DataDictionaryModule } from "./data-dictionary/data-dictionary.module";
+import { ReportBuilderModule } from "./report-builder/report-builder.module";
+import { DashboardModule } from "./dashboard-builder/dashboard.module";
 
 @Module({
   imports: [
@@ -90,6 +93,9 @@ import { DisplayProductListingModule } from "./display-product-listing/display-p
     DisplayModule,
     DisplayMediaModule,
     DisplayProductListingModule,
+    DataDictionaryModule,
+    ReportBuilderModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

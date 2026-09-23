@@ -6,7 +6,7 @@ import { CreateNotificationDto } from './dto/create-notification.dto';
 import { EmailService } from 'src/email/email.service';
 import { ParametersService } from 'src/config/parameters/parameters.service';
 
-type ScheduledActionType = 'db-script' | 'code-job';
+type ScheduledActionType = 'db-script' | 'code-job' | 'report-email';
 type ScheduledActionStatus = 'SUCCESS' | 'FAILED';
 
 @Injectable()

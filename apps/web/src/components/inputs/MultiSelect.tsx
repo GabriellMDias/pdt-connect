@@ -1,14 +1,18 @@
-// src/components/inputs/MultiSelect.tsx
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import clsx from 'clsx';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import clsx from "clsx";
+import Popover from "@mui/material/Popover";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   fieldControlBaseClass,
   fieldControlInteractiveClass,
   fieldMenuSurfaceClass,
-} from './styles';
+} from "./styles";
 
-export type Option = { value: string | number; label: string; disabled?: boolean };
-
+export type Option = {
+  value: string | number;
+  label: string;
+  disabled?: boolean;
+};
 type Props = {
   options: Option[];
   value: Array<string | number>;
@@ -16,263 +20,399 @@ type Props = {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  searchable?: boolean;         // exibe input para busca
-  showSelectAll?: boolean;      // exibe "Selecionar todas"
-  clearable?: boolean;          // exibe botão de limpar
-  maxMenuHeight?: number;       // px
+  searchable?: boolean;
+  showSelectAll?: boolean;
+  clearable?: boolean;
+  maxMenuHeight?: number;
+  ariaLabel?: string;
+  selectedLabels?: Record<string, string>;
+  single?: boolean;
+  portal?: boolean;
+  virtualized?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  remote?: {
+    search: string;
+    onSearch: (search: string) => void;
+    loading: boolean;
+    hasMore: boolean;
+    onLoadMore: () => void;
+    error?: string;
+    onRetry: () => void;
+    capped?: boolean;
+  };
 };
 
 export default function MultiSelect({
   options,
   value,
   onChange,
-  placeholder = 'Selecione...',
+  placeholder = "Selecione...",
   className,
   disabled,
   searchable = true,
   showSelectAll = true,
   clearable = true,
   maxMenuHeight = 240,
+  ariaLabel,
+  selectedLabels,
+  single = false,
+  portal = false,
+  virtualized = false,
+  onOpenChange,
+  remote,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState<number>(-1);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
-
+  const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
   const selectedSet = useMemo(() => new Set(value.map(String)), [value]);
   const filtered = useMemo(() => {
-    if (!query.trim()) return options;
-    const q = query.toLowerCase();
-    return options.filter((o) => o.label.toLowerCase().includes(q));
-  }, [options, query]);
-
+    if (remote || !query.trim()) return options;
+    return options.filter((option) =>
+      option.label.toLowerCase().includes(query.toLowerCase()),
+    );
+  }, [options, query, remote]);
   const allEnabledValues = useMemo(
-    () => options.filter((o) => !o.disabled).map((o) => String(o.value)),
-    [options]
+    () =>
+      options
+        .filter((option) => !option.disabled)
+        .map((option) => String(option.value)),
+    [options],
   );
-
-  const allSelected = useMemo(() => {
-    if (!allEnabledValues.length) return false;
-    return allEnabledValues.every((v) => selectedSet.has(v));
-  }, [allEnabledValues, selectedSet]);
-
-  function toggle(valueToToggle: string | number) {
-    const s = new Set(selectedSet);
-    const key = String(valueToToggle);
-    if (s.has(key)) s.delete(key);
-    else s.add(key);
-    onChange(Array.from(s));
-  }
-
-  function selectAll() {
-    onChange(allEnabledValues);
-  }
-
-  function clearAll() {
-    onChange([]);
-  }
-
-  // outside click
-  useEffect(() => {
-    function onDocClick(e: MouseEvent) {
-      if (!containerRef.current) return;
-      if (!containerRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, []);
-
-  // keyboard handlers
-  function onButtonKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setOpen(true);
-      setActiveIndex(0);
-    }
-  }
-
-  function onMenuKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    if (e.key === 'Escape') {
+  const allSelected =
+    allEnabledValues.length > 0 &&
+    allEnabledValues.every((item) => selectedSet.has(item));
+  const virtual = useVirtualizer({
+    count: virtualized ? filtered.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 36,
+    overscan: 5,
+    enabled: open && virtualized,
+  });
+  function toggle(next: string | number) {
+    if (single) {
+      onChange([next]);
       setOpen(false);
       return;
     }
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActiveIndex((i) => Math.min(i + 1, filtered.length - 1));
+    const selection = new Set(selectedSet);
+    if (selection.has(String(next))) selection.delete(String(next));
+    else selection.add(String(next));
+    onChange([...selection]);
+  }
+  function toggleAll() {
+    if (!remote) {
+      onChange(allSelected ? [] : allEnabledValues);
+      return;
     }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActiveIndex((i) => Math.max(i - 1, 0));
+    const selection = new Set(selectedSet);
+    for (const item of allEnabledValues) {
+      if (allSelected) selection.delete(item);
+      else selection.add(item);
     }
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (filtered[activeIndex]) toggle(filtered[activeIndex].value);
+    onChange([...selection]);
+  }
+  useEffect(() => {
+    if (portal) return;
+    function outside(event: MouseEvent) {
+      if (
+        !containerRef.current?.contains(event.target as Node) &&
+        !menuRef.current?.contains(event.target as Node)
+      )
+        setOpen(false);
+    }
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [portal]);
+  function menuKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      setOpen(false);
+      return;
+    }
+    if (
+      event.target instanceof HTMLInputElement &&
+      !["ArrowDown", "ArrowUp"].includes(event.key)
+    )
+      return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = Math.max(
+        0,
+        Math.min(
+          filtered.length - 1,
+          activeIndex + (event.key === "ArrowDown" ? 1 : -1),
+        ),
+      );
+      setActiveIndex(next);
+      if (virtualized) virtual.scrollToIndex(next);
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (filtered[activeIndex] && !filtered[activeIndex].disabled)
+        toggle(filtered[activeIndex].value);
     }
   }
-
-  // label do botão
-  const buttonLabel = useMemo(() => {
-    if (!value.length) return placeholder;
-    if (value.length === 1) {
-      const one = options.find((o) => String(o.value) === String(value[0]));
-      return one?.label ?? placeholder;
-    }
-    return `${value.length} selecionadas`;
-  }, [value, options, placeholder]);
-
+  const label =
+    value.length === 0
+      ? placeholder
+      : value.length === 1
+        ? (options.find((option) => String(option.value) === String(value[0]))
+            ?.label ??
+          selectedLabels?.[String(value[0])] ??
+          String(value[0]))
+        : value.length + " selecionadas";
+  const row = (option: Option, index: number, style?: React.CSSProperties) => (
+    <button
+      key={String(option.value)}
+      type="button"
+      disabled={option.disabled}
+      style={style}
+      onMouseEnter={() => setActiveIndex(index)}
+      onClick={() => toggle(option.value)}
+      className={clsx(
+        "flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-neutral-800 dark:text-neutral-100",
+        "cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50",
+        activeIndex === index && "bg-neutral-100 dark:bg-neutral-700/40",
+        option.disabled && "cursor-not-allowed opacity-50",
+      )}
+      role="option"
+      aria-selected={selectedSet.has(String(option.value))}
+    >
+      <span
+        className={clsx(
+          "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+          selectedSet.has(String(option.value))
+            ? "border-pilar-green bg-pilar-green text-white"
+            : "border-neutral-400 bg-transparent",
+        )}
+      >
+        {selectedSet.has(String(option.value)) && (
+          <svg width="12" height="12" viewBox="0 0 20 20">
+            <path
+              d="M5 10l3 3 7-7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+          </svg>
+        )}
+      </span>
+      <span className="truncate" title={option.label}>
+        {option.label}
+      </span>
+    </button>
+  );
+  const menu = (
+    <div
+      ref={menuRef}
+      className={clsx(
+        fieldMenuSurfaceClass,
+        !portal && "absolute z-20 mt-2 w-full",
+      )}
+      onKeyDown={menuKey}
+      tabIndex={-1}
+    >
+      <div className="flex items-center justify-between border-b border-neutral-200 px-2 py-2 dark:border-neutral-700">
+        {showSelectAll && !single ? (
+          <button
+            type="button"
+            disabled={remote?.loading && !options.length}
+            className="cursor-pointer rounded px-2 py-1 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700/50"
+            onClick={toggleAll}
+          >
+            {remote?.hasMore || remote?.capped || remote?.search
+              ? allSelected
+                ? "Desmarcar carregadas"
+                : "Selecionar carregadas"
+              : allSelected
+                ? "Desmarcar todas"
+                : "Selecionar todas"}
+          </button>
+        ) : (
+          <span />
+        )}
+        {clearable && (
+          <button
+            type="button"
+            title="Limpar seleção"
+            aria-label="Limpar seleção"
+            onClick={() => onChange([])}
+            className="rounded px-2 py-1 text-sm text-neutral-600 dark:text-neutral-300"
+          >
+            Limpar
+          </button>
+        )}
+      </div>
+      {searchable && (
+        <div className="px-2 pt-2">
+          <input
+            autoFocus
+            value={remote?.search ?? query}
+            onChange={(event) => {
+              setActiveIndex(-1);
+              if (remote) remote.onSearch(event.target.value);
+              else setQuery(event.target.value);
+              scrollRef.current?.scrollTo({ top: 0 });
+            }}
+            placeholder="Buscar..."
+            aria-label={ariaLabel ? "Buscar " + ariaLabel : "Buscar opções"}
+            className={clsx(fieldControlBaseClass, "mb-2 rounded-lg")}
+          />
+        </div>
+      )}
+      <div
+        ref={scrollRef}
+        style={{
+          maxHeight: maxMenuHeight,
+          ...(virtualized && filtered.length
+            ? { height: Math.min(maxMenuHeight, filtered.length * 36) }
+            : {}),
+        }}
+        className="overflow-auto"
+        role="listbox"
+        aria-label={ariaLabel}
+        aria-multiselectable={!single}
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          if (
+            remote?.hasMore &&
+            !remote.loading &&
+            !remote.error &&
+            !remote.capped &&
+            node.scrollTop + node.clientHeight >= node.scrollHeight - 72
+          )
+            remote.onLoadMore();
+        }}
+      >
+        {!filtered.length && !remote?.loading && (
+          <div className="px-3 py-2 text-sm text-neutral-500">Sem opções</div>
+        )}
+        {virtualized ? (
+          <div style={{ height: virtual.getTotalSize(), position: "relative" }}>
+            {virtual
+              .getVirtualItems()
+              .map((item) =>
+                row(filtered[item.index], item.index, {
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  height: item.size,
+                  transform: "translateY(" + item.start + "px)",
+                }),
+              )}
+          </div>
+        ) : (
+          filtered.map((option, index) => row(option, index))
+        )}
+      </div>
+      {remote?.loading && (
+        <div role="status" className="px-3 py-2 text-xs text-neutral-500">
+          Carregando...
+        </div>
+      )}
+      {remote?.error && (
+        <div role="alert" className="px-3 py-2 text-xs text-red-600">
+          {remote.error}{" "}
+          <button type="button" onClick={remote.onRetry} className="underline">
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {remote?.capped ? (
+        <p className="px-3 py-2 text-xs text-neutral-500">
+          Refine a busca para encontrar mais opções.
+        </p>
+      ) : (
+        remote?.hasMore &&
+        !remote.loading &&
+        !remote.error && (
+          <button
+            type="button"
+            onClick={remote.onLoadMore}
+            className="w-full px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+          >
+            Carregar mais
+          </button>
+        )
+      )}
+    </div>
+  );
   return (
-    <div ref={containerRef} className={clsx('relative', className)}>
+    <div ref={containerRef} className={clsx("relative", className)}>
       <button
+        ref={buttonRef}
         type="button"
         className={clsx(
           fieldControlInteractiveClass,
-          'inline-flex items-center justify-between',
-          disabled && 'opacity-60 cursor-not-allowed'
+          "inline-flex items-center justify-between",
+          disabled && "cursor-not-allowed opacity-60",
         )}
-        onClick={() => !disabled && setOpen((o) => !o)}
-        onKeyDown={onButtonKeyDown}
+        onClick={() => !disabled && setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (["ArrowDown", "Enter", " "].includes(event.key)) {
+            event.preventDefault();
+            setOpen(true);
+            setActiveIndex(0);
+          }
+        }}
+        aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
-        title={Array.isArray(value) && value.length ? value.join(', ') : undefined}
+        title={value.length ? value.join(", ") : undefined}
       >
         <span
           className={clsx(
-            'truncate',
-            !value.length && 'text-neutral-500 dark:text-neutral-400'
+            "truncate",
+            !value.length && "text-neutral-500 dark:text-neutral-400",
           )}
         >
-          {buttonLabel}
+          {label}
         </span>
-        <svg width="18" height="18" viewBox="0 0 20 20" className="ml-2 opacity-80">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          className="ml-2 shrink-0 opacity-80"
+        >
           <path
             d="M6 8l4 4 4-4"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
         </svg>
       </button>
-
-      {open && (
-        <div
-          className={clsx(
-            fieldMenuSurfaceClass,
-            'absolute z-20 mt-2 w-full'
-          )}
-          onKeyDown={onMenuKeyDown}
-          role="listbox"
-          tabIndex={-1}
+      {portal ? (
+        <Popover
+          open={open}
+          anchorEl={buttonRef.current}
+          onClose={() => setOpen(false)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+          marginThreshold={8}
+          slotProps={{
+            paper: {
+              sx: {
+                width: Math.max(buttonRef.current?.clientWidth ?? 280, 280),
+                maxWidth: "calc(100vw - 16px)",
+                maxHeight: "calc(100dvh - 16px)",
+              },
+            },
+          }}
         >
-          {/* header com select-all & clear */}
-          <div className="flex items-center justify-between px-2 py-2 border-b border-neutral-200 dark:border-neutral-700">
-            {showSelectAll ? (
-              <button
-                type="button"
-                className="flex items-center gap-2 text-sm px-2 py-1 rounded text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700/50 cursor-pointer"
-                onClick={() => (allSelected ? clearAll() : selectAll())}
-              >
-                <span
-                  className={clsx(
-                    'h-4 w-4 rounded border',
-                    allSelected
-                      ? 'bg-pilar-green border-pilar-green'
-                      : 'bg-transparent border-neutral-400'
-                  )}
-                />
-                {allSelected ? 'Desmarcar todas' : 'Selecionar todas'}
-              </button>
-            ) : <div />}
-
-            {clearable && (
-              <button
-                type="button"
-                className="p-1 rounded text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700/50"
-                title="Limpar seleção"
-                onClick={clearAll}
-              >
-                <svg width="16" height="16" viewBox="0 0 20 20">
-                  <path
-                    d="M6 6l8 8M14 6l-8 8"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          {/* busca */}
-          {searchable && (
-            <div className="px-2 pt-2">
-              <input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar..."
-                className={clsx(
-                  fieldControlBaseClass,
-                  'mb-2 rounded-lg'
-                )}
-              />
-            </div>
-          )}
-
-          {/* lista */}
-          <div
-            style={{ maxHeight: maxMenuHeight }}
-            className="overflow-auto py-1"
-          >
-            {filtered.length === 0 && (
-              <div className="px-3 py-2 text-sm text-neutral-500">Sem opções</div>
-            )}
-            {filtered.map((opt, idx) => {
-              const checked = selectedSet.has(String(opt.value));
-              return (
-                <button
-                  key={String(opt.value)}
-                  type="button"
-                  disabled={opt.disabled}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => toggle(opt.value)}
-                  className={clsx(
-                    'w-full flex items-center gap-3 px-3 py-2 text-left text-sm text-neutral-800 dark:text-neutral-100',
-                    'hover:bg-neutral-100 dark:hover:bg-neutral-700/50 cursor-pointer',
-                    activeIndex === idx && 'bg-neutral-100 dark:bg-neutral-700/40',
-                    opt.disabled && 'opacity-50 cursor-not-allowed'
-                  )}
-                  role="option"
-                  aria-selected={checked}
-                >
-                  <span
-                    className={clsx(
-                      'h-4 w-4 rounded border flex items-center justify-center',
-                      checked
-                        ? 'bg-pilar-green border-pilar-green text-white'
-                        : 'bg-transparent border-neutral-400'
-                    )}
-                  >
-                    {checked && (
-                      <svg width="12" height="12" viewBox="0 0 20 20">
-                        <path
-                          d="M5 10l3 3 7-7"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    )}
-                  </span>
-                  <span className="truncate">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          {menu}
+        </Popover>
+      ) : (
+        open && menu
       )}
     </div>
   );

@@ -31,6 +31,8 @@ import { StoresService } from "src/config/stores/stores.service";
 import { CostCentersService } from "src/adm/cost-centers/cost-centers.service";
 import { DepartmentsService } from "src/adm/departments/departments.service";
 import { NotificationsService } from "src/notifications/notifications.service";
+import { ReportEmailExecutionService } from "./report-email-execution.service";
+import { randomUUID } from "crypto";
 
 import { execFile } from "child_process";
 import { pipeline } from "stream/promises";
@@ -54,6 +56,10 @@ type CodeJobExecutionContext = {
   source: "SCHEDULE" | "MANUAL" | "RETRY";
   reason?: string;
   params?: Record<string, unknown>;
+  attempt: number;
+  maxAttempts: number;
+  idempotencyKey: string;
+  scheduledAt: Date;
 };
 
 type GoogleDriveBackupRawConfig = {
@@ -93,6 +99,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
     private readonly costCenters: CostCentersService,
     private readonly departments: DepartmentsService,
     private readonly notifications: NotificationsService,
+    private readonly reportEmailExecution: ReportEmailExecutionService,
   ) {}
 
   async getGoogleDriveBackupConfig() {
@@ -759,7 +766,10 @@ export class CodeJobsService implements OnApplicationBootstrap {
   // ===== Listar apenas jobs decorados =====
   async list() {
     const jobs = await this.prisma.codeJob.findMany({
-      where: { handler: { in: Array.from(this.validHandlers) } },
+      where: {
+        actionType: "CODE_JOB",
+        handler: { in: Array.from(this.validHandlers) },
+      },
       orderBy: [{ enabled: "desc" }, { name: "asc" }],
     });
 
@@ -775,7 +785,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
     const job = await this.prisma.codeJob.findUnique({ where: { id } });
     if (!job) throw new NotFoundException("Job nÃƒÂ£o encontrado.");
-    if (!this.validHandlers.has(job.handler)) {
+    if (!this.isManagedJob(job)) {
       throw new ForbiddenException(
         "Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.",
       );
@@ -932,7 +942,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
   async runNow(id: number, reason?: string, params?: Record<string, unknown>) {
     const job = await this.prisma.codeJob.findUnique({ where: { id } });
     if (!job) throw new NotFoundException("Job nÃƒÂ£o encontrado.");
-    if (!this.validHandlers.has(job.handler)) {
+    if (!this.isManagedJob(job)) {
       throw new ForbiddenException(
         "Job nÃƒÂ£o ÃƒÂ© gerenciado por cÃƒÂ³digo.",
       );
@@ -944,7 +954,15 @@ export class CodeJobsService implements OnApplicationBootstrap {
   // ===== Registro de agendamentos =====
   private async reloadSchedules() {
     const jobs = await this.prisma.codeJob.findMany({
-      where: { handler: { in: Array.from(this.validHandlers) } },
+      where: {
+        OR: [
+          { actionType: "REPORT_EMAIL" },
+          {
+            actionType: "CODE_JOB",
+            handler: { in: Array.from(this.validHandlers) },
+          },
+        ],
+      },
     });
 
     for (const j of jobs) await this.unregisterSingle(j.id);
@@ -1224,7 +1242,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
   private async registerSingle(id: number) {
     const j = await this.prisma.codeJob.findUnique({ where: { id } });
     if (!j || !j.enabled) return;
-    if (!this.validHandlers.has(j.handler)) return;
+    if (!this.isManagedJob(j)) return;
 
     const key = `code-job-${j.id}`;
     const run = () => this.safeRun(j.id);
@@ -1312,15 +1330,40 @@ export class CodeJobsService implements OnApplicationBootstrap {
       let status: ScriptRunStatus = "SUCCESS";
       let log: any = null;
       let error: string | null = null;
+      let attemptCount = 0;
+      const maxAttempts = Math.min(Math.max(job.maxAttempts ?? 1, 1), 5);
+      const scheduledAt = new Date();
+      const occurrence =
+        source === "SCHEDULE"
+          ? scheduledAt.toISOString().slice(0, 19)
+          : randomUUID();
+      const idempotencyKey = `${job.handler}:${source}:${occurrence}`;
 
       try {
-        log = await this.dispatch(job.handler, {
-          codeJobRunId: run.id,
-          jobId: job.id,
-          source,
-          reason,
-          params,
-        });
+        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+          attemptCount = attempt;
+          try {
+            log = await this.dispatch(job, {
+              codeJobRunId: run.id,
+              jobId: job.id,
+              source: attempt === 1 ? source : "RETRY",
+              reason,
+              params,
+              attempt,
+              maxAttempts,
+              idempotencyKey,
+              scheduledAt,
+            });
+            break;
+          } catch (attemptError: any) {
+            const retryable = attemptError?.retryable !== false;
+            if (!retryable || attempt >= maxAttempts) throw attemptError;
+            this.logger.warn(
+              `Job ${job.id} falhou na tentativa ${attempt}/${maxAttempts}; nova tentativa em ${job.retryDelaySeconds}s.`,
+            );
+            await wait(Math.min(Math.max(job.retryDelaySeconds, 1), 3600) * 1000);
+          }
+        }
       } catch (e: any) {
         status = "FAILED";
         error = e?.message ?? String(e);
@@ -1328,7 +1371,14 @@ export class CodeJobsService implements OnApplicationBootstrap {
         const durationMs = Date.now() - started;
         await this.prisma.codeJobRun.update({
           where: { id: run.id },
-          data: { status, finishedAt: new Date(), durationMs, log, error },
+          data: {
+            status,
+            finishedAt: new Date(),
+            durationMs,
+            log,
+            error,
+            attemptCount: Math.max(attemptCount, 1),
+          },
         });
         await this.prisma.codeJob.update({
           where: { id: job.id },
@@ -1355,6 +1405,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
       description: string | null;
       notificarSucesso: boolean;
       notificarFalha: boolean;
+      actionType: string;
     },
     status: ScriptRunStatus,
     executedAt: Date,
@@ -1369,7 +1420,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
     if (!shouldNotify) return;
 
     void this.notifications.notifyScheduledActionResult({
-      actionType: "code-job",
+      actionType:
+        job.actionType === "REPORT_EMAIL" ? "report-email" : "code-job",
       actionName: job.name,
       actionDescription: job.description,
       status,
@@ -1383,9 +1435,14 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   private async dispatch(
-    handler: string,
+    job: { id: number; handler: string; actionType: string },
     context?: CodeJobExecutionContext,
   ): Promise<any> {
+    if (job.actionType === "REPORT_EMAIL") {
+      if (!context) throw new Error("Contexto do agendamento não informado.");
+      return this.reportEmailExecution.execute(job.id, context);
+    }
+    const handler = job.handler;
     const def = this.decorated.find((d) => d.handler === handler);
     if (!def) throw new Error(`Handler nÃƒÂ£o encontrado: ${handler}`);
 
@@ -1413,6 +1470,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
             name: def.name,
             description: def.description ?? null,
             handler: def.handler,
+            actionType: "CODE_JOB",
             enabled: def.enabled ?? true,
             scheduleType: p.scheduleType as any, // enum do Prisma
             cronExpression: p.cronExpression,
@@ -1449,6 +1507,22 @@ export class CodeJobsService implements OnApplicationBootstrap {
         });
       }
     }
+  }
+
+  async reschedule(id: number) {
+    await this.unregisterSingle(id);
+    await this.registerSingle(id);
+  }
+
+  async unschedule(id: number) {
+    await this.unregisterSingle(id);
+  }
+
+  private isManagedJob(job: { handler: string; actionType: string }) {
+    return (
+      job.actionType === "REPORT_EMAIL" ||
+      (job.actionType === "CODE_JOB" && this.validHandlers.has(job.handler))
+    );
   }
 
   /**
@@ -2113,4 +2187,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
       throw err;
     }
   }
+}
+
+function wait(milliseconds: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 }

@@ -1,0 +1,40 @@
+import { HttpService } from "@nestjs/axios";
+import { ConfigService } from "@nestjs/config";
+import { PrismaService } from "src/db/prisma/prisma.service";
+import { PgService } from "src/db/pg/pg.service";
+import { DisplayProductImageStorage } from "./display-product-image.storage";
+export type ProductImageFile = {
+    absolutePath: string;
+    mimeType: string;
+    sizeBytes: bigint;
+    imageHash: string;
+    etag: string;
+    clientCacheSeconds: number;
+};
+export declare class DisplayProductImageService {
+    private readonly prisma;
+    private readonly pg;
+    private readonly http;
+    private readonly storage;
+    private readonly logger;
+    private readonly settings;
+    private readonly inFlight;
+    private readonly downloads;
+    constructor(prisma: PrismaService, pg: PgService, http: HttpService, storage: DisplayProductImageStorage, config: ConfigService);
+    getProductImage(listingId: string, productId: number): Promise<ProductImageFile>;
+    getProductImageForStore(storeId: number, productId: number): Promise<ProductImageFile>;
+    getProductImageVersion(storeId: number, productId: number, expectedImageHash: string): Promise<ProductImageFile>;
+    private resolveProductImage;
+    private resolveProductEan;
+    private loadMobilesimConfiguration;
+    private fetchImageHash;
+    private reuseOrDownload;
+    private downloadImage;
+    private toImageFile;
+    private isFresh;
+    private validateBaseUrl;
+    private buildUrl;
+    private externalRequestError;
+    private canUseStaleCache;
+    private logResolutionFailure;
+}

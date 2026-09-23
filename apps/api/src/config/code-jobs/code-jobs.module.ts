@@ -12,11 +12,16 @@ import { DepartmentsModule } from 'src/adm/departments/departments.module';
 import { DreModule } from 'src/adm/dre/dre.module';
 import { CostCenterApportionmentPreviewService } from './cost-center-apportionment-preview.service';
 import { NotificationsModule } from 'src/notifications/notifications.module';
+import { ReportBuilderModule } from 'src/report-builder/report-builder.module';
+import { EmailModule } from 'src/email/email.module';
+import { ReportEmailExecutionService } from './report-email-execution.service';
+import { ReportEmailSchedulesService } from './report-email-schedules.service';
+import { ReportEmailSchedulesController } from './report-email-schedules.controller';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), SnkApiModule, ParametersModule, StoresModule, CostCentersModule, DepartmentsModule, DreModule, NotificationsModule],
-  providers: [CodeJobsService, CostCenterApportionmentPreviewService, PrismaService, PgService],
-  controllers: [CodeJobsController],
+  imports: [ScheduleModule.forRoot(), SnkApiModule, ParametersModule, StoresModule, CostCentersModule, DepartmentsModule, DreModule, NotificationsModule, ReportBuilderModule, EmailModule],
+  providers: [CodeJobsService, CostCenterApportionmentPreviewService, ReportEmailExecutionService, ReportEmailSchedulesService, PrismaService, PgService],
+  controllers: [CodeJobsController, ReportEmailSchedulesController],
   exports: [CodeJobsService],
 })
 export class CodeJobsModule {}

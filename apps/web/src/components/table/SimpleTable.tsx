@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   exportToPDF,
   exportToXLSX,
@@ -15,6 +16,8 @@ export type SortState = { key: string; direction: SortDirection };
 export type Column<T> = {
   key: string;
   header: React.ReactNode;
+  /** Independent header controls, outside the sorting target. */
+  headerAction?: React.ReactNode;
   groupHeader?: React.ReactNode;
   groupHeaderKey?: string;
   groupHeaderClassName?: string;
@@ -24,6 +27,8 @@ export type Column<T> = {
   thClassName?: string;
   tdClassName?: string | ((row: T, rowIndex: number) => string);
   width?: string | number;
+  /** Pinned columns require a pixel width (160px by default). */
+  sticky?: "left";
 
   /** ---- Ordenação ---- */
   sortable?: boolean;
@@ -83,6 +88,18 @@ export type TableFooterRow = {
   cellClassName?: string;
 };
 
+/** The owner fetches/cache-evicts blocks; this table only reads visible indices. */
+export type VirtualRows<T> = {
+  count: number;
+  getRow: (index: number) => T | undefined;
+  estimateSize?: number;
+  overscan?: number;
+  onRangeChange?: (start: number, end: number) => void;
+  resetKey?: string;
+  /** Enable for wrapped/custom cells; fixed-height mode defaults to 40px. */
+  measureRows?: boolean;
+};
+
 type Props<T> = {
   columns: Column<T>[];
   data: T[];
@@ -118,8 +135,19 @@ type Props<T> = {
   sortState?: SortState | null;
   onSortChange?: (next: SortState | null) => void;
   disableLocalSort?: boolean;
+  /** Optional local page, applied after sorting the complete bounded dataset. */
+  pagination?: { page: number; pageSize: number };
+  /** Supply a bounded-height wrapperClassName. Sorting is always remote. */
+  virtualRows?: VirtualRows<T>;
+  /** Optional lightweight scroll restoration for callers that remount remote data. */
+  initialScrollTop?: number;
+  onScrollTopChange?: (scrollTop: number) => void;
+  scrollRestoreKey?: string | number;
 
   onColumnResize?: (key: string, widthPx: number) => void;
+  columnWidths?: Record<string, number>;
+  /** Keep each pixel width; never redistribute it to fit the viewport. */
+  freeColumnWidths?: boolean;
 
   footerRow?: TableFooterRow;
 
@@ -158,16 +186,70 @@ export default function SimpleTable<T>({
   sortState,
   onSortChange,
   disableLocalSort = false,
+  pagination,
+  virtualRows,
+  initialScrollTop = 0,
+  onScrollTopChange,
+  scrollRestoreKey,
 
   // resize
   onColumnResize,
+  columnWidths,
+  freeColumnWidths = false,
 
   footerRow,
 
   // export
   exportOptions,
 }: Props<T>) {
-  const hasData = (data?.length ?? 0) > 0;
+  const hasData = (virtualRows?.count ?? data?.length ?? 0) > 0;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const initialScrollTopRef = useRef(initialScrollTop);
+  const headerRef = useRef<HTMLTableSectionElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(40);
+  const virtualEnabled = !!virtualRows;
+  const estimateSize = virtualRows?.estimateSize ?? 40;
+  const fixedCellPadding = Math.min(8, Math.max(0, (estimateSize - 21) / 2));
+  const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+    count: virtualRows?.count ?? 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => estimateSize,
+    overscan: virtualRows?.overscan ?? 6,
+    enabled: virtualEnabled,
+    scrollMargin: headerHeight,
+    initialRect: { width: 0, height: 400 },
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  const rangeStart = virtualItems[0]?.index;
+  const rangeEnd = virtualItems[virtualItems.length - 1]?.index;
+  const onRangeChange = virtualRows?.onRangeChange;
+  const resetKey = virtualRows?.resetKey;
+  const reportedResetKey = useRef(resetKey);
+  useEffect(() => {
+    if (reportedResetKey.current !== resetKey) {
+      reportedResetKey.current = resetKey;
+      if (virtualRows?.count)
+        onRangeChange?.(0, Math.min(virtualRows.count - 1, 15));
+      return;
+    }
+    if (rangeStart !== undefined && rangeEnd !== undefined) {
+      onRangeChange?.(rangeStart, rangeEnd);
+    }
+  }, [rangeStart, rangeEnd, onRangeChange, resetKey, virtualRows?.count]);
+  useEffect(() => {
+    if (scrollRef.current)
+      scrollRef.current.scrollTop = initialScrollTopRef.current;
+    virtualizer.measure();
+  }, [resetKey, scrollRestoreKey, virtualizer]);
+  useEffect(() => {
+    if (!virtualEnabled || !headerRef.current) return;
+    const header = headerRef.current;
+    const update = () => setHeaderHeight(header.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [virtualEnabled]);
 
   // ===== PREVIEW MODAL =====
   const [preview, setPreview] = useState<{
@@ -280,7 +362,7 @@ export default function SimpleTable<T>({
   }, [columns]);
 
   const sortedData: T[] = useMemo(() => {
-    if (disableLocalSort || !effectiveSort) return data;
+    if (virtualRows || disableLocalSort || !effectiveSort) return data;
     const col = columns.find((c) => c.key === effectiveSort.key);
     if (!col) return data;
 
@@ -302,10 +384,10 @@ export default function SimpleTable<T>({
     });
 
     return arr.map((x) => x.v);
-  }, [data, columns, effectiveSort, disableLocalSort]);
+  }, [data, columns, effectiveSort, disableLocalSort, virtualRows]);
 
   /** ====== Redimensionamento ====== */
-  const [colWidths, setColWidths] = useState<
+  const [internalColWidths, setColWidths] = useState<
     Record<string, number | undefined>
   >(() => {
     const init: Record<string, number | undefined> = {};
@@ -315,6 +397,14 @@ export default function SimpleTable<T>({
     });
     return init;
   });
+  const colWidths = columnWidths ?? internalColWidths;
+  const totalColumnWidth = freeColumnWidths
+    ? columns.reduce(
+        (total, column) =>
+          total + (colWidths[column.key] ?? pxFromAny(column.width) ?? 160),
+        0,
+      )
+    : undefined;
 
   const dragRef = useRef<{
     key: string;
@@ -324,19 +414,36 @@ export default function SimpleTable<T>({
     maxWidth: number;
   } | null>(null);
 
+  const resizeCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => resizeCleanup.current?.(), []);
+
+  const stickyOffsets = useMemo(() => {
+    const offsets = new Map<string, number>();
+    let left = 0;
+    for (const column of columns) {
+      if (column.sticky !== "left") continue;
+      offsets.set(column.key, left);
+      left += colWidths[column.key] ?? pxFromAny(column.width) ?? 160;
+    }
+    return offsets;
+  }, [columns, colWidths]);
+
   function startResize(
     e: React.MouseEvent,
     col: Column<T>,
     thEl: HTMLTableCellElement | null,
   ) {
     if (!col.resizable) return;
+    e.preventDefault();
+    e.stopPropagation();
+    resizeCleanup.current?.();
 
     const rectW =
       thEl?.getBoundingClientRect().width ??
       (typeof col.width === "number" ? col.width : 0);
 
     const minW = col.minWidth ?? 60;
-    const maxW = col.maxWidth ?? 1200;
+    const maxW = col.maxWidth ?? (freeColumnWidths ? Infinity : 1200);
 
     dragRef.current = {
       key: col.key,
@@ -346,26 +453,45 @@ export default function SimpleTable<T>({
       maxWidth: maxW,
     };
 
+    let frame: number | null = null;
+    let pending: { key: string; width: number } | null = null;
+    const flush = () => {
+      frame = null;
+      if (!pending) return;
+      const { key, width } = pending;
+      pending = null;
+      if (!columnWidths) setColWidths((prev) => ({ ...prev, [key]: width }));
+      onColumnResize?.(key, width);
+    };
     const onMove = (ev: MouseEvent) => {
       if (!dragRef.current) return;
       const { key, startX, startWidth, minWidth, maxWidth } = dragRef.current;
       const dx = ev.clientX - startX;
       const next = clamp(startWidth + dx, minWidth, maxWidth);
-      setColWidths((prev) => ({ ...prev, [key]: next }));
-      onColumnResize?.(key, next);
+      pending = { key, width: next };
+      if (frame === null) frame = requestAnimationFrame(flush);
       document.body.style.cursor = "col-resize";
       ev.preventDefault();
     };
 
     const onUp = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      flush();
+      cleanup();
+    };
+    const cleanup = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      pending = null;
       dragRef.current = null;
       document.body.style.cursor = "";
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
+      resizeCleanup.current = null;
     };
 
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
+    resizeCleanup.current = cleanup;
   }
 
   /** ====== Larguras atuais para export (respeita resize) ====== */
@@ -381,7 +507,7 @@ export default function SimpleTable<T>({
   }, [columns, colWidths]);
 
   /** ====== Handlers de export ====== */
-  const expEnabled = !!exportOptions?.enabled;
+  const expEnabled = !!exportOptions?.enabled && !virtualRows;
   const expExcel = exportOptions?.excel ?? true;
   const expPDF = exportOptions?.pdf ?? true;
   const baseFilename = exportOptions?.filename || "export";
@@ -406,9 +532,48 @@ export default function SimpleTable<T>({
     } as any as ExportPDFOptions<T>);
   };
 
+  // One cell/row renderer for both existing local tables and remote virtual rows.
+  const renderedRows = virtualRows
+    ? virtualItems.map((item) => ({
+        row: virtualRows.getRow(item.index),
+        index: item.index,
+        virtualItem: item,
+      }))
+    : (pagination
+        ? sortedData.slice(
+            (pagination.page - 1) * pagination.pageSize,
+            pagination.page * pagination.pageSize,
+          )
+        : sortedData
+      ).map((row, index) => ({
+        row,
+        index:
+          index +
+          (pagination ? (pagination.page - 1) * pagination.pageSize : 0),
+        virtualItem: undefined,
+      }));
+  const paddingTop = virtualItems.length
+    ? Math.max(0, virtualItems[0].start - headerHeight)
+    : 0;
+  const paddingBottom = virtualItems.length
+    ? Math.max(
+        0,
+        virtualizer.getTotalSize() -
+          (virtualItems[virtualItems.length - 1].end - headerHeight),
+      )
+    : 0;
+
   /** ====== Render ====== */
   return (
-    <div className={`overflow-x-auto rounded-lg ${wrapperClassName || ""}`}>
+    <div
+      ref={scrollRef}
+      onScroll={
+        onScrollTopChange
+          ? (event) => onScrollTopChange(event.currentTarget.scrollTop)
+          : undefined
+      }
+      className={`${virtualRows ? "overflow-auto" : "overflow-x-auto"} rounded-lg ${wrapperClassName || ""}`}
+    >
       {/* Toolbar de Export (opcional) */}
       {expEnabled &&
         (exportOptions?.renderControls ? (
@@ -426,19 +591,37 @@ export default function SimpleTable<T>({
           />
         ))}
 
-      <table className={tableClassName} style={{ tableLayout: "fixed" }}>
+      <table
+        className={tableClassName}
+        style={{
+          tableLayout: "fixed",
+          ...(freeColumnWidths
+            ? { width: totalColumnWidth, minWidth: totalColumnWidth }
+            : {}),
+        }}
+        aria-rowcount={virtualRows?.count}
+      >
         <colgroup>
           {columns.map((c) => {
             const w =
               colWidths[c.key] ??
-              (typeof c.width === "number" ? c.width : pxFromAny(c.width));
+              (typeof c.width === "number" ? c.width : pxFromAny(c.width)) ??
+              (c.sticky || freeColumnWidths ? 160 : undefined);
             return (
               <col key={c.key} style={w ? { width: `${w}px` } : undefined} />
             );
           })}
         </colgroup>
 
-        <thead className={headerWrapperClassName}>
+        <thead
+          ref={headerRef}
+          className={headerWrapperClassName}
+          style={
+            stickyHeader || virtualRows
+              ? { position: "sticky", top: 0, zIndex: 20 }
+              : undefined
+          }
+        >
           {hasGroupedHeaders ? (
             <>
               <tr className={headerRowClassName}>
@@ -449,9 +632,10 @@ export default function SimpleTable<T>({
                       col={section.column}
                       sort={effectiveSort}
                       onToggleSort={() => toggleSort(section.column)}
-                      className={`px-4 py-2 ${headerCellClassName || ""} ${section.column.thClassName || ""} ${alignToClass(section.column.align)}`}
+                      className={`px-4 py-2 ${section.column.sticky ? headerWrapperClassName : ""} ${headerCellClassName || ""} ${section.column.thClassName || ""} ${alignToClass(section.column.align)}`}
                       stickyHeader={stickyHeader}
                       currentWidthPx={colWidths[section.column.key]}
+                      stickyLeft={stickyOffsets.get(section.column.key)}
                       onStartResize={startResize}
                       rowSpan={2}
                     />
@@ -476,9 +660,10 @@ export default function SimpleTable<T>({
                       col={column}
                       sort={effectiveSort}
                       onToggleSort={() => toggleSort(column)}
-                      className={`px-4 py-2 ${headerCellClassName || ""} ${column.thClassName || ""} ${alignToClass(column.align)}`}
+                      className={`px-4 py-2 ${column.sticky ? headerWrapperClassName : ""} ${headerCellClassName || ""} ${column.thClassName || ""} ${alignToClass(column.align)}`}
                       stickyHeader={stickyHeader}
                       currentWidthPx={colWidths[column.key]}
+                      stickyLeft={stickyOffsets.get(column.key)}
                       onStartResize={startResize}
                     />
                   ))}
@@ -492,9 +677,10 @@ export default function SimpleTable<T>({
                   col={c}
                   sort={effectiveSort}
                   onToggleSort={() => toggleSort(c)}
-                  className={`px-4 py-2 ${headerCellClassName || ""} ${c.thClassName || ""} ${alignToClass(c.align)}`}
+                  className={`px-4 py-2 ${c.sticky ? headerWrapperClassName : ""} ${headerCellClassName || ""} ${c.thClassName || ""} ${alignToClass(c.align)}`}
                   stickyHeader={stickyHeader}
                   currentWidthPx={colWidths[c.key]}
+                  stickyLeft={stickyOffsets.get(c.key)}
                   onStartResize={startResize}
                 />
               ))}
@@ -503,6 +689,14 @@ export default function SimpleTable<T>({
         </thead>
 
         <tbody className={bodyClassName}>
+          {!loading && hasData && virtualRows && paddingTop > 0 && (
+            <tr aria-hidden="true">
+              <td
+                colSpan={columns.length}
+                style={{ height: paddingTop, padding: 0, border: 0 }}
+              />
+            </tr>
+          )}
           {loading && (
             <tr>
               <td colSpan={columns.length} className="px-4 py-4 text-center">
@@ -521,13 +715,49 @@ export default function SimpleTable<T>({
 
           {!loading &&
             hasData &&
-            sortedData.map((row, i) => {
+            renderedRows.map(({ row, index: i, virtualItem }) => {
+              if (row === undefined)
+                return (
+                  <tr
+                    key={`pending:${i}`}
+                    data-index={i}
+                    aria-rowindex={i + 2}
+                    aria-busy="true"
+                    className={rowBaseClassName}
+                    style={{ height: estimateSize }}
+                  >
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`px-4 py-2 ${cellBaseClassName || ""}`}
+                        style={{
+                          paddingTop: fixedCellPadding,
+                          paddingBottom: fixedCellPadding,
+                        }}
+                      >
+                        <div className="h-3 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
+                      </td>
+                    ))}
+                  </tr>
+                );
               const cls =
                 `${rowBaseClassName} ` +
                 (rowClassName ? rowClassName(row, i) : "");
               return (
                 <tr
                   key={getRowKey(row, i)}
+                  data-index={virtualItem ? i : undefined}
+                  aria-rowindex={virtualItem ? i + 2 : undefined}
+                  ref={
+                    virtualRows?.measureRows
+                      ? virtualizer.measureElement
+                      : undefined
+                  }
+                  style={
+                    virtualItem && !virtualRows?.measureRows
+                      ? { height: estimateSize }
+                      : undefined
+                  }
                   className={cls}
                   tabIndex={rowTabIndex?.(row, i)}
                   aria-selected={rowAriaSelected?.(row, i)}
@@ -562,7 +792,22 @@ export default function SimpleTable<T>({
                     return (
                       <td
                         key={c.key}
-                        className={`px-4 py-2 ${cellBaseClassName || ""} ${tdClassName || ""} ${alignToClass(c.align)}`}
+                        className={`px-4 py-2 ${c.sticky ? "bg-white dark:bg-neutral-900" : ""} ${cellBaseClassName || ""} ${tdClassName || ""} ${alignToClass(c.align)}`}
+                        style={{
+                          ...(c.sticky
+                            ? ({
+                                position: "sticky",
+                                left: stickyOffsets.get(c.key),
+                                zIndex: 10,
+                              } as const)
+                            : {}),
+                          ...(virtualItem && !virtualRows?.measureRows
+                            ? {
+                                paddingTop: fixedCellPadding,
+                                paddingBottom: fixedCellPadding,
+                              }
+                            : {}),
+                        }}
                         onDoubleClick={(e) => {
                           if (!c.expandOnDblClick) return;
                           e.stopPropagation(); // não propaga para onRowDoubleClick
@@ -581,7 +826,20 @@ export default function SimpleTable<T>({
                         }}
                         title={titleForContent(content)}
                       >
-                        <div className={`block max-w-full ${overflowClass}`}>
+                        <div
+                          className={`block max-w-full ${overflowClass}`}
+                          style={
+                            virtualItem && !virtualRows?.measureRows
+                              ? {
+                                  maxHeight: Math.max(
+                                    1,
+                                    estimateSize - 2 * fixedCellPadding - 1,
+                                  ),
+                                  overflow: "hidden",
+                                }
+                              : undefined
+                          }
+                        >
                           {content}
                         </div>
                       </td>
@@ -590,6 +848,14 @@ export default function SimpleTable<T>({
                 </tr>
               );
             })}
+          {!loading && hasData && virtualRows && paddingBottom > 0 && (
+            <tr aria-hidden="true">
+              <td
+                colSpan={columns.length}
+                style={{ height: paddingBottom, padding: 0, border: 0 }}
+              />
+            </tr>
+          )}
         </tbody>
 
         {footerRow && hasData && (
@@ -617,10 +883,6 @@ export default function SimpleTable<T>({
           </tfoot>
         )}
       </table>
-
-      {stickyHeader && (
-        <style>{`thead { position: sticky; top: 0; z-index: 10; }`}</style>
-      )}
 
       {/* ===== MODAL DE PREVIEW ===== */}
       {preview && (
@@ -674,6 +936,7 @@ function HeaderCell<T>({
   className,
   stickyHeader,
   currentWidthPx,
+  stickyLeft,
   onStartResize,
   rowSpan,
 }: {
@@ -683,6 +946,7 @@ function HeaderCell<T>({
   className?: string;
   stickyHeader?: boolean;
   currentWidthPx?: number;
+  stickyLeft?: number;
   onStartResize: (
     e: React.MouseEvent,
     col: Column<T>,
@@ -707,7 +971,13 @@ function HeaderCell<T>({
         if (target?.dataset?.resizeHandle === "1") return;
         if (clickable) onToggleSort();
       }}
-      style={currentWidthPx ? { width: `${currentWidthPx}px` } : undefined}
+      style={{
+        width: currentWidthPx ? `${currentWidthPx}px` : undefined,
+        backgroundClip: stickyHeader ? "padding-box" : undefined,
+        ...(stickyLeft === undefined
+          ? {}
+          : { position: "sticky", left: stickyLeft, zIndex: 30 }),
+      }}
       title={clickable ? "Clique para ordenar" : undefined}
     >
       <div className="flex min-w-0 items-center gap-1">
@@ -725,6 +995,14 @@ function HeaderCell<T>({
             {active ? (dir === "asc" ? "▲" : "▼") : "⇅"}
           </span>
         )}
+        {col.headerAction && (
+          <span
+            className="ml-auto shrink-0"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {col.headerAction}
+          </span>
+        )}
       </div>
 
       {showResize && (
@@ -732,12 +1010,10 @@ function HeaderCell<T>({
           data-resize-handle="1"
           onMouseDown={(e) => onStartResize(e, col, thRef.current)}
           className="absolute right-0 top-0 h-full w-2.5 cursor-col-resize"
-          style={{ transform: "translateX(50%)" }}
+          style={{ zIndex: 1 }}
           title="Arraste para ajustar a largura"
         />
       )}
-
-      {stickyHeader && <style>{`th { background-clip: padding-box; }`}</style>}
     </th>
   );
 }
