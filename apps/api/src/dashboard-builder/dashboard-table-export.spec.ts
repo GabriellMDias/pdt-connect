@@ -54,6 +54,23 @@ describe("Dashboard complete table exports", () => {
     expect(html.match(/<section>/g)).toHaveLength(2);
     expect(html).toContain("next");
   });
+  it("allows PDF exports above the former 10000-row ceiling", async () => {
+    const pdf = {
+      renderTable: jest.fn().mockResolvedValue(Buffer.from("%PDF")),
+    };
+    const rows = Array.from({ length: 10001 }, (_, value) => ({ value }));
+
+    await expect(
+      renderDashboardTableExport(
+        rows,
+        columns,
+        { format: "PDF" },
+        "Table",
+        pdf as never,
+      ),
+    ).resolves.toMatchObject({ contentType: "application/pdf" });
+    expect(pdf.renderTable).toHaveBeenCalledTimes(1);
+  });
   it("explicitly fails over limits and rejects forged or duplicate columns", async () => {
     await expect(
       renderDashboardTableExport(

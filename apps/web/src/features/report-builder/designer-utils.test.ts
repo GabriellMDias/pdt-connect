@@ -8,10 +8,12 @@ import {
   designerHistoryReducer,
   initialDesignerHistory,
   moveComponents,
+  moveComponentsToBand,
   normalizeDesignerDocument,
   orderedBands,
   setPagePreset,
   snap,
+  snapComponentMove,
   updateBand,
   updateComponent,
   validateExpression,
@@ -218,6 +220,67 @@ test("moving ignores locked and deleted selections without crashing", () => {
       [105, 75],
     ],
   );
+});
+
+test("component snapping uses edges and centers from other Bands", () => {
+  const document = fixture();
+  document.layout.bands.push({
+    id: "column-header",
+    type: "columnHeader",
+    height: 30,
+    enabled: true,
+    components: [component("header", 80, 5)],
+  });
+  const result = snapComponentMove(
+    document,
+    [{ bandId: "detail", componentId: "a" }],
+    68,
+    0,
+  );
+  assert.equal(result.dx, 70);
+  assert.equal(result.xGuide, 80);
+  assert.equal(result.dy, 0);
+});
+
+test("moving a component between Bands preserves geometry and group metadata", () => {
+  const document = fixture();
+  document.layout.bands.push({
+    id: "column-header",
+    type: "columnHeader",
+    height: 30,
+    enabled: true,
+    components: [],
+  });
+  document.layout.componentGroups = [
+    {
+      id: "group",
+      name: "Group",
+      bandId: "detail",
+      componentIds: ["a", "b"],
+      locked: false,
+      visible: true,
+    },
+  ];
+  const moved = moveComponentsToBand(
+    document,
+    [{ bandId: "detail", componentId: "a" }],
+    "column-header",
+    20,
+    5,
+  );
+  assert.equal(
+    moved.layout.bands
+      .find((band) => band.id === "detail")!
+      .components.some((item) => item.id === "a"),
+    false,
+  );
+  assert.deepEqual(
+    moved.layout.bands
+      .find((band) => band.id === "column-header")!
+      .components.map((item) => [item.id, item.x, item.y]),
+    [["a", 30, 15]],
+  );
+  assert.equal(moved.layout.componentGroups.length, 0);
 });
 
 test("drop, duplicate and paste geometry fits the paper content and band, including small bands", () => {

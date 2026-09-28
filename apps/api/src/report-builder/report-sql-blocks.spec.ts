@@ -126,12 +126,10 @@ describe("Bounded report query blocks", () => {
 
   it("exports bounded complete filtered data with lookahead and never silently truncates", async () => {
     const adapter = {
-      executeReadOnly: jest
-        .fn()
-        .mockResolvedValue({
-          rows: [{ id: 1 }, { id: 2 }],
-          fields: [{ name: "id", dataTypeId: 23 }],
-        }),
+      executeReadOnly: jest.fn().mockResolvedValue({
+        rows: [{ id: 1 }, { id: 2 }],
+        fields: [{ name: "id", dataTypeId: 23 }],
+      }),
     };
     const service = new ReportSqlService(
       { get: () => adapter } as never,
@@ -155,6 +153,7 @@ describe("Bounded report query blocks", () => {
       [1, 2, 2, 0],
       2,
       30000,
+      2,
     );
     expect(() =>
       compileReportExport(compiled, { fields: options.fields }, 1048576),

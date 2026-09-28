@@ -250,8 +250,15 @@ export abstract class PostgresCatalogAdapter
     values: unknown[],
     limit: number,
     timeoutMs: number,
+    maxRows?: number,
   ): Promise<ReadOnlyQueryResult> {
-    const safeLimit = Math.min(Math.max(Math.trunc(limit), 0), 50_000);
+    const configuredMaxRows = Number.isFinite(maxRows)
+      ? Math.min(Math.max(Math.trunc(maxRows as number), 0), 1_048_576)
+      : 50_000;
+    const safeLimit = Math.min(
+      Math.max(Math.trunc(limit), 0),
+      configuredMaxRows,
+    );
     const safeTimeout = Math.min(Math.max(Math.trunc(timeoutMs), 100), 30_000);
     return this.withClient(async (client) => {
       await this.assertReadOnlyRole(client);

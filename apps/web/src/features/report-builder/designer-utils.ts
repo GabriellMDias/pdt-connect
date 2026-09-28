@@ -247,6 +247,158 @@ export function moveComponents(
   );
 }
 
+export type ComponentSnap = {
+  dx: number;
+  dy: number;
+  xGuide?: number;
+  yGuide?: number;
+};
+
+/**
+ * Snaps a moving component (or a selection from one Band) to nearby edges and
+ * centers. Horizontal guides are shared by every Band, while vertical guides
+ * are local to the source Band because each Band has its own coordinate space.
+ */
+export function snapComponentMove(
+  document: DesignerDocument,
+  selections: ComponentSelection[],
+  dx: number,
+  dy: number,
+  tolerance = 6,
+): ComponentSnap {
+  const movable = selections.flatMap((item) => {
+    const band = document.layout.bands.find(
+      (candidate) => candidate.id === item.bandId,
+    );
+    const component = band?.components.find(
+      (candidate) => candidate.id === item.componentId,
+    );
+    return band && component && !component.locked ? [{ band, component }] : [];
+  });
+  if (!movable.length) return { dx, dy };
+
+  const selectedIds = new Set(movable.map(({ component }) => component.id));
+  const sourceBandId = movable[0].band.id;
+  const minX = Math.min(...movable.map(({ component }) => component.x));
+  const maxX = Math.max(
+    ...movable.map(({ component }) => component.x + component.width),
+  );
+  const minY = Math.min(...movable.map(({ component }) => component.y));
+  const maxY = Math.max(
+    ...movable.map(({ component }) => component.y + component.height),
+  );
+  const contentWidth =
+    document.pageConfig.widthPx -
+    document.pageConfig.marginLeft -
+    document.pageConfig.marginRight;
+  const xTargets = [0, contentWidth];
+  for (const band of document.layout.bands)
+    for (const component of band.components) {
+      if (band.id === sourceBandId && selectedIds.has(component.id)) continue;
+      xTargets.push(
+        component.x,
+        component.x + component.width / 2,
+        component.x + component.width,
+      );
+    }
+  const yTargets = [0, movable[0].band.height];
+  for (const component of movable[0].band.components) {
+    if (selectedIds.has(component.id)) continue;
+    yTargets.push(
+      component.y,
+      component.y + component.height / 2,
+      component.y + component.height,
+    );
+  }
+  const nearest = (edges: number[], targets: number[]) => {
+    let result: { adjustment: number; guide: number; distance: number } | null =
+      null;
+    for (const edge of edges)
+      for (const target of targets) {
+        const distance = Math.abs(target - edge);
+        if (distance <= tolerance && (!result || distance < result.distance))
+          result = { adjustment: target - edge, guide: target, distance };
+      }
+    return result;
+  };
+  const x = nearest([minX + dx, (minX + maxX) / 2 + dx, maxX + dx], xTargets);
+  const y = nearest([minY + dy, (minY + maxY) / 2 + dy, maxY + dy], yTargets);
+  return {
+    dx: dx + (x?.adjustment ?? 0),
+    dy: dy + (y?.adjustment ?? 0),
+    ...(x ? { xGuide: x.guide } : {}),
+    ...(y ? { yGuide: y.guide } : {}),
+  };
+}
+
+/** Move selected components from one Band to another, preserving their group. */
+export function moveComponentsToBand(
+  document: DesignerDocument,
+  selections: ComponentSelection[],
+  targetBandId: string,
+  dx: number,
+  dy: number,
+  config = document.pageConfig,
+): DesignerDocument {
+  if (
+    !selections.length ||
+    !selections.every((item) => item.bandId === selections[0].bandId)
+  )
+    return document;
+  const sourceBandId = selections[0].bandId;
+  if (sourceBandId === targetBandId)
+    return moveComponents(document, selections, dx, dy);
+  const source = document.layout.bands.find((band) => band.id === sourceBandId);
+  const target = document.layout.bands.find((band) => band.id === targetBandId);
+  if (!source || !target) return document;
+  const ids = new Set(selections.map((item) => item.componentId));
+  const moving = source.components.filter(
+    (component) => ids.has(component.id) && !component.locked,
+  );
+  if (!moving.length) return document;
+  const movedIds = new Set(moving.map((component) => component.id));
+  const components = moving.map((component) =>
+    boundedComponent(
+      { ...component, x: component.x + dx, y: component.y + dy },
+      target,
+      config,
+    ),
+  );
+  const componentGroups = (document.layout.componentGroups ?? []).map(
+    (group) =>
+      group.bandId !== sourceBandId ||
+      !group.componentIds.some((id) => movedIds.has(id))
+        ? group
+        : group.componentIds.every((id) => movedIds.has(id))
+          ? { ...group, bandId: targetBandId }
+          : {
+              ...group,
+              componentIds: group.componentIds.filter(
+                (id) => !movedIds.has(id),
+              ),
+            },
+  );
+  return normalizeDesignerDocument({
+    ...document,
+    layout: {
+      ...document.layout,
+      componentGroups,
+      bands: document.layout.bands.map((band) =>
+        band.id === sourceBandId
+          ? {
+              ...band,
+              components: band.components.filter(
+                (component) => !movedIds.has(component.id),
+              ),
+            }
+          : band.id === targetBandId
+            ? { ...band, components: [...band.components, ...components] }
+            : band,
+      ),
+    },
+  });
+}
+
 export function createComponent(
   type: ComponentType,
   x = 16,

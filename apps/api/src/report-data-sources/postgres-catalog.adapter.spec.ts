@@ -252,4 +252,23 @@ describe("PostgresCatalogAdapter", () => {
       else process.env.REPORT_REQUIRE_READ_ONLY_DB_ROLE = previous;
     }
   });
+
+  it("honors the bounded higher ceiling requested by a full export", async () => {
+    const query = jest.fn(async (sql: string) => {
+      if (sql.startsWith("SELECT * FROM ("))
+        return {
+          rows: [{ id: 1 }],
+          fields: [{ name: "id", dataTypeID: 23 }],
+        };
+      return { rows: [], fields: [] };
+    });
+    const adapter = new TestCatalogAdapter({ query } as unknown as PoolClient);
+
+    await adapter.executeReadOnly("select 1", [], 100_001, 30_000, 100_001);
+
+    expect(query).toHaveBeenCalledWith(
+      "SELECT * FROM (select 1) AS report_query LIMIT 100001",
+      [],
+    );
+  });
 });

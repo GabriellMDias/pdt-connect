@@ -13,6 +13,8 @@ import type { DashboardTableColumn } from "./dashboard-table.config";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 export const EXCEL_DATA_ROWS = 1048575;
+export const DASHBOARD_PDF_MAX_ROWS = 1_000_000;
+const DASHBOARD_PDF_MAX_CELLS = DASHBOARD_PDF_MAX_ROWS * 100;
 
 export async function streamDashboardXlsx(
   configured: DashboardTableColumn[],
@@ -239,10 +241,11 @@ export async function renderDashboardTableExport(
     new Set(columns.map((column) => column.field)).size !== columns.length
   )
     throw new BadRequestException("Seleção de colunas inválida.");
-  const maxCells = request.format === "PDF" ? 40000 : 200000;
-  if (rows.length > 10000 || rows.length * columns.length > maxCells)
+  const maxRows = request.format === "PDF" ? DASHBOARD_PDF_MAX_ROWS : 10_000;
+  const maxCells = request.format === "PDF" ? DASHBOARD_PDF_MAX_CELLS : 200_000;
+  if (rows.length > maxRows || rows.length * columns.length > maxCells)
     throw new BadRequestException(
-      `A exportação excede o limite de 10000 linhas ou ${maxCells} células. Restrinja os filtros.`,
+      `A exportação excede o limite de ${maxRows} linhas ou ${maxCells} células. Restrinja os filtros.`,
     );
   let bytes = 0;
   const data = rows.map((row) =>

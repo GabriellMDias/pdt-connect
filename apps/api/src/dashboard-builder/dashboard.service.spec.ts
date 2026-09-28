@@ -11,6 +11,7 @@ import { SaveDashboardDto } from "./dashboard.dto";
 import { dashboardTableConfig } from "./dashboard-table.config";
 import { ReportParametersService } from "src/report-builder/report-parameters.service";
 import { Prisma } from "@prisma/client";
+import { DASHBOARD_PDF_MAX_ROWS } from "./dashboard-table-export";
 
 function fixture() {
   const component = {
@@ -91,12 +92,10 @@ function fixture() {
     executeDistinctValues: jest
       .fn()
       .mockResolvedValue({ values: [1, null], hasMore: true }),
-    executeExportValues: jest
-      .fn()
-      .mockResolvedValue({
-        rows: [{ id: 1 }],
-        fields: [{ name: "id", dataTypeId: 23 }],
-      }),
+    executeExportValues: jest.fn().mockResolvedValue({
+      rows: [{ id: 1 }],
+      fields: [{ name: "id", dataTypeId: 23 }],
+    }),
     executeBlockValues: jest.fn().mockResolvedValue({
       rows: [{ id: 1 }],
       fields: [{ name: "id", dataTypeId: 23 }],
@@ -207,7 +206,7 @@ describe("Dashboard foundation", () => {
       expect.objectContaining({
         filters: [{ field: "id", operator: "in", values: [1] }],
       }),
-      10000,
+      DASHBOARD_PDF_MAX_ROWS,
     );
     expect(c.sql.executeBlockValues).not.toHaveBeenCalled();
   });

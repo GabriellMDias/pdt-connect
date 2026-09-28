@@ -223,7 +223,13 @@ export class ReportSqlService {
     );
     const result = await this.sources
       .get(source)
-      .executeReadOnly(query.text, query.values, maxRows + 1, 30000);
+      .executeReadOnly(
+        query.text,
+        query.values,
+        maxRows + 1,
+        30000,
+        maxRows + 1,
+      );
     if (result.rows.length > maxRows)
       throw new BadRequestException(
         `A exportação excede ${maxRows} linhas. Restrinja os filtros e tente novamente.`,

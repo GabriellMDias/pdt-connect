@@ -14,6 +14,7 @@ import { ReportSqlService } from "src/report-builder/report-sql.service";
 import { ReportParametersService } from "src/report-builder/report-parameters.service";
 import { ReportPdfService } from "src/report-builder/report-pdf.service";
 import {
+  DASHBOARD_PDF_MAX_ROWS,
   renderDashboardTableExport,
   streamDashboardXlsx,
 } from "./dashboard-table-export";
@@ -811,7 +812,7 @@ export class DashboardService {
             ? { field: config.stableSortField, direction: config.sortDirection }
             : undefined,
         },
-        10000,
+        DASHBOARD_PDF_MAX_ROWS,
       );
       if (
         result.fields.length !== fields.length ||

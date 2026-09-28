@@ -60,5 +60,6 @@ export interface ReportDataSourceAdapter {
     values: unknown[],
     limit: number,
     timeoutMs: number,
+    maxRows?: number,
   ): Promise<ReadOnlyQueryResult>;
 }
