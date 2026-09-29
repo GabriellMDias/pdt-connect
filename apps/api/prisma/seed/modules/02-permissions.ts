@@ -1,4 +1,5 @@
 import { prisma } from "../helpers";
+import { permissionSeedCleanupWhere } from "../../../src/permissions/permission-seed-cleanup";
 import * as permissionsRaw from "../jsons/permissions.json"
 
 type PermissionInput = {
@@ -45,7 +46,7 @@ export default async function seedPermissions() {
       // Se houver tabela de junção UserPermission, remova-a antes para evitar FK error:
       // Pegamos os IDs a remover e limpamos a junção, depois removemos Permission.
       const toDelete = await tx.permission.findMany({
-        where: { code: { notIn: codes } },
+        where: permissionSeedCleanupWhere(codes),
         select: { id: true },
       });
       if (toDelete.length) {

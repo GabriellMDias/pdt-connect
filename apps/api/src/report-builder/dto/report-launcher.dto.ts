@@ -15,7 +15,6 @@ import {
 } from "class-validator";
 import {
   REPORT_LAUNCHER_ICON_KEYS,
-  REPORT_LAUNCHER_MENU_KEYS,
 } from "../report-launcher.constants";
 
 export class CreateReportLauncherDto {
@@ -28,8 +27,9 @@ export class CreateReportLauncherDto {
   @MaxLength(2000)
   description?: string | null;
 
-  @IsIn(REPORT_LAUNCHER_MENU_KEYS)
-  parentMenuKey!: (typeof REPORT_LAUNCHER_MENU_KEYS)[number];
+  @IsString()
+  @MaxLength(100)
+  parentMenuKey!: string;
 
   @IsOptional()
   @IsIn(REPORT_LAUNCHER_ICON_KEYS)

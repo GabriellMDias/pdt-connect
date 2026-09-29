@@ -13,6 +13,7 @@ const routes = [
   { menuKey: "administrative", label: "Administrativo", children: [{ path: "/static", label: "Estática" }] },
   { menuKey: "settings", label: "Configurações", children: [
     { menuKey: "settings.reports", label: "Relatórios", children: [] },
+    { menuKey: "settings.registration", label: "Cadastro", children: [] },
   ] },
 ];
 const launchers = [
@@ -22,8 +23,20 @@ const launchers = [
     iconKey: "analytics", sortOrder: 10, keywords: ["bi"], path: "/dashboards/run/d1" },
   { id: "d2", label: "Dashboard B", dashboardKey: "finance", parentMenuKey: "settings.reports",
     iconKey: "table-chart", sortOrder: 0, keywords: [], path: "/dashboards/run/d2" },
+  { id: "d3", label: "Dashboard Profundo", dashboardKey: "deep", parentMenuKey: "menu-section:deep",
+    iconKey: "analytics", sortOrder: 0, keywords: [], path: "/dashboards/run/d3" },
+  { id: "r2", label: "Relatório na raiz", reportKey: "root", parentMenuKey: "menu-section:root",
+    iconKey: "assessment", sortOrder: 0, keywords: [], path: "/reports/run/r2" },
+  { id: "r3", label: "Relatório no cadastro", reportKey: "registration", parentMenuKey: "settings.registration",
+    iconKey: "assessment", sortOrder: 0, keywords: [], path: "/reports/run/r3" },
 ];
-window.merged = mergeReportLaunchers(routes, launchers);
+const sections = [
+  { id: "section-1", key: "menu-section:reports", parentMenuKey: "administrative", label: "Relatórios", iconKey: "assessment", sortOrder: 30 },
+  { id: "section-2", key: "menu-section:deep", parentMenuKey: "menu-section:reports", label: "Vendas", iconKey: "assessment", sortOrder: 0 },
+  { id: "section-3", key: "menu-section:unused", parentMenuKey: null, label: "Sem acesso", iconKey: "assessment", sortOrder: 0 },
+  { id: "section-4", key: "menu-section:root", parentMenuKey: null, label: "Relatórios Gerais", iconKey: "assessment", sortOrder: 1 },
+];
+window.merged = mergeReportLaunchers(routes, launchers, sections);
 window.fetch = async (url) => {
   const path = String(url);
   const item = path.includes("report-launchers/menu")
@@ -71,14 +84,22 @@ async function main() {
     const result = await page.evaluate(() => ({
       administrative: window.merged[0].children.map((item) => ({ path: item.path, keywords: item.keywords, hasIcon: !!item.icon })),
       nested: window.merged[1].children[0].children.map((item) => item.path),
+      deep: window.merged[0].children.find((item) => item.menuKey === "menu-section:reports")?.children[0]?.children[0]?.path,
+      rootCount: window.merged.length,
+      rootPath: window.merged[2].children[0].path,
+      registration: window.merged[1].children[1].children[0].path,
     }));
-    assert.deepEqual(result.administrative.map((item) => item.path), [
+    assert.deepEqual(result.administrative.map((item) => item.path).filter(Boolean), [
       "/static", "/dashboards/run/d1", "/reports/run/r1",
     ]);
     assert.ok(result.administrative[1].keywords.includes("dashboard"));
     assert.ok(result.administrative[1].keywords.includes("sales-dashboard"));
     assert.ok(result.administrative[1].hasIcon);
     assert.deepEqual(result.nested, ["/dashboards/run/d2"]);
+    assert.equal(result.deep, "/dashboards/run/d3");
+    assert.equal(result.rootCount, 3);
+    assert.equal(result.rootPath, "/reports/run/r2");
+    assert.equal(result.registration, "/reports/run/r3");
     await page.waitForFunction(() => document.getElementById("paths")?.textContent.includes("/reports/run/loaded-report"));
     assert.ok(!(await page.$eval("#paths", (node) => node.textContent)).includes("/dashboards/run/loaded-dashboard"));
     await page.waitForFunction(() => document.getElementById("paths")?.textContent.includes("/dashboards/run/loaded-dashboard"));

@@ -43,6 +43,7 @@ import { DisplayProductListingModule } from "./display-product-listing/display-p
 import { DataDictionaryModule } from "./data-dictionary/data-dictionary.module";
 import { ReportBuilderModule } from "./report-builder/report-builder.module";
 import { DashboardModule } from "./dashboard-builder/dashboard.module";
+import { LauncherMenuModule } from "./launcher-menu/launcher-menu.module";
 
 @Module({
   imports: [
@@ -96,6 +97,7 @@ import { DashboardModule } from "./dashboard-builder/dashboard.module";
     DataDictionaryModule,
     ReportBuilderModule,
     DashboardModule,
+    LauncherMenuModule,
   ],
   controllers: [AppController],
   providers: [AppService],

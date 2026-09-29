@@ -10,6 +10,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { PrismaService } from "src/db/prisma/prisma.service";
+import { assertLauncherMenuKey } from "src/launcher-menu/launcher-menu.service";
 import { ReportSqlService } from "src/report-builder/report-sql.service";
 import { ReportParametersService } from "src/report-builder/report-parameters.service";
 import { ReportPdfService } from "src/report-builder/report-pdf.service";
@@ -435,6 +436,7 @@ export class DashboardService {
   }
   async createLauncher(id: string, dto: DashboardLauncherDto) {
     await this.draft(id);
+    await assertLauncherMenuKey(this.prisma, dto.parentMenuKey);
     return this.prisma.dashboardLauncher.create({
       data: {
         ...dto,
@@ -450,6 +452,8 @@ export class DashboardService {
     launcherId: string,
     dto: UpdateDashboardLauncherDto,
   ) {
+    if (dto.parentMenuKey !== undefined)
+      await assertLauncherMenuKey(this.prisma, dto.parentMenuKey);
     const result = await this.prisma.dashboardLauncher.updateMany({
       where: { id: launcherId, dashboardId: id },
       data: {

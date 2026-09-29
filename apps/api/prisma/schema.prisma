@@ -810,6 +810,19 @@ model DashboardLauncher {
   @@index([dashboardId, enabled])
 }
 
+model LauncherMenuSection {
+  id            String   @id @default(uuid()) @db.Uuid
+  key           String   @unique
+  parentMenuKey String?
+  label         String
+  iconKey       String   @default("assessment")
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([parentMenuKey, sortOrder])
+}
+
 enum DataDictionarySource {
   VRMASTER
   PDT_CONNECT

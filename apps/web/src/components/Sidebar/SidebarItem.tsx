@@ -21,6 +21,13 @@ function isRouteActive(path: string | undefined, pathname: string) {
   return Boolean(exact || partial);
 }
 
+function hasActiveDescendant(item: ProtectedRoute, pathname: string): boolean {
+  return (item.children ?? []).some(
+    (child) =>
+      isRouteActive(child.path, pathname) || hasActiveDescendant(child, pathname),
+  );
+}
+
 export default memo(function SidebarItem({
   item,
   isOpen,
@@ -36,11 +43,8 @@ export default memo(function SidebarItem({
   const [expanded, setExpanded] = useState(false);
 
   const anyChildActive = useMemo(
-    () =>
-      (item.children ?? []).some((child) =>
-        isRouteActive(child.path, location.pathname),
-      ),
-    [item.children, location.pathname],
+    () => hasActiveDescendant(item, location.pathname),
+    [item, location.pathname],
   );
   const isActive = isActiveSelf || anyChildActive;
 

@@ -22,7 +22,6 @@ import { DashboardComponentType, DataDictionarySource } from "@prisma/client";
 import { PartialType } from "@nestjs/swagger";
 import {
   REPORT_LAUNCHER_ICON_KEYS,
-  REPORT_LAUNCHER_MENU_KEYS,
 } from "src/report-builder/report-launcher.constants";
 import type {
   ReportParameterDefinition,
@@ -188,9 +187,9 @@ export class DashboardExportDto extends ExecuteDashboardDto {
 }
 export class DashboardLauncherDto {
   @IsString() @IsNotEmpty() @MaxLength(160) label!: string;
-  @IsIn(REPORT_LAUNCHER_MENU_KEYS) parentMenuKey!: string;
+  @IsString() @IsNotEmpty() @MaxLength(100) parentMenuKey!: string;
   @IsIn(REPORT_LAUNCHER_ICON_KEYS) iconKey!: string;
-  @IsInt() @Min(-1000) @Max(1000) sortOrder!: number;
+  @IsInt() @Min(-10_000) @Max(10_000) sortOrder!: number;
   @IsBoolean() enabled!: boolean;
   @IsOptional() @IsObject() parameterPreset?: Record<string, unknown>;
   @IsArray()

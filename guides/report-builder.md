@@ -200,7 +200,7 @@ Um Report pode possuir vários Launchers. Cada um define label, `parentMenuKey`,
 
 O backend retorna somente Launchers ativos, de Reports ativos/publicados e autorizados. O frontend mescla esses itens nos pontos estáticos de `protectedRoutes.tsx`; labels não são usados como chave.
 
-Destinos atualmente permitidos: Administrativo, Estoque, Contábil, Financeiro, Fiscal, Configurações e Configurações > Relatórios.
+O seletor inclui os grupos estáticos do menu em todos os níveis, como **Configurações > Cadastro**. A opção **Organizar menu** cria, edita e exclui seções compartilhadas por Reports e Dashboards. Uma seção pode ficar dentro de outro grupo ou no menu principal; recebe uma chave estável independente do nome. Seções vazias ou sem Launchers autorizados não aparecem na navegação. A exclusão é impedida enquanto a seção contém Launchers ou outras seções.
 
 Deep link: `/reports/run/:launcherId`.
 
@@ -392,6 +392,7 @@ O parser SQL é defesa em profundidade, não uma fronteira suficiente. Roles Pos
 | `20260920180000_report_launchers_permissions` | Launchers e permissões dinâmicas |
 | `20260920210000_report_email_schedules` | Schedules, recipients e deliveries |
 | `20260920230000_report_builder_security_hardening` | Permissões de Report com escopo por loja |
+| `20260929090000_launcher_menu_sections` | Seções de menu compartilhadas pelos Launchers de Reports e Dashboards |
 
 ## Troubleshooting
 

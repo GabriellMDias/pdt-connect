@@ -5,6 +5,13 @@ export const REPORT_LAUNCHER_MENU_KEYS = [
   "financial",
   "fiscal",
   "settings",
+  "administrative.rupture",
+  "fiscal.obligations",
+  "settings.registration",
+  "settings.fiscal",
+  "settings.scheduled",
+  "settings.mobile",
+  "settings.displays",
   "settings.reports",
 ] as const;
 

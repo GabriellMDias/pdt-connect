@@ -15,6 +15,7 @@ import Editor from "./DashboardEditorPage";
 const dashboard={id:"dashboard",key:"sales",name:"Vendas",description:"",dataSource:"PDT_CONNECT",active:true,controlAccess:true};
 let definition={dashboard,version:{id:"draft-v1",version:1,revision:1,status:"DRAFT",parameters:[],levels:[{key:"main",name:"Principal",sortOrder:0,arguments:[],components:[]}]}};
 let launchers=[{id:"launcher",label:"Vendas da loja",parentMenuKey:"settings",iconKey:"analytics",sortOrder:3,enabled:true,keywords:["vendas"],parameterPreset:{store:1}}];
+let sections=[];
 window.requests=[]; window.menuChanges=0;
 window.addEventListener("dashboard-launchers:changed",()=>window.menuChanges++);
 window.fetch=async(url,init={})=>{
@@ -25,6 +26,10 @@ window.fetch=async(url,init={})=>{
  if(path.endsWith("/dashboards/dashboard")) { if(body) Object.assign(dashboard,body); result=dashboard; }
  if(path.endsWith("/draft")) { if(body) definition={dashboard,version:{...definition.version,...body,revision:definition.version.revision+1}}; result=definition; }
  if(path.endsWith("/launchers")) result=launchers;
+ if(path.endsWith("/launcher-menu/sections")) {
+   if(method==="POST") { const section={id:"section-new",key:"menu-section:new",...body}; sections.push(section); result=section; }
+   else result=sections;
+ }
  if(path.endsWith("/launchers/launcher")){ if(method==="DELETE") launchers=[]; else if(body) launchers=launchers.map(l=>({...l,...body})); result=launchers[0]??{}; }
  return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json"}});
 };
@@ -134,7 +139,7 @@ async function main() {
         ),
       ),
     );
-    await button(page, "Acessos");
+    await button(page, "Launchers");
     await page.waitForSelector('[aria-label="Editar Vendas da loja"]');
     assert.equal(
       await page.$("[role=dialog] input"),
@@ -143,8 +148,17 @@ async function main() {
     );
     await page.click('[aria-label="Editar Vendas da loja"]');
     await page.waitForSelector('[aria-label="Nome no menu"]');
+    await button(page, "Organizar menu");
+    await page.waitForSelector('[aria-label="Fechar Seções do menu"]');
+    await button(page, "Nova seção");
+    await page.type('[aria-label="Nome da seção"]', "Vendas");
+    await page.select('[aria-label="Dentro de"]', "settings.registration");
+    await button(page, "Salvar seção");
+    await page.waitForFunction(() => document.querySelector('[aria-label="Destino no menu"]')?.value === "menu-section:new");
+    await page.click('[aria-label="Fechar Seções do menu"]');
+    await page.waitForFunction(() => !document.querySelector('[aria-label="Fechar Seções do menu"]'));
     await page.type('[aria-label="Nome no menu"]', " atualizado");
-    await button(page, "Salvar acesso");
+    await button(page, "Salvar Launcher");
     await page.waitForSelector(
       '[aria-label="Editar Vendas da loja atualizado"]',
     );
@@ -156,6 +170,8 @@ async function main() {
     );
     assert.deepEqual(patch.parameterPreset, { store: 1 });
     assert.deepEqual(patch.keywords, ["vendas"]);
+    assert.equal(patch.parentMenuKey, "menu-section:new");
+    assert.equal(await page.evaluate(() => window.requests.find((r) => r.path.endsWith("/launcher-menu/sections") && r.method === "POST")?.body?.parentMenuKey), "settings.registration");
     await page.click('[aria-label="Desativar Vendas da loja atualizado"]');
     await page.waitForSelector(
       '[aria-label="Ativar Vendas da loja atualizado"]',
@@ -176,7 +192,7 @@ async function main() {
       ),
       0,
     );
-    await page.click('[aria-label="Fechar Acessos pelo menu"]');
+    await page.click('[aria-label="Fechar Launchers"]');
     await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
     await button(page, "Prévia");
     await page.waitForSelector('[data-testid="dashboard-runtime"]');

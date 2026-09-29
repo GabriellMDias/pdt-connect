@@ -156,6 +156,7 @@ export const protectedRoutes: ProtectedRoute[] = [
         requiredPermissions: ["venda-diaria-centro-custo:consultar"],
       },
       {
+        menuKey: "administrative.rupture",
         label: "Ruptura Interna",
         showInSidebar: true,
         children: [
@@ -257,6 +258,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     showInSidebar: true,
     children: [
       {
+        menuKey: "fiscal.obligations",
         label: "Obrigações Fiscais",
         showInSidebar: true,
         children: [
@@ -297,6 +299,7 @@ export const protectedRoutes: ProtectedRoute[] = [
     showInSidebar: true,
     children: [
       {
+        menuKey: "settings.registration",
         label: "Cadastro",
         showInSidebar: true,
         children: [
@@ -350,6 +353,7 @@ export const protectedRoutes: ProtectedRoute[] = [
         ],
       },
       {
+        menuKey: "settings.fiscal",
         label: "Fiscal",
         showInSidebar: true,
         children: [
@@ -372,6 +376,7 @@ export const protectedRoutes: ProtectedRoute[] = [
         ],
       },
       {
+        menuKey: "settings.scheduled",
         label: "Ações Agendadas",
         showInSidebar: true,
         children: [
@@ -425,6 +430,7 @@ export const protectedRoutes: ProtectedRoute[] = [
         ],
       },
       {
+        menuKey: "settings.mobile",
         label: "Mobile",
         showInSidebar: true,
         children: [
@@ -467,6 +473,7 @@ export const protectedRoutes: ProtectedRoute[] = [
         ],
       },
       {
+        menuKey: "settings.displays",
         label: "Displays",
         showInSidebar: true,
         children: [

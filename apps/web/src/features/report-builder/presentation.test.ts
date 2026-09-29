@@ -47,7 +47,7 @@ test("registers the generic Launcher route and merges server launchers by menuKe
   assert.match(routes, /menuKey: "settings\.reports"/);
   assert.match(routes, /menuKey: "administrative"/);
   assert.match(routes, /menuKey: "stock"/);
-  assert.match(menu, /launcher\.parentMenuKey === route\.menuKey/);
+  assert.match(menu, /launcher\.parentMenuKey === parentMenuKey/);
   assert.match(menu, /launcherIcon\(launcher\.iconKey\)/);
   assert.match(menu, /left\.sortOrder - right\.sortOrder/);
   assert.match(menu, /reportLaunchersApi/);
@@ -57,9 +57,12 @@ test("registers the generic Launcher route and merges server launchers by menuKe
 test("provides a native Launcher editor with controlled menu and icon choices", () => {
   const catalog = source("./ReportCatalogPage.tsx");
   const editor = source("./components/ReportLaunchersDialog.tsx");
+  const destinationPicker = source("../launchers/LauncherDestinationPicker.tsx");
+  const destinations = source("../launchers/useLauncherDestinations.ts");
   assert.match(catalog, /ReportLaunchersDialog/);
-  assert.match(editor, /reportLauncherMenuTargets\.map/);
-  assert.match(editor, /type="radio"/);
+  assert.match(editor, /LauncherDestinationPicker/);
+  assert.match(destinations, /launcherMenuTargets/);
+  assert.match(destinationPicker, /menuSectionsApi\.create/);
   assert.match(editor, /reportLauncherIcons\.map/);
   assert.match(editor, /parameterPreset/);
   assert.match(editor, /reportLaunchersApi\.(create|update|remove)/);

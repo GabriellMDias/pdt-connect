@@ -11,8 +11,9 @@ import SimpleTable from "../../../components/table/SimpleTable";
 import { reportLaunchersApi } from "../api";
 import {
   reportLauncherIcons,
-  reportLauncherMenuTargets,
 } from "../launcher-menu";
+import LauncherDestinationPicker from "../../launchers/LauncherDestinationPicker";
+import { useLauncherDestinations } from "../../launchers/useLauncherDestinations";
 import type { ReportLauncher, ReportSummary } from "../types";
 import ReportDialog from "./ReportDialog";
 
@@ -53,10 +54,12 @@ export default function ReportLaunchersDialog({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [managingSections, setManagingSections] = useState(false);
   const [deleting, setDeleting] = useState<ReportLauncher | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const listRequest = useRef<AbortController | null>(null);
   const mutationInProgress = useRef(false);
+  const destinations = useLauncherDestinations(token);
 
   const load = useCallback(async () => {
     listRequest.current?.abort();
@@ -256,7 +259,7 @@ export default function ReportLaunchersDialog({
               key: "menu",
               header: "Destino",
               cell: (item) =>
-                reportLauncherMenuTargets
+                destinations.targets
                   .find((target) => target.key === item.parentMenuKey)
                   ?.path.join(" › ") ?? item.parentMenuKey,
               overflow: "wrap",
@@ -309,6 +312,7 @@ export default function ReportLaunchersDialog({
           title={editingId ? "Editar Launcher" : "Novo Launcher"}
           onClose={() => setEditorOpen(false)}
           busy={saving}
+          nestedDialog={managingSections}
         >
           <form
             onSubmit={(event) => {
@@ -336,31 +340,14 @@ export default function ReportLaunchersDialog({
                 }
               />
 
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">
-                  Destino no menu
-                </legend>
-                <div className="space-y-1 rounded-xl border border-neutral-200 p-2 dark:border-neutral-700">
-                  {reportLauncherMenuTargets.map((target) => (
-                    <label
-                      key={target.key}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 ${
-                        target.path.length > 1 ? "ml-5" : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="parentMenuKey"
-                        checked={form.parentMenuKey === target.key}
-                        onChange={() =>
-                          setForm({ ...form, parentMenuKey: target.key })
-                        }
-                      />
-                      {target.path.join(" › ")}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <LauncherDestinationPicker
+                token={token}
+                value={form.parentMenuKey}
+                onChange={(parentMenuKey) => setForm({ ...form, parentMenuKey })}
+                destinations={destinations}
+                disabled={saving}
+                onManageChange={setManagingSections}
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <DefaultSelect

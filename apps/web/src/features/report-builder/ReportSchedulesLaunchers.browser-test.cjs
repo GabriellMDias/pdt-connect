@@ -22,8 +22,16 @@ const schedule={id:'schedule',reportId:'report-a',report,subjectTemplate:'Assunt
  codeJob:{name:'Vendas semanais',description:'Descrição',enabled:true,notificarSucesso:true,notificarFalha:true,scheduleType:'CRON',
  weeklyWeekday:2,weeklyTime:'08:30',timezone:'America/Sao_Paulo',maxAttempts:4,retryDelaySeconds:120}};
 let launchers=[{id:'launcher',label:'Vendas da loja',description:'Descrição',parentMenuKey:'settings.reports',iconKey:'assessment',sortOrder:3,enabled:true,keywords:['vendas','loja'],parameterPreset:{store:7}}];
+let sections=[];
 window.requests=[]; window.pending={}; window.signals={}; window.menuChanges=0;
-window.fetch=async()=>new Response('[]',{headers:{'Content-Type':'application/json'}});
+window.fetch=async(url,init={})=>{
+ const path=String(url);const method=init.method||'GET';let result=[];
+ if(path.endsWith('/launcher-menu/sections')){
+  if(method==='POST'){const body=JSON.parse(init.body);result={id:'section-new',key:'menu-section:reports',...body};sections.push(result)}
+  else result=sections;
+ }
+ return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
+};
 window.addEventListener('report-launchers:changed',()=>window.menuChanges++);
 const record=(operation,body)=>window.requests.push({operation,body});
 schedulesApi.list=async()=>{record('list');if(window.listFails)throw Error('Falha de listagem');return [schedule]};
@@ -276,6 +284,13 @@ async function main() {
     );
     await page.click('[aria-label="Editar Vendas da loja"]');
     await page.waitForSelector('[aria-label="Nome no menu"]');
+    await button(page, "Organizar menu");
+    await button(page, "Nova seção");
+    await page.type('[aria-label="Nome da seção"]', "Relatórios Gerais");
+    await page.select('[aria-label="Dentro de"]', "");
+    await button(page, "Salvar seção");
+    await page.waitForFunction(() => document.querySelector('[aria-label="Destino no menu"]')?.value === "menu-section:reports");
+    await page.click('[aria-label="Fechar Seções do menu"]');
     assert.equal(
       await page.$eval(
         '[aria-label="Fechar Launchers · Vendas"]',
@@ -296,7 +311,7 @@ async function main() {
     assert.deepEqual(launcherBody.parameterPreset, { store: 7 });
     assert.deepEqual(launcherBody.keywords, ["vendas", "loja"]);
     assert.equal(launcherBody.sortOrder, 3);
-    assert.equal(launcherBody.parentMenuKey, "settings.reports");
+    assert.equal(launcherBody.parentMenuKey, "menu-section:reports");
     await page.click('[aria-label="Desativar Vendas da loja atualizado"]');
     await page.waitForSelector(
       '[aria-label="Ativar Vendas da loja atualizado"]',

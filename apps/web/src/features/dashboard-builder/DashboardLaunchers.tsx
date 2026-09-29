@@ -11,8 +11,9 @@ import SimpleTable from "../../components/table/SimpleTable";
 import { useAuth } from "../../hooks/useAuth";
 import {
   reportLauncherIcons,
-  reportLauncherMenuTargets,
 } from "../report-builder/launcher-menu";
+import LauncherDestinationPicker from "../launchers/LauncherDestinationPicker";
+import { useLauncherDestinations } from "../launchers/useLauncherDestinations";
 import { dashboardRequest, type Launcher } from "./api";
 
 const empty: Launcher = {
@@ -27,9 +28,11 @@ const empty: Launcher = {
 export default function DashboardLaunchers({
   id,
   onBusyChange,
+  onManageChange,
 }: {
   id: string;
   onBusyChange?: (busy: boolean) => void;
+  onManageChange?: (open: boolean) => void;
 }) {
   const { token } = useAuth();
   const [items, setItems] = useState<Launcher[]>([]);
@@ -39,6 +42,7 @@ export default function DashboardLaunchers({
   const [busy, setBusy] = useState(false);
   const [remove, setRemove] = useState<Launcher | null>(null);
   const requestRef = useRef<AbortController | null>(null);
+  const destinations = useLauncherDestinations(token);
   const load = useCallback(async () => {
     requestRef.current?.abort();
     const controller = new AbortController();
@@ -57,7 +61,7 @@ export default function DashboardLaunchers({
     } catch (e) {
       if (!controller.signal.aborted) {
         setLoadError(
-          e instanceof Error ? e.message : "Falha ao carregar acessos.",
+          e instanceof Error ? e.message : "Falha ao carregar Launchers.",
         );
       }
     } finally {
@@ -90,10 +94,10 @@ export default function DashboardLaunchers({
       changed();
       await load();
       toast.success(
-        launcher.enabled ? "Acesso desativado." : "Acesso ativado.",
+        launcher.enabled ? "Launcher desativado." : "Launcher ativado.",
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao alterar acesso.");
+      toast.error(e instanceof Error ? e.message : "Falha ao alterar Launcher.");
     } finally {
       setBusy(false);
     }
@@ -112,9 +116,9 @@ export default function DashboardLaunchers({
       setForm(null);
       changed();
       await load();
-      toast.success("Acesso salvo.");
+      toast.success("Launcher salvo.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao salvar acesso.");
+      toast.error(e instanceof Error ? e.message : "Falha ao salvar Launcher.");
     } finally {
       setBusy(false);
     }
@@ -131,9 +135,9 @@ export default function DashboardLaunchers({
       setRemove(null);
       changed();
       await load();
-      toast.success("Acesso excluído.");
+      toast.success("Launcher excluído.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao excluir acesso.");
+      toast.error(e instanceof Error ? e.message : "Falha ao excluir Launcher.");
     } finally {
       setBusy(false);
     }
@@ -146,7 +150,7 @@ export default function DashboardLaunchers({
         aria-labelledby="dashboard-access-remove-title"
       >
         <h3 id="dashboard-access-remove-title" className="font-semibold">
-          Excluir acesso
+          Excluir Launcher
         </h3>
         <p className="text-sm">Remover “{remove.label}” do menu?</p>
         <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-700">
@@ -180,30 +184,29 @@ export default function DashboardLaunchers({
         }}
       >
         <h3 className="font-semibold">
-          {form.id ? "Editar acesso" : "Novo acesso"}
+          {form.id ? "Editar Launcher" : "Novo Launcher"}
         </h3>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-          <DefaultInput
-            label="Nome no menu"
-            aria-label="Nome no menu"
-            value={form.label}
-            required
-            autoFocus
-            onChange={(e) => setForm({ ...form, label: e.target.value })}
-          />
-          <DefaultSelect
-            label="Destino"
-            aria-label="Destino"
-            value={form.parentMenuKey}
-            syncUrl={false}
-            options={reportLauncherMenuTargets.map((t) => ({
-              value: t.key,
-              label: t.path.join(" › "),
-            }))}
-            onChange={(e) =>
-              setForm({ ...form, parentMenuKey: e.target.value })
-            }
-          />
+          <div className="sm:col-span-2">
+            <DefaultInput
+              label="Nome no menu"
+              aria-label="Nome no menu"
+              value={form.label}
+              required
+              autoFocus
+              onChange={(e) => setForm({ ...form, label: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <LauncherDestinationPicker
+              token={token}
+              value={form.parentMenuKey}
+              onChange={(parentMenuKey) => setForm({ ...form, parentMenuKey })}
+              destinations={destinations}
+              disabled={busy}
+              onManageChange={onManageChange}
+            />
+          </div>
           <DefaultSelect
             label="Ícone"
             aria-label="Ícone"
@@ -219,8 +222,8 @@ export default function DashboardLaunchers({
             label="Ordem"
             aria-label="Ordem"
             type="number"
-            min={-1000}
-            max={1000}
+            min={-10000}
+            max={10000}
             value={form.sortOrder}
             onChange={(e) =>
               setForm({ ...form, sortOrder: Number(e.target.value) })
@@ -245,7 +248,7 @@ export default function DashboardLaunchers({
             Cancelar
           </DefaultButton>
           <DefaultButton type="submit" disabled={busy}>
-            {busy ? "Salvando..." : "Salvar acesso"}
+            {busy ? "Salvando..." : "Salvar Launcher"}
           </DefaultButton>
         </div>
       </form>
@@ -261,14 +264,14 @@ export default function DashboardLaunchers({
         >
           {loading
             ? "Carregando..."
-            : `${items.length} acesso${items.length === 1 ? "" : "s"}`}
+            : `${items.length} Launcher${items.length === 1 ? "" : "s"}`}
         </span>
         <DefaultButton
           iconLeft={<AddIcon fontSize="small" />}
           disabled={busy}
           onClick={() => setForm({ ...empty })}
         >
-          Novo acesso
+          Novo Launcher
         </DefaultButton>
       </div>
       {loadError && (
@@ -296,23 +299,23 @@ export default function DashboardLaunchers({
         headerWrapperClassName="bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
         emptyMessage={
           loadError
-            ? "Não foi possível carregar os acessos."
-            : "Nenhum acesso cadastrado."
+            ? "Não foi possível carregar os Launchers."
+            : "Nenhum Launcher cadastrado."
         }
         columns={[
-          { key: "label", field: "label", header: "Nome" },
+          { key: "label", field: "label", header: "Nome no menu" },
           {
             key: "parentMenuKey",
             header: "Destino",
             cell: (l) =>
-              reportLauncherMenuTargets
+              destinations.targets
                 .find((target) => target.key === l.parentMenuKey)
                 ?.path.join(" › ") ?? l.parentMenuKey,
           },
           { key: "sortOrder", field: "sortOrder", header: "Ordem" },
           {
             key: "enabled",
-            header: "Estado",
+            header: "Status",
             cell: (l) => (l.enabled ? "Ativo" : "Inativo"),
           },
           {
@@ -325,7 +328,7 @@ export default function DashboardLaunchers({
                   type="button"
                   disabled={busy}
                   className="rounded p-2 hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-800"
-                  title="Editar acesso"
+                  title="Editar Launcher"
                   aria-label={`Editar ${l.label}`}
                   onClick={() =>
                     setForm({
@@ -348,7 +351,7 @@ export default function DashboardLaunchers({
                   type="button"
                   disabled={busy}
                   className="rounded p-2 hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-800"
-                  title={l.enabled ? "Desativar acesso" : "Ativar acesso"}
+                  title={l.enabled ? "Desativar Launcher" : "Ativar Launcher"}
                   aria-label={`${l.enabled ? "Desativar" : "Ativar"} ${l.label}`}
                   onClick={() => void toggle(l)}
                 >
@@ -358,7 +361,7 @@ export default function DashboardLaunchers({
                   type="button"
                   disabled={busy}
                   className="rounded p-2 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                  title="Excluir acesso"
+                  title="Excluir Launcher"
                   aria-label={`Excluir ${l.label}`}
                   onClick={() => setRemove(l)}
                 >

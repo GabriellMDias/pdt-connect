@@ -6,6 +6,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { PrismaService } from "src/db/prisma/prisma.service";
+import { assertLauncherMenuKey } from "src/launcher-menu/launcher-menu.service";
 import {
   CreateReportLauncherDto,
   UpdateReportLauncherDto,
@@ -81,6 +82,7 @@ export class ReportLaunchersService {
   async create(reportId: string, dto: CreateReportLauncherDto) {
     const report = await this.assertReport(reportId);
     validatePreset(dto.parameterPreset, report);
+    await assertLauncherMenuKey(this.prisma, dto.parentMenuKey);
     const id = randomUUID();
     const launcher = await this.prisma.reportLauncher.create({
       data: {
@@ -111,6 +113,8 @@ export class ReportLaunchersService {
     ]);
     if (dto.parameterPreset !== undefined)
       validatePreset(dto.parameterPreset, report);
+    if (dto.parentMenuKey !== undefined)
+      await assertLauncherMenuKey(this.prisma, dto.parentMenuKey);
     const launcher = await this.prisma.reportLauncher.update({
       where: { id: launcherId },
       data: {

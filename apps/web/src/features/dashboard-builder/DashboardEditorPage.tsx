@@ -37,6 +37,7 @@ function DashboardEditor({ id }: { id: string }) {
   const [publishConfirm, setPublishConfirm] = useState(false);
   const [panel, setPanel] = useState<"settings" | "launchers" | null>(null);
   const [launcherBusy, setLauncherBusy] = useState(false);
+  const [launcherMenuManaging, setLauncherMenuManaging] = useState(false);
   const [error, setError] = useState("");
   const [reloadId, setReloadId] = useState(0);
   const canPublish =
@@ -231,7 +232,7 @@ function DashboardEditor({ id }: { id: string }) {
                 variant="secondary"
                 onClick={() => setPanel("launchers")}
               >
-                Acessos
+                Launchers
               </DefaultButton>
             </>
           }
@@ -384,11 +385,12 @@ function DashboardEditor({ id }: { id: string }) {
       )}
       {panel === "launchers" && (
         <DashboardDialog
-          title="Acessos pelo menu"
+          title="Launchers"
           busy={launcherBusy}
+          nestedDialog={launcherMenuManaging}
           onClose={() => setPanel(null)}
         >
-          <DashboardLaunchers id={id} onBusyChange={setLauncherBusy} />
+          <DashboardLaunchers id={id} onBusyChange={setLauncherBusy} onManageChange={setLauncherMenuManaging} />
         </DashboardDialog>
       )}
 
