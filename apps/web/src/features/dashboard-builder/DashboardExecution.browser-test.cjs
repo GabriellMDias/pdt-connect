@@ -16,6 +16,9 @@ window.requests = [];
 window.aborts = [];
 window.fetch = (url, init) => {
   const path = String(url);
+  if(path.includes("/tipo_data/options-selected")) return Promise.resolve(new Response(JSON.stringify(
+    [{value:1,label:"Entrada"}]
+  ),{status:200,headers:{"Content-Type":"application/json"}}));
   if(path.includes("/options")) return Promise.resolve(new Response(JSON.stringify(
     path.includes("/good/") ? {items:[{value:1,label:"Loja disponível"}],hasMore:false} : {message:"Lookup indisponível"}
   ),{status:path.includes("/good/")?200:503,headers:{"Content-Type":"application/json"}}));
@@ -62,6 +65,9 @@ const definition = {
   dashboard: { id: "dashboard", name: "Preview", active: true },
   version: { id: "draft-v1", revision: 1, version: 1, status: "DRAFT",
     parameters: [{ name: "store", label: "Loja", type: "integer", defaultValue: 1, required: true },
+      { name: "tipo_data", label: "Tipo de data", type: "select", source: "SQL", defaultValue: 1 },
+      { name: "produto_test", label: "Produto", type: "multiSelect", source: "STATIC",
+        options: [{value:2000,label:"Isqueiro Bic"},{value:2001,label:"Outro produto"}] },
       { name: "good", label:"Seleção",type:"select",source:"DATA_DICTIONARY" },
       { name: "bad", label:"Indisponível",type:"select",source:"DATA_DICTIONARY" }],
     levels: [
@@ -104,6 +110,14 @@ async function main() {
     assert.equal(await page.$("#dashboard-parameters"), null, "Filters are not expanded inline");
     await page.click('button[aria-controls="dashboard-parameters"]');
     await page.waitForSelector('[role="dialog"] #dashboard-parameters');
+    await page.waitForFunction(() => document.querySelector('[aria-label="Tipo de data"]')?.textContent.includes("Entrada"));
+    assert.equal(await page.$eval('[aria-label="Tipo de data"]', (node) => node.textContent.trim()), "1 - Entrada");
+    await page.click('[aria-label="Produto"]');
+    await page.type('[aria-label="Buscar Produto"]', "2000");
+    assert.equal(await page.$eval('[role="listbox"]', (node) => node.textContent.includes("2000 - Isqueiro Bic")), true);
+    assert.equal(await page.$eval('[role="listbox"]', (node) => node.textContent.includes("2001 - Outro produto")), false);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector('[role="listbox"]', { hidden: true });
     await page.click('[aria-label="Seleção"]');
     await page.waitForFunction(()=>document.querySelector('[role="listbox"]')?.textContent.includes("Loja disponível"));
     await page.type('[aria-label="Buscar Seleção"]', 'x');

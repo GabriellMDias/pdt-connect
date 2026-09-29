@@ -53,6 +53,13 @@ describe("SQL parameter options", () => {
     await expect(
       service.resolve([scoped], { lojas: [2] }, 7, "dashboard:execute"),
     ).resolves.toEqual({ lojas: [2] });
+    expect(
+      await service.selectedOptions(scoped, 7, "dashboard:execute", [1, 2]),
+    ).toEqual([{ value: 2, label: "Loja 2" }]);
+    expect(executeReadOnly.mock.calls[executeReadOnly.mock.calls.length - 1][1]).toEqual([
+      ["1", "2"],
+      ["2"],
+    ]);
     prisma.userPermission.findMany.mockClear();
     await service.optionsPage(scoped, 0, "dashboard:execute");
     expect(prisma.userPermission.findMany).not.toHaveBeenCalled();
@@ -122,6 +129,20 @@ describe("SQL parameter options", () => {
     await expect(
       service.optionsPage(definition, 2, null, "", 0, 101),
     ).rejects.toThrow("Paginação");
+  });
+  it("resolves labels for selected SQL values without paging through all options", async () => {
+    const { executeReadOnly, service } = fixture();
+    executeReadOnly.mockResolvedValueOnce({
+      rows: [{ value: 1, label: "Entrada" }],
+    });
+    expect(await service.selectedOptions(definition, 2, null, [1])).toEqual([
+      { value: 1, label: "Entrada" },
+    ]);
+    expect(executeReadOnly.mock.calls[1][0]).toContain("ANY($1::text[])");
+    expect(executeReadOnly.mock.calls[1][1]).toEqual([["1"]]);
+    await expect(
+      service.selectedOptions(definition, 2, null, Array(501).fill(1)),
+    ).rejects.toThrow("Valores de opções inválidos");
   });
   it("validates submitted values against SQL, rather than the first options page", async () => {
     const { executeReadOnly, service } = fixture();

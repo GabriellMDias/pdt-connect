@@ -26,6 +26,7 @@ type Props = {
   maxMenuHeight?: number;
   ariaLabel?: string;
   selectedLabels?: Record<string, string>;
+  showValueInLabel?: boolean;
   single?: boolean;
   portal?: boolean;
   virtualized?: boolean;
@@ -55,6 +56,7 @@ export default function MultiSelect({
   maxMenuHeight = 240,
   ariaLabel,
   selectedLabels,
+  showValueInLabel = false,
   single = false,
   portal = false,
   virtualized = false,
@@ -72,12 +74,24 @@ export default function MultiSelect({
     onOpenChange?.(open);
   }, [open, onOpenChange]);
   const selectedSet = useMemo(() => new Set(value.map(String)), [value]);
+  const displayLabel = (optionValue: string | number, optionLabel: string) => {
+    if (
+      !showValueInLabel ||
+      optionLabel === "Carregando..." ||
+      optionLabel === String(optionValue)
+    ) return optionLabel;
+    const prefix = `${optionValue} - `;
+    return optionLabel.startsWith(prefix)
+      ? optionLabel
+      : `${prefix}${optionLabel}`;
+  };
   const filtered = useMemo(() => {
     if (remote || !query.trim()) return options;
     return options.filter((option) =>
-      option.label.toLowerCase().includes(query.toLowerCase()),
+      option.label.toLowerCase().includes(query.toLowerCase()) ||
+      (showValueInLabel && String(option.value).toLowerCase().includes(query.toLowerCase())),
     );
-  }, [options, query, remote]);
+  }, [options, query, remote, showValueInLabel]);
   const allEnabledValues = useMemo(
     () =>
       options
@@ -163,10 +177,13 @@ export default function MultiSelect({
     value.length === 0
       ? placeholder
       : value.length === 1
-        ? (options.find((option) => String(option.value) === String(value[0]))
-            ?.label ??
-          selectedLabels?.[String(value[0])] ??
-          String(value[0]))
+        ? displayLabel(
+            value[0],
+            options.find((option) => String(option.value) === String(value[0]))
+              ?.label ??
+              selectedLabels?.[String(value[0])] ??
+              String(value[0]),
+          )
         : value.length + " selecionadas";
   const row = (option: Option, index: number, style?: React.CSSProperties) => (
     <button
@@ -204,8 +221,8 @@ export default function MultiSelect({
           </svg>
         )}
       </span>
-      <span className="truncate" title={option.label}>
-        {option.label}
+      <span className="truncate" title={displayLabel(option.value, option.label)}>
+        {displayLabel(option.value, option.label)}
       </span>
     </button>
   );

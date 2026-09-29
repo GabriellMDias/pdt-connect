@@ -519,6 +519,30 @@ export class DashboardService {
     );
   }
 
+  async selectedOptions(
+    id: string,
+    name: string,
+    userId: number,
+    runtime: boolean,
+    values: unknown,
+  ) {
+    const context = runtime
+      ? await this.launcher(id, userId)
+      : await this.draft(id);
+    const parameter = parameterDefinitions(context.version.parameters).find(
+      (item) => item.name === name,
+    );
+    if (!parameter) throw new NotFoundException("Parâmetro não encontrado.");
+    return this.parameters.selectedOptions(
+      parameter,
+      userId,
+      context.dashboard.controlAccess
+        ? context.dashboard.permissionCode
+        : undefined,
+      values,
+    );
+  }
+
   async query(id: string, dto: DashboardQueryDto, userId: number) {
     const { dashboard, version } = await this.draft(id);
     const level = dto.levelKey

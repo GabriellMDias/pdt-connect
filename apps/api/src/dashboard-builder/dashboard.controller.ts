@@ -161,6 +161,16 @@ export class DashboardController {
       Number(limit),
     );
   }
+  @Post(":id/draft/parameters/:name/options-selected")
+  @Permissions("dashboards:manter")
+  selectedOptions(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("name") name: string,
+    @Body("values") values: unknown,
+    @Req() req: Request,
+  ) {
+    return this.service.selectedOptions(id, name, uid(req), false, values);
+  }
   @Post(":id/draft/levels/:level/components/:component/execute")
   @Permissions("dashboards:manter")
   execute(
@@ -305,6 +315,14 @@ export class DashboardRuntimeController {
       Number(offset),
       Number(limit),
     );
+  }
+  @Post("launchers/:id/parameters/:name/options-selected") selectedOptions(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("name") name: string,
+    @Body("values") values: unknown,
+    @Req() req: Request,
+  ) {
+    return this.service.selectedOptions(id, name, uid(req), true, values);
   }
   @Get("launchers/:id/parameters/:name/options") options(
     @Param("id", ParseUUIDPipe) id: string,

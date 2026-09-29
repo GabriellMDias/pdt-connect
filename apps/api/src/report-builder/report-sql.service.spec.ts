@@ -107,6 +107,18 @@ describe("ReportSqlService", () => {
     expect(compiled.values).toEqual([7]);
   });
 
+  it("binds an optional multi-select as an empty array for an ignored filter", () => {
+    const compiled = service.compileValues(
+      "select * from item where cardinality(:produto::integer[]) = 0 or id_produto = any(:produto::integer[])",
+      [{ name: "produto", type: "multiSelect", required: false }],
+      { produto: [] },
+    );
+    expect(compiled.text).toBe(
+      "select * from item where cardinality($1::integer[]) = 0 or id_produto = any($1::integer[])",
+    );
+    expect(compiled.values).toEqual([[]]);
+  });
+
   it("keeps casts and hostile scalar/array values exclusively in bind values", () => {
     const compiled = service.compileValues(
       "select * from sales where id = :id::integer and code = any(:codes::text[])",

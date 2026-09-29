@@ -75,6 +75,8 @@ function OptionInput({
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [resolvedLabels, setResolvedLabels] = useState<Record<string, string>>({});
+  const [lookupFailed, setLookupFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
   const known = useRef(new Map<string, ReportParameterOption>());
   const selected = useMemo(
@@ -88,6 +90,41 @@ function OptionInput({
           : [value],
     [parameter.type, value],
   );
+  const selectedKey = JSON.stringify(selected.map(String));
+
+  useEffect(() => {
+    if (!remote) return;
+    const values = JSON.parse(selectedKey) as string[];
+    const missing = values.filter((item) => !known.current.has(item));
+    if (!missing.length) return;
+    const controller = new AbortController();
+    setLookupFailed(false);
+    void queueDashboardRequest(controller.signal, () =>
+      dashboardRequest<ReportParameterOption[]>(
+        token,
+        `${base}/parameters/${encodeURIComponent(parameter.name)}/options-selected`,
+        "POST",
+        { values: missing },
+        controller.signal,
+      ),
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(result) || result.length > missing.length)
+          throw new Error("Resposta de opções inválida.");
+        for (const option of result)
+          known.current.set(String(option.value), option);
+        setResolvedLabels((current) => ({
+          ...current,
+          ...Object.fromEntries(result.map((option) => [String(option.value), option.label])),
+        }));
+        setLookupFailed(result.length < missing.length);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLookupFailed(true);
+      });
+    return () => controller.abort();
+  }, [base, token, parameter.name, remote, selectedKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -169,12 +206,23 @@ function OptionInput({
         }))}
         value={selected.map(String)}
         single={parameter.type === "select"}
+        showValueInLabel
         portal
         virtualized
         ariaLabel={label}
-        selectedLabels={Object.fromEntries(
-          [...known.current].map(([key, option]) => [key, option.label]),
-        )}
+        selectedLabels={{
+          ...Object.fromEntries(
+            selected.map((item) => [
+              String(item),
+              resolvedLabels[String(item)] ??
+                known.current.get(String(item))?.label ??
+                (remote && !lookupFailed ? "Carregando..." : String(item)),
+            ]),
+          ),
+          ...Object.fromEntries(
+            [...known.current].map(([key, option]) => [key, option.label]),
+          ),
+        }}
         disabled={disabled}
         placeholder={parameter.placeholder || "Selecione..."}
         onOpenChange={setOpen}

@@ -212,6 +212,67 @@ export class ReportParametersService {
     };
   }
 
+  async selectedOptions(
+    definition: ReportParameterDefinition,
+    userId: number,
+    permissionCode: string | null | undefined,
+    selected: unknown,
+  ) {
+    if (
+      !Array.isArray(selected) ||
+      selected.length > 500 ||
+      selected.some(
+        (value) =>
+          !["string", "number", "boolean"].includes(typeof value) ||
+          String(value).length > 256,
+      )
+    )
+      throw new BadRequestException("Valores de opções inválidos.");
+    if (!selected.length) return [];
+    const selectedValues = [...new Set(selected.map(String))];
+    if (definition.source !== "SQL" && definition.source !== "DATA_DICTIONARY")
+      return (definition.options ?? []).filter((option) =>
+        selectedValues.includes(String(option.value)),
+      );
+
+    let from: string;
+    let value: string;
+    let label: string;
+    let source: "VRMASTER" | "PDT_CONNECT";
+    let allowed: number[] | null;
+    if (definition.source === "SQL") {
+      const query = await this.sqlOptionQuery(definition);
+      ({ from, value, label, source } = query);
+      allowed = await this.sqlAllowedStoreIds(definition, userId, permissionCode);
+    } else {
+      const dictionary = await this.dictionaryMetadata(definition);
+      allowed = await this.allowedStoreIds(dictionary, userId, permissionCode);
+      source = dictionary.entity.source;
+      from = `${quoteIdentifier(dictionary.entity.schemaName, "Schema")}.${quoteIdentifier(dictionary.entity.objectName, "Objeto")}`;
+      value = quoteIdentifier(dictionary.valueField.columnName, "Campo");
+      label = quoteIdentifier(dictionary.displayField.columnName, "Campo de exibição");
+    }
+    if (allowed && !allowed.length) return [];
+    const clauses = [`${value}::text = ANY($1::text[])`];
+    const values: unknown[] = [selectedValues];
+    if (allowed) {
+      values.push(allowed.map(String));
+      clauses.push(`${value}::text = ANY($2::text[])`);
+    }
+    const result = await this.sources
+      .get(source)
+      .executeReadOnly(
+        `SELECT DISTINCT ${value} AS value, ${label}::text AS label FROM ${from} WHERE ${clauses.join(" AND ")}`,
+        values,
+        selectedValues.length,
+        5_000,
+      );
+    return result.rows.map((row) => ({
+      value: scalar(row.value),
+      label: String(row.label ?? row.value ?? ""),
+    }));
+  }
+
   private async sqlOptionQuery(definition: ReportParameterDefinition) {
     const options = validateSqlParameterDefinition(definition)!;
     const compiled = this.sql?.compileValues(options.sqlText, [], {}) ?? {
