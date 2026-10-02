@@ -1,9 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import {
-  Prisma,
-  ReportEmailErrorCategory,
-  ReportOutputType,
-} from "@prisma/client";
+import { Prisma, ReportEmailErrorCategory } from "@prisma/client";
 import { createHash } from "crypto";
 import { PrismaService } from "src/db/prisma/prisma.service";
 import { EmailService } from "src/email/email.service";
@@ -66,10 +62,13 @@ export class ReportEmailExecutionService {
     const previous = await this.prisma.reportEmailDelivery.findUnique({
       where: { idempotencyKey: context.idempotencyKey },
     });
-    if (previous?.status === "SUCCESS") {
+    if (previous?.status === "SUCCESS" || previous?.status === "SKIPPED") {
       return {
         skipped: true,
-        reason: "Entrega já concluída com sucesso.",
+        reason:
+          previous.status === "SKIPPED"
+            ? "Nenhum registro encontrado. Envio ignorado."
+            : "Entrega já concluída com sucesso.",
         deliveryId: previous.id,
         attempt: previous.attemptCount,
       };
@@ -169,10 +168,9 @@ export class ReportEmailExecutionService {
       });
 
       category = ReportEmailErrorCategory.SQL;
-      const pdf = await this.pdf.execute({
+      const pdf = await this.pdf.executeScheduled({
         reportId: schedule.reportId,
         versionMode: "PUBLISHED",
-        outputType: ReportOutputType.SCHEDULED_EMAIL,
         parameters: resolvedParameters,
         userId: null,
         access: "scheduled",
@@ -188,6 +186,27 @@ export class ReportEmailExecutionService {
           ReportEmailErrorCategory.PDF,
           true,
         );
+
+      if (pdf.empty === true) {
+        await this.prisma.reportEmailDelivery.update({
+          where: { id: delivery.id },
+          data: {
+            reportExecutionId: pdf.executionId,
+            status: "SKIPPED",
+            finishedAt: new Date(),
+            durationMs: Date.now() - started,
+          },
+        });
+        return {
+          skipped: true,
+          reason: "Nenhum registro encontrado. Envio ignorado.",
+          deliveryId: delivery.id,
+          reportVersionId: version.id,
+          reportExecutionId: pdf.executionId,
+          recipientCount: 0,
+          attempt: context.attempt,
+        };
+      }
 
       const templateValues = templateContext(
         schedule.report.name,

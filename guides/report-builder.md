@@ -256,6 +256,8 @@ Configuração disponível em **Ações Agendadas > Relatórios por e-mail**:
 
 O job executa a versão PUBLISHED como identidade de sistema. A criação/edição exige autorização no momento da configuração. As entregas usam BCC, anexo PDF, chave idempotente e `Message-ID` determinístico. SMTP continua sendo at-least-once: uma queda depois do aceite remoto e antes do commit pode duplicar a mensagem.
 
+Quando a consulta não retorna registros, Preview e PDF exibem **Nenhum registro encontrado.** No envio agendado, a execução da consulta é registrada com zero linhas e a entrega/job fica `SKIPPED` (ignorado), sem gerar PDF, enviar relatório ou disparar notificações de sucesso/falha. A mesma ocorrência não é reenviada; o próximo horário agendado executa a consulta normalmente.
+
 ## Endpoints
 
 Todos exigem JWT. As permissões adicionais são aplicadas pelos guards e serviços.

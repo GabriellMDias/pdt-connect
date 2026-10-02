@@ -9,6 +9,34 @@ import { isPdfRequestAllowed, ReportPdfService } from "./report-pdf.service";
 describe("ReportPdfService", () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it("does not launch Chromium for an empty scheduled report", async () => {
+    const launch = jest.spyOn(puppeteer, "launch");
+    const engine = {
+      execute: jest
+        .fn()
+        .mockImplementation(async (_request, finalize) =>
+          finalize({ executionId: "empty-execution", rowCount: 0 }),
+        ),
+    };
+    const service = new ReportPdfService(
+      engine as never,
+      { get: jest.fn() } as never,
+    );
+    await expect(
+      service.executeScheduled({
+        reportId: "report-1",
+        versionMode: "PUBLISHED",
+        access: "scheduled",
+        userId: null,
+      }),
+    ).resolves.toEqual({ empty: true, executionId: "empty-execution" });
+    expect(launch).not.toHaveBeenCalled();
+    expect(engine.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ outputType: ReportOutputType.SCHEDULED_EMAIL }),
+      expect.any(Function),
+    );
+  });
+
   it("returns a sanitized error when Chromium cannot start", async () => {
     jest
       .spyOn(puppeteer, "launch")

@@ -1354,6 +1354,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
               idempotencyKey,
               scheduledAt,
             });
+            if (job.actionType === "REPORT_EMAIL" && log?.skipped)
+              status = "SKIPPED";
             break;
           } catch (attemptError: any) {
             const retryable = attemptError?.retryable !== false;

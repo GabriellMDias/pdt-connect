@@ -63,13 +63,44 @@ describe("ReportRendererService", () => {
           height: 60,
           components: [],
         },
-        { id: "title", type: "title", height: 180, components: [] },
+        { id: "title", type: "title", height: 150, components: [] },
         { id: "detail", type: "detail", height: 50, components: [] },
       ],
       false,
     );
     expect(result.pageCount).toBe(1);
     expect(result.html).not.toContain('data-band="columnHeader"');
+  });
+
+  it("shows an empty-state message under the page header only when the query has no rows", () => {
+    const bands: ReportBandDefinition[] = [
+      {
+        id: "pageHeader",
+        type: "pageHeader",
+        height: 30,
+        components: [
+          {
+            id: "heading",
+            type: "staticText",
+            x: 0,
+            y: 0,
+            width: 200,
+            height: 25,
+            zIndex: 0,
+            props: { content: "Cupons Pendentes de Transmissão" },
+          },
+        ],
+      },
+      { id: "detail", type: "detail", height: 50, components: [] },
+    ];
+    const empty = renderBands(bands, false);
+    expect(empty.pageCount).toBe(1);
+    expect(empty.html).toContain("Cupons Pendentes de Transmissão");
+    expect(empty.html).toContain("Nenhum registro encontrado.");
+    expect(empty.html).not.toContain('data-band="detail"');
+    expect(renderBands(bands).html).not.toContain(
+      "Nenhum registro encontrado.",
+    );
   });
 
   it("moves the first detail to a new page when its column bands no longer fit", () => {

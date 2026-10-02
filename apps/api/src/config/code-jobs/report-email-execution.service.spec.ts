@@ -47,7 +47,8 @@ describe("ReportEmailExecutionService", () => {
       },
     };
     const pdf = {
-      execute: jest.fn().mockResolvedValue({
+      executeScheduled: jest.fn().mockResolvedValue({
+        empty: false,
         executionId: "execution-1",
         fileName: "report.pdf",
         buffer: Buffer.from("pdf"),
@@ -74,7 +75,7 @@ describe("ReportEmailExecutionService", () => {
       idempotencyKey: "occurrence-1",
       scheduledAt: new Date("2026-09-20T12:00:00.000Z"),
     });
-    expect(ctx.pdf.execute).toHaveBeenCalledWith(
+    expect(ctx.pdf.executeScheduled).toHaveBeenCalledWith(
       expect.objectContaining({
         reportId: schedule.reportId,
         versionMode: "PUBLISHED",
@@ -109,7 +110,7 @@ describe("ReportEmailExecutionService", () => {
         scheduledAt: new Date(),
       }),
     ).resolves.toEqual(expect.objectContaining({ skipped: true }));
-    expect(ctx.pdf.execute).not.toHaveBeenCalled();
+    expect(ctx.pdf.executeScheduled).not.toHaveBeenCalled();
     expect(ctx.email.sendMail).not.toHaveBeenCalled();
   });
 
@@ -142,7 +143,47 @@ describe("ReportEmailExecutionService", () => {
         }),
       }),
     );
-    expect(ctx.pdf.execute).not.toHaveBeenCalled();
+    expect(ctx.pdf.executeScheduled).not.toHaveBeenCalled();
     expect(ctx.email.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("records an empty report as SKIPPED without sending mail", async () => {
+    const ctx = setup();
+    ctx.pdf.executeScheduled.mockResolvedValue({
+      empty: true,
+      executionId: "execution-1",
+    } as never);
+    await expect(
+      ctx.service.execute(7, {
+        codeJobRunId: 12,
+        attempt: 1,
+        idempotencyKey: "empty-occurrence",
+        scheduledAt: new Date(),
+      }),
+    ).resolves.toMatchObject({ skipped: true, recipientCount: 0 });
+    expect(ctx.email.sendMail).not.toHaveBeenCalled();
+    expect(ctx.prisma.reportEmailDelivery.update).toHaveBeenLastCalledWith({
+      where: { id: "delivery-1" },
+      data: expect.objectContaining({
+        status: "SKIPPED",
+        reportExecutionId: "execution-1",
+        finishedAt: expect.any(Date),
+      }),
+    });
+  });
+
+  it("does not repeat an occurrence previously skipped for lack of data", async () => {
+    const ctx = setup({ id: "delivery-1", status: "SKIPPED", attemptCount: 1 });
+    await expect(
+      ctx.service.execute(7, {
+        codeJobRunId: 13,
+        attempt: 2,
+        idempotencyKey: "empty-occurrence",
+        scheduledAt: new Date(),
+      }),
+    ).resolves.toMatchObject({ skipped: true });
+    expect(ctx.pdf.executeScheduled).not.toHaveBeenCalled();
+    expect(ctx.email.sendMail).not.toHaveBeenCalled();
+    expect(ctx.prisma.reportEmailDelivery.update).not.toHaveBeenCalled();
   });
 });

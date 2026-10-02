@@ -10,6 +10,7 @@ import puppeteer, { type Browser, type Page } from "puppeteer";
 import {
   ReportExecutionEngineService,
   type ReportExecutionRequest,
+  type PreparedReport,
 } from "./report-execution-engine.service";
 import {
   parseAllowedImageHosts,
@@ -39,16 +40,34 @@ export class ReportPdfService {
     const { outputType = ReportOutputType.PDF, ...executionRequest } = request;
     return this.engine.execute(
       { ...executionRequest, outputType },
-      async (prepared) => ({
-        executionId: prepared.executionId,
-        fileName: fileName(prepared.report.name),
-        buffer: await this.render(
-          prepared.rendered.html,
-          prepared.rendered.pageConfig.widthPx,
-          prepared.rendered.pageConfig.heightPx,
-        ),
-      }),
+      (prepared) => this.renderPrepared(prepared),
     );
+  }
+
+  executeScheduled(request: Omit<ReportExecutionRequest, "outputType">) {
+    return this.engine.execute(
+      { ...request, outputType: ReportOutputType.SCHEDULED_EMAIL },
+      async (prepared) => {
+        if (prepared.rowCount === 0)
+          return { empty: true as const, executionId: prepared.executionId };
+        return {
+          empty: false as const,
+          ...(await this.renderPrepared(prepared)),
+        };
+      },
+    );
+  }
+
+  private async renderPrepared(prepared: PreparedReport) {
+    return {
+      executionId: prepared.executionId,
+      fileName: fileName(prepared.report.name),
+      buffer: await this.render(
+        prepared.rendered.html,
+        prepared.rendered.pageConfig.widthPx,
+        prepared.rendered.pageConfig.heightPx,
+      ),
+    };
   }
 
   /** Uses the same isolated, bounded renderer for dashboard table exports. */

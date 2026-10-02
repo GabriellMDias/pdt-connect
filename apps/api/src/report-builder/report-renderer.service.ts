@@ -66,6 +66,61 @@ export class ReportRendererService {
         variables: baseVariables,
       });
     standardBlocks.push(...input.blocks);
+    if (!input.rows.length) {
+      const context = this.context(input, { variables: baseVariables }, 1, 1);
+      const fixedHeight = ["pageHeader", "pageFooter"].reduce(
+        (height, type) => {
+          const band = bands.get(type);
+          return (
+            height +
+            (band && this.shouldRenderBand(band, context)
+              ? bandHeight(band)
+              : 0)
+          );
+        },
+        0,
+      );
+      const height = Math.min(
+        48,
+        Math.max(
+          1,
+          input.pageConfig.heightPx -
+            input.pageConfig.marginTop -
+            input.pageConfig.marginBottom -
+            fixedHeight,
+        ),
+      );
+      standardBlocks.push({
+        band: {
+          id: "report-no-data",
+          type: "noData",
+          height,
+          components: [
+            {
+              id: "report-no-data-message",
+              type: "staticText",
+              x: 0,
+              y: 0,
+              width:
+                input.pageConfig.widthPx -
+                input.pageConfig.marginLeft -
+                input.pageConfig.marginRight,
+              height,
+              zIndex: 0,
+              props: { content: "Nenhum registro encontrado." },
+              style: {
+                fontSize: 14,
+                color: "#64748b",
+                textAlign: "center",
+                verticalAlign: "middle",
+              },
+            },
+          ],
+        },
+        rows: [],
+        variables: baseVariables,
+      });
+    }
     if (summary)
       standardBlocks.push({
         band: summary,
