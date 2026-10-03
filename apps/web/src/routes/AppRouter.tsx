@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '../pages/LoginPage';
+import IntegrationAuthorizePage from '../pages/IntegrationAuthorizePage';
 import PrivateRoute from "./PrivateRoute";
 import { AuthProvider } from '../context/AuthProvider';
 import { NotificationsProvider } from '../context/NotificationsProvider';
@@ -21,6 +22,7 @@ export function AppRouter() {
         <NotificationsProvider>
           <Routes>
             <Route path="/" element={<LoginPage />} />
+            <Route path="/integrations/authorize" element={<IntegrationAuthorizePage />} />
             <Route path="/oauth/google-drive/callback" element={<GoogleDriveOAuthCallbackPage />} />
             {flattenRoutes(protectedRoutes).map(route => (
               <Route

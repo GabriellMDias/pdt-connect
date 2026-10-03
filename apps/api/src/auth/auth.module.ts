@@ -8,6 +8,13 @@ import { PrismaModule } from 'src/db/prisma/prisma.module';
 import { PgModule } from 'src/db/pg/pg.module';
 import { UsersModule } from 'src/config/users/users.module';
 import { JwtStrategy } from './strategy/jwt.strategy';
+import { IntegrationController } from './integrations/integration.controller';
+import { IntegrationService } from './integrations/integration.service';
+import { IntegrationClientService } from './integrations/integration-client.service';
+import {
+  IntegrationClientGuard,
+  IntegrationUserGuard,
+} from './integrations/integration.guard';
 
 @Module({
   imports: [
@@ -24,7 +31,14 @@ import { JwtStrategy } from './strategy/jwt.strategy';
     }),
     UsersModule,
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController, IntegrationController],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    IntegrationService,
+    IntegrationClientService,
+    IntegrationClientGuard,
+    IntegrationUserGuard,
+  ],
 })
 export class AuthModule {}

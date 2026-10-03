@@ -10,6 +10,9 @@ export class UserEntity implements User {
   @ApiProperty()
   id: number;
 
+  @ApiProperty({ format: 'uuid' })
+  identitySubject: string;
+
   @ApiProperty()
   name: string;
 

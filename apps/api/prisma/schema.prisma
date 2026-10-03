@@ -14,6 +14,7 @@ datasource db {
 
 model User {
   id                              Int      @id @default(autoincrement())
+  identitySubject                 String   @unique @default(uuid()) @db.Uuid
   name                            String
   email                           String   @unique
   password                        String
@@ -27,6 +28,7 @@ model User {
   recebeNotificacaoAcoesAgendadas Boolean  @default(false)
 
   UserPermission              UserPermission[]
+  integrationSessions         IntegrationSession[]
   ArquivoAnalise              ArquivoAnalise[]
   NotificationRecipient       NotificationRecipient[]
   mobileAppReleasesCreated    MobileAppRelease[]             @relation("MobileReleaseCreator")
@@ -45,6 +47,25 @@ model User {
   reportExecutions            ReportExecution[]
   reportEmailSchedulesCreated ReportEmailSchedule[]          @relation("ReportEmailScheduleCreatedBy")
   reportEmailRecipients       ReportEmailScheduleRecipient[]
+}
+
+// Credenciais exclusivas do contrato de identidade; nunca são JWTs de API.
+model IntegrationSession {
+  id                String    @id @default(uuid()) @db.Uuid
+  codeHash          String    @unique
+  accessTokenHash   String?   @unique
+  clientId          String
+  redirectUri       String
+  codeChallenge     String
+  userId            Int
+  credentialVersion Int
+  codeExpiresAt     DateTime
+  tokenExpiresAt    DateTime?
+  consumedAt        DateTime?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([codeExpiresAt])
+  @@index([tokenExpiresAt])
 }
 
 /// @dictionary.label Lojas

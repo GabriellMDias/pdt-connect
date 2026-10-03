@@ -6,7 +6,7 @@ import DefaultInput from '../components/inputs/DefaultInput'
 import ThemeSwitch from '../components/ThemeSwitch'
 import { toast } from 'react-toastify'
 
-export default function LoginPage() {
+export default function LoginPage({ redirectTo = '/home', integrationName }: { redirectTo?: string | null; integrationName?: string }) {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const { loginUser, isAuthenticated } = useAuth()
@@ -15,17 +15,17 @@ export default function LoginPage() {
 
   // Se o usuário já estiver logado, redireciona para /home
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/home', { replace: true })
+    if (isAuthenticated && redirectTo) {
+      navigate(redirectTo, { replace: true })
     }
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, navigate, redirectTo])
 
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
       await loginUser(identifier, password)
-      navigate('/home')
+      if (redirectTo) navigate(redirectTo)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       toast.error(error.message, {
@@ -53,6 +53,7 @@ export default function LoginPage() {
         <h2 className="text-2xl font-bold text-center mb-4">
           Login
         </h2>
+        {integrationName && <p className="text-center mb-4">Entrar em {integrationName} com sua conta PDT Connect</p>}
         <form onSubmit={handleLogin} className="space-y-4">
           <DefaultInput
             type="text"

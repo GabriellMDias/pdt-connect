@@ -87,6 +87,9 @@ npm run docker:down:volumes
 
 ## Variaveis de ambiente
 
+Para autenticação de sistemas internos com contas PDT e consulta de identidade/permissões,
+consulte o [contrato de integração](guides/integration-identity.md).
+
 Use o arquivo `.env` na raiz do repositorio. Ele e lido pelo compose em `infra/docker/docker-compose.yml`.
 
 Variaveis principais:
