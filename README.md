@@ -34,6 +34,13 @@ Infraestrutura Docker:
 
 ## Desenvolvimento Local
 
+Depois de instalar as dependências ou atualizar o código, aplique as migrations
+antes de iniciar a API. Gerar o Prisma Client não atualiza o schema do banco:
+
+```bash
+npm run db:migrate:api
+```
+
 Instale dependencias de todos os apps:
 
 ```bash

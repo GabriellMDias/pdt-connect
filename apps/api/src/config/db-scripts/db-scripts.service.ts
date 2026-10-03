@@ -36,7 +36,7 @@ export class DbScriptsService implements OnApplicationBootstrap {
     const scripts = await this.prisma.dbScript.findMany({ where: { enabled: true } });
 
     // limpa jobs antigos (hot-reload / re-registro)
-    // Usar forEach nos Maps evita inferências estranhas de tipo (ex.: number)
+    // Cron jobs são um Map; intervalos são uma lista de nomes.
     const cronJobs = this.scheduler.getCronJobs();
     cronJobs.forEach((_job, key) => {
       if (key.startsWith('dbscript:')) {
@@ -44,8 +44,8 @@ export class DbScriptsService implements OnApplicationBootstrap {
       }
     });
 
-    const intervals = this.scheduler.getIntervals() as unknown as Map<string, any>;
-    intervals.forEach((_ref, key) => {
+    const intervals = this.scheduler.getIntervals();
+    intervals.forEach((key) => {
       if (key.startsWith('dbscript:')) {
         this.scheduler.deleteInterval(key);
       }

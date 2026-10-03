@@ -80,7 +80,7 @@ As chaves/configuração não têm uma tela administrativa nesta versão.
    requisições aos endpoints de login/autorização/troca, e omitir credenciais,
    códigos e tokens de logs/APM. O callback IA-MNS também deve excluir sua query dos logs.
 5. Faça o ensaio completo em homologação com as URLs reais. A implementação e os
-   testes deste trabalho não aplicam migrations nem criam clientes no ambiente real.
+   testes automatizados não aplicam migrations nem criam clientes no ambiente real.
 
 ## Fluxo do consumidor
 
@@ -231,7 +231,12 @@ npm --prefix apps/api test -- --runInBand
 
 Os testes HTTP usam Nest, pipes/guards/JWT reais e persistência simulada; verificam
 login legado, PKCE, callbacks, replay/concorrência, client binding, escopos, status,
-credenciais, isolamento de tokens, revogação e schema Swagger. O teste de migration
+credenciais, isolamento de tokens, revogação e schema Swagger. O teste de bootstrap
+usa o scheduler real com o intervalo da IntegrationService e verifica que recarregar
+scripts remove apenas jobs `dbscript:`, preservando os intervalos/crons de outros
+módulos. `SchedulerRegistry.getIntervals()` retorna uma lista de nomes, enquanto
+`getCronJobs()` retorna um Map; tratar intervalos como Map fazia o bootstrap falhar
+quando havia um intervalo registrado. O teste de migration
 executa SQL real em PostgreSQL embutido PGlite, incluindo subjects de usuários
 existentes, unicidade, cascade e consumo condicional concorrente. O browser test
 usa React/Chromium reais com transporte simulado. Não equivalem a um ensaio de
@@ -241,7 +246,7 @@ Verificação em 03/10/2026:
 
 | Gate | Resultado |
 | --- | --- |
-| Identidade/autenticação/usuários/permissões | 9 suites, 64 testes aprovados |
+| Identidade/autenticação/usuários/permissões/bootstrap | 10 suites, 66 testes aprovados |
 | Migration em PGlite | Aprovada |
 | Fluxo React/Chromium | Aprovado, incluindo recuperação de sessão expirada |
 | Prisma validate e builds API/Web | Aprovados; Web mantém aviso de bundle grande |
@@ -254,7 +259,15 @@ As 12 falhas globais são testes legados de centros de custo, despesas, departam
 lojas, comparativo e SNK que instanciam services sem os providers Prisma/Pg/Http
 necessários. Os respectivos arquivos não foram alterados. O repositório inteiro
 não está com todos os gates verdes; as validações específicas deste contrato passaram.
-Não foram aplicadas migrations ou configuradas credenciais em banco/ambiente real.
+Em 03/10/2026, a migration `20261003090000_integration_identity` foi aplicada ao
+PostgreSQL local configurado para desenvolvimento; `prisma migrate status` confirmou
+o banco atualizado. API e Web foram executadas, e a sessão existente no Chrome foi
+usada para verificar Home, listagem de usuários, consulta de grants na tela de
+permissões e listagem de scripts agendados. Não ocorreram novos erros no console ou
+no log da API durante esse acesso. Não foram configuradas credenciais de consumidores
+nem realizada implantação em produção. A migration deve ser aplicada também nos
+demais ambientes antes de executar o novo Prisma Client: sem ela, consultas legadas
+ao model User também falham com P2022 por ausência de `identitySubject`.
 
 ## Ações posteriores no IA-MNS
 

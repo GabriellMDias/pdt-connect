@@ -17,7 +17,7 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
-    "test:integration-identity": "jest --runInBand auth/integrations auth/auth.service auth/auth.controller auth/guards/permissions config/permissions config/users && node --test test/integration-identity.migration.test.cjs",
+    "test:integration-identity": "jest --runInBand auth/integrations auth/auth.service auth/auth.controller auth/guards/permissions config/permissions config/users config/db-scripts/db-scripts.service && node --test test/integration-identity.migration.test.cjs",
     "test:data-dictionary": "jest --runInBand data-dictionary report-data-sources report-parameters.service && node --test prisma/data-dictionary-generator.test.cjs",
     "test:data-dictionary:integration": "node --test test/data-dictionary-sync.integration.cjs",
     "test:display-product-query": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test test/display-product-query.integration.test.mjs",
