@@ -79,6 +79,8 @@ import ReportDesignerPage from "../features/report-builder/ReportDesignerPage";
 import ReportLauncherPage from "../features/report-builder/ReportLauncherPage";
 import ReportEmailSchedulesPage from "../features/report-builder/ReportEmailSchedulesPage";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
+import SmartToyIcon from "@mui/icons-material/SmartToy";
+import IaMnsPage from "../pages/ia-mns/IaMnsPage";
 
 export interface ProtectedRoute {
   menuKey?: string;
@@ -100,6 +102,16 @@ export const protectedRoutes: ProtectedRoute[] = [
     icon: <HomeIcon />,
     element: <HomePage />,
     showInSidebar: true,
+  },
+  {
+    menuKey: "ia-mns",
+    path: "/ia-mns",
+    label: "IA-MNS",
+    icon: <SmartToyIcon />,
+    element: <IaMnsPage />,
+    keywords: ["ia", "agente", "assistente", "inteligência artificial"],
+    showInSidebar: true,
+    requiredPermissions: ["ia-mns:acessar"],
   },
   {
     menuKey: "administrative",

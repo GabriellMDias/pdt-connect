@@ -84,6 +84,13 @@ export class IntegrationClientService {
     };
   }
 
+  /** Consumidor e callback cadastrados, comparados literalmente como em authorizeRequest. */
+  isRegistered(clientId: string, redirectUri: string): boolean {
+    return this.clients.some(
+      (item) => item.id === clientId && item.redirectUris.includes(redirectUri),
+    );
+  }
+
   authenticate(id: unknown, secret: unknown): string {
     const client = this.clients.find((item) => item.id === id);
     if (

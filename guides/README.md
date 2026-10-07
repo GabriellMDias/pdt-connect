@@ -4,7 +4,7 @@ Esta pasta contem apenas documentacao oficial e canonicamente mantida.
 
 ## Documentos oficiais
 
-- [integration-identity.md](./integration-identity.md): contrato de login e identidade/autorização PDT para backends internos, incluindo a futura integração IA-MNS.
+- [integration-identity.md](./integration-identity.md): contrato de login e identidade/autorização PDT para backends internos, incluindo a integração IA-MNS e a tela IA-MNS dentro do PDT.
 
 - [Mobile-Arquitetura-e-Operacao.md](./Mobile-Arquitetura-e-Operacao.md): consultar para arquitetura do `apps/mobile`, sync, outbox, legado e diretrizes de continuidade.
 - [Identidade-Visual-Mobile.md](./Identidade-Visual-Mobile.md): consultar para paridade visual entre `apps/web` e `apps/mobile`.

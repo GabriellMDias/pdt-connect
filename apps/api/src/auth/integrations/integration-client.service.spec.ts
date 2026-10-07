@@ -52,6 +52,22 @@ describe("Registro fechado de consumidores", () => {
     ).toThrow("Configuração");
   });
 
+  it("reconhece somente consumidor e callback cadastrados, literalmente", () => {
+    const instance = service(JSON.stringify([good]));
+    expect(
+      instance.isRegistered("ia-mns", "https://ia.example.test/callback"),
+    ).toBe(true);
+    expect(
+      instance.isRegistered("ia-mns", "https://ia.example.test/callback/"),
+    ).toBe(false);
+    expect(
+      instance.isRegistered("other", "https://ia.example.test/callback"),
+    ).toBe(false);
+    expect(
+      service().isRegistered("ia-mns", "https://ia.example.test/callback"),
+    ).toBe(false);
+  });
+
   it("autentica somente chave do consumidor correto", () => {
     const instance = service(JSON.stringify([good]));
     expect(instance.authenticate("ia-mns", secret)).toBe("ia-mns");

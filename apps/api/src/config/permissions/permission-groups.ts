@@ -29,6 +29,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "display-media": "configuracoes/displays",
   "display-product-listings": "configuracoes/displays",
   "display-releases": "configuracoes/displays",
+  "ia-mns": "ia-mns",
 };
 
 export function permissionPrefix(code: string): string {

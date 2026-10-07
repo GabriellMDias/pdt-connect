@@ -40,5 +40,6 @@ import {
     IntegrationClientGuard,
     IntegrationUserGuard,
   ],
+  exports: [IntegrationClientService],
 })
 export class AuthModule {}

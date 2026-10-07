@@ -265,6 +265,19 @@ export default async function seedParameters() {
     },
   });
 
+  const groupIaMns = await prisma.parameterGroup.upsert({
+    where: { code: "ia_mns" },
+    update: {
+      name: "IA-MNS",
+      description: "Parâmetros da tela IA-MNS dentro do PDT Connect",
+    },
+    create: {
+      code: "ia_mns",
+      name: "IA-MNS",
+      description: "Parâmetros da tela IA-MNS dentro do PDT Connect",
+    },
+  });
+
   // Parametros E-mail / SMTP
   await defParameter(
     "SMTP_HOST",
@@ -329,6 +342,32 @@ export default async function seedParameters() {
     ParameterScope.GLOBAL,
     groupEmailSmtp.id,
     "false",
+  );
+
+  // Parametros IA-MNS (guides/integration-identity.md)
+  await defParameter(
+    "IA_MNS_URL",
+    "Endereço do IA-MNS (origem HTTPS, sem caminho nem barra final)",
+    ParameterType.STRING,
+    ParameterScope.GLOBAL,
+    groupIaMns.id,
+    "",
+  );
+  await defParameter(
+    "IA_MNS_CLIENT_ID",
+    "ID do cliente IA-MNS cadastrado em PDT_IDENTITY_CLIENTS",
+    ParameterType.STRING,
+    ParameterScope.GLOBAL,
+    groupIaMns.id,
+    "ia-mns",
+  );
+  await defParameter(
+    "IA_MNS_REDIRECT_URI",
+    "Callback do IA-MNS cadastrado para esse cliente em PDT_IDENTITY_CLIENTS",
+    ParameterType.STRING,
+    ParameterScope.GLOBAL,
+    groupIaMns.id,
+    "",
   );
 
   await defParameter(

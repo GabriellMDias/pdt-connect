@@ -44,6 +44,7 @@ import { DataDictionaryModule } from "./data-dictionary/data-dictionary.module";
 import { ReportBuilderModule } from "./report-builder/report-builder.module";
 import { DashboardModule } from "./dashboard-builder/dashboard.module";
 import { LauncherMenuModule } from "./launcher-menu/launcher-menu.module";
+import { IaMnsModule } from "./ia-mns/ia-mns.module";
 
 @Module({
   imports: [
@@ -98,6 +99,7 @@ import { LauncherMenuModule } from "./launcher-menu/launcher-menu.module";
     ReportBuilderModule,
     DashboardModule,
     LauncherMenuModule,
+    IaMnsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

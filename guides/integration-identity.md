@@ -222,6 +222,8 @@ Não há cache de usuários/grants no contrato nem armazenamento de senha no nov
 ```powershell
 npm --prefix apps/api run test:integration-identity
 npm --prefix apps/web run test:integration-identity
+npm --prefix apps/web run test:ia-mns
+(cd apps/api && npx jest --runInBand src/ia-mns)
 npm run build
 npm run lint:api
 npm run lint:web
@@ -269,9 +271,51 @@ nem realizada implantação em produção. A migration deve ser aplicada também
 demais ambientes antes de executar o novo Prisma Client: sem ela, consultas legadas
 ao model User também falham com P2022 por ausência de `identitySubject`.
 
-## Ações posteriores no IA-MNS
+## Tela IA-MNS no PDT Connect
 
-Provisionar cliente/segredo/callback e configurar issuer/PDT; implementar sessão
-pendente, state/PKCE e callback no backend; criar o vínculo único `(issuer, subject)`;
-definir política da sessão e mapeamento de capacidades aos códigos/lojas; executar
-o ensaio em homologação. Nenhuma alteração foi implementada no IA-MNS neste trabalho.
+O IA-MNS implementa este contrato e também pode ser aberto **dentro** do PDT, na
+tela **IA-MNS** do menu, sem novo login. A tela apenas hospeda o frontend oficial
+do IA-MNS (superfície `/embed/pdt`) num iframe e responde ao seu pedido de
+identidade; conversas, permissões e regras do IA-MNS ficam no IA-MNS.
+
+- **Permissão:** `ia-mns:acessar` controla o menu e a rota `/ia-mns`. Ela não
+  concede nada dentro do IA-MNS, que aplica a própria autorização.
+- **Parâmetros** (Configurações → Parâmetros → IA-MNS, globais): `IA_MNS_URL`
+  (origem do IA-MNS, HTTPS, sem caminho nem barra final), `IA_MNS_CLIENT_ID` e
+  `IA_MNS_REDIRECT_URI` (o cliente e um callback cadastrados em
+  `PDT_IDENTITY_CLIENTS`). A migration `20261006120000_ia_mns_host` e o seed criam
+  a permissão e os parâmetros.
+- **API:** `GET /api/ia-mns/host` (JWT e `ia-mns:acessar`, `no-store`) devolve
+  origem, endereço embutido, cliente e callback. Recusa com 503 parâmetros vazios,
+  origem que não seja HTTPS (HTTP só em loopback, para desenvolvimento) ou
+  cliente/callback fora de `PDT_IDENTITY_CLIENTS`.
+- **Ponte v1:** o iframe pede uma prova com `{ v: 1, type: "ia-mns:auth-request",
+  requestId, provider: "pdt", state, code_challenge }`. A tela aceita apenas
+  mensagens do próprio iframe vindas da origem configurada, chama o
+  `POST /api/auth/integrations/authorize` existente com o JWT da sessão e o
+  cliente/callback **dos parâmetros** (nunca valores do iframe) e devolve somente
+  `code`, `state` e `iss`. Sessão PDT inválida responde `pdt_login_required`;
+  outras falhas, `host_error`. O iframe usa `referrerpolicy="no-referrer"`.
+- **Tema:** o IA-MNS segue o tema claro/escuro do PDT. A tela abre o iframe com
+  `?theme=light|dark` (a classe `dark` do elemento raiz) e envia
+  `{ v: 1, type: "ia-mns:host-theme", theme }` ao carregar e a cada troca de tema,
+  somente para a origem do IA-MNS.
+- **No IA-MNS:** `PDT_EMBED_ORIGIN` é a origem do PDT, e a política
+  `frame-ancestors` de `/embed/pdt` deve permitir essa origem. Se o proxy do PDT
+  definir CSP, `frame-src` deve permitir a origem do IA-MNS.
+
+No fluxo embutido o callback não é visitado; ele só vincula o código ao cliente.
+Por isso um IA-MNS local em HTTP pode registrar a forma HTTPS do seu callback, e
+o IA-MNS oferece "Entrar com PDT Connect" na própria URL somente quando o
+callback está na sua origem.
+
+Em 06/10/2026 a tela foi validada localmente com o PDT (API e Web) e um IA-MNS
+locais: o administrador do PDT abriu o IA-MNS sem novo login, a Pessoa e o
+vínculo foram criados no primeiro acesso, a conversa funcionou e a recarga levou
+à mesma Pessoa; código reutilizado, de outro fluxo, expirado ou com issuer
+diferente, sessão PDT inválida e callback não cadastrado foram recusados. Para
+esse ensaio a API rodou sobre uma cópia do banco local com jobs e scripts
+desativados e com `PDTCONNECT_BOOTSTRAP=false`, porque o ambiente local aponta
+para o banco ERP: a inicialização normal executa DDL nesse banco e registra os
+agendamentos habilitados. A homologação em HTTPS e a produção continuam
+pendentes.

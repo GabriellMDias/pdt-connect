@@ -210,5 +210,6 @@
   {
     "code": "display-releases:excluir",
     "label": "Excluir versoes do PDT Display"
-  }
+  },
+  { "code": "ia-mns:acessar", "label": "Acessar o IA-MNS" }
 ]
