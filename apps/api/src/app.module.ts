@@ -30,6 +30,7 @@ import { TrocaModule } from "./adm/troca/troca.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { VendaDiaDModule } from "./adm/venda-dia-d/venda-dia-d.module";
 import { CurvaAbcModule } from "./adm/curva-abc/curva-abc.module";
+import { OkrCompradoresModule } from "./adm/okr-compradores/okr-compradores.module";
 import { VendaDiariaCentroCustoModule } from "./adm/venda-diaria-centro-custo/venda-diaria-centro-custo.module";
 import { ControleQuebrasModule } from "./adm/controle-quebras/controle-quebras.module";
 import { MobileSyncModule } from "./mobile-sync/mobile-sync.module";
@@ -83,6 +84,7 @@ import { LauncherMenuModule } from "./launcher-menu/launcher-menu.module";
     TrocaModule,
     VendaDiaDModule,
     CurvaAbcModule,
+    OkrCompradoresModule,
     VendaDiariaCentroCustoModule,
     ControleQuebrasModule,
     NotificationsModule,

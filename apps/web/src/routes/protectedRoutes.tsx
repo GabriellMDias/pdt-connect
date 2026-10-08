@@ -47,6 +47,7 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import NotificationsPage from "../pages/configuracoes/notifications/NotificationsPage";
 import VendaDiaDPage from "../pages/administrativo/venda-dia-d/VendaDiaDPage";
 import CurvaAbcPage from "../pages/administrativo/curva-abc/CurvaAbcPage";
+import OkrCompradoresPage from "../pages/administrativo/okr-compradores/OkrCompradoresPage";
 import VendaDiariaCentroCustoPage from "../pages/administrativo/venda-diaria-centro-custo/VendaDiariaCentroCustoPage";
 import ControleQuebrasPage from "../pages/administrativo/controle-quebras/ControleQuebrasPage";
 import AndroidIcon from "@mui/icons-material/Android";
@@ -138,6 +139,15 @@ export const protectedRoutes: ProtectedRoute[] = [
         element: <CurvaAbcPage />,
         showInSidebar: true,
         requiredPermissions: ["curva-abc:consultar"],
+      },
+      {
+        path: "/adm/okr-compradores",
+        label: "OKR de Compras",
+        icon: <SsidChartIcon />,
+        element: <OkrCompradoresPage />,
+        showInSidebar: true,
+        requiredPermissions: ["okr-compradores:consultar"],
+        keywords: ["okr", "compras", "margem", "ruptura", "estoque"],
       },
       {
         path: "/adm/controle-quebras",
