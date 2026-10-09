@@ -137,6 +137,16 @@
     "useStorePermission": true
   },
   {
+    "code": "okr-compradores:consultar",
+    "label": "Consultar OKR de Compras",
+    "useStorePermission": true
+  },
+  {
+    "code": "okr-compradores:editar-metas",
+    "label": "Editar metas do OKR de Compras",
+    "useStorePermission": false
+  },
+  {
     "code": "venda-diaria-centro-custo:consultar",
     "label": "Consultar Relatorio Venda diaria por centro de custo",
     "useStorePermission": true

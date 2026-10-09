@@ -47,6 +47,39 @@ model User {
   reportExecutions            ReportExecution[]
   reportEmailSchedulesCreated ReportEmailSchedule[]          @relation("ReportEmailScheduleCreatedBy")
   reportEmailRecipients       ReportEmailScheduleRecipient[]
+  okrTargetsCreated           OkrBuyerTarget[]              @relation("OkrTargetCreator")
+  okrResponsibilities         OkrBuyerResponsibility[]
+}
+
+enum OkrTargetPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+model OkrBuyerTarget {
+  id                String          @id @default(uuid())
+  mercadologico1    Int
+  periodType        OkrTargetPeriod
+  referenceDate     DateTime        @db.Date
+  marginOnSale      Decimal         @db.Decimal(7, 4)
+  createdByUserId   Int
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  createdBy User @relation("OkrTargetCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([mercadologico1, periodType, referenceDate])
+  @@index([periodType, referenceDate])
+}
+
+model OkrBuyerResponsibility {
+  id             String @id @default(uuid())
+  userId         Int
+  mercadologico1 Int
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mercadologico1])
+  @@index([mercadologico1])
 }
 
 // Credenciais exclusivas do contrato de identidade; nunca são JWTs de API.
