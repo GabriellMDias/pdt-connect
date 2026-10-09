@@ -30,6 +30,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "display-product-listings": "configuracoes/displays",
   "display-releases": "configuracoes/displays",
   "ia-mns": "ia-mns",
+  "okr-compradores": "administrativo/okr-compradores",
 };
 
 export function permissionPrefix(code: string): string {

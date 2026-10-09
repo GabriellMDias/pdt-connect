@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test:integration-identity": "node src/pages/IntegrationAuthorizePage.browser-test.cjs",
     "test:ia-mns": "node src/pages/ia-mns/IaMnsPage.browser-test.cjs",
+    "test:okr": "node src/pages/administrativo/okr-compradores/OkrCompradoresPage.browser-test.cjs",
     "test:mobile-devices": "node --experimental-strip-types --test src/pages/configuracoes/mobile-devices/presentation.test.ts",
     "test:display-product-listings": "node --experimental-strip-types --test src/pages/configuracoes/display-product-listings/product-image.presentation.test.ts src/pages/configuracoes/displays/display-product-listing-assignment.presentation.test.ts",
     "test:display-themes": "node --experimental-strip-types --test src/pages/configuracoes/displays/display-theme-preview.test.ts src/pages/configuracoes/displays/display-footer-marquee.test.ts",
