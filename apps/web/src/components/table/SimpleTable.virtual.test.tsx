@@ -67,3 +67,31 @@ test("zero remote rows retain the existing empty state", () => {
   assert.match(html, /Sem resultados/);
   assert.doesNotMatch(html, /data-index=/);
 });
+
+test("local virtualization sorts the complete dataset and retains exports", () => {
+  const data = Array.from({ length: 50_000 }, (_, id) => ({ id, name: `Row ${id}` }));
+  const html = renderToStaticMarkup(
+    <SimpleTable<Row>
+      columns={columns}
+      data={data}
+      defaultSort={{ key: "id", direction: "desc" }}
+      virtualizeLocalRows={{ estimateSize: 40, overscan: 6 }}
+      exportOptions={{ enabled: true, renderControls: () => <button>Complete export</button> }}
+    />,
+  );
+  assert.match(html, /aria-rowcount="50000"/);
+  assert.match(html, /Row 49999/);
+  assert.ok((html.match(/data-index=/g) ?? []).length <= 17);
+  assert.ok(html.indexOf("Row 49999") < html.indexOf("Row 49998"));
+  assert.doesNotMatch(html, /Row 0</);
+  assert.match(html, /Complete export/);
+});
+
+test("zero local virtual rows retain the empty state", () => {
+  const html = renderToStaticMarkup(
+    <SimpleTable<Row> columns={columns} data={[]} virtualizeLocalRows={{ measureRows: true }} />,
+  );
+  assert.match(html, /Sem resultados/);
+  assert.match(html, /aria-rowcount="0"/);
+  assert.doesNotMatch(html, /data-index=/);
+});

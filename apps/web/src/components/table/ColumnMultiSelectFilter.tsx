@@ -3,6 +3,9 @@ import clsx from "clsx";
 import CloseIcon from "@mui/icons-material/Close";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import SearchIcon from "@mui/icons-material/Search";
+import Popover from "@mui/material/Popover";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import TableColumnFilterButton from "./TableColumnFilterButton";
 import {
   fieldControlBaseClass,
   fieldMenuSurfaceClass,
@@ -27,6 +30,7 @@ type ColumnMultiSelectFilterProps = {
   menuWidth?: number;
   align?: "left" | "right";
   showSelectAll?: boolean;
+  triggerVariant?: "select" | "icon";
 };
 
 export default function ColumnMultiSelectFilter({
@@ -42,10 +46,13 @@ export default function ColumnMultiSelectFilter({
   menuWidth = 320,
   align = "left",
   showSelectAll = true,
+  triggerVariant = "select",
 }: ColumnMultiSelectFilterProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
   const selectedSet = useMemo(
     () => new Set(selectedValues.map((value) => String(value))),
     [selectedValues],
@@ -59,6 +66,20 @@ export default function ColumnMultiSelectFilter({
       normalizeText(option.label).includes(normalizedQuery),
     );
   }, [options, query]);
+  const virtualOptions = triggerVariant === "icon" && filteredOptions.length > 100;
+  const optionVirtualizer = useVirtualizer({
+    count: filteredOptions.length,
+    getScrollElement: () => optionsRef.current,
+    estimateSize: () => 36,
+    overscan: 4,
+    enabled: open && virtualOptions,
+    initialRect: { width: menuWidth, height: maxHeight },
+  });
+  useEffect(() => {
+    if (!virtualOptions) return;
+    if (optionsRef.current) optionsRef.current.scrollTop = 0;
+    optionVirtualizer.measure();
+  }, [filteredOptions, virtualOptions, optionVirtualizer]);
 
   const selectedOptions = useMemo(
     () => options.filter((option) => selectedSet.has(String(option.value))),
@@ -79,7 +100,8 @@ export default function ColumnMultiSelectFilter({
   useEffect(() => {
     function onDocumentMouseDown(event: MouseEvent) {
       if (!containerRef.current) return;
-      if (!containerRef.current.contains(event.target as Node)) {
+      if (!containerRef.current.contains(event.target as Node) &&
+          !menuRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     }
@@ -92,6 +114,19 @@ export default function ColumnMultiSelectFilter({
     if (!open) {
       setQuery("");
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+      }
+    };
+    // Also works when clearing a filter disables the focused menu button.
+    document.addEventListener("keydown", closeOnEsc);
+    return () => document.removeEventListener("keydown", closeOnEsc);
   }, [open]);
 
   function stopEvent(event: React.SyntheticEvent) {
@@ -123,7 +158,16 @@ export default function ColumnMultiSelectFilter({
       className={clsx("relative min-w-0", className)}
       onClick={stopEvent}
     >
-      <button
+      {triggerVariant === "icon" ? (
+        <TableColumnFilterButton
+          label={label || "coluna"}
+          active={hasActiveFilter}
+          expanded={open}
+          popup="listbox"
+          disabled={disabled}
+          onClick={() => setOpen(current => !current)}
+        />
+      ) : <button
         type="button"
         className={clsx(
           "inline-flex h-7 w-full max-w-full items-center gap-1.5 rounded-lg border px-2 text-left text-[11px] font-medium shadow-sm transition-colors",
@@ -156,26 +200,16 @@ export default function ColumnMultiSelectFilter({
             {selectedOptions.length}
           </span>
         )}
-      </button>
+      </button>}
 
       {open && (
-        <div
-          className={clsx(
-            fieldMenuSurfaceClass,
-            "absolute z-50 mt-2 overflow-hidden p-2",
-            align === "right" ? "right-0" : "left-0",
-          )}
-          style={{
-            width: menuWidth,
-            maxWidth: `min(${menuWidth}px, calc(100vw - 2rem))`,
-          }}
-          role="listbox"
-          aria-multiselectable="true"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setOpen(false);
-            }
-          }}
+        <ColumnFilterMenu
+          anchor={containerRef.current}
+          menuRef={menuRef}
+          portal={triggerVariant === "icon"}
+          align={align}
+          width={menuWidth}
+          onClose={() => setOpen(false)}
         >
           <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-2 dark:border-neutral-700">
             <div className="min-w-0">
@@ -235,8 +269,9 @@ export default function ColumnMultiSelectFilter({
           )}
 
           <div
+            ref={optionsRef}
             className="mt-1 overflow-y-auto py-1"
-            style={{ maxHeight }}
+            style={{ maxHeight, ...(virtualOptions ? { height: maxHeight } : {}) }}
           >
             {filteredOptions.length === 0 && (
               <div className="rounded-lg px-3 py-2 text-xs text-neutral-500 dark:text-neutral-400">
@@ -244,7 +279,11 @@ export default function ColumnMultiSelectFilter({
               </div>
             )}
 
-            {filteredOptions.map((option) => {
+            <div style={virtualOptions ? { height: optionVirtualizer.getTotalSize(), position: "relative" } : undefined}>
+            {(virtualOptions
+              ? optionVirtualizer.getVirtualItems().map(item => ({ option: filteredOptions[item.index], item }))
+              : filteredOptions.map(option => ({ option, item: undefined }))
+            ).map(({ option, item }) => {
               const checked = selectedSet.has(String(option.value));
               return (
                 <button
@@ -255,6 +294,7 @@ export default function ColumnMultiSelectFilter({
                   role="option"
                   aria-selected={checked}
                   title={option.label}
+                  style={item ? { position: "absolute", top: 0, left: 0, width: "100%", height: item.size, transform: `translateY(${item.start}px)` } : undefined}
                   className={clsx(
                     "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-neutral-800 transition-colors dark:text-neutral-100",
                     "hover:bg-neutral-100 dark:hover:bg-neutral-700/50",
@@ -283,15 +323,59 @@ export default function ColumnMultiSelectFilter({
                       </svg>
                     )}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <span className={triggerVariant === "icon" ? "min-w-0 flex-1 truncate" : undefined}>{option.label}</span>
                 </button>
               );
             })}
+            </div>
           </div>
-        </div>
+        </ColumnFilterMenu>
       )}
     </div>
   );
+}
+
+function ColumnFilterMenu({ anchor, menuRef, portal, align, width, onClose, children }: {
+  anchor: HTMLElement | null;
+  menuRef: React.RefObject<HTMLDivElement | null>;
+  portal: boolean;
+  align: "left" | "right";
+  width: number;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const menu = (
+    <div
+      ref={menuRef}
+      className={portal
+        ? "bg-white p-3 text-sm text-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+        : clsx(fieldMenuSurfaceClass, "absolute z-50 mt-2 overflow-hidden p-2", align === "right" ? "right-0" : "left-0")}
+      style={{ width, maxWidth: `min(${width}px, calc(100vw - 2rem))` }}
+      role="listbox"
+      aria-multiselectable="true"
+      onClick={event => event.stopPropagation()}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+  return portal ? (
+    <Popover
+      open
+      anchorEl={anchor}
+      onClose={onClose}
+      anchorOrigin={{ vertical: "bottom", horizontal: align }}
+      transformOrigin={{ vertical: "top", horizontal: align }}
+      slotProps={{ paper: { sx: { maxWidth: "calc(100vw - 32px)", borderRadius: 2 } } }}
+    >
+      {menu}
+    </Popover>
+  ) : menu;
 }
 
 function getButtonLabel(

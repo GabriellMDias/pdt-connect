@@ -8,6 +8,7 @@ import {
   type ExportXLSXOptions,
 } from "../../services/tableExport"; // <-- ajuste o path se precisar
 import ExportButtons from "./ExportButtons";
+import { tableStyles, tableRowAppearance } from "./table-appearance";
 
 export type Align = "left" | "center" | "right";
 export type SortDirection = "asc" | "desc";
@@ -139,6 +140,8 @@ type Props<T> = {
   pagination?: { page: number; pageSize: number };
   /** Supply a bounded-height wrapperClassName. Sorting is always remote. */
   virtualRows?: VirtualRows<T>;
+  /** Virtualize the complete local dataset instead of paging; retain sorting and exports. */
+  virtualizeLocalRows?: Pick<VirtualRows<T>, "estimateSize" | "overscan" | "measureRows">;
   /** Optional lightweight scroll restoration for callers that remount remote data. */
   initialScrollTop?: number;
   onScrollTopChange?: (scrollTop: number) => void;
@@ -162,14 +165,14 @@ export default function SimpleTable<T>({
   emptyMessage = "Sem resultados",
 
   wrapperClassName,
-  tableClassName = "w-full text-sm text-left",
+  tableClassName = `w-full text-left ${tableStyles.table}`,
 
-  headerWrapperClassName = "bg-gray-100 text-gray-700",
+  headerWrapperClassName = tableStyles.header,
   headerRowClassName,
-  headerCellClassName,
+  headerCellClassName = tableStyles.headerCell,
 
   bodyClassName,
-  rowBaseClassName = "border-b",
+  rowBaseClassName = tableStyles.row,
   cellBaseClassName,
 
   stickyHeader = false,
@@ -177,7 +180,7 @@ export default function SimpleTable<T>({
   onRowClick,
   onRowDoubleClick,
   onRowKeyDown,
-  rowClassName,
+  rowClassName = tableRowAppearance,
   rowTabIndex,
   rowAriaSelected,
 
@@ -188,6 +191,7 @@ export default function SimpleTable<T>({
   disableLocalSort = false,
   pagination,
   virtualRows,
+  virtualizeLocalRows,
   initialScrollTop = 0,
   onScrollTopChange,
   scrollRestoreKey,
@@ -206,15 +210,22 @@ export default function SimpleTable<T>({
   const scrollRef = useRef<HTMLDivElement>(null);
   const initialScrollTopRef = useRef(initialScrollTop);
   const headerRef = useRef<HTMLTableSectionElement>(null);
+  const exportToolbarRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(40);
-  const virtualEnabled = !!virtualRows;
-  const estimateSize = virtualRows?.estimateSize ?? 40;
+  const localVirtualEnabled = !!virtualizeLocalRows && !virtualRows;
+  const virtualEnabled = !!virtualRows || localVirtualEnabled;
+  const virtualCount = virtualRows?.count ?? (localVirtualEnabled ? data.length : 0);
+  const estimateSize =
+    virtualRows?.estimateSize ?? virtualizeLocalRows?.estimateSize ?? 40;
+  const measureRows =
+    virtualRows?.measureRows ?? (localVirtualEnabled && virtualizeLocalRows?.measureRows);
+  const toolbarOutside = localVirtualEnabled;
   const fixedCellPadding = Math.min(8, Math.max(0, (estimateSize - 21) / 2));
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
-    count: virtualRows?.count ?? 0,
+    count: virtualCount,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => estimateSize,
-    overscan: virtualRows?.overscan ?? 6,
+    overscan: virtualRows?.overscan ?? virtualizeLocalRows?.overscan ?? 6,
     enabled: virtualEnabled,
     scrollMargin: headerHeight,
     initialRect: { width: 0, height: 400 },
@@ -244,12 +255,20 @@ export default function SimpleTable<T>({
   useEffect(() => {
     if (!virtualEnabled || !headerRef.current) return;
     const header = headerRef.current;
-    const update = () => setHeaderHeight(header.getBoundingClientRect().height);
+    const toolbar = toolbarOutside ? null : exportToolbarRef.current;
+    const update = () => {
+      const toolbarHeight = toolbar
+        ? toolbar.getBoundingClientRect().height +
+          (parseFloat(getComputedStyle(toolbar).marginBottom) || 0)
+        : 0;
+      setHeaderHeight(header.getBoundingClientRect().height + toolbarHeight);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(header);
+    if (toolbar) observer.observe(toolbar);
     return () => observer.disconnect();
-  }, [virtualEnabled]);
+  }, [virtualEnabled, exportOptions?.enabled, toolbarOutside]);
 
   // ===== PREVIEW MODAL =====
   const [preview, setPreview] = useState<{
@@ -385,6 +404,13 @@ export default function SimpleTable<T>({
 
     return arr.map((x) => x.v);
   }, [data, columns, effectiveSort, disableLocalSort, virtualRows]);
+
+  useEffect(() => {
+    if (!localVirtualEnabled) return;
+    // Filtering/sorting changes which row occupies each index, including its height.
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    virtualizer.measure();
+  }, [localVirtualEnabled, sortedData, virtualizer]);
 
   /** ====== Redimensionamento ====== */
   const [internalColWidths, setColWidths] = useState<
@@ -533,9 +559,9 @@ export default function SimpleTable<T>({
   };
 
   // One cell/row renderer for both existing local tables and remote virtual rows.
-  const renderedRows = virtualRows
+  const renderedRows = virtualEnabled
     ? virtualItems.map((item) => ({
-        row: virtualRows.getRow(item.index),
+        row: virtualRows ? virtualRows.getRow(item.index) : sortedData[item.index],
         index: item.index,
         virtualItem: item,
       }))
@@ -565,6 +591,14 @@ export default function SimpleTable<T>({
 
   /** ====== Render ====== */
   return (
+    <>
+      {toolbarOutside && expEnabled && (
+        <div className={tableStyles.toolbar}>
+          {exportOptions?.renderControls
+            ? exportOptions.renderControls({ onExcel: handleExcel, onPDF: handlePDF })
+            : <ExportButtons onExcel={expExcel ? handleExcel : undefined} onPDF={expPDF ? handlePDF : undefined} />}
+        </div>
+      )}
     <div
       ref={scrollRef}
       onScroll={
@@ -572,24 +606,24 @@ export default function SimpleTable<T>({
           ? (event) => onScrollTopChange(event.currentTarget.scrollTop)
           : undefined
       }
-      className={`${virtualRows ? "overflow-auto" : "overflow-x-auto"} rounded-lg ${wrapperClassName || ""}`}
+      className={`${virtualEnabled ? "overflow-auto" : "overflow-x-auto"} rounded-lg ${wrapperClassName || ""}`}
     >
       {/* Toolbar de Export (opcional) */}
-      {expEnabled &&
-        (exportOptions?.renderControls ? (
-          <div className="mb-2">
-            {exportOptions.renderControls({
+      {expEnabled && !toolbarOutside && (
+        <div ref={exportToolbarRef} className="mb-2">
+          {exportOptions?.renderControls ? (
+            exportOptions.renderControls({
               onExcel: handleExcel,
               onPDF: handlePDF,
-            })}
-          </div>
-        ) : (
-          <ExportButtons
-            onExcel={expExcel ? handleExcel : undefined}
-            onPDF={expPDF ? handlePDF : undefined}
-            className="mb-2"
-          />
-        ))}
+            })
+          ) : (
+            <ExportButtons
+              onExcel={expExcel ? handleExcel : undefined}
+              onPDF={expPDF ? handlePDF : undefined}
+            />
+          )}
+        </div>
+      )}
 
       <table
         className={tableClassName}
@@ -599,7 +633,7 @@ export default function SimpleTable<T>({
             ? { width: totalColumnWidth, minWidth: totalColumnWidth }
             : {}),
         }}
-        aria-rowcount={virtualRows?.count}
+        aria-rowcount={virtualEnabled ? virtualCount : undefined}
       >
         <colgroup>
           {columns.map((c) => {
@@ -617,7 +651,7 @@ export default function SimpleTable<T>({
           ref={headerRef}
           className={headerWrapperClassName}
           style={
-            stickyHeader || virtualRows
+            stickyHeader || virtualEnabled
               ? { position: "sticky", top: 0, zIndex: 20 }
               : undefined
           }
@@ -689,7 +723,7 @@ export default function SimpleTable<T>({
         </thead>
 
         <tbody className={bodyClassName}>
-          {!loading && hasData && virtualRows && paddingTop > 0 && (
+          {!loading && hasData && virtualEnabled && paddingTop > 0 && (
             <tr aria-hidden="true">
               <td
                 colSpan={columns.length}
@@ -749,12 +783,12 @@ export default function SimpleTable<T>({
                   data-index={virtualItem ? i : undefined}
                   aria-rowindex={virtualItem ? i + 2 : undefined}
                   ref={
-                    virtualRows?.measureRows
+                    virtualItem && measureRows
                       ? virtualizer.measureElement
                       : undefined
                   }
                   style={
-                    virtualItem && !virtualRows?.measureRows
+                    virtualItem && !measureRows
                       ? { height: estimateSize }
                       : undefined
                   }
@@ -801,7 +835,7 @@ export default function SimpleTable<T>({
                                 zIndex: 10,
                               } as const)
                             : {}),
-                          ...(virtualItem && !virtualRows?.measureRows
+                          ...(virtualItem && !measureRows
                             ? {
                                 paddingTop: fixedCellPadding,
                                 paddingBottom: fixedCellPadding,
@@ -829,7 +863,7 @@ export default function SimpleTable<T>({
                         <div
                           className={`block max-w-full ${overflowClass}`}
                           style={
-                            virtualItem && !virtualRows?.measureRows
+                            virtualItem && !measureRows
                               ? {
                                   maxHeight: Math.max(
                                     1,
@@ -848,7 +882,7 @@ export default function SimpleTable<T>({
                 </tr>
               );
             })}
-          {!loading && hasData && virtualRows && paddingBottom > 0 && (
+          {!loading && hasData && virtualEnabled && paddingBottom > 0 && (
             <tr aria-hidden="true">
               <td
                 colSpan={columns.length}
@@ -887,10 +921,13 @@ export default function SimpleTable<T>({
       {/* ===== MODAL DE PREVIEW ===== */}
       {preview && (
         <div
+          data-table-preview
           className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/45 p-4 dark:bg-black/60"
           onClick={() => setPreview(null)}
         >
           <div
+            role="dialog"
+            aria-label={preview.title}
             className="max-h-[85vh] w-full max-w-5xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
             onClick={(e) => e.stopPropagation()}
           >
@@ -926,6 +963,7 @@ export default function SimpleTable<T>({
         </div>
       )}
     </div>
+    </>
   );
 }
 

@@ -6,7 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
+import TableColumnFilterButton from "../../components/table/TableColumnFilterButton";
+import { pdtTableAppearance, tableRowAppearance, tableStyles } from "../../components/table/table-appearance";
 import ExportButtons from "../../components/table/ExportButtons";
 import SimpleTable, {
   type Column,
@@ -61,21 +62,6 @@ type RowsProps = {
   columnWidths: Record<string, number>;
   onColumnResize: (key: string, width: number) => void;
 };
-
-const tableAppearance = {
-  freeColumnWidths: true,
-  wrapperClassName:
-    "min-h-0 min-w-0 flex-1 overflow-auto border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900",
-  tableClassName: "text-sm text-neutral-700 dark:text-neutral-200",
-  headerWrapperClassName:
-    "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
-  headerCellClassName: "border-b border-neutral-200 dark:border-neutral-700",
-  rowBaseClassName: "border-b border-neutral-100 dark:border-neutral-800",
-};
-
-function rowAppearance(_row: Row, index: number) {
-  return `${index % 2 ? "bg-neutral-50/60 dark:bg-neutral-800/25" : "bg-white dark:bg-neutral-900"} hover:bg-neutral-50 dark:hover:bg-neutral-800/70`;
-}
 
 export default function DashboardTable({
   component,
@@ -136,13 +122,10 @@ export default function DashboardTable({
       baseColumns.map((column) => ({
         ...column,
         headerAction: (
-          <button
-            type="button"
-            aria-label={`Filtrar ${String(column.header)}`}
-            aria-haspopup="dialog"
-            aria-pressed={filters.some((filter) => filter.field === column.key)}
+          <TableColumnFilterButton
+            label={String(column.header)}
+            active={filters.some((filter) => filter.field === column.key)}
             disabled={!enabled}
-            className={`cursor-pointer rounded p-1 hover:bg-neutral-200 dark:hover:bg-neutral-700 ${filters.some((filter) => filter.field === column.key) ? "text-emerald-700 dark:text-emerald-300" : "text-neutral-500"}`}
             onClick={(event) =>
               setFilterAnchor({
                 element: event.currentTarget,
@@ -150,9 +133,7 @@ export default function DashboardTable({
                 label: String(column.header),
               })
             }
-          >
-            <FilterAltOutlinedIcon fontSize="small" />
-          </button>
+          />
         ),
       })),
     [baseColumns, filters, enabled],
@@ -273,7 +254,7 @@ export default function DashboardTable({
   };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1">
-      <div className="flex shrink-0 items-center justify-end gap-2">
+      <div className={tableStyles.toolbar}>
         {exporting && (
           <span role="status" className="text-xs text-neutral-500">
             Exportando...
@@ -315,7 +296,7 @@ export default function DashboardTable({
           columns={columns}
           data={EMPTY_ROWS}
           stickyHeader
-          {...tableAppearance}
+          {...pdtTableAppearance}
           columnWidths={columnWidths}
           onColumnResize={onColumnResize}
           emptyMessage="Aguardando consulta"
@@ -339,7 +320,7 @@ function useFooter(
     if (!aggregates || !Object.keys(aggregates).length) return undefined;
     return {
       sticky: true,
-      cellClassName: "bg-gray-100 font-medium dark:bg-neutral-800",
+      cellClassName: tableStyles.footerCell,
       cells: Object.fromEntries(
         config.columns
           .filter((column) => column.aggregate)
@@ -434,7 +415,7 @@ function PaginatedRows(props: RowsProps) {
           error ? "Não foi possível carregar esta página." : "Sem resultados"
         }
         stickyHeader
-        {...tableAppearance}
+        {...pdtTableAppearance}
         columnWidths={props.columnWidths}
         onColumnResize={props.onColumnResize}
         initialScrollTop={
@@ -452,7 +433,7 @@ function PaginatedRows(props: RowsProps) {
         footerRow={footer}
         onRowDoubleClick={props.onRowDoubleClick}
         rowClassName={(row, index) =>
-          `${rowAppearance(row, index)} ${props.onRowDoubleClick ? "cursor-pointer" : ""}`
+          `${tableRowAppearance(row, index)} ${props.onRowDoubleClick ? "cursor-pointer" : ""}`
         }
         rowTabIndex={props.onRowDoubleClick ? () => 0 : undefined}
         onRowKeyDown={
@@ -556,7 +537,7 @@ function ContinuousViewport(
         virtualRows={virtualRows}
         loading={snapshot.loading && !snapshot.count}
         stickyHeader
-        {...tableAppearance}
+        {...pdtTableAppearance}
         columnWidths={props.columnWidths}
         onColumnResize={props.onColumnResize}
         initialScrollTop={props.restoredState?.scrollTop ?? 0}
@@ -569,7 +550,7 @@ function ContinuousViewport(
         footerRow={footer}
         onRowDoubleClick={props.onRowDoubleClick}
         rowClassName={(row, index) =>
-          `${rowAppearance(row, index)} ${props.onRowDoubleClick ? "cursor-pointer" : ""}`
+          `${tableRowAppearance(row, index)} ${props.onRowDoubleClick ? "cursor-pointer" : ""}`
         }
         rowTabIndex={props.onRowDoubleClick ? () => 0 : undefined}
         onRowKeyDown={

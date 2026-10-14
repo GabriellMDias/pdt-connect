@@ -9,6 +9,7 @@ import SimpleTable, {
   type Column,
   type SortState,
 } from "../../../../components/table/SimpleTable";
+import { pdtTableAppearance, tableStyles } from "../../../../components/table/table-appearance";
 import {
   RESULTADO_DIARIO_LINE_CONFIG,
   getResultadoDiarioImplementedDetailKey,
@@ -66,8 +67,11 @@ type ResultLineDetailGridRow = ResultLineDetailItem & {
   valueLabel: string;
 };
 
-const money = (v: number) =>
-  (v ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numberFormatter = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const money = (v: number) => numberFormatter.format(v ?? 0);
 
 const percent = (v: number) =>
   `${((v ?? 0) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
@@ -150,7 +154,7 @@ export default function DRETable({
     if (!activeDetailLine) return;
 
     const closeOnEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !document.querySelector("[data-table-preview]")) {
         setActiveDetailLine(null);
       }
     };
@@ -358,10 +362,7 @@ function ResultLineDetailsPanel({
       const dreLineLabel = item.dreLineDescription || "-";
       const allocationPercentLabel =
         typeof item.allocationPercent === "number"
-          ? `${item.allocationPercent.toLocaleString("pt-BR", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })} %`
+          ? `${money(item.allocationPercent)} %`
           : "-";
 
       return {
@@ -402,22 +403,26 @@ function ResultLineDetailsPanel({
   );
 
   const filteredRows = useMemo(
-    () =>
-      rows.filter((row) =>
-        detailSelectionMatches(filters.date, row.dateLabel) &&
-        detailSelectionMatches(filters.store, row.storeLabel) &&
-        detailSelectionMatches(filters.sourceStore, row.sourceStoreLabel) &&
-        detailSelectionMatches(filters.allocationStore, row.allocationStoreLabel) &&
-        detailSelectionMatches(filters.costCenter, row.costCenterLabel) &&
-        detailSelectionMatches(filters.account, row.accountLabel) &&
-        detailSelectionMatches(filters.dreLine, row.dreLineLabel) &&
-        detailSelectionMatches(filters.allocationPercent, row.allocationPercentLabel) &&
-        detailSelectionMatches(filters.origin, row.origin) &&
-        detailSelectionMatches(filters.description, row.description) &&
-        detailSelectionMatches(filters.debitValue, row.debitLabel) &&
-        detailSelectionMatches(filters.creditValue, row.creditLabel) &&
-        detailSelectionMatches(filters.value, row.valueLabel),
-      ),
+    () => {
+      const selections = Object.fromEntries(
+        Object.entries(filters).map(([key, values]) => [key, new Set(values)]),
+      ) as Partial<Record<DetailColumnKey, Set<string>>>;
+      return rows.filter((row) =>
+        detailSelectionMatches(selections.date, row.dateLabel) &&
+        detailSelectionMatches(selections.store, row.storeLabel) &&
+        detailSelectionMatches(selections.sourceStore, row.sourceStoreLabel) &&
+        detailSelectionMatches(selections.allocationStore, row.allocationStoreLabel) &&
+        detailSelectionMatches(selections.costCenter, row.costCenterLabel) &&
+        detailSelectionMatches(selections.account, row.accountLabel) &&
+        detailSelectionMatches(selections.dreLine, row.dreLineLabel) &&
+        detailSelectionMatches(selections.allocationPercent, row.allocationPercentLabel) &&
+        detailSelectionMatches(selections.origin, row.origin) &&
+        detailSelectionMatches(selections.description, row.description) &&
+        detailSelectionMatches(selections.debitValue, row.debitLabel) &&
+        detailSelectionMatches(selections.creditValue, row.creditLabel) &&
+        detailSelectionMatches(selections.value, row.valueLabel),
+      );
+    },
     [filters, rows],
   );
 
@@ -435,17 +440,10 @@ function ResultLineDetailsPanel({
   );
 
   const detailColumns = useMemo<Column<ResultLineDetailGridRow>[]>(
-    () => [
+    () => ([
       {
         key: "date",
-        header: (
-          <DetailColumnHeader
-            label="Data"
-            value={filters.date ?? []}
-            options={filterOptions.date}
-            onChange={(value) => updateFilter("date", value)}
-          />
-        ),
+        header: "Data",
         width: 120,
         cell: (row) => row.dateLabel,
         sortAccessor: (row) => row.date,
@@ -454,16 +452,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "store",
-        header: (
-          <DetailColumnHeader
-            label="Loja destino"
-            value={filters.store ?? []}
-            options={filterOptions.store}
-            onChange={(value) => updateFilter("store", value)}
-          />
-        ),
+        header: "Loja destino",
         width: 170,
-        overflow: "wrap",
         cell: (row) => row.storeLabel,
         sortAccessor: (row) => row.storeLabel,
         sortable: true,
@@ -471,16 +461,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "sourceStore",
-        header: (
-          <DetailColumnHeader
-            label="Loja original"
-            value={filters.sourceStore ?? []}
-            options={filterOptions.sourceStore}
-            onChange={(value) => updateFilter("sourceStore", value)}
-          />
-        ),
+        header: "Loja original",
         width: 170,
-        overflow: "wrap",
         cell: (row) => row.sourceStoreLabel,
         sortAccessor: (row) => row.sourceStoreLabel,
         sortable: true,
@@ -488,16 +470,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "allocationStore",
-        header: (
-          <DetailColumnHeader
-            label="Loja rateio"
-            value={filters.allocationStore ?? []}
-            options={filterOptions.allocationStore}
-            onChange={(value) => updateFilter("allocationStore", value)}
-          />
-        ),
+        header: "Loja rateio",
         width: 170,
-        overflow: "wrap",
         cell: (row) => row.allocationStoreLabel,
         sortAccessor: (row) => row.allocationStoreLabel,
         sortable: true,
@@ -505,16 +479,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "costCenter",
-        header: (
-          <DetailColumnHeader
-            label="Centro de custo"
-            value={filters.costCenter ?? []}
-            options={filterOptions.costCenter}
-            onChange={(value) => updateFilter("costCenter", value)}
-          />
-        ),
+        header: "Centro de custo",
         width: 190,
-        overflow: "wrap",
         cell: (row) => row.costCenterLabel,
         sortAccessor: (row) => row.costCenterLabel,
         sortable: true,
@@ -522,16 +488,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "account",
-        header: (
-          <DetailColumnHeader
-            label="Conta contabil"
-            value={filters.account ?? []}
-            options={filterOptions.account}
-            onChange={(value) => updateFilter("account", value)}
-          />
-        ),
+        header: "Conta contabil",
         width: 260,
-        overflow: "wrap",
         cell: (row) => row.accountLabel,
         sortAccessor: (row) => row.accountLabel,
         sortable: true,
@@ -539,16 +497,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "dreLine",
-        header: (
-          <DetailColumnHeader
-            label="Linha DRE"
-            value={filters.dreLine ?? []}
-            options={filterOptions.dreLine}
-            onChange={(value) => updateFilter("dreLine", value)}
-          />
-        ),
+        header: "Linha DRE",
         width: 220,
-        overflow: "wrap",
         cell: (row) => row.dreLineLabel,
         sortAccessor: (row) => row.dreLineLabel,
         sortable: true,
@@ -556,14 +506,7 @@ function ResultLineDetailsPanel({
       },
       {
         key: "allocationPercent",
-        header: (
-          <DetailColumnHeader
-            label="Percentual rateio"
-            value={filters.allocationPercent ?? []}
-            options={filterOptions.allocationPercent}
-            onChange={(value) => updateFilter("allocationPercent", value)}
-          />
-        ),
+        header: "Percentual rateio",
         align: "right",
         width: 150,
         cell: (row) => row.allocationPercentLabel,
@@ -573,16 +516,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "origin",
-        header: (
-          <DetailColumnHeader
-            label="Origem"
-            value={filters.origin ?? []}
-            options={filterOptions.origin}
-            onChange={(value) => updateFilter("origin", value)}
-          />
-        ),
+        header: "Origem",
         width: 170,
-        overflow: "wrap",
         cell: (row) => row.origin,
         sortAccessor: (row) => row.origin,
         sortable: true,
@@ -590,16 +525,8 @@ function ResultLineDetailsPanel({
       },
       {
         key: "description",
-        header: (
-          <DetailColumnHeader
-            label="Historico/descricao"
-            value={filters.description ?? []}
-            options={filterOptions.description}
-            onChange={(value) => updateFilter("description", value)}
-          />
-        ),
+        header: "Historico/descricao",
         width: 320,
-        overflow: "wrap",
         cell: (row) => row.description,
         sortAccessor: (row) => row.description,
         sortable: true,
@@ -607,16 +534,9 @@ function ResultLineDetailsPanel({
       },
       {
         key: "debitValue",
-        header: (
-          <DetailColumnHeader
-            label="Debito"
-            value={filters.debitValue ?? []}
-            options={filterOptions.debitValue}
-            onChange={(value) => updateFilter("debitValue", value)}
-          />
-        ),
+        header: "Debito",
         align: "right",
-        width: 130,
+        width: 190,
         cell: (row) => row.debitLabel,
         sortAccessor: (row) => row.debitValue,
         sortable: true,
@@ -624,16 +544,9 @@ function ResultLineDetailsPanel({
       },
       {
         key: "creditValue",
-        header: (
-          <DetailColumnHeader
-            label="Credito"
-            value={filters.creditValue ?? []}
-            options={filterOptions.creditValue}
-            onChange={(value) => updateFilter("creditValue", value)}
-          />
-        ),
+        header: "Credito",
         align: "right",
-        width: 130,
+        width: 190,
         cell: (row) => row.creditLabel,
         sortAccessor: (row) => row.creditValue,
         sortable: true,
@@ -641,16 +554,9 @@ function ResultLineDetailsPanel({
       },
       {
         key: "value",
-        header: (
-          <DetailColumnHeader
-            label="Valor"
-            value={filters.value ?? []}
-            options={filterOptions.value}
-            onChange={(value) => updateFilter("value", value)}
-          />
-        ),
+        header: "Valor",
         align: "right",
-        width: 130,
+        width: 190,
         cell: (row) => (
           <span className={NEG(row.value) ? "text-red-500" : ""}>{row.valueLabel}</span>
         ),
@@ -658,7 +564,19 @@ function ResultLineDetailsPanel({
         sortable: true,
         resizable: true,
       },
-    ],
+    ] satisfies Column<ResultLineDetailGridRow>[]).map((column) => ({
+      ...column,
+      expandOnDblClick: true,
+      fullFormatter: (_value, row) => String(getDetailExportValue(row, column.key)),
+      headerAction: (
+        <DetailColumnFilter
+          label={String(column.header)}
+          value={filters[column.key as DetailColumnKey] ?? []}
+          options={filterOptions[column.key as DetailColumnKey]}
+          onChange={(value) => updateFilter(column.key as DetailColumnKey, value)}
+        />
+      ),
+    })),
     [filterOptions, filters, updateFilter],
   );
 
@@ -705,24 +623,28 @@ function ResultLineDetailsPanel({
         )}
 
         {!loading && !error && details && (
-          <div className="flex h-full min-h-0 flex-col gap-3">
+          <div className="flex h-full min-h-0 min-w-0 flex-col gap-1">
             <SimpleTable<ResultLineDetailGridRow>
               columns={detailColumns}
               data={filteredRows}
+              virtualizeLocalRows={{ estimateSize: 40, overscan: 6 }}
               loading={false}
               emptyMessage="Nenhum detalhe encontrado para o periodo selecionado."
               stickyHeader
               sortState={sortState}
               onSortChange={setSortState}
               getRowKey={(row) => row.rowKey}
-              wrapperClassName="min-h-0 flex-1 overflow-auto bg-white/95 dark:bg-transparent"
-              tableClassName="min-w-[2260px] w-full border-collapse bg-white text-left text-xs text-black dark:bg-transparent dark:text-neutral-100"
-              headerWrapperClassName="bg-slate-200/95 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
-              headerCellClassName="border border-slate-300 align-top text-[11px] font-semibold uppercase tracking-wide dark:border-neutral-700"
-              cellBaseClassName="border border-slate-300/90 dark:border-neutral-700"
-              rowClassName={(_row, index) =>
-                `${index % 2 === 0 ? "bg-white dark:bg-transparent" : "bg-neutral-50 dark:bg-neutral-900/20"} hover:bg-slate-100 dark:hover:bg-neutral-800/60`
-              }
+              {...pdtTableAppearance}
+              footerRow={{
+                sticky: true,
+                cellClassName: tableStyles.footerCell,
+                cells: {
+                  date: "Total",
+                  debitValue: `Débito: ${money(displayedTotals.debitValue)}`,
+                  creditValue: `Crédito: ${money(displayedTotals.creditValue)}`,
+                  value: `Valor: ${money(displayedTotals.value)}`,
+                },
+              }}
               exportOptions={{
                 enabled: true,
                 excel: true,
@@ -752,11 +674,6 @@ function ResultLineDetailsPanel({
               }}
             />
 
-            <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-300 bg-slate-100 p-3 text-sm font-semibold text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900/50 dark:text-neutral-100 sm:grid-cols-3">
-              <div>Total Débito: {money(displayedTotals.debitValue)}</div>
-              <div>Total Crédito: {money(displayedTotals.creditValue)}</div>
-              <div>Total Valor: {money(displayedTotals.value)}</div>
-            </div>
           </div>
         )}
       </div>
@@ -764,7 +681,7 @@ function ResultLineDetailsPanel({
   );
 }
 
-function DetailColumnHeader({
+function DetailColumnFilter({
   label,
   value,
   options,
@@ -776,9 +693,8 @@ function DetailColumnHeader({
   onChange: (value: Array<string | number>) => void;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="truncate">{label}</span>
       <ColumnMultiSelectFilter
+        triggerVariant="icon"
         label={label}
         options={options}
         selectedValues={value}
@@ -788,16 +704,12 @@ function DetailColumnHeader({
         maxHeight={220}
         menuWidth={label === "Historico/descricao" ? 380 : 320}
         align={label === "Valor" || label === "Credito" || label === "Debito" ? "right" : "left"}
-        className="w-full min-w-0"
       />
-    </div>
   );
 }
 
-function detailSelectionMatches(filter: string[] | undefined, value: string) {
-  if (!filter?.length) return true;
-  const selected = new Set(filter.map(String));
-  return selected.has(String(value));
+function detailSelectionMatches(filter: Set<string> | undefined, value: string) {
+  return !filter?.size || filter.has(value);
 }
 
 function buildDistinctOptions(values: string[]): ColumnMultiSelectFilterOption[] {
