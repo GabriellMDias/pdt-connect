@@ -12,6 +12,7 @@ import {
   FiscalIntegrationStatusService,
 } from "src/fiscal/integration/fiscal-integration-status.service";
 import { DreService } from "../dre.service";
+import { readVrExcludedAccountIds } from "../vrmaster-account-exclusions";
 import { DailyResultConsolidationConfirmDto } from "./dto/daily-result-consolidation-confirm.dto";
 import { DailyResultConsolidationDryRunDto } from "./dto/daily-result-consolidation-dry-run.dto";
 
@@ -331,12 +332,35 @@ export class DailyResultConsolidationService {
       this.getPdtConnectRows(dto.storeId, monthRange),
     ]);
 
-    const vrDreIds = this.collectVrDreIds(lineIds, lineConfigs);
-    const vrMasterDetails = await this.getVrMasterDreDetails({
-      storeId: dto.storeId,
-      monthRange,
-      vrDreIds,
-    });
+    // Share the original aggregate query between lines with the same rules.
+    // Filtering in SQL keeps rounding and cost-center allocation unchanged.
+    const scopes = new Map<
+      string,
+      { lineIds: string[]; excludedAccountIds: number[] }
+    >();
+    for (const lineId of lineIds) {
+      const excludedAccountIds = readVrExcludedAccountIds(
+        lineConfigs.get(lineId)?.sourceConfig,
+      );
+      const key = JSON.stringify(excludedAccountIds);
+      const scope = scopes.get(key) ?? { lineIds: [], excludedAccountIds };
+      scope.lineIds.push(lineId);
+      scopes.set(key, scope);
+    }
+    const vrMasterDetailsByLine = new Map<string, VrMasterDreDetailRow[]>();
+    await Promise.all(
+      [...scopes.values()].map(async (scope) => {
+        const details = await this.getVrMasterDreDetails({
+          storeId: dto.storeId,
+          monthRange,
+          vrDreIds: this.collectVrDreIds(scope.lineIds, lineConfigs),
+          excludedAccountIds: scope.excludedAccountIds,
+        });
+        for (const lineId of scope.lineIds) {
+          vrMasterDetailsByLine.set(lineId, details);
+        }
+      }),
+    );
 
     const lines = lineIds.map((lineId) =>
       this.buildLinePreview({
@@ -344,7 +368,7 @@ export class DailyResultConsolidationService {
         storeId: dto.storeId,
         lineConfig: lineConfigs.get(lineId) ?? null,
         pdtConnectRows,
-        vrMasterDetails,
+        vrMasterDetails: vrMasterDetailsByLine.get(lineId) ?? [],
       }),
     );
 
@@ -457,6 +481,7 @@ export class DailyResultConsolidationService {
     storeId: number;
     monthRange: MonthRange;
     vrDreIds: number[];
+    excludedAccountIds: number[];
   }) {
     if (input.vrDreIds.length === 0) {
       return [] as VrMasterDreDetailRow[];
@@ -508,6 +533,7 @@ export class DailyResultConsolidationService {
         WHERE c."data"::date BETWEEN $1::date AND $2::date
           AND COALESCE(NULLIF(clcc.id_loja, 0), c.id_loja) = $3
           AND dre.id = ANY($4::int[])
+          AND NOT (cl.id_contacontabilfiscal = ANY($5::int[]))
         GROUP BY
           dre.id,
           dre.descricao,
@@ -522,6 +548,7 @@ export class DailyResultConsolidationService {
         input.monthRange.finalDate,
         input.storeId,
         input.vrDreIds,
+        input.excludedAccountIds,
       ],
     );
 
@@ -575,6 +602,12 @@ export class DailyResultConsolidationService {
 
     const { strategy: configuredDistributionStrategy, warnings } =
       this.readDistributionStrategy(input.lineId, sourceConfig);
+    const excludedAccountIds = readVrExcludedAccountIds(sourceConfig);
+    if (excludedAccountIds.length > 0) {
+      warnings.push(
+        `Contas contabeis desconsideradas no VRMaster para esta linha: ${excludedAccountIds.join(", ")}.`,
+      );
+    }
     const distributionStrategy = this.normalizeDistributionStrategyForLine(
       input.lineId,
       configuredDistributionStrategy,

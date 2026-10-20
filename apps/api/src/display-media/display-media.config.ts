@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { mkdir } from "fs/promises";
 import { diskStorage } from "multer";
 import { resolve } from "path";
+import { getStorageLayout } from '../storage/storage-layout';
 
 const MEBIBYTE = 1024 * 1024;
 
@@ -31,10 +32,7 @@ function positiveSafeInteger(value: unknown, fallback: number): number {
 export function getDisplayMediaStorageConfig(
   config: ConfigService,
 ): DisplayMediaStorageConfig {
-  const configuredRoot = config
-    .get<string>("DISPLAY_MEDIA_STORAGE_PATH")
-    ?.trim();
-  const rootPath = resolve(configuredRoot || "storage/pdt-display-media");
+  const rootPath = getStorageLayout(config).media;
 
   return {
     rootPath,

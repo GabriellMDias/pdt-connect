@@ -17,9 +17,10 @@ import { EmailModule } from 'src/email/email.module';
 import { ReportEmailExecutionService } from './report-email-execution.service';
 import { ReportEmailSchedulesService } from './report-email-schedules.service';
 import { ReportEmailSchedulesController } from './report-email-schedules.controller';
+import { FullBackupModule } from '../../backup/full-backup.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), SnkApiModule, ParametersModule, StoresModule, CostCentersModule, DepartmentsModule, DreModule, NotificationsModule, ReportBuilderModule, EmailModule],
+  imports: [ScheduleModule.forRoot(), SnkApiModule, ParametersModule, StoresModule, CostCentersModule, DepartmentsModule, DreModule, NotificationsModule, ReportBuilderModule, EmailModule, FullBackupModule],
   providers: [CodeJobsService, CostCenterApportionmentPreviewService, ReportEmailExecutionService, ReportEmailSchedulesService, PrismaService, PgService],
   controllers: [CodeJobsController, ReportEmailSchedulesController],
   exports: [CodeJobsService],

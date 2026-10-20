@@ -1,6 +1,6 @@
 {
   "name": "pdt-api",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "",
   "author": "",
   "private": true,
@@ -23,7 +23,16 @@
     "test:data-dictionary:integration": "node --test test/data-dictionary-sync.integration.cjs",
     "test:display-product-query": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test test/display-product-query.integration.test.mjs",
     "test:dashboard-query": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test test/dashboard-query-blocks.integration.test.mjs",
+    "test:dre": "jest --runInBand adm/dre && node --test test/dre-account-exclusions.integration.test.cjs",
     "test:watch": "jest --watch",
+    "test:backup": "node --max-old-space-size=6144 node_modules/jest/bin/jest.js --runInBand backup code-jobs-backup code-jobs-report-email db-scripts.service auth/integrations prisma-dictionary-sync",
+    "test:backup:integration": "node --test test/backup-recovery.integration.test.cjs",
+    "backup:key": "ts-node src/backup/backup-cli.ts generate-key",
+    "backup:verify": "ts-node src/backup/backup-cli.ts verify",
+    "backup:restore": "ts-node src/backup/backup-cli.ts restore",
+    "storage:migrate": "ts-node src/storage/storage-migrate.ts",
+    "test:storage": "node --max-old-space-size=6144 node_modules/jest/bin/jest.js --runInBand storage backup mobile-updates display-media display-product-image sped-storage",
+    "test:storage:permissions": "node --test test/storage-permissions.migration.test.cjs",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json"
@@ -59,7 +68,8 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sanitize-html": "^2.17.0",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "tar-stream": "^3.2.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.15",
@@ -77,6 +87,7 @@
     "@types/pg": "^8.15.4",
     "@types/sanitize-html": "^2.16.0",
     "@types/supertest": "^6.0.3",
+    "@types/tar-stream": "^3.1.5",
     "@typescript-eslint/eslint-plugin": "^8.36.0",
     "@typescript-eslint/parser": "^8.36.0",
     "copyfiles": "^2.4.1",

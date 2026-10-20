@@ -7,8 +7,13 @@ coverage
 
 apps/mobile
 apps/api/uploads
+uploads
 storage/sped
 apps/api/storage/sped
+storage/pdt-display-media
+storage/pdt-connect
+apps/api/storage/pdt-connect
+apps/api/storage/pdt-display-media
 
 .git
 .github

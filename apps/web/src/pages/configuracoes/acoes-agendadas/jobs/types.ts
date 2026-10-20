@@ -84,6 +84,8 @@ export type UpdateJobDto = Partial<CreateJobDto> & {
 };
 
 export type GoogleDriveBackupConfig = {
+  fullBackup?: { ready: boolean; message: string };
+  retentionCount?: number;
   hasClientId: boolean;
   hasClientSecret: boolean;
   hasRefreshToken: boolean;
@@ -134,10 +136,21 @@ export type GoogleDriveFolderList = {
 };
 
 export type GoogleDriveBackupFile = {
+  kind?: 'complete' | 'database';
+  verified?: boolean;
+  restoreMode?: 'offline' | 'database';
   id: string;
   name: string;
   createdTime?: string | null;
   sizeBytes?: number | null;
+};
+
+export type StorageUsage = {
+  measuredAt: string; mode: 'centralized' | 'legacy'; cacheSeconds: number; complete: boolean;
+  domains: { name: string; bytes: string | null; files: number | null; available: boolean }[];
+  persistentFilesBytes: string | null; temporaryBytes: string | null; localBackupArtifactsBytes: string | null;
+  databaseBytes: string | null; additionalFilesBytes: string | null; totalOccupiedReferenceBytes: string | null;
+  backup: { referenceBytes: string | null; compressedBytes: null; estimateKind: string; note: string };
 };
 
 export type GoogleDriveBackupFileList = {

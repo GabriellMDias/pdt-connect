@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnApplicationBootstrap, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, ServiceUnavailableException, Optional } from '@nestjs/common';
+import { BackupCoordinationService } from '../backup/backup-coordination.service';
 import { DataDictionaryLogicalType, DataDictionarySource, Prisma } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { humanizeDatabaseIdentifier, inferLogicalType } from 'src/report-data-sources/postgres-introspection.utils';
@@ -38,7 +39,7 @@ export class PrismaDictionarySyncService implements OnApplicationBootstrap {
   private inFlight?: Promise<SyncStatus>;
   private current: SyncStatus = { state: 'idle', lastStartedAt: null, lastFinishedAt: null };
 
-  constructor(private readonly prisma: PrismaService, private readonly relations: DataDictionaryRelationsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly relations: DataDictionaryRelationsService, @Optional() private readonly coordination?: BackupCoordinationService) {}
 
   async onApplicationBootstrap() {
     try { await this.synchronize(); } catch { /* Detailed, sanitized status is available to administrators. */ }
@@ -49,7 +50,8 @@ export class PrismaDictionarySyncService implements OnApplicationBootstrap {
   synchronize(): Promise<SyncStatus> {
     if (this.inFlight) return this.inFlight;
     this.current = { state: 'running', lastStartedAt: new Date().toISOString(), lastFinishedAt: null };
-    this.inFlight = this.reconcile(prismaDictionary as PrismaDictionaryManifest)
+    const action = () => this.reconcile(prismaDictionary as PrismaDictionaryManifest);
+    this.inFlight = (this.coordination ? this.coordination.withShared(action) : action())
       .then((result) => {
         this.current = { ...this.current, state: 'success', result, lastFinishedAt: new Date().toISOString() };
         this.logger.log({ action: 'dataDictionaryPrismaSync', ...result });

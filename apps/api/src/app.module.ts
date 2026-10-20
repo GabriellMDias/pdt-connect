@@ -46,6 +46,8 @@ import { ReportBuilderModule } from "./report-builder/report-builder.module";
 import { DashboardModule } from "./dashboard-builder/dashboard.module";
 import { LauncherMenuModule } from "./launcher-menu/launcher-menu.module";
 import { IaMnsModule } from "./ia-mns/ia-mns.module";
+import { BackupCoordinationModule } from "./backup/backup-coordination.module";
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -61,6 +63,8 @@ import { IaMnsModule } from "./ia-mns/ia-mns.module";
       rootPath: join(__dirname, "..", "..", "web", "dist"),
     }),
     ScheduleModule.forRoot(),
+    BackupCoordinationModule,
+    StorageModule,
     PrismaModule,
     StoresModule,
     ExpensesModule,

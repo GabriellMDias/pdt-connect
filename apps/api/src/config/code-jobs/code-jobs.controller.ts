@@ -86,6 +86,13 @@ export class CodeJobsController {
     return this.service.testGoogleDriveBackupConfig();
   }
 
+  @Get('backup/google-drive/health')
+  @Permissions('codeJobs:consultar')
+  @ApiOperation({ summary: 'Verificar presença de backup completo recente para monitoramento externo' })
+  async getGoogleDriveBackupHealth() {
+    return this.service.getGoogleDriveBackupHealth();
+  }
+
   @Get('backup/google-drive/folders')
   @Permissions('codeJobs:consultar')
   @ApiOperation({ summary: 'Listar pastas do Google Drive por pasta pai' })

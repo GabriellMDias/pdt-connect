@@ -1,5 +1,5 @@
 import { ConfigService } from "@nestjs/config";
-import { join, resolve } from "path";
+import { getStorageLayout } from '../storage/storage-layout';
 
 const MEBIBYTE = 1024 * 1024;
 
@@ -26,13 +26,7 @@ function positiveSafeInteger(value: unknown, fallback: number): number {
 export function getDisplayProductImageConfig(
   config: ConfigService,
 ): DisplayProductImageConfig {
-  const displayMediaRoot =
-    config.get<string>("DISPLAY_MEDIA_STORAGE_PATH")?.trim() ||
-    "storage/pdt-display-media";
-  const storagePath = resolve(
-    config.get<string>("PRODUCT_IMAGE_STORAGE_PATH")?.trim() ||
-      join(displayMediaRoot, "product-images"),
-  );
+  const storagePath = getStorageLayout(config).products;
   const cacheTtlSeconds = positiveSafeInteger(
     config.get("PRODUCT_IMAGE_CACHE_TTL_SECONDS"),
     PRODUCT_IMAGE_DEFAULTS.cacheTtlSeconds,

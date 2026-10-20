@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, Optional } from "@nestjs/common";
+import { BackupCoordinationService } from '../../backup/backup-coordination.service';
 import { randomBytes, createHash } from "crypto";
 import { Interval } from "@nestjs/schedule";
 import { PrismaService } from "../../db/prisma/prisma.service";
@@ -19,6 +20,7 @@ export class IntegrationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clients: IntegrationClientService,
+    @Optional() private readonly coordination?: BackupCoordinationService,
   ) {}
 
   private async activeUser(userId: number, credentialVersion?: number) {
@@ -212,6 +214,11 @@ export class IntegrationService {
   @Interval(60 * 60 * 1000)
   async pruneExpiredSessions() {
     if (!this.clients.enabled) return;
+    const action = () => this.deleteExpiredSessions();
+    return this.coordination ? this.coordination.withShared(action) : action();
+  }
+
+  private async deleteExpiredSessions() {
     const now = new Date();
     await this.prisma.integrationSession.deleteMany({
       where: {

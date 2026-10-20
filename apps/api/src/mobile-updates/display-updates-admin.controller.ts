@@ -38,19 +38,15 @@ import { UpdateMobileReleaseDto } from "./dto/update-mobile-release.dto";
 import { releaseUploadMaxBytes } from "./mobile-updates.config";
 import { MobileUpdatesService } from "./mobile-updates.service";
 import { MobileUpdatesStorage } from "./mobile-updates.storage";
-
-const tempUploadDir = resolve(
-  process.cwd(),
-  "uploads",
-  "display-updates",
-  "tmp",
-);
-mkdirSync(tempUploadDir, { recursive: true });
+import { getStorageLayout } from '../storage/storage-layout';
 
 const tempStorage = diskStorage({
   destination: (_req, _file, callback) => {
+    const tempUploadDir = resolve(getStorageLayout().uploads, 'display-updates/tmp');
+    try {
     mkdirSync(tempUploadDir, { recursive: true });
     callback(null, tempUploadDir);
+    } catch (error) { callback(error as Error, tempUploadDir); }
   },
   filename: (_req, file, callback) => {
     const extension = extname(file.originalname || "").toLowerCase() || ".apk";

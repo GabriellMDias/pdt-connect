@@ -7,6 +7,7 @@ import {
 import { PgService } from "src/db/pg/pg.service";
 import { PrismaService } from "src/db/prisma/prisma.service";
 import { DreService } from "../dre.service";
+import { readVrExcludedAccountIds } from "../vrmaster-account-exclusions";
 import { GetRecBrutaDetailsQueryDto } from "./dto/get-rec-bruta-details.query.dto";
 
 type DetailSource = "CONSOLIDATED" | "NOT_CONSOLIDATED";
@@ -285,6 +286,7 @@ export class ResultLinesService {
           AND c."data"::date BETWEEN $1::date AND $2::date
           AND COALESCE(NULLIF(clcc.id_loja, 0), c.id_loja) = ANY($3::int[])
           AND dre.id = ANY($4::int[])
+          AND NOT (cl.id_contacontabilfiscal = ANY($6::int[]))
           AND (
             $5::int[] IS NULL
             OR array_length($5::int[], 1) IS NULL
@@ -299,6 +301,7 @@ export class ResultLinesService {
         input.storeIds,
         [...termByDreId.keys()],
         input.costCenterIds.length > 0 ? input.costCenterIds : null,
+        readVrExcludedAccountIds(input.lineConfig.sourceConfig),
       ],
     );
 

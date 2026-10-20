@@ -3,7 +3,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { IconButton } from "../../../../../components/crud/primitives";
-import type { Option } from "../../../../../components/inputs/MultiSelect";
+import MultiSelect, { type Option } from "../../../../../components/inputs/MultiSelect";
 import { fieldControlBaseClass } from "../../../../../components/inputs/styles";
 import type {
   DailyResultLineConfig,
@@ -17,6 +17,7 @@ import type {
   DailyResultVrDreTerm,
   DailyResultDetailConfig,
   DailyResultDistributionStrategy,
+  VrMasterDreOption,
 } from "../types";
 import {
   DEFAULT_DISTRIBUTION_STRATEGY_BY_SOURCE_FIELD,
@@ -31,6 +32,7 @@ type FormProps = {
   initial?: Partial<DailyResultLineConfig>;
   lineOptions: Array<{ value: string; label: string }>;
   dreOptions: Option[];
+  vrMasterDreOptions?: VrMasterDreOption[];
   onCancel: () => void;
   onSubmit: (payload: DailyResultLinePayload, id?: number | string) => Promise<void>;
   submitting: boolean;
@@ -48,6 +50,7 @@ export default function DailyResultLineConfigForm({
   initial,
   lineOptions,
   dreOptions,
+  vrMasterDreOptions = [],
   onCancel,
   onSubmit,
   submitting,
@@ -87,6 +90,7 @@ export default function DailyResultLineConfigForm({
   ]);
 
   const [vrDreTerms, setVrDreTerms] = React.useState<EditableVrDreTerm[]>([]);
+  const [vrExcludedAccountIds, setVrExcludedAccountIds] = React.useState<number[]>([]);
   const [detailEnabled, setDetailEnabled] = React.useState(false);
   const [detailSourceKey, setDetailSourceKey] = React.useState("recBruta");
   const [detailLevels, setDetailLevels] = React.useState(1);
@@ -151,6 +155,13 @@ export default function DailyResultLineConfigForm({
     setTerms(nextTerms.length > 0 ? nextTerms : [{ lineKey: "recBruta", multiplier: 1 }]);
 
     setVrDreTerms(readVrDreTerms(sourceConfig, initial?.vrDreId));
+    setVrExcludedAccountIds(
+      Array.isArray(sourceConfig?.vrExcludedAccountIds)
+        ? sourceConfig.vrExcludedAccountIds.filter(
+            (id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0,
+          )
+        : [],
+    );
     setDetailEnabled(detailConfig.enabled);
     setDetailSourceKey(detailConfig.detailSourceKey);
     setDetailLevels(detailConfig.levels);
@@ -173,6 +184,27 @@ export default function DailyResultLineConfigForm({
     () => readDreReconciliationGroups(asRecord(initial?.sourceConfig), lineId),
     [initial?.sourceConfig, lineId],
   );
+
+  const accountOptions = React.useMemo(() => {
+    const linkedDreIds = new Set([
+      ...vrDreTerms.map((term) => Number(term.vrDreId)),
+      ...dreReconciliationGroups.flatMap((group) => group.vrDreTerms.map((term) => term.vrDreId)),
+    ]);
+    const accounts = new Map<number, string>();
+    for (const dre of vrMasterDreOptions) {
+      if (!linkedDreIds.has(dre.id)) continue;
+      for (const account of dre.accounts ?? []) {
+        accounts.set(account.id, `${account.id} - ${account.description ?? "Conta sem descricao"}`);
+      }
+    }
+    // Preserve saved exceptions when a VRMaster link or account is removed.
+    for (const id of vrExcludedAccountIds) {
+      if (!accounts.has(id)) accounts.set(id, `${id} - Conta fora dos DREs vinculados`);
+    }
+    return [...accounts.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([value, accountLabel]) => ({ value, label: accountLabel }));
+  }, [vrMasterDreOptions, vrDreTerms, dreReconciliationGroups, vrExcludedAccountIds]);
 
   const disabled = submitting || !maySubmit;
 
@@ -262,6 +294,7 @@ export default function DailyResultLineConfigForm({
               distributionStrategy,
               vrDreTerms: nextVrDreTerms,
               vrDreIds: nextVrDreTerms.map((term) => term.vrDreId),
+              vrExcludedAccountIds,
               ...(dreReconciliationGroups.length > 0
                 ? { dreReconciliationGroups }
                 : {}),
@@ -484,6 +517,30 @@ export default function DailyResultLineConfigForm({
               <IconButton title="Adicionar termo DRE" variant="green" onClick={addVrDreTerm}>
                 <AddIcon />
               </IconButton>
+              <Field label="Contas contabeis a desconsiderar no VRMaster">
+                <MultiSelect
+                  options={accountOptions}
+                  value={vrExcludedAccountIds}
+                  onChange={(values) => setVrExcludedAccountIds(values.map(Number))}
+                  placeholder="Nenhuma conta desconsiderada"
+                  ariaLabel="Contas contabeis a desconsiderar no VRMaster"
+                  disabled={disabled}
+                  showSelectAll={false}
+                  portal
+                />
+              </Field>
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                Busque por codigo ou descricao das contas dos DREs vinculados. Os lancamentos
+                dessas contas serao desconsiderados na comparacao, na consolidacao e no
+                detalhamento contabil desta linha do Connect.
+              </p>
+              {vrExcludedAccountIds.length > 0 && (
+                <p className="text-sm text-amber-700 dark:text-amber-300">
+                  Contas desconsideradas: {vrExcludedAccountIds.join(", ")}. A regra vale para
+                  todos os DREs vinculados a esta linha. Para alterar um mes ja consolidado,
+                  estorne e consolide novamente.
+                </p>
+              )}
             </div>
           </div>
         </Panel>

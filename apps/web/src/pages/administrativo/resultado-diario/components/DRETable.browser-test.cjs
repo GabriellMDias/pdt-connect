@@ -126,11 +126,43 @@ async function main() {
     await page.click('[aria-label="Filtrar Historico/descricao"]');
     await page.waitForSelector('[role="option"]');
     assert.ok(await page.$$eval('[role="option"]', elements => elements.length < 30));
+    // Opening a portal must attach the scroll observer before any search/selection.
+    // A detached observer leaves the initial options in place as the menu scrolls.
+    for (const position of [0.1, 0.5, 1]) {
+      await page.$eval('[role="listbox"] .overflow-y-auto', (element, position) => {
+        element.scrollTop = (element.scrollHeight - element.clientHeight) * position;
+      }, position);
+      const expected = position === 1 ? 49999 : position === 0.5 ? 25000 : 5000;
+      await page.waitForFunction(expected => [...document.querySelectorAll('[role="option"]')]
+        .some(element => element.title.startsWith(`Registro ${expected}`)), {}, expected);
+      assert.ok(await page.$$eval('[role="option"]', elements => elements.length < 30));
+    }
+    await clickText(page, '[role="option"]', 'Registro 49999');
+    await page.waitForFunction(() => document.querySelector('[role="dialog"] table')?.getAttribute('aria-rowcount') === '1');
+    await clickText(page, '[role="listbox"] button', 'Limpar');
+    await page.waitForFunction(() => document.querySelector('[role="dialog"] table')?.getAttribute('aria-rowcount') === '50000');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+    await page.click('[aria-label="Filtrar Historico/descricao"]');
+    await page.waitForSelector('[role="option"]');
+    await page.$eval('[role="listbox"] .overflow-y-auto', element => { element.scrollTop = element.scrollHeight; });
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="option"]')]
+      .some(element => element.title === 'Registro 49999'));
     await page.type('[placeholder="Buscar opção..."]', 'Registro 49999');
     await clickText(page, '[role="option"]', 'Registro 49999');
     await page.waitForFunction(() => document.querySelector('[role="dialog"] table')?.getAttribute('aria-rowcount') === '1');
     await clickText(page, '[role="listbox"] button', 'Limpar');
     await page.waitForFunction(() => document.querySelector('[role="dialog"] table')?.getAttribute('aria-rowcount') === '50000');
+    // Return from a small non-virtual search to the full virtual list.
+    await page.click('[placeholder="Buscar opção..."]');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('KeyA');
+    await page.keyboard.up('Control');
+    await page.keyboard.press('Backspace');
+    await page.waitForFunction(() => document.querySelector('[role="listbox"] .overflow-y-auto')?.scrollHeight > 1_000_000);
+    await page.$eval('[role="listbox"] .overflow-y-auto', element => { element.scrollTop = element.scrollHeight; });
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="option"]')]
+      .some(element => element.title === 'Registro 49999'));
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
     assert.ok(await page.$(panel), 'Closing a filter menu must retain the detail panel');

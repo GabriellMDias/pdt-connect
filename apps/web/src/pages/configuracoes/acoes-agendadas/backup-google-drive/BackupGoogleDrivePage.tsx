@@ -6,6 +6,7 @@ import PermissionGate from "../../../../components/PermissionGate";
 import Tag from "../../../../components/Tag";
 import DefaultButton from "../../../../components/inputs/DefaultButton";
 import DefaultInput from "../../../../components/inputs/DefaultInput";
+import StorageUsagePanel from './StorageUsagePanel';
 import { useAuth } from "../../../../hooks/useAuth";
 import {
   hasPermission,
@@ -655,17 +656,30 @@ export default function BackupGoogleDrivePage() {
       toast.info("Selecione um backup para restaurar.");
       return;
     }
+    if (restoreCandidate.kind === 'complete') {
+      toast.info('Baixe o pacote e utilize a ferramenta de recuperação no servidor de destino com a API parada.');
+      return;
+    }
     setRestoreConfirmOpen(true);
   }
 
   async function confirmRestore() {
-    if (!restoreCandidate) return;
+    if (!restoreCandidate || restoreCandidate.kind === 'complete') return;
     setRestoreConfirmOpen(false);
     await performRestoreBackup(restoreCandidate);
   }
 
   const content = (
     <div className="space-y-5 p-6 text-neutral-800 dark:text-neutral-100">
+      <StorageUsagePanel token={token} />
+      <section className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
+        <h3 className="font-semibold">Backup completo do PDT Connect</h3>
+        <p className="mt-2 text-sm">Banco, SPEDs, imagens, vídeos, APKs e configuração de recuperação são enviados ao Google Drive em um pacote criptografado.</p>
+        <p className={`mt-2 text-sm ${config?.fullBackup?.ready ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+          {config?.fullBackup?.message || 'Carregando configuração do backup completo...'}
+        </p>
+        <p className="mt-2 text-xs">Durante a preparação, a API pode ficar temporariamente indisponível. Guarde uma cópia independente da chave de recuperação.</p>
+      </section>
       <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/30">
         <div>
           <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100">
@@ -828,12 +842,10 @@ export default function BackupGoogleDrivePage() {
 
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 dark:border-neutral-700 dark:bg-neutral-900/40">
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Retencao automatica ativa: somente os ultimos 5 backups sao
-              mantidos.
+              Retenção: últimas {config?.retentionCount ?? 5} gerações completas e verificadas desta instalação. Os dumps antigos são preservados.
             </p>
             <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-              Restauracao altera o banco atual. Execute apenas em janela de
-              manutencao.
+              Backups completos são recuperados no servidor de destino com a API parada. A restauração de dumps antigos altera somente o banco atual.
             </p>
           </div>
 
@@ -958,7 +970,7 @@ export default function BackupGoogleDrivePage() {
         open={restoreModalOpen}
         onClose={closeRestoreModal}
         title="Restaurar Backup"
-        subtitle="Selecione um arquivo e avance para confirmar a restauracao."
+        subtitle="Baixe um pacote completo para recuperação ou selecione um dump antigo para restaurar o banco."
         footer={
           <>
             <DefaultButton
@@ -977,7 +989,7 @@ export default function BackupGoogleDrivePage() {
             </DefaultButton>
             <DefaultButton
               onClick={requestRestore}
-              disabled={!restoreCandidate || restoringBackupId !== null}
+              disabled={!restoreCandidate || restoreCandidate.kind === 'complete' || restoringBackupId !== null}
             >
               Prosseguir para confirmacao
             </DefaultButton>
@@ -987,12 +999,17 @@ export default function BackupGoogleDrivePage() {
         <div className="space-y-4">
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10">
             <p className="text-xs text-amber-700 dark:text-amber-200">
-              Esta operacao sobrescreve objetos do banco atual com base no
-              backup selecionado.
+              A confirmação abaixo restaura somente dumps antigos no banco atual. Para um pacote completo, use a recuperação no servidor de destino.
             </p>
           </div>
 
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 dark:border-neutral-700 dark:bg-neutral-900/50">
+            {restoreCandidate?.kind === 'complete' ? (
+              <div className="mb-3 space-y-2 text-sm">
+                <p>Pacote completo verificado. Baixe-o e siga o guia de recuperação com a chave e um banco novo. A configuração e os arquivos são recuperados juntos.</p>
+                <a className="underline" href={`https://drive.google.com/file/d/${encodeURIComponent(restoreCandidate.id)}/view`} target="_blank" rel="noopener noreferrer">Abrir backup no Google Drive</a>
+              </div>
+            ) : null}
             <p className="text-xs text-neutral-500 dark:text-neutral-400">Backup selecionado</p>
             <p className="mt-1 break-all text-sm text-neutral-800 dark:text-neutral-100">
               {restoreCandidate
@@ -1035,6 +1052,7 @@ export default function BackupGoogleDrivePage() {
                     <p className="text-xs text-neutral-500 dark:text-neutral-400">
                       Criado em {formatDateTime(file.createdTime)} -{" "}
                       {formatBytes(file.sizeBytes)}
+                      {' · '}{file.kind === 'complete' ? 'Completo · integridade verificada · recuperação no servidor' : 'Banco apenas · dump antigo'}
                     </p>
                   </button>
                   <DefaultButton

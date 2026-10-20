@@ -5,6 +5,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from "@nestjs/common";
 import { SchedulerRegistry } from "@nestjs/schedule";
 import { CronJob } from "cron";
@@ -36,10 +37,17 @@ import { randomUUID } from "crypto";
 
 import { execFile } from "child_process";
 import { pipeline } from "stream/promises";
+import { Readable } from 'node:stream';
 import { promisify } from "util";
 import * as fs from "fs";
 import * as path from "path";
 import { google, drive_v3 } from "googleapis";
+import { FullBackupService } from '../../backup/full-backup.service';
+import { BackupCoordinationService } from '../../backup/backup-coordination.service';
+import { installationId, positiveLimit } from '../../backup/backup-config';
+import { isCompleteBackup, retainCompleteBackups, uploadCompleteBackup } from '../../backup/backup-drive';
+import { postgresEnvironment } from '../../backup/postgres-tools';
+import { getStorageLayout } from '../../storage/storage-layout';
 
 const execFileAsync = promisify(execFile);
 
@@ -100,6 +108,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
     private readonly departments: DepartmentsService,
     private readonly notifications: NotificationsService,
     private readonly reportEmailExecution: ReportEmailExecutionService,
+    @Optional() private readonly fullBackup?: FullBackupService,
+    @Optional() private readonly coordination?: BackupCoordinationService,
   ) {}
 
   async getGoogleDriveBackupConfig() {
@@ -122,6 +132,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
         ? this.maskValue(raw.refreshToken, 6, 4)
         : null,
       folderId: hasFolderId ? raw.folderId.trim() : null,
+      fullBackup: await this.fullBackup?.readiness() ?? { ready: false, message: 'Backup completo indisponível.' },
+      retentionCount: positiveLimit(process.env.BACKUP_RETENTION_COUNT, 5),
     };
   }
 
@@ -228,11 +240,50 @@ export class CodeJobsService implements OnApplicationBootstrap {
       );
     }
 
+    let probeId: string | undefined;
+    try {
+      const payload = Buffer.from(randomUUID());
+      const probe = await drive.files.create({ supportsAllDrives: true, fields: 'id',
+        requestBody: { name: `.pdt-backup-probe-${randomUUID()}`, parents: [folderId] },
+        media: { mimeType: 'application/octet-stream', body: Readable.from([payload]) },
+      });
+      probeId = probe.data.id || undefined;
+      if (!probeId) throw new Error('probe');
+      const read = await drive.files.get({ fileId: probeId, alt: 'media', supportsAllDrives: true }, { responseType: 'stream' });
+      const chunks: Buffer[] = [];
+      let length = 0;
+      for await (const chunk of read.data as unknown as AsyncIterable<Buffer>) {
+        length += chunk.length;
+        if (length > payload.length) throw new Error('probe');
+        chunks.push(Buffer.from(chunk));
+      }
+      if (!Buffer.concat(chunks).equals(payload)) throw new Error('probe');
+    } catch { throw new BadRequestException('Não foi possível concluir a gravação e leitura de teste no Google Drive. Confira acesso, cota e conectividade.'); }
+    finally {
+      if (probeId) {
+        try { await drive.files.delete({ fileId: probeId, supportsAllDrives: true }); }
+        catch { throw new BadRequestException('A limpeza do arquivo de teste no Drive falhou. Confira a permissão de exclusão.'); }
+      }
+    }
+
     return {
       ok: true,
       folderId: folderData.id,
       folderName: folderData.name ?? "(sem nome)",
+      verification: 'drive-read-write',
     };
+  }
+
+  async getGoogleDriveBackupHealth() {
+    const last = await this.prisma.codeJobRun.findFirst({
+      where: { job: { handler: 'backupDatabaseToGoogleDrive' }, status: 'SUCCESS',
+        AND: [{ log: { path: ['kind'], equals: 'complete' } }, { log: { path: ['verified'], equals: true } }] },
+      orderBy: { finishedAt: 'desc' }, select: { finishedAt: true },
+    });
+    const maximumAgeHours = positiveLimit(process.env.BACKUP_MAX_AGE_HOURS, 36);
+    const readiness = await this.fullBackup?.readiness();
+    return { healthy: !!readiness?.ready && !!last?.finishedAt && Date.now() - last.finishedAt.getTime() < maximumAgeHours * 3600_000,
+      lastVerifiedBackupAt: last?.finishedAt?.toISOString() ?? null, maximumAgeHours, configured: !!readiness?.ready };
   }
 
   async listGoogleDriveFolders(
@@ -319,18 +370,21 @@ export class CodeJobsService implements OnApplicationBootstrap {
       includeItemsFromAllDrives: true,
       supportsAllDrives: true,
       orderBy: "createdTime desc",
-      fields: "nextPageToken, files(id,name,createdTime,size)",
+      fields: "nextPageToken, files(id,name,createdTime,size,appProperties)",
     });
 
     const items = (res.data.files ?? [])
       .filter(
-        (file) => file.id && this.isGoogleDriveBackupFile(file.name, database),
+        (file) => file.id && (this.isGoogleDriveBackupFile(file.name, database) || this.isCurrentCompleteBackup(file)),
       )
       .map((file) => ({
         id: file.id as string,
         name: file.name ?? "(sem nome)",
         createdTime: file.createdTime ?? null,
         sizeBytes: this.parseGoogleDriveSize(file.size),
+        kind: this.isCurrentCompleteBackup(file) ? 'complete' : 'database',
+        verified: this.isCurrentCompleteBackup(file),
+        restoreMode: this.isCurrentCompleteBackup(file) ? 'offline' : 'database',
       }));
 
     return {
@@ -341,6 +395,15 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   async restoreGoogleDriveBackup(dto: GoogleDriveBackupRestoreDto) {
+    const action = () => this.restoreLegacyGoogleDriveBackup(dto);
+    return this.coordination ? this.coordination.withExclusive(action) : action();
+  }
+
+  private isCurrentCompleteBackup(file: drive_v3.Schema$File) {
+    try { return isCompleteBackup(file, installationId()); } catch { return false; }
+  }
+
+  private async restoreLegacyGoogleDriveBackup(dto: GoogleDriveBackupRestoreDto) {
     const fileId = String(dto.fileId ?? "").trim();
     if (!fileId) {
       throw new BadRequestException("fileId e obrigatorio.");
@@ -374,6 +437,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
         `Arquivo de backup nao encontrado (${fileId}).`,
       );
     }
+    if (metadata.name?.endsWith('.pdtbackup')) throw new BadRequestException('Baixe o backup completo do Google Drive e utilize a ferramenta backup:restore no novo servidor com a API parada.');
     if (
       Array.isArray(metadata.parents) &&
       metadata.parents.length > 0 &&
@@ -390,9 +454,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
     }
 
     const restoreDir = path.join(
-      process.cwd(),
-      "uploads",
-      "backups",
+      getStorageLayout().backups,
       "restore",
     );
     await fs.promises.mkdir(restoreDir, { recursive: true });
@@ -433,13 +495,14 @@ export class CodeJobsService implements OnApplicationBootstrap {
         "--if-exists",
         "--no-owner",
         "--no-privileges",
+        "--exit-on-error",
+        "--single-transaction",
         localPath,
       ];
 
       await execFileAsync(pgRestoreCommand, args, {
         env: {
-          ...process.env,
-          PGPASSWORD: password,
+          ...postgresEnvironment(process.env.DATABASE_URL!),
         },
         maxBuffer: 10 * 1024 * 1024,
       });
@@ -451,17 +514,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
         );
       }
 
-      const details = String(
-        error?.stderr ||
-          error?.stdout ||
-          error?.message ||
-          "erro nao identificado",
-      )
-        .replace(/\s+/g, " ")
-        .trim();
-
       throw new BadRequestException(
-        `Falha ao restaurar backup no banco ${database}: ${details}`,
+        'Falha ao restaurar o dump. Confira versão do PostgreSQL, extensões e permissões do destino.',
       );
     } finally {
       try {
@@ -751,6 +805,11 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
   // ===== Lifecycle =====
   async onApplicationBootstrap() {
+    const initialize = () => this.initializeSchedules();
+    return this.coordination ? this.coordination.withShared(initialize) : initialize();
+  }
+
+  private async initializeSchedules() {
     // captura todos os mÃƒÂ©todos anotados
     this.decorated = getDecoratedJobs();
     this.validHandlers = new Set(this.decorated.map((d) => d.handler));
@@ -1304,6 +1363,16 @@ export class CodeJobsService implements OnApplicationBootstrap {
     reason?: string,
     params?: Record<string, unknown>,
   ) {
+    const action = () => this.executeCoordinatedJob(jobId, source, reason, params);
+    return this.coordination ? this.coordination.withShared(action) : action();
+  }
+
+  private async executeCoordinatedJob(
+    jobId: number,
+    source: "SCHEDULE" | "MANUAL" | "RETRY",
+    reason?: string,
+    params?: Record<string, unknown>,
+  ) {
     const job = await this.prisma.codeJob.findUnique({ where: { id: jobId } });
     if (!job) return;
     if (!job.enabled && source !== "MANUAL") return;
@@ -1386,7 +1455,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
           where: { id: job.id },
           data: { lastStatus: status, latestRunAt: new Date() },
         });
-        this.notifyJobResult(job, status, new Date(started), error);
+        await this.notifyJobResult(job, status, new Date(started), error);
         try {
           await client.query("SELECT pg_advisory_unlock($1, $2)", [
             LOCK_NS,
@@ -1400,7 +1469,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   // ===== Dispatch dinÃƒÂ¢mico para mÃƒÂ©todo decorado =====
-  private notifyJobResult(
+  private async notifyJobResult(
     job: {
       id: number;
       name: string;
@@ -1421,7 +1490,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
     if (!shouldNotify) return;
 
-    void this.notifications.notifyScheduledActionResult({
+    await this.notifications.notifyScheduledActionResult({
       actionType:
         job.actionType === "REPORT_EMAIL" ? "report-email" : "code-job",
       actionName: job.name,
@@ -1702,15 +1771,16 @@ export class CodeJobsService implements OnApplicationBootstrap {
       throw new Error("DATABASE_URL nÃƒÂ£o estÃƒÂ¡ definido no ambiente.");
     }
 
-    const url = new URL(raw);
+    let url: URL;
+    try { url = new URL(raw); } catch { throw new Error('DATABASE_URL inválido.'); }
     const host = url.hostname || "postgres";
     const port = url.port || "5432";
     const user = decodeURIComponent(url.username);
     const password = decodeURIComponent(url.password);
-    const database = url.pathname.replace(/^\//, "");
+    const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
 
     if (!user || !database) {
-      throw new Error(`DATABASE_URL invÃƒÂ¡lido: ${raw}`);
+      throw new Error('DATABASE_URL inválido. Confira a configuração do servidor.');
     }
 
     return { host, port, user, password, database };
@@ -1720,11 +1790,11 @@ export class CodeJobsService implements OnApplicationBootstrap {
    * Executa pg_dump (formato custom -F c) e grava em uploads/backups.
    * Retorna o caminho do arquivo gerado.
    */
-  private async createPgDumpFile(): Promise<string> {
+  private async createPgDumpFile(directory?: string): Promise<string> {
     const { host, port, user, password, database } = this.parseDatabaseUrl();
     const pgDumpCommand = await this.resolvePgDumpCommand();
 
-    const backupDir = path.join(process.cwd(), "uploads", "backups");
+    const backupDir = directory || getStorageLayout().backups;
     await fs.promises.mkdir(backupDir, { recursive: true });
 
     const now = new Date();
@@ -1739,7 +1809,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
       pad(now.getSeconds()),
     ].join("");
 
-    const fileName = `${database}_${timestamp}.dump`;
+    const fileName = directory ? 'main.dump' : `${database}_${timestamp}.dump`;
     const fullPath = path.join(backupDir, fileName);
 
     const args = [
@@ -1765,8 +1835,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
     try {
       await execFileAsync(pgDumpCommand, args, {
         env: {
-          ...process.env,
-          PGPASSWORD: password,
+          ...postgresEnvironment(process.env.DATABASE_URL!),
         },
       });
     } catch (err: any) {
@@ -1776,8 +1845,8 @@ export class CodeJobsService implements OnApplicationBootstrap {
           "Executavel pg_dump nao encontrado. Instale o cliente do PostgreSQL e configure PG_DUMP_PATH com o caminho completo do pg_dump.",
         );
       }
-      this.logger.error(`Erro ao executar pg_dump: ${err?.message ?? err}`);
-      throw err;
+      this.logger.error('Falha ao executar pg_dump. Confira versão do cliente, conectividade e permissões.');
+      throw new Error('Falha ao gerar o dump PostgreSQL. Confira versão, conectividade, espaço e permissões.');
     }
 
     this.logger.log(`pg_dump concluÃƒÂ­do: ${fullPath}`);
@@ -2145,9 +2214,9 @@ export class CodeJobsService implements OnApplicationBootstrap {
 
   @CodeJob({
     handler: "backupDatabaseToGoogleDrive",
-    name: "Backup banco PostgreSQL para Google Drive",
+    name: "Backup completo do PDT Connect para Google Drive",
     description:
-      "Gera um pg_dump do banco principal e envia o arquivo para o Google Drive.",
+      "Protege banco, SPEDs, mídias, imagens, APKs e configuração em um pacote criptografado no Google Drive.",
     schedule: {
       type: "DAILY_AT",
       time: "02:00",
@@ -2156,38 +2225,38 @@ export class CodeJobsService implements OnApplicationBootstrap {
     enabled: true,
   })
   private async backupDatabaseToGoogleDrive() {
-    // 1) Gera arquivo de backup (pg_dump)
-    const localPath = await this.createPgDumpFile();
-
+    if (!this.fullBackup) throw new Error('Serviço de backup completo indisponível.');
+    // Validate OAuth and destination before entering maintenance.
+    const { drive, folderId } = await this.buildDriveClient();
+    const auth = await this.buildOAuthClient();
+    auth.setCredentials({ refresh_token: (await this.getGoogleDriveRawConfig()).refreshToken });
     try {
-      // 2) Envia para o Google Drive
-      const fileId = await this.uploadFileToDrive(localPath);
-      let deletedCount = 0;
+      const folder = await drive.files.get({ fileId: folderId, fields: 'id,mimeType,capabilities(canAddChildren)', supportsAllDrives: true });
+      if (folder.data.mimeType !== CodeJobsService.DRIVE_FOLDER_MIME || !folder.data.capabilities?.canAddChildren) throw new Error('folder');
+    } catch { throw new Error('Não foi possível validar a pasta de backup no Google Drive antes da manutenção. Confira OAuth e permissão de gravação.'); }
+    const generation = await this.fullBackup.create(async (directory) => {
+      const file = await this.createPgDumpFile(directory);
+      const command = await this.resolvePgDumpCommand();
+      const { stdout } = await execFileAsync(command, ['--version']);
+      return { file, dumpVersion: stdout.trim() };
+    });
+    try {
+      let fileId: string;
       try {
-        deletedCount = await this.cleanupOldGoogleDriveBackups();
-      } catch (cleanupError) {
-        this.logger.warn(
-          `Falha ao aplicar retencao de backups no Google Drive: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`,
-        );
+        fileId = await uploadCompleteBackup(drive, auth, folderId, generation.archive, generation.manifest);
+      } catch {
+        throw new Error('Falha ao publicar/verificar o backup completo no Google Drive. A última geração completa foi preservada.');
       }
-
-      // 3) (Opcional) remover arquivo local depois do upload
+      let retentionWarning = false;
       try {
-        await fs.promises.unlink(localPath);
-      } catch (e) {
-        this.logger.warn(
-          `Nao foi possivel excluir o arquivo local de backup: ${localPath}`,
-        );
+        await retainCompleteBackups(drive, folderId, generation.manifest.installationId, positiveLimit(process.env.BACKUP_RETENTION_COUNT, 5), fileId);
+      } catch {
+        retentionWarning = true;
+        this.logger.warn('Backup completo publicado, mas a retenção não foi aplicada. Confira o acesso e a cota do Drive.');
       }
-
-      return `Backup concluido e enviado para o Google Drive (fileId=${fileId}). Backups antigos removidos: ${deletedCount}.`;
-    } catch (err) {
-      // Em caso de falha, manter o arquivo local para inspecao
-      this.logger.error(
-        `Falha no backup/Upload. Arquivo local preservado: ${localPath}`,
-      );
-      throw err;
-    }
+      return { kind: 'complete', verified: true, fileId, backupId: generation.manifest.backupId,
+        files: generation.manifest.files.length, domains: generation.manifest.domains, retentionWarning };
+    } finally { await generation.cleanup(); }
   }
 }
 

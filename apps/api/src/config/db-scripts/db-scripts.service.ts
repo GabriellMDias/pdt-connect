@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnApplicationBootstrap, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, NotFoundException, Optional } from '@nestjs/common';
+import { BackupCoordinationService } from '../../backup/backup-coordination.service';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron'; // OK usar este, mas veremos o cast ao adicionar
 import { Prisma, DbScript, ScriptRunStatus, ScriptScheduleType } from '@prisma/client';
@@ -25,6 +26,7 @@ export class DbScriptsService implements OnApplicationBootstrap {
     private readonly scheduler: SchedulerRegistry,
     private readonly pg: PgService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly coordination?: BackupCoordinationService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -233,6 +235,11 @@ export class DbScriptsService implements OnApplicationBootstrap {
 
   // ===== Core execution (com Pool) =====
   private async executeScript(scriptId: number, source: 'SCHEDULE' | 'MANUAL' | 'RETRY', reason?: string) {
+    const action = () => this.executeCoordinatedScript(scriptId, source, reason);
+    return this.coordination ? this.coordination.withShared(action) : action();
+  }
+
+  private async executeCoordinatedScript(scriptId: number, source: 'SCHEDULE' | 'MANUAL' | 'RETRY', reason?: string) {
     const script = await this.prisma.dbScript.findUnique({ where: { id: scriptId } });
     if (!script || !script.enabled) return;
 
@@ -343,7 +350,7 @@ export class DbScriptsService implements OnApplicationBootstrap {
             data: { lastStatus: status, latestRunAt: new Date() },
           });
 
-          this.notifyScriptResult(script, 'SUCCESS', startedAt);
+          await this.notifyScriptResult(script, 'SUCCESS', startedAt);
 
           // unlock
           try { await client.query('SELECT pg_advisory_unlock($1, $2)', [LOCK_NS, script.id]); } catch {}
@@ -371,13 +378,13 @@ export class DbScriptsService implements OnApplicationBootstrap {
         where: { id: scriptId },
         data: { lastStatus: 'FAILED', latestRunAt: new Date() },
       });
-      this.notifyScriptResult(script, 'FAILED', startedAt, error);
+      await this.notifyScriptResult(script, 'FAILED', startedAt, error);
     } finally {
       this.runningLocal.delete(scriptId);
     }
   }
 
-  private notifyScriptResult(
+  private async notifyScriptResult(
     script: DbScript,
     status: 'SUCCESS' | 'FAILED',
     executedAt: Date,
@@ -389,7 +396,7 @@ export class DbScriptsService implements OnApplicationBootstrap {
 
     if (!shouldNotify) return;
 
-    void this.notifications.notifyScheduledActionResult({
+    await this.notifications.notifyScheduledActionResult({
       actionType: 'db-script',
       actionName: script.name,
       actionDescription: script.description,

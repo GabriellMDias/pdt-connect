@@ -30,16 +30,27 @@ export default function DailyResultLineConfigPage() {
     useDailyResultLineConfigCrud(token);
   const [rows, setRows] = useState<DailyResultLineConfig[]>([]);
   const [dreOptions, setDreOptions] = useState<Option[]>([]);
+  const [vrMasterDreOptions, setVrMasterDreOptions] = useState<VrMasterDreOption[]>([]);
+  const [dreOptionsError, setDreOptionsError] = useState<string | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const fetchAllWithState = useCallback(async () => {
     void refreshVersion;
     const [data, vrMasterDreOptions] = await Promise.all([
       fetchAll(),
-      fetchVrMasterDreOptions().catch(() => [] as VrMasterDreOption[]),
+      fetchVrMasterDreOptions()
+        .then((options) => {
+          setDreOptionsError(null);
+          return options;
+        })
+        .catch(() => {
+          setDreOptionsError("Nao foi possivel carregar os DREs e contas do VRMaster. Atualize a pagina para tentar novamente.");
+          return [] as VrMasterDreOption[];
+        }),
     ]);
     setRows(data);
     setDreOptions(toDreOptions(vrMasterDreOptions));
+    setVrMasterDreOptions(vrMasterDreOptions);
     return data;
   }, [fetchAll, fetchVrMasterDreOptions, refreshVersion]);
 
@@ -125,6 +136,11 @@ export default function DailyResultLineConfigPage() {
 
   return (
     <Layout title="Configurar Resultado Diario">
+      {dreOptionsError && (
+        <p role="alert" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          {dreOptionsError}
+        </p>
+      )}
       <GridForm<DailyResultLineConfig, DailyResultLinePayload, Partial<DailyResultLinePayload>>
         title=""
         idOf={(row) => row.id}
@@ -138,6 +154,7 @@ export default function DailyResultLineConfigPage() {
             {...props}
             lineOptions={lineOptions}
             dreOptions={dreOptions}
+            vrMasterDreOptions={vrMasterDreOptions}
           />
         )}
         searchPlaceholder="Buscar por ID, descricao, tipo ou origem..."

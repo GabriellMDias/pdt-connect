@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class GoogleDriveBackupConfigEntity {
+  @ApiProperty({ description: 'Prontidão do backup completo criptografado; nunca retorna a chave.' })
+  fullBackup!: { ready: boolean; message: string };
+
+  @ApiProperty()
+  retentionCount!: number;
+
   @ApiProperty()
   hasClientId!: boolean;
 

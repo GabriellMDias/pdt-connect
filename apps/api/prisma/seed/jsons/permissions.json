@@ -221,5 +221,10 @@
     "code": "display-releases:excluir",
     "label": "Excluir versoes do PDT Display"
   },
-  { "code": "ia-mns:acessar", "label": "Acessar o IA-MNS" }
+  { "code": "ia-mns:acessar", "label": "Acessar o IA-MNS" },
+  { "code": "storage:consultar", "label": "Consultar todos os arquivos e o espaço do armazenamento" },
+  { "code": "storage:enviar", "label": "Enviar arquivos gerais ao armazenamento" },
+  { "code": "storage:baixar", "label": "Baixar e visualizar arquivos do armazenamento" },
+  { "code": "storage:editar", "label": "Renomear arquivos gerais do armazenamento" },
+  { "code": "storage:excluir", "label": "Excluir arquivos gerais do armazenamento" }
 ]

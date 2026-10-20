@@ -155,6 +155,8 @@ dist
 uploads/*
 apps/api/uploads/*
 storage/sped/*
+storage/pdt-connect/
+apps/api/storage/pdt-connect/
 apps/api/storage/sped/*
 storage/pdt-display-media/*
 apps/api/storage/pdt-display-media/*

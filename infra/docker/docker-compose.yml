@@ -31,18 +31,28 @@ services:
       - ../../.env
     environment:
       PORT: ${PORT:-4495}
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-pdt}:${POSTGRES_PASSWORD:-pdt2020}@postgres:5432/pdt"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-pdt}:${POSTGRES_PASSWORD:-pdt2020}@postgres:5432/${POSTGRES_DB:-pdt}"
       TZ: "America/Sao_Paulo"
-      SPED_STORAGE_PATH: "/var/lib/pdt-connect/sped"
+      PDT_STORAGE_PATH: "/var/lib/pdt-connect"
+      BACKUP_ENCRYPTION_KEY_FILE: "/run/secrets/pdt-backup.key"
       # O container atual executa a API como root; mantém o Chromium funcional.
       REPORT_PDF_DISABLE_SANDBOX: "true"
     ports:
       - "${PORT:-4495}:4495"
     volumes:
-      # persiste uploads
-      - ../../apps/api/uploads:/usr/src/app/apps/api/uploads
-      # SPEDs ficam separados dos demais uploads e fora da imagem da aplicação
-      - ../../storage/sped:/var/lib/pdt-connect/sped
+      # Migre/resgate as origens antes de subir; uma pasta vazia não migra arquivos.
+      - type: bind
+        source: ../../storage/pdt-connect
+        target: /var/lib/pdt-connect
+        bind:
+          create_host_path: false
+      # Crie a chave fora do repositório e configure BACKUP_KEY_HOST_PATH no .env.
+      - type: bind
+        source: ${BACKUP_KEY_HOST_PATH:?Configure BACKUP_KEY_HOST_PATH com a chave criada fora do repositorio}
+        target: /run/secrets/pdt-backup.key
+        read_only: true
+        bind:
+          create_host_path: false
 
 volumes:
   postgres:

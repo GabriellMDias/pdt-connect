@@ -14,6 +14,7 @@ import type {
   GoogleDriveBackupFileList,
   GoogleDriveBackupRestoreRequest,
   GoogleDriveBackupRestoreResult,
+  StorageUsage,
 } from "./types";
 
 const BASE = `${API_BASE}/api/code-jobs`;
@@ -25,6 +26,7 @@ type RunFilters = {
 };
 
 export const jobsApi = {
+  storageUsage: (token?: string | null) => api<StorageUsage>(`${API_BASE}/api/storage/usage`, { headers: authHeaders(token) }),
   list: (token?: string | null) =>
     api<Job[]>(`${BASE}`, { headers: authHeaders(token) }),
 

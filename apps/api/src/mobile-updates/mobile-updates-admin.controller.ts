@@ -36,20 +36,16 @@ import { MobileUpdatesService } from "./mobile-updates.service";
 import { MobileUpdatesStorage } from "./mobile-updates.storage";
 import { releaseUploadMaxBytes } from "./mobile-updates.config";
 import { AppReleaseProduct } from "@prisma/client";
-
-const tempUploadDir = resolve(
-  process.cwd(),
-  "uploads",
-  "mobile-updates",
-  "tmp",
-);
-mkdirSync(tempUploadDir, { recursive: true });
+import { getStorageLayout } from '../storage/storage-layout';
 
 function tempApkStorage() {
   return diskStorage({
     destination: (_req, _file, callback) => {
+      const tempUploadDir = resolve(getStorageLayout().uploads, 'mobile-updates/tmp');
+      try {
       mkdirSync(tempUploadDir, { recursive: true });
       callback(null, tempUploadDir);
+      } catch (error) { callback(error as Error, tempUploadDir); }
     },
     filename: (_req, file, callback) => {
       const extension =

@@ -1,13 +1,19 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
+import { BackupCoordinationService } from '../../backup/backup-coordination.service';
 import { PgService } from './pg.service';
 
 @Injectable()
 export class PdtConnectBootstrapService implements OnApplicationBootstrap {
   private readonly logger = new Logger(PdtConnectBootstrapService.name);
 
-  constructor(private readonly pg: PgService) {}
+  constructor(private readonly pg: PgService, @Optional() private readonly coordination?: BackupCoordinationService) {}
 
   async onApplicationBootstrap() {
+    const action = () => this.initializeSchema();
+    return this.coordination ? this.coordination.withShared(action) : action();
+  }
+
+  private async initializeSchema() {
     // Toggle opcional (default: habilitado)
     const flag = (process.env.PDTCONNECT_BOOTSTRAP ?? 'true').toLowerCase();
     if (['0', 'false', 'no', 'off'].includes(flag)) {

@@ -114,4 +114,14 @@ Variaveis principais:
 ## Observacoes
 
 - O backend serve os arquivos estaticos do web buildados em `apps/web/dist`.
-- Uploads e backups ficam em `apps/api/uploads`.
+- `PDT_STORAGE_PATH` centraliza SPEDs, midias, imagens de produtos, APKs, demais
+  uploads e preparo de backups. Consulte o [guia de armazenamento](guides/armazenamento-de-arquivos.md)
+  antes de migrar uma instalacao existente. Sem essa variavel, as pastas legadas
+  continuam sendo usadas durante a transicao.
+- **Configuracoes → Arquivos** permite navegar, enviar/baixar arquivos gerais e
+  consultar o espaco de arquivos e banco. Aplique as migrations e conceda as
+  permissoes `storage:*` correspondentes; consulte o mesmo guia para limites e operacoes.
+- O backup completo do Google Drive inclui banco, arquivos persistentes e
+  configuracao em pacote criptografado. Configure a chave antes de implantar e
+  resgate as midias do container antigo antes de alterar seus volumes; consulte o
+  [guia de backup e restauracao](guides/backup-e-restauracao.md).

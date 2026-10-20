@@ -34,6 +34,7 @@ import ParametersPage from "../pages/configuracoes/parameters/ParametersPage";
 import JobsPage from "../pages/configuracoes/acoes-agendadas/jobs/JobsPage";
 import JobRunsPage from "../pages/configuracoes/acoes-agendadas/jobs/JobRunsPage";
 import BackupGoogleDrivePage from "../pages/configuracoes/acoes-agendadas/backup-google-drive/BackupGoogleDrivePage";
+import StorageFilesPage from "../pages/configuracoes/arquivos/StorageFilesPage";
 import ResultadoDiarioPage from "../pages/administrativo/resultado-diario/ResultadoDiarioPage";
 import GestaoaVistaPage from "../pages/administrativo/gestao-a-vista/GestaoaVistaPage";
 import ConcContabPage from "../pages/contabil/conc-contab/ConcContabPage";
@@ -450,6 +451,15 @@ export const protectedRoutes: ProtectedRoute[] = [
             requiredPermissions: ["codeJobs:consultar"],
           },
         ],
+      },
+      {
+        path: "/configuracoes/arquivos",
+        label: "Arquivos",
+        icon: <InventoryIcon />,
+        element: <StorageFilesPage />,
+        requiredPermissions: ["storage:consultar"],
+        showInSidebar: true,
+        keywords: ["arquivos", "upload", "download", "armazenamento", "espaco", "backup"],
       },
       {
         menuKey: "settings.mobile",

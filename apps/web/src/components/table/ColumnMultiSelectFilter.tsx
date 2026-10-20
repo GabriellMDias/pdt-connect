@@ -52,7 +52,9 @@ export default function ColumnMultiSelectFilter({
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const optionsRef = useRef<HTMLDivElement>(null);
+  // The portal mounts after the parent's layout effect. A callback ref triggers
+  // a render when its viewport exists so the virtualizer can attach observers.
+  const [optionsElement, setOptionsElement] = useState<HTMLDivElement | null>(null);
   const selectedSet = useMemo(
     () => new Set(selectedValues.map((value) => String(value))),
     [selectedValues],
@@ -69,7 +71,7 @@ export default function ColumnMultiSelectFilter({
   const virtualOptions = triggerVariant === "icon" && filteredOptions.length > 100;
   const optionVirtualizer = useVirtualizer({
     count: filteredOptions.length,
-    getScrollElement: () => optionsRef.current,
+    getScrollElement: () => optionsElement,
     estimateSize: () => 36,
     overscan: 4,
     enabled: open && virtualOptions,
@@ -77,9 +79,9 @@ export default function ColumnMultiSelectFilter({
   });
   useEffect(() => {
     if (!virtualOptions) return;
-    if (optionsRef.current) optionsRef.current.scrollTop = 0;
+    if (optionsElement) optionsElement.scrollTop = 0;
     optionVirtualizer.measure();
-  }, [filteredOptions, virtualOptions, optionVirtualizer]);
+  }, [filteredOptions, virtualOptions, optionVirtualizer, optionsElement]);
 
   const selectedOptions = useMemo(
     () => options.filter((option) => selectedSet.has(String(option.value))),
@@ -269,7 +271,7 @@ export default function ColumnMultiSelectFilter({
           )}
 
           <div
-            ref={optionsRef}
+            ref={setOptionsElement}
             className="mt-1 overflow-y-auto py-1"
             style={{ maxHeight, ...(virtualOptions ? { height: maxHeight } : {}) }}
           >

@@ -13,6 +13,7 @@ import { PgService } from 'src/db/pg/pg.service';
 import { CreateDailyResultLineConfigDto } from './dto/create-daily-result-line-config.dto';
 import { UpdateDailyResultLineConfigDto } from './dto/update-daily-result-line-config.dto';
 import { DEFAULT_DAILY_RESULT_LINE_CONFIG } from './default-daily-result-line-config';
+import { readVrExcludedAccountIds } from '../vrmaster-account-exclusions';
 
 const DIRECT_FIELDS = new Set([
   'recBruta',
@@ -93,10 +94,18 @@ export class DailyResultConfigService {
         d.tipototalizacao AS "totalizationType",
         COUNT(di.id)::int AS "itemCount",
         COUNT(di.id_contacontabilfiscal)::int AS "accountItemCount",
-        COUNT(di.id_dregrupo)::int AS "groupItemCount"
+        COUNT(di.id_dregrupo)::int AS "groupItemCount",
+        COALESCE(
+          jsonb_agg(DISTINCT jsonb_build_object(
+            'id', ccf.id, 'description', ccf.descricao
+          )) FILTER (WHERE ccf.id IS NOT NULL),
+          '[]'::jsonb
+        ) AS accounts
       FROM contabilidade.dre d
       LEFT JOIN contabilidade.dreitem di
         ON di.id_dre = d.id
+      LEFT JOIN contacontabilfiscal ccf
+        ON ccf.id = di.id_contacontabilfiscal
       GROUP BY
         d.id,
         d.descricao,
@@ -119,10 +128,12 @@ export class DailyResultConfigService {
       itemCount: number;
       accountItemCount: number;
       groupItemCount: number;
+      accounts: Array<{ id: number; description: string | null }>;
     }>(query);
 
     return result.rows.map((row) => ({
       ...row,
+      accounts: row.accounts.slice().sort((a, b) => a.id - b.id),
       typeLabel: row.type === 1 ? 'Conta' : row.type === 2 ? 'Grupo' : 'Outro',
       totalizationTypeLabel:
         row.totalizationType === 1
@@ -269,6 +280,15 @@ export class DailyResultConfigService {
     }
 
     this.validateDetailConfig(line);
+    const excludedAccountIds = readVrExcludedAccountIds(line.sourceConfig);
+    if (
+      excludedAccountIds.length > 0 &&
+      line.sourceType !== DailyResultLineSourceType.DIRECT_FIELD
+    ) {
+      throw new BadRequestException(
+        'Contas contabeis desconsideradas exigem uma linha do tipo Campo Direto.',
+      );
+    }
   }
 
   private validateDetailConfig(line: LineValidationInput) {

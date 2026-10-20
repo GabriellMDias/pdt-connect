@@ -9,6 +9,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   dashboards: "Dashboards",
   dbScripts: "configuracoes/acoes-agendadas/scripts-bd",
   codeJobs: "configuracoes/acoes-agendadas/jobs",
+  storage: "configuracoes/arquivos",
   dre: "administrativo/dre",
   "cost-center-comparative": "administrativo/gestao-a-vista",
   "curva-abc": "administrativo/curva-abc",

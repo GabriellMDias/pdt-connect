@@ -1,6 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class GoogleDriveBackupFileEntity {
+  @ApiProperty({ enum: ['complete', 'database'] })
+  kind!: 'complete' | 'database';
+
+  @ApiProperty()
+  verified!: boolean;
+
+  @ApiProperty({ enum: ['offline', 'database'] })
+  restoreMode!: 'offline' | 'database';
+
   @ApiProperty()
   id!: string;
 

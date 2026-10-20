@@ -8,6 +8,7 @@ import { createReadStream, existsSync } from "fs";
 import { mkdir, open, rename, rm, stat } from "fs/promises";
 import { join, resolve } from "path";
 import { AppReleaseProduct } from "@prisma/client";
+import { getStorageLayout } from '../storage/storage-layout';
 
 type FinalizeUploadResult = {
   storagePath: string;
@@ -36,7 +37,7 @@ function slugify(input: string): string {
 
 @Injectable()
 export class MobileUpdatesStorage {
-  private readonly uploadsRoot = resolve(process.cwd(), "uploads");
+  private readonly uploadsRoot = getStorageLayout().uploads;
 
   getTempUploadsDir(
     product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
@@ -51,7 +52,11 @@ export class MobileUpdatesStorage {
   }
 
   resolveAbsolutePath(storagePath: string): string {
-    return resolve(process.cwd(), "uploads", storagePath);
+    const normalized = storagePath.replace(/\\/g, '/');
+    if (!/^(mobile-updates|display-updates)\/android\/[^/]+\.apk$/.test(normalized)) {
+      throw new BadRequestException('Caminho de APK inválido.');
+    }
+    return resolve(this.uploadsRoot, normalized);
   }
 
   async ensureDirectories(

@@ -5,6 +5,7 @@ import { mkdir } from 'fs/promises';
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'path';
 import type { Options as MulterOptions } from 'multer';
 import { diskStorage } from 'multer';
+import { getStorageLayout } from '../storage/storage-layout';
 
 export const MAX_SPED_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -18,8 +19,7 @@ export type SpedStoredFileMetadata = {
 };
 
 export function getSpedStoragePath() {
-  const configuredPath = process.env.SPED_STORAGE_PATH?.trim();
-  return resolve(configuredPath || 'storage/sped');
+  return getStorageLayout().sped;
 }
 
 export const spedUploadOptions: MulterOptions = {

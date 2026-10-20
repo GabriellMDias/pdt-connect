@@ -55,7 +55,11 @@ export class CreateDailyResultLineConfigDto {
     example: {
       sourceField: 'recBruta',
       distributionStrategy: 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT',
+      vrDreTerms: [{ vrDreId: 6, multiplier: 1 }],
+      vrExcludedAccountIds: [3435, 3430],
     },
+    description:
+      'vrExcludedAccountIds: codigos de contacontabilfiscal desconsiderados somente nesta linha do Connect, em todos os DREs vinculados.',
     nullable: true,
   })
   @IsOptional()

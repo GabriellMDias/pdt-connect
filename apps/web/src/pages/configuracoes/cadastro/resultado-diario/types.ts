@@ -257,4 +257,5 @@ export type VrMasterDreOption = {
   itemCount?: number;
   accountItemCount?: number;
   groupItemCount?: number;
+  accounts?: Array<{ id: number; description: string | null }>;
 };
