@@ -229,10 +229,12 @@ describe("Complete server backup", () => {
     await result.cleanup();
   });
 
-  it.each(["missing", "mismatch", "legacy"])(
+  it.each(["missing", "missing-media", "mismatch", "legacy"])(
     "rejects %s references and cleans plaintext staging",
     async (kind) => {
       if (kind === "missing") await rm(join(root, "sped/sample.txt"));
+      if (kind === "missing-media")
+        await rm(join(root, "media/objects/ab/image.png"));
       if (kind === "mismatch")
         await writeFile(join(root, "sped/sample.txt"), "changed");
       if (kind === "legacy")

@@ -1,6 +1,6 @@
 {
   "name": "pdt-api",
-  "version": "2.7.2",
+  "version": "2.7.3",
   "description": "",
   "author": "",
   "private": true,
@@ -22,6 +22,7 @@
     "test:data-dictionary": "jest --runInBand data-dictionary report-data-sources report-parameters.service && node --test prisma/data-dictionary-generator.test.cjs",
     "test:data-dictionary:integration": "node --test test/data-dictionary-sync.integration.cjs",
     "test:display-product-query": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test test/display-product-query.integration.test.mjs",
+    "test:display-playlists": "jest --runInBand display-playlist display-media display-content && node --test test/display-playlist-positions.integration.test.cjs",
     "test:dashboard-query": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test test/dashboard-query-blocks.integration.test.mjs",
     "test:dre": "jest --runInBand adm/dre && node --test test/dre-account-exclusions.integration.test.cjs",
     "test:watch": "jest --watch",

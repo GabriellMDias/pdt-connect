@@ -105,6 +105,25 @@ describe("DisplayMediaService", () => {
     });
   });
 
+  it("informa arquivo ausente sem remover o item da playlist", async () => {
+    prisma.displayMedia.findUnique.mockResolvedValue(media);
+    storage.resolveStorageKey.mockReturnValue(
+      `${__filename}.missing-media-file`,
+    );
+    prisma.displayMediaPlaylist.findUnique.mockResolvedValue(
+      playlist([{ id: itemA, position: 0, createdAt: new Date(), media }]),
+    );
+
+    await expect(service.getMediaFile(mediaId)).rejects.toMatchObject({
+      response: { code: "display_media_file_not_found" },
+    });
+    const result = await service.getPlaylist(playlistId);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].media.id).toBe(mediaId);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.displayMediaPlaylistItem.deleteMany).not.toHaveBeenCalled();
+  });
+
   it("adiciona a midia ao final usando bloqueio transacional", async () => {
     tx.displayMediaPlaylist.findUnique.mockResolvedValue({ id: playlistId });
     tx.displayMedia.findUnique.mockResolvedValue({ id: mediaId });

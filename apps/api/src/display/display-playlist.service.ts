@@ -401,10 +401,18 @@ export class DisplayPlaylistService {
     tx: Prisma.TransactionClient,
     assignmentIds: string[],
   ) {
+    if (assignmentIds.length === 0) return;
+    const current = await tx.displayMediaPlaylistAssignment.aggregate({
+      where: { id: { in: assignmentIds } },
+      _max: { position: true },
+    });
+    // Stage above all occupied positions: the database checks position >= 0
+    // on every update and also enforces uniqueness within each Display.
+    const temporaryStart = (current._max.position ?? -1) + 1;
     for (const [index, id] of assignmentIds.entries()) {
       await tx.displayMediaPlaylistAssignment.update({
         where: { id },
-        data: { position: -(index + 1) },
+        data: { position: temporaryStart + index },
       });
     }
     for (const [index, id] of assignmentIds.entries()) {

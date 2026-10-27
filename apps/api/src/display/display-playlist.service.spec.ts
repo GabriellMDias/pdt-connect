@@ -17,6 +17,7 @@ describe("DisplayPlaylistService", () => {
       displayMediaPlaylistAssignment: {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({ _max: { position: 1 } }),
         update: jest.fn().mockResolvedValue({}),
       },
     };
@@ -54,5 +55,47 @@ describe("DisplayPlaylistService", () => {
       },
     });
     expect(result).toMatchObject({ contentRevision: 13, items: [] });
+    expect(tx.displayMediaPlaylistAssignment.aggregate).not.toHaveBeenCalled();
+  });
+
+  it("desvincula uma playlist quando ainda existe outra associação", async () => {
+    const remainingId = "b2559b00-62bb-43a8-95d4-fd489f82a877";
+    tx.displayMediaPlaylistAssignment.findMany.mockResolvedValue([
+      { id: remainingId },
+    ]);
+
+    await service.remove(displayId, assignmentId);
+
+    expect(tx.displayMediaPlaylistAssignment.update.mock.calls).toEqual([
+      [{ where: { id: remainingId }, data: { position: 2 } }],
+      [{ where: { id: remainingId }, data: { position: 0 } }],
+    ]);
+    expect(tx.display.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("reordena acima da maior posição existente, mesmo com lacunas", async () => {
+    const otherId = "b2559b00-62bb-43a8-95d4-fd489f82a877";
+    tx.displayMediaPlaylistAssignment.findMany.mockResolvedValue([
+      { id: assignmentId },
+      { id: otherId },
+    ]);
+    tx.displayMediaPlaylistAssignment.aggregate.mockResolvedValue({
+      _max: { position: 17 },
+    });
+
+    await service.reorder(displayId, {
+      assignmentIds: [otherId, assignmentId],
+    });
+
+    expect(tx.displayMediaPlaylistAssignment.aggregate).toHaveBeenCalledWith({
+      where: { id: { in: [otherId, assignmentId] } },
+      _max: { position: true },
+    });
+    expect(tx.displayMediaPlaylistAssignment.update.mock.calls).toEqual([
+      [{ where: { id: otherId }, data: { position: 18 } }],
+      [{ where: { id: assignmentId }, data: { position: 19 } }],
+      [{ where: { id: otherId }, data: { position: 0 } }],
+      [{ where: { id: assignmentId }, data: { position: 1 } }],
+    ]);
   });
 });
