@@ -28,6 +28,24 @@ os DREs vinculados. Para voltar ao comportamento original, limpe o seletor e sal
 A acao **Restaurar seed padrao** substitui os parametros da linha, incluindo suas
 excecoes personalizadas.
 
+## Persistencia ao reiniciar ou trocar de servidor
+
+A ordem e os demais parametros deste cadastro ficam na tabela
+`DailyResultLineConfig` do banco PostgreSQL do Connect. Ao migrar a aplicacao,
+o backup/restauracao precisa incluir essa tabela.
+
+O Docker executa `prisma db seed` a cada inicializacao da API. O modulo
+`daily-result-config` deve criar apenas as linhas padrao que ainda nao existem,
+preservando integralmente as linhas ja cadastradas, inclusive ordem, vinculos,
+excecoes, estilos e linhas desativadas. Isso tambem vale ao executar o seed
+manualmente pelo terminal. Apenas a acao explicita **Restaurar seed padrao**
+da tela substitui as configuracoes das linhas padrao existentes.
+
+Antes desta correcao, o seed automatico sobrescrevia esses parametros a cada
+execucao, mesmo com o banco restaurado corretamente. A correcao previne novas
+sobrescritas; para recuperar uma ordem ja perdida, e necessario reconfigurar
+as linhas ou recuperar a configuracao de um backup anterior ao seed.
+
 ## Contrato e alcance
 
 As excecoes sao codigos de `contacontabilfiscal.id` salvos no JSON ja existente de

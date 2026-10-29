@@ -26,12 +26,14 @@ export default async function seedDailyResultConfig() {
 
     await prisma.dailyResultLineConfig.upsert({
       where: { lineId: line.lineId },
-      update: data,
+      // O seed roda em cada inicializacao do Docker. Configuracoes existentes
+      // pertencem ao usuario; somente a acao manual de restauracao as substitui.
+      update: {},
       create: data,
     });
   }
 
   console.log(
-    `• daily-result-config: upserted ${DEFAULT_DAILY_RESULT_LINE_CONFIG.length} lines`,
+    `• daily-result-config: ensured ${DEFAULT_DAILY_RESULT_LINE_CONFIG.length} default lines (existing settings preserved)`,
   );
 }
