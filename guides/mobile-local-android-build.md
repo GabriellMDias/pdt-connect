@@ -6,7 +6,7 @@ O PDT Connect pode gerar APK e AAB Android diretamente no computador do
 desenvolvedor, sem usar a fila do EAS Build. O comando oficial de APK é:
 
 ```powershell
-npm.cmd run mobile:build:apk
+pnpm.cmd run mobile:build:apk
 ```
 
 O fluxo usa o Gradle Wrapper do projeto Android gerado, aplica versão e
@@ -18,8 +18,7 @@ substitui credenciais.
 
 ## 2. Diagnóstico da configuração encontrada
 
-- O monorepo usa `npm` e `package-lock.json`. Não existe
-  `pnpm-workspace.yaml`; portanto, os aliases da raiz usam `npm --prefix`.
+- O workspace pnpm instala a partir do `pnpm-lock.yaml` da raiz. Os aliases de build selecionam `apps/mobile`.
 - O package mobile é `pdt-mobile`.
 - O aplicativo usa Expo SDK 54, React Native 0.81 e Gradle Wrapper 8.14.3.
 - `apps/mobile/android` existe na máquina analisada, mas é ignorada pelo Git e
@@ -97,7 +96,7 @@ regeneração da pasta Android durante esta preparação.
 
 - Windows 10/11;
 - Node.js compatível com Expo SDK 54;
-- npm e dependências instaladas;
+- pnpm e dependências instaladas pelo [workspace](../docs/development.md#preparar-o-ambiente);
 - Android Studio;
 - JDK 17 ou superior — o JBR 21 do Android Studio foi validado;
 - Android SDK Platform 36;
@@ -183,7 +182,7 @@ portadas para módulos/plugins. Depois de confirmar `app.config.ts`, plugins e
 
 ```powershell
 cd apps/mobile
-npx.cmd expo prebuild --platform android
+pnpm.cmd exec expo prebuild --platform android
 ```
 
 Não use `--clean`. O build normal nunca executa prebuild automaticamente.
@@ -200,7 +199,7 @@ No diretório mobile:
 
 ```powershell
 cd apps/mobile
-npx.cmd eas credentials -p android
+pnpm.cmd dlx eas-cli credentials -p android
 ```
 
 No gerenciador:
@@ -291,22 +290,22 @@ necessários para a configuração mobile atual.
 Na raiz:
 
 ```powershell
-npm.cmd run mobile:version:show
-npm.cmd run mobile:build:check
-npm.cmd run mobile:build:apk
-npm.cmd run mobile:build:aab
-npm.cmd run mobile:build:clean
-npm.cmd run mobile:build:verify -- C:\caminho\arquivo.apk
+pnpm.cmd run mobile:version:show
+pnpm.cmd run mobile:build:check
+pnpm.cmd run mobile:build:apk
+pnpm.cmd run mobile:build:aab
+pnpm.cmd run mobile:build:clean
+pnpm.cmd run mobile:build:verify C:\caminho\arquivo.apk
 ```
 
 No package mobile:
 
 ```powershell
-npm.cmd run build:check
-npm.cmd run build:android:apk
-npm.cmd run build:android:aab
-npm.cmd run build:android:clean
-npm.cmd run build:android:verify -- C:\caminho\arquivo.apk
+pnpm.cmd run build:check
+pnpm.cmd run build:android:apk
+pnpm.cmd run build:android:aab
+pnpm.cmd run build:android:clean
+pnpm.cmd run build:android:verify C:\caminho\arquivo.apk
 ```
 
 `clean` executa somente `gradlew clean`. Não remove `node_modules`, banco
@@ -328,7 +327,7 @@ Fonte de verdade:
 Para incrementar versão e `versionCode` juntos:
 
 ```powershell
-npm.cmd run mobile:version:bump -- patch
+pnpm.cmd run mobile:version:bump patch
 ```
 
 Também são aceitos `minor` e `major`. A ação é explícita, informa as alterações
@@ -337,7 +336,7 @@ e não roda como parte do build.
 Para incrementar somente o código Android:
 
 ```powershell
-npm.cmd run mobile:buildcode:bump
+pnpm.cmd run mobile:buildcode:bump
 ```
 
 O preflight bloqueia `versionCode` menor ou igual ao APK de referência. Não há
@@ -348,7 +347,7 @@ timestamp ou incremento implícito.
 Depois do preflight sem erros:
 
 ```powershell
-npm.cmd run mobile:build:apk
+pnpm.cmd run mobile:build:apk
 ```
 
 O bundle JavaScript é gerado pelo plugin React Native usando
@@ -457,7 +456,7 @@ upload automático.
 O fluxo anterior permanece disponível:
 
 ```powershell
-npm.cmd run mobile:build:eas:apk
+pnpm.cmd run mobile:build:eas:apk
 ```
 
 O EAS continua usando o perfil `android-apk` e suas credenciais remotas. Para
@@ -465,7 +464,7 @@ evitar divergência, primeiro consulte o estado remoto:
 
 ```powershell
 cd apps/mobile
-npx.cmd eas build:version:get -p android -e android-apk
+pnpm.cmd dlx eas-cli build:version:get -p android -e android-apk
 ```
 
 Se o projeto estiver configurado para versão remota, o comando oficial

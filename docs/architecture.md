@@ -22,6 +22,8 @@ Os clientes se integram pelos contratos HTTP da API. Para distribuição, Mobile
 
 ## Princípios para mudanças
 
+Avalie tecnologias pelo benefício para o produto e pelas evidências de compatibilidade. Separe a modernização de mudanças funcionais e registre impactos no desenvolvimento, nos builds e na implantação. [Estratégia e workspace](adr/0005-modernizar-com-compatibilidade-e-adotar-pnpm.md)
+
 1. **Parta do sistema em uso.** Entregue mudanças pequenas e verificáveis no módulo dono da regra. Reutilize abstrações com responsabilidade em comum e mantenha as fronteiras dos quatro apps.
 2. **Trate contratos e dados como compatibilidade de produção.** Considere versão anterior de cliente, banco já migrado, permissões e rollout. Planeje recuperação antes de mudar etapas irreversíveis.
 3. **Torne efeitos e falhas verificáveis.** Identifique gravações externas, transações, reenvios e concorrência. Exercite os estados afetados e mantenha diagnósticos sem dados sensíveis.

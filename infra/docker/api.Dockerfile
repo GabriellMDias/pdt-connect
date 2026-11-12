@@ -24,14 +24,18 @@ ENV REPORT_PDF_DISABLE_SANDBOX=true
 WORKDIR /usr/src/app
 
 # Copia manifests primeiro para melhorar cache das dependencias
-COPY package.json ./package.json
-COPY apps/api/package*.json ./apps/api/
-COPY apps/web/package*.json ./apps/web/
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY apps/pdt-display/package.json ./apps/pdt-display/
+COPY apps/api/prisma.config.ts ./apps/api/
 COPY apps/api/prisma/schema.prisma ./apps/api/prisma/schema.prisma
 COPY apps/api/prisma/data-dictionary-generator.cjs ./apps/api/prisma/data-dictionary-generator.cjs
 
 # Instala dependencias dos dois projetos usados em producao
-RUN npm ci --prefix apps/api && npm ci --prefix apps/web
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
+RUN pnpm --filter "./apps/api" --filter "./apps/web" install --frozen-lockfile
 
 # Copia codigo fonte do backend e frontend
 COPY apps/api ./apps/api
@@ -39,11 +43,11 @@ COPY apps/web ./apps/web
 
 # Gera Prisma Client e builda os projetos. O monorepo pode ultrapassar o heap
 # padrão do Node durante a compilação; o limite maior é aplicado somente ao build.
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build --prefix apps/api
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build --prefix apps/web
+RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm run build:api
+RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm run build:web
 
 # Backend roda a partir de apps/api
 WORKDIR /usr/src/app/apps/api
 
 EXPOSE 4495
-CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npm run start:prod"]
+CMD ["sh", "-c", "pnpm run db:migrate:deploy && pnpm exec prisma db seed && exec pnpm run start:prod"]

@@ -19,7 +19,7 @@ para assinatura, publicação e atualização nas TVs.
 Na raiz do monorepo:
 
 ```powershell
-npm.cmd --prefix apps/pdt-display install
+pnpm.cmd install --frozen-lockfile
 ```
 
 ## Executar no emulador
@@ -36,7 +36,7 @@ adb devices
    app no emulador:
 
 ```powershell
-npm.cmd run pdt-display:android
+pnpm.cmd run pdt-display:android
 ```
 
 Por padrão, o emulador acessa a API local em `http://10.0.2.2:4495/api`. Para
@@ -44,7 +44,7 @@ usar outro endereço na geração do app:
 
 ```powershell
 $env:PDT_DISPLAY_API_URL = "http://SEU_IP:4495/api"
-npm.cmd run pdt-display:android
+pnpm.cmd run pdt-display:android
 ```
 
 O comando `expo run:android` gera `apps/pdt-display/android` quando necessário,
@@ -56,15 +56,15 @@ Nas execuções seguintes, para iniciar somente o Metro para o development build
 já instalado:
 
 ```powershell
-npm.cmd run dev:pdt-display
+pnpm.cmd run dev:pdt-display
 ```
 
 ## Verificações e build local
 
 ```powershell
-npm.cmd run pdt-display:typecheck
-npm.cmd --prefix apps/pdt-display run doctor
-npm.cmd run pdt-display:build:android
+pnpm.cmd run pdt-display:typecheck
+pnpm.cmd --filter "./apps/pdt-display" run doctor
+pnpm.cmd run pdt-display:build:android
 ```
 
 O build debug fica no projeto Android gerado em
@@ -82,8 +82,8 @@ O build debug fica no projeto Android gerado em
 - Ícone de TV reaproveitado da identidade existente e banner de launcher 16:9
   montado como recurso Android, sem criar uma segunda versão da marca.
 - Projeto nativo gerado por Expo CNG e ignorado pelo Git.
-- Dependências e lockfile locais ao `apps/pdt-display`; nada é importado do
-  `apps/mobile`.
+- Dependências declaradas em `apps/pdt-display/package.json`, com lockfile
+  compartilhado e React Native TV resolvido neste app.
 - A configuração autenticada é consultada em background, validada por completo
   e persistida somente quando a revisão recebida é válida e mais recente.
 - Falhas de rede preservam o último snapshot; somente uma resposta `401` apaga

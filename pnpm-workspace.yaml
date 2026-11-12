@@ -1,0 +1,55 @@
+packages:
+  - apps/api
+  - apps/web
+  - apps/mobile
+  - apps/pdt-display
+
+# Limita os caminhos dos artefatos CMake/Ninja no Android em Windows.
+virtualStoreDir: .pnpm
+virtualStoreDirMaxLength: 32
+
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - "@tailwindcss/oxide"
+  - bcrypt
+  - esbuild
+  - fsevents
+  - prisma
+  - puppeteer
+  - unrs-resolver
+
+ignoredBuiltDependencies:
+  - "@nestjs/core"
+  - "@scarf/scarf"
+  - core-js
+
+# Mantém o Expo e o Mobile na mesma versão do pacote de ícones.
+overrides:
+  "expo@54.0.37>@expo/vector-icons": "15.0.3"
+
+# Separa os peers do Expo SDK 54 pela variante de React Native de cada app.
+packageExtensions:
+  "@expo/metro-config@54.0.17":
+    peerDependencies:
+      react-native: "*"
+  "@expo/prebuild-config@54.0.9":
+    peerDependencies:
+      react-native: "*"
+  "babel-preset-expo@54.0.12":
+    peerDependencies:
+      react-native: "*"
+  "expo-application@7.0.8":
+    peerDependencies:
+      react-native: "*"
+  "expo-crypto@15.0.9":
+    peerDependencies:
+      react-native: "*"
+  "expo-intent-launcher@13.0.8":
+    peerDependencies:
+      react-native: "*"
+  "expo-keep-awake@15.0.8":
+    peerDependencies:
+      react-native: "*"
+  "expo-secure-store@15.0.8":
+    peerDependencies:
+      react-native: "*"

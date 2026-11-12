@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@react-native-tvos/config-tv": "^0.1.6",
+    "@types/node": "26.4.1",
     "@types/react": "~19.1.0",
     "expo-doctor": "^1.20.1",
     "typescript": "~5.9.2"

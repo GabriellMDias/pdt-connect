@@ -1,6 +1,6 @@
 # ADR 0002 — Manter as fronteiras e a entrega dos quatro apps
 
-**Estado** Aceita
+**Estado** Aceita. A escolha do gerenciador e dos lockfiles foi substituída pelo [ADR 0005](0005-modernizar-com-compatibilidade-e-adotar-pnpm.md).
 
 **Data** 2026-11-12
 

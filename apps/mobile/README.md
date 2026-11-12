@@ -12,7 +12,7 @@ Cliente operacional em Expo SDK 54, com coleta em loja, autenticação offline, 
 
 ## Desenvolvimento e operação
 
-Após instalar as dependências do app, execute `npm run dev:mobile` na raiz para iniciar o Metro. Para usar um aparelho ou testar recursos nativos, siga as instruções do [guia de arquitetura e operação](../../guides/Mobile-Arquitetura-e-Operacao.md#build-e-teste-em-aparelho-real).
+Após instalar as dependências do app, execute `pnpm run dev:mobile` na raiz para iniciar o Metro. Para usar um aparelho ou testar recursos nativos, siga as instruções do [guia de arquitetura e operação](../../guides/Mobile-Arquitetura-e-Operacao.md#build-e-teste-em-aparelho-real).
 
 | Assunto | Guia |
 | --- | --- |

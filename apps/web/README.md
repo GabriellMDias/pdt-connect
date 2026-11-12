@@ -7,6 +7,6 @@ Interface de administração, operação e análise do PDT Connect. Usa React, T
 - `src/components/` reúne componentes reutilizáveis de layout, formulário e tabela. Consulte o [GridForm](../../guides/GridForm-Guide.md) e o [padrão de tabelas](../../guides/tabelas-pdt-connect.md).
 - `src/services/` mantém integrações com a API, acessada em `/api` na mesma origem.
 
-Após [preparar a API local](../../docs/development.md#preparar-o-ambiente), inicie a Web com `npm run dev:web` na raiz. O Vite encaminha `/api` para `http://localhost:4495`. O build `npm run build:web` gera `apps/web/dist`, servido pela API.
+Após [preparar a API local](../../docs/development.md#preparar-o-ambiente), inicie a Web com `pnpm run dev:web` na raiz. O Vite encaminha `/api` para `http://localhost:4495`. O build `pnpm run build:web` gera `apps/web/dist`, servido pela API.
 
 Para alterar uma feature, consulte as [instruções da Web](AGENTS.md), os [guias da área](../../guides/README.md) e os [checks existentes](../../docs/development.md#validação).

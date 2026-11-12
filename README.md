@@ -14,18 +14,18 @@ PDT Connect reúne quatro aplicações para operações de loja, administração
 ```bash
 git clone git@github.com:GabriellMDias/pdt-connect.git
 cd pdt-connect
-npm run setup
+pnpm install --frozen-lockfile
 ```
 
-Use Node.js e npm compatíveis com os lockfiles dos apps. A [configuração local](docs/development.md#preparar-o-ambiente) detalha versões, PostgreSQL, variáveis de ambiente e migrations.
+Use Node.js compatível e a versão de pnpm fixada no `package.json` da raiz. A [configuração local](docs/development.md#preparar-o-ambiente) detalha versões, PostgreSQL, variáveis de ambiente e migrations.
 
 | Tarefa | Comando na raiz |
 | --- | --- |
-| API em desenvolvimento | `npm run dev:api` |
-| Web em desenvolvimento | `npm run dev:web` |
-| Metro do PDT Mobile | `npm run dev:mobile` |
-| PDT Display em um emulador Android TV já iniciado | `npm run pdt-display:android` |
-| Build da API e da Web | `npm run build` |
+| API em desenvolvimento | `pnpm run dev:api` |
+| Web em desenvolvimento | `pnpm run dev:web` |
+| Metro do PDT Mobile | `pnpm run dev:mobile` |
+| PDT Display em um emulador Android TV já iniciado | `pnpm run pdt-display:android` |
+| Build da API e da Web | `pnpm run build` |
 
 O [Docker Compose](infra/docker/docker-compose.yml) executa API e PostgreSQL. A imagem inclui o build Web, servido pela própria API. Prepare os volumes e a chave de backup conforme a [configuração do Compose](docs/development.md#docker-compose) antes de subir os serviços.
 

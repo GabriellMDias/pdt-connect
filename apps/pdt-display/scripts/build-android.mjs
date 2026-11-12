@@ -63,7 +63,7 @@ function run(command, args, options = {}) {
 
 const expoCli = join(appDirectory, 'node_modules', 'expo', 'bin', 'cli');
 if (!existsSync(expoCli)) {
-  throw new Error('Dependências ausentes. Execute npm.cmd --prefix apps/pdt-display install.');
+  throw new Error('Dependências ausentes. Execute pnpm install --frozen-lockfile na raiz.');
 }
 
 run(process.execPath, [expoCli, 'prebuild', '--platform', 'android']);

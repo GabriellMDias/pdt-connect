@@ -157,14 +157,14 @@ Comandos locais:
 
 ```powershell
 cd apps/mobile
-npm install
-npm run typecheck
-npm run lint
-npm test
-npm run android
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run lint
+pnpm test
+pnpm run android
 ```
 
-`npm run android` cria/instala o development build por CNG. No Windows, esse
+`pnpm run android` cria/instala o development build por CNG. No Windows, esse
 comando seleciona automaticamente o JBR compativel instalado
 com o Android Studio, evitando que um `JAVA_HOME` legado com Java 8 seja usado
 pelo Gradle. `PDT_JAVA_HOME` pode sobrescrever essa escolha quando necessario.
@@ -172,7 +172,7 @@ pelo Gradle. `PDT_JAVA_HOME` pode sobrescrever essa escolha quando necessario.
 O APK de producao continua sendo gerado com:
 
 ```powershell
-npm run build:android:apk
+pnpm run build:android:apk
 ```
 
 Antes de aprovar uma versao, instale o development build e o APK de producao em

@@ -74,18 +74,18 @@ Na raiz do projeto, em PowerShell:
 
 ```powershell
 $env:NODE_OPTIONS = '--max-old-space-size=8192'
-npm run build:api
-npm run build:web
-npm --prefix apps/api run test:okr
-npm --prefix apps/web run test:okr
-npm --prefix apps/api run test:integration-identity
-npm --prefix apps/web run test:integration-identity
-npm --prefix apps/web run test:ia-mns
-npm --prefix apps/web run test:report-builder
-npm --prefix apps/web run test:report-builder:browser
+pnpm run build:api
+pnpm run build:web
+pnpm --filter "./apps/api" run test:okr
+pnpm --filter "./apps/web" run test:okr
+pnpm --filter "./apps/api" run test:integration-identity
+pnpm --filter "./apps/web" run test:integration-identity
+pnpm --filter "./apps/web" run test:ia-mns
+pnpm --filter "./apps/web" run test:report-builder
+pnpm --filter "./apps/web" run test:report-builder:browser
 Push-Location apps/api
-npx prisma validate
-npx eslint "{src,apps,libs,test}/**/*.ts"
+pnpm exec prisma validate
+pnpm exec eslint "{src,apps,libs,test}/**/*.ts"
 Pop-Location
 ```
 
@@ -191,21 +191,19 @@ Abra PR da nova branch; não reaplique todos os commits do OKR por cherry-pick.
 Depois da sincronização, execute na branch em que irá trabalhar:
 
 ```powershell
+pnpm install --frozen-lockfile
 Push-Location apps/api
-npm ci
-npx prisma generate
-npx prisma validate
+pnpm exec prisma generate
+pnpm exec prisma validate
 Pop-Location
-npm --prefix apps/web ci
-npm run build
+pnpm run build
 ```
 
-O `npm ci` da API já executa geração no postinstall; a geração explícita deixa
-essa etapa verificável. Não substitua os package-lock.json por outro gerenciador.
+A instalação do workspace já gera o Prisma Client no postinstall da API. A execução explícita deixa essa etapa verificável.
 
 Somente após verificar que DATABASE_URL aponta ao banco de desenvolvimento
-autorizado, consulte `npx prisma migrate status` dentro de apps/api e aplique
-`npm run db:migrate:api` na raiz. A geração do client não aplica migrations.
+autorizado, consulte `pnpm exec prisma migrate status` dentro de apps/api e aplique
+`pnpm run db:migrate:api` na raiz. A geração do client não aplica migrations.
 Considere a verificação de checksum acima antes dessa aplicação.
 
 Para cada nova funcionalidade, partindo de uma árvore limpa:

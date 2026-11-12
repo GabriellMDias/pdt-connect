@@ -2,20 +2,28 @@
 
 ## Preparar o ambiente
 
-Use uma versão do Node.js suportada pelos lockfiles. Na linha 20, o mínimo para os quatro apps é 20.19.4. Os scripts de teste que usam execução nativa de TypeScript podem ser executados com Node.js 24. O Dockerfile atual usa `node:20`.
+Use uma versão do Node.js suportada pelas dependências. Na linha 20, o mínimo para os quatro apps é 20.19.4. Os scripts de teste que usam execução nativa de TypeScript podem ser executados com Node.js 24. O Dockerfile atual usa `node:20`.
 
-- Execute `npm run setup` na raiz para instalar os quatro apps. Para reproduzir o lockfile de um app, use `npm ci --prefix apps/<app>`, substituindo `<app>` por `api`, `web`, `mobile` ou `pdt-display`.
+- Use a versão de pnpm fixada no [manifesto da raiz](../package.json). Com Corepack disponível, execute `corepack enable pnpm` e confira com `pnpm --version`. Em ambientes que provisionam o CLI diretamente, instale a mesma versão indicada em `packageManager`.
+- Execute `pnpm install --frozen-lockfile` na raiz. As quatro aplicações compartilham `pnpm-lock.yaml`. Na primeira instalação em um checkout vindo do npm, remova os diretórios `node_modules` antigos da raiz e dos quatro apps, ou use um checkout limpo.
+- Use `pnpm --filter "./apps/<app>" run <script>` para scripts e `pnpm --filter "./apps/<app>" exec <binário>` para ferramentas instaladas. Em CI, execute a instalação congelada com a mesma versão do pnpm. Vincule o cache do store pnpm ao lockfile. O perfil Android do EAS usa a mesma versão do CLI. [Configuração do EAS](../apps/mobile/eas.json)
 - Para rodar a API no host, prepare um PostgreSQL de desenvolvimento. Configure `DATABASE_URL`, `JWT_SECRET`, `SWAGGER_USER`, `SWAGGER_PASSWORD` e `PORT=4495` no `.env` da raiz ou no ambiente do processo. O Vite usa essa porta como destino do proxy. O [`.env.example`](../.env.example) documenta configurações adicionais. Use credenciais locais e configure integrações externas apenas para os fluxos que precisam delas.
 - A API também abre a conexão do [adapter PostgreSQL do VRMaster](../apps/api/src/db/pg/pg.service.ts) ao iniciar. Configure `PG_DATABASE_HOST`, `PG_DATABASE_PORT`, `PG_DATABASE_DATABASE`, `PG_DATABASE_USER` e `PG_DATABASE_PASSWORD` para um banco de teste acessível. O bootstrap padrão pode executar DDL no schema `pdtconnect` nessa conexão. Para rodar sem esse bootstrap em ambiente isolado, use `PDTCONNECT_BOOTSTRAP=false`. Ao restaurar uma cópia para desenvolvimento, revise jobs e scripts agendados antes de iniciar. [Bootstrap](../apps/api/src/db/pg/pdtconnect.bootstrap.service.ts)
-- Após instalar ou atualizar o código, confira o destino local de `DATABASE_URL`, execute `npm run db:migrate:api` na raiz e então `npm run dev:api`. A geração do Prisma Client durante a instalação e o build não aplica migrations.
-- Para popular um banco local novo, configure `ADMIN_PASSWORD` no ambiente e execute `npx prisma db seed` em `apps/api` após as migrations.
-- Inicie a Web em outro terminal com `npm run dev:web`. Para aparelhos, consulte [PDT Mobile](../apps/mobile/README.md) e [PDT Display](../apps/pdt-display/README.md) para configuração de rede, SDK e execução.
+- Após instalar ou atualizar o código, confira o destino local de `DATABASE_URL`, execute `pnpm run db:migrate:api` na raiz e então `pnpm run dev:api`. A geração do Prisma Client durante a instalação e o build não aplica migrations.
+- Para popular um banco local novo, configure `ADMIN_PASSWORD` no ambiente e execute `pnpm exec prisma db seed` em `apps/api` após as migrations.
+- Inicie a Web em outro terminal com `pnpm run dev:web`. Para aparelhos, consulte [PDT Mobile](../apps/mobile/README.md) e [PDT Display](../apps/pdt-display/README.md) para configuração de rede, SDK e execução.
+
+## Builds Android
+
+O workspace usa um store virtual curto para o CMake/Ninja no Windows. Em um mesmo checkout, execute os builds Gradle do Mobile e do Display em sequência, pois os projetos incluídos podem compartilhar arquivos intermediários. Para builds paralelos, use checkouts separados.
 
 ## Docker Compose
 
+A imagem usa o lockfile da raiz e instala as dependências da API e da Web antes do build. A inicialização continua aplicando migrations e seed antes de iniciar a API.
+
 O [Compose](../infra/docker/docker-compose.yml) usa o `.env` da raiz e conecta a API ao PostgreSQL do próprio Compose. Prepare o diretório persistente `storage/pdt-connect` e configure `BACKUP_KEY_HOST_PATH` com o caminho absoluto da chave fora do repositório. Em instalação existente, confira e migre os arquivos conforme os guias antes de trocar os mounts. [Armazenamento](../guides/armazenamento-de-arquivos.md) · [Backup e restauração](../guides/backup-e-restauracao.md)
 
-Execute os scripts a partir da raiz. `npm run docker:up` sobe os serviços, `npm run docker:up:build` reconstrói a imagem ao subir e `npm run docker:down` para os serviços. O script `docker:down:volumes` também remove o volume de dados PostgreSQL do projeto Compose. Use-o somente para descartar uma instância de teste.
+Execute os scripts a partir da raiz. `pnpm run docker:up` sobe os serviços, `pnpm run docker:up:build` reconstrói a imagem ao subir e `pnpm run docker:down` para os serviços. O script `docker:down:volumes` também remove o volume de dados PostgreSQL do projeto Compose. Use-o somente para descartar uma instância de teste.
 
 As versões do monorepo e os builds Android seguem o [guia de versionamento](../guides/versionamento.md). A publicação usa os [procedimentos existentes](../guides/README.md#operação-e-releases).
 
@@ -31,10 +39,10 @@ Execute a partir da raiz e selecione os checks pelo impacto. Os manifestos dos a
 
 | Área | Comandos existentes |
 | --- | --- |
-| API | `npm run build:api` e `npm --prefix apps/api test -- --runInBand`. Acrescente o filtro Jest do domínio para um teste focado. Para lint sem escrita, em `apps/api` use `npx --no-install eslint "{src,apps,libs,test}/**/*.ts"`. O script npm de lint da API usa `--fix`. |
-| Web | `npm run build:web`, `npm run lint:web` e o `test:*` da feature em `apps/web`. Testes de browser podem exigir Chromium. |
-| PDT Mobile | `npm run lint:mobile`, `npm --prefix apps/mobile run typecheck` e `npm --prefix apps/mobile test`. Para mudanças no build Android, use `npm --prefix apps/mobile run test:android-build`. |
-| PDT Display | `npm run pdt-display:typecheck` e `npm --prefix apps/pdt-display test`. Para mudanças nos scripts de release, use `npm --prefix apps/pdt-display run test:android-release`. |
+| API | `pnpm run build:api` e `pnpm --filter "./apps/api" run test --runInBand`. Acrescente o filtro Jest do domínio para um teste focado. Para lint sem escrita, em `apps/api` use `pnpm exec eslint "{src,apps,libs,test}/**/*.ts"`. O script de lint da API usa `--fix`. |
+| Web | `pnpm run build:web`, `pnpm run lint:web` e o `test:*` da feature em `apps/web`. Testes de browser podem exigir Chromium. |
+| PDT Mobile | `pnpm run lint:mobile`, `pnpm --filter "./apps/mobile" run typecheck` e `pnpm --filter "./apps/mobile" run test`. Para mudanças no build Android, use `pnpm --filter "./apps/mobile" run test:android-build`. |
+| PDT Display | `pnpm run pdt-display:typecheck` e `pnpm --filter "./apps/pdt-display" run test`. Para mudanças nos scripts de release, use `pnpm --filter "./apps/pdt-display" run test:android-release`. |
 | Docker Compose | `docker compose --env-file .env -f infra/docker/docker-compose.yml config --quiet` com configuração local. |
 | Documentação | Revise o diff e confira links e âncoras, comandos documentados e correspondência com o código e os guias existentes. |
 

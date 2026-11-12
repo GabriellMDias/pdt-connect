@@ -55,11 +55,11 @@ Gere uma chave **fora do repositório**; o comando não exibe o conteúdo e não
 arquivos existentes. Exemplos para executar a partir da raiz do monorepo:
 
 ```powershell
-npm --prefix apps/api run backup:key -- --key-file C:\PDT\secrets\pdt-backup.key
+pnpm --filter "./apps/api" run backup:key --key-file C:\PDT\secrets\pdt-backup.key
 ```
 
 ```bash
-npm --prefix apps/api run backup:key -- --key-file /srv/pdt-secrets/pdt-backup.key
+pnpm --filter "./apps/api" run backup:key --key-file /srv/pdt-secrets/pdt-backup.key
 ```
 
 Configure no ambiente do servidor, sem commitar os valores reais:
@@ -221,7 +221,7 @@ checagem periódica da existência/integridade do objeto no Drive.
 3. Para verificar e extrair sem tocar no banco, use uma pasta de destino nova:
 
 ```bash
-npm --prefix apps/api run backup:verify -- --archive /srv/backup/complete.pdtbackup --destination /srv/recovery-verification --key-file /srv/pdt-secrets/pdt-backup.key
+pnpm --filter "./apps/api" run backup:verify --archive /srv/backup/complete.pdtbackup --destination /srv/recovery-verification --key-file /srv/pdt-secrets/pdt-backup.key
 ```
 
 4. Para recuperar, configure `PDT_RESTORE_DATABASE_URL` no ambiente com a conexão de
@@ -229,7 +229,7 @@ npm --prefix apps/api run backup:verify -- --archive /srv/backup/complete.pdtbac
    exponha a URL no histórico do terminal nem imprima seu valor. Use outra pasta nova:
 
 ```bash
-npm --prefix apps/api run backup:restore -- --archive /srv/backup/complete.pdtbackup --destination /srv/recovered-pdt --key-file /srv/pdt-secrets/pdt-backup.key
+pnpm --filter "./apps/api" run backup:restore --archive /srv/backup/complete.pdtbackup --destination /srv/recovered-pdt --key-file /srv/pdt-secrets/pdt-backup.key
 ```
 
 Em produção compilada, os equivalentes são `node apps/api/dist/backup/backup-cli.js
@@ -272,11 +272,11 @@ instalação e funcionam com outro nome de banco no destino.
 ## Validação reproduzível
 
 ```powershell
-npm --prefix apps/api run test:backup
+pnpm --filter "./apps/api" run test:backup
 $env:PDT_TEST_POSTGRES_BIN='C:\Program Files\PostgreSQL\16\bin'
-npm --prefix apps/api run test:backup:integration
-npm --prefix apps/api run build
-npm --prefix apps/web run build
+pnpm --filter "./apps/api" run test:backup:integration
+pnpm --filter "./apps/api" run build
+pnpm --filter "./apps/web" run build
 node apps/web/src/pages/configuracoes/acoes-agendadas/backup-google-drive/BackupGoogleDrivePage.browser-test.cjs
 ```
 

@@ -100,9 +100,10 @@ No iOS, a execução em background continua apenas durante o tempo concedido pel
 
 ## Teste em aparelho real
 
+Na raiz do monorepo, execute o script do Mobile:
+
 ```powershell
-cd C:\Users\Gabriel\Workspace\pdt-api\apps\mobile
-npm run android -- --device
+pnpm --filter "./apps/mobile" run android --device
 ```
 
 Roteiro mínimo:

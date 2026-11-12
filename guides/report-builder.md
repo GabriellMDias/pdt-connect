@@ -482,9 +482,9 @@ Esta rodada melhora o módulo existente, sem novas fontes, componentes de relat�
 
 ### Validação desta rodada
 
-- API: `npm test -- --runInBand report-builder --silent` — 10 suites, **93 testes aprovados**.
-- Web: `npm run test:report-builder` — **30 testes aprovados**.
-- Web: `npm run test:report-builder:browser` — quatro cenários em Chromium, com React/componentes/CSS reais: catálogo/Query/Preview, agendamentos/Launchers, Designer e Metadata. HTTP e Dicionário simulados; no teste isolado de Query, Monaco é substituído por textarea controlada.
+- API: `pnpm test --runInBand report-builder --silent` — 10 suites, **93 testes aprovados**.
+- Web: `pnpm run test:report-builder` — **30 testes aprovados**.
+- Web: `pnpm run test:report-builder:browser` — quatro cenários em Chromium, com React/componentes/CSS reais: catálogo/Query/Preview, agendamentos/Launchers, Designer e Metadata. HTTP e Dicionário simulados; no teste isolado de Query, Monaco é substituído por textarea controlada.
 - Regressão compartilhada: **47 testes de Dashboard aprovados**, além de `DashboardAdmin.browser-test.cjs`, cobrindo o diálogo aninhado e a administração após extrair `WorkspaceDialog`.
 - Smoke real renderer/PDF/Chromium: documento lógico de duas páginas, buffer `%PDF-` com 19.325 bytes; sem SQL/banco/SMTP reais.
 - Prisma `validate`/`generate`, build API e build Web aprovados. Web mantém aviso de bundle principal acima de 500 kB.

@@ -48,7 +48,7 @@ permissões da tela.
 Execute a migration com a configuração de banco **do ambiente de produção**:
 
 ```powershell
-npm.cmd run db:migrate:api
+pnpm.cmd run db:migrate:api
 ```
 
 Antes de executar, confirme que `DATABASE_URL` aponta realmente para o banco
@@ -117,7 +117,7 @@ público correto.
 Instale as dependências do Display preservando o lockfile:
 
 ```powershell
-npm.cmd --prefix apps/pdt-display ci
+pnpm.cmd install --frozen-lockfile
 ```
 
 ### 2.2 Criar a keystore somente para a primeira release
@@ -212,7 +212,7 @@ verdade divergentes.
 Primeiro consulte o estado atual:
 
 ```powershell
-npm.cmd run display:version:show
+pnpm.cmd run display:version:show
 ```
 
 Compare também o build informado com o maior build já exibido em
@@ -226,7 +226,7 @@ Este comando incrementa a versão SemVer compartilhada pelo monorepo e, na
 mesma operação, incrementa o contador Android do Display:
 
 ```powershell
-npm.cmd run display:version:bump -- patch
+pnpm.cmd run display:version:bump patch
 ```
 
 Troque `patch` por `minor` ou `major` quando for a decisão de versionamento.
@@ -239,7 +239,7 @@ Se o deploy que será publicado já alterou `package.json > version`, incremente
 somente o build do Display:
 
 ```powershell
-npm.cmd run display:buildcode:bump
+pnpm.cmd run display:buildcode:bump
 ```
 
 ### Opção C — primeira APK e build atual nunca foi usado
@@ -251,8 +251,8 @@ releases e na APK de referência antes de decidir.
 Após qualquer alteração, confira novamente:
 
 ```powershell
-npm.cmd run display:version:show
-git diff -- package.json apps/pdt-display/package.json apps/pdt-display/package-lock.json
+pnpm.cmd run display:version:show
+git diff -- package.json apps/pdt-display/package.json
 ```
 
 Registre as mudanças de versão junto com o código da release. Não altere
@@ -264,11 +264,11 @@ Registre as mudanças de versão junto com o código da release. Não altere
 Execute:
 
 ```powershell
-npm.cmd run pdt-display:typecheck
-npm.cmd --prefix apps/pdt-display test
-npm.cmd --prefix apps/pdt-display run test:android-release
-npm.cmd --prefix apps/pdt-display run doctor
-npm.cmd run display:build:check
+pnpm.cmd run pdt-display:typecheck
+pnpm.cmd --filter "./apps/pdt-display" run test
+pnpm.cmd --filter "./apps/pdt-display" run test:android-release
+pnpm.cmd --filter "./apps/pdt-display" run doctor
+pnpm.cmd run display:build:check
 ```
 
 O `display:build:check` valida, entre outros pontos:
@@ -291,7 +291,7 @@ script oficial já executa o prebuild necessário sem limpeza destrutiva.
 Na raiz do repositório:
 
 ```powershell
-npm.cmd run display:build:apk
+pnpm.cmd run display:build:apk
 ```
 
 O script:
@@ -322,7 +322,7 @@ apps/pdt-display/dist/android/pdt-display-2.7.0-15-release.apk
 Opcionalmente, repita a verificação explícita do arquivo final:
 
 ```powershell
-npm.cmd run display:build:verify -- "apps/pdt-display/dist/android/pdt-display-2.7.0-15-release.apk"
+pnpm.cmd run display:build:verify "apps/pdt-display/dist/android/pdt-display-2.7.0-15-release.apk"
 ```
 
 E confirme o hash calculado pelo Windows:
@@ -460,7 +460,7 @@ confira a APK de referência.
 
 ### `versionCode deve ser maior que a release de referência`
 
-Execute `npm.cmd run display:buildcode:bump`, confira o novo valor e repita o
+Execute `pnpm.cmd run display:buildcode:bump`, confira o novo valor e repita o
 preflight.
 
 ### Upload rejeitado por build duplicado ou inferior

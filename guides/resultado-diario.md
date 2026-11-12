@@ -82,8 +82,8 @@ manuais do Connect.
 ## Validacao local
 
 ```powershell
-npm --prefix apps/api run test:dre
-npm --prefix apps/web run test:resultado-diario
+pnpm --filter "./apps/api" run test:dre
+pnpm --filter "./apps/web" run test:resultado-diario
 ```
 
 O teste SQL usa PostgreSQL isolado em memoria com dados sinteticos. Cobre contas

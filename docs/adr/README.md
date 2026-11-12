@@ -6,6 +6,7 @@
 | [0002](0002-fronteiras-e-entrega-das-aplicacoes.md) | Manter as fronteiras e a entrega dos quatro apps |
 | [0003](0003-compatibilidade-de-dados-e-clientes.md) | Evoluir dados e clientes com compatibilidade |
 | [0004](0004-fontes-canonicas-da-documentacao.md) | Manter fontes canônicas de documentação e instruções |
+| [0005](0005-modernizar-com-compatibilidade-e-adotar-pnpm.md) | Modernizar com compatibilidade e adotar pnpm |
 
 Use um ADR quando a escolha tiver efeito duradouro em fronteiras, dados, contratos, segurança, dependências ou operação. Procure decisões relacionadas, use o próximo número e registre título, data, estado, contexto, decisão e consequências. Inclua alternativas quando ajudarem a explicar a escolha.
 

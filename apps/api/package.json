@@ -35,7 +35,7 @@
     "test:storage": "node --max-old-space-size=6144 node_modules/jest/bin/jest.js --runInBand storage backup mobile-updates display-media display-product-image sped-storage",
     "test:storage:permissions": "node --test test/storage-permissions.migration.test.cjs",
     "test:cov": "jest --coverage",
-    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
@@ -44,6 +44,7 @@
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.3",
     "@nestjs/jwt": "^11.0.0",
+    "@nestjs/mapped-types": "2.1.0",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.1.3",
     "@nestjs/schedule": "^6.0.0",
@@ -59,6 +60,7 @@
     "exceljs": "^4.4.0",
     "express-basic-auth": "^1.2.1",
     "file-saver": "^2.0.5",
+    "google-auth-library": "10.5.0",
     "googleapis": "^166.0.0",
     "multer": "^2.0.1",
     "nodemailer": "^9.0.0",

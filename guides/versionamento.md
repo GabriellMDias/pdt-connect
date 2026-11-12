@@ -38,8 +38,7 @@ O script de sincronizacao atualiza:
 - [apps/mobile/package.json](../apps/mobile/package.json)
 - [apps/pdt-display/package.json](../apps/pdt-display/package.json)
 
-Os quatro `package-lock.json` das aplicações também são sincronizados para a
-mesma versão.
+O `pnpm-lock.yaml` registra resoluções de dependências. As alterações de versão do produto atualizam os manifestos.
 
 No mobile, a configuracao nativa final vem de:
 
@@ -56,23 +55,23 @@ Ela injeta:
 Na raiz do monorepo:
 
 ```bash
-npm run db:migrate:api
-npm run version:sync
-npm run version:set -- 2.2.3
-npm run version:bump -- patch
-npm run version:bump -- minor
-npm run version:bump -- major
-npm run mobile:buildcode:bump
-npm run display:buildcode:bump
-npm run display:build:check
-npm run display:build:apk
+pnpm run db:migrate:api
+pnpm run version:sync
+pnpm run version:set 2.2.3
+pnpm run version:bump patch
+pnpm run version:bump minor
+pnpm run version:bump major
+pnpm run mobile:buildcode:bump
+pnpm run display:buildcode:bump
+pnpm run display:build:check
+pnpm run display:build:apk
 ```
 
 ## O que cada comando faz
 
 - `db:migrate:api`: aplica as migrations pendentes da API no banco atual.
 - `version:sync`: copia a versao da raiz para API, Web, Mobile e PDT Display.
-- `version:set -- X.Y.Z`: define uma versao especifica e sincroniza os `package.json` e lockfiles.
+- `version:set -- X.Y.Z`: define uma versao especifica e sincroniza os `package.json`.
 - `version:bump -- patch|minor|major`: incrementa a versao SemVer da raiz e sincroniza as quatro aplicações.
 - `mobile:buildcode:bump`: incrementa em `+1` o `mobile.androidVersionCode` na raiz.
 - `display:buildcode:bump`: incrementa somente o `display.androidVersionCode`.
@@ -109,9 +108,9 @@ Gere uma nova APK sempre que houver:
 Comandos:
 
 ```bash
-npm run version:bump -- patch
-npm run mobile:buildcode:bump
-npm run db:migrate:api
+pnpm run version:bump patch
+pnpm run mobile:buildcode:bump
+pnpm run db:migrate:api
 ```
 
 ### Quando a release muda so a APK Android
@@ -124,7 +123,7 @@ npm run db:migrate:api
 Comando minimo:
 
 ```bash
-npm run mobile:buildcode:bump
+pnpm run mobile:buildcode:bump
 ```
 
 ## Changelog e publicacao
@@ -146,7 +145,7 @@ Comando:
 
 ```bash
 cd apps/mobile
-npm run build:android:apk
+pnpm run build:android:apk
 ```
 
 ## Continuidade com o app antigo

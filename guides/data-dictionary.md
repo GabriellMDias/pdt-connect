@@ -62,8 +62,8 @@ O generator `apps/api/prisma/data-dictionary-generator.cjs` usa o DMMF fornecido
 O build, o postinstall e o início de `start:dev` geram o manifesto. Depois de mudar anotações durante uma sessão de desenvolvimento já aberta, execute os comandos abaixo em `apps/api` e reinicie a API:
 
 ```sh
-npx prisma generate --schema prisma/schema.prisma
-npm run start:dev
+pnpm exec prisma generate --schema prisma/schema.prisma
+pnpm run start:dev
 ```
 
 Em produção, gere a aplicação, aplique migrations e inicie a API. **Uma alteração física exige a migration normal do Prisma**; sincronizar o Dicionário nunca aplica DDL. O catálogo é reconciliado no bootstrap, não por polling ou trigger a cada edição externa do banco. O botão de sincronização usa o manifesto instalado, não relê um schema editado sem nova geração.
@@ -130,22 +130,22 @@ Migration da revisão: `20260921220000_data_dictionary_sync`. Adiciona presença
 Em `apps/api`:
 
 ```sh
-npx prisma validate --schema prisma/schema.prisma
-npx prisma generate --schema prisma/schema.prisma
-npx jest --runInBand data-dictionary report-data-sources report-parameters.service
+pnpm exec prisma validate --schema prisma/schema.prisma
+pnpm exec prisma generate --schema prisma/schema.prisma
+pnpm exec jest --runInBand data-dictionary report-data-sources report-parameters.service
 node --test prisma/data-dictionary-generator.test.cjs
 node -r ts-node/register/transpile-only -r tsconfig-paths/register test/postgres-catalog.integration.cjs
-npm run test:data-dictionary:integration
+pnpm run test:data-dictionary:integration
 ```
 
 Em `apps/web`:
 
 ```sh
-npm run test:data-dictionary
+pnpm run test:data-dictionary
 node src/pages/configuracoes/data-dictionary/DataDictionary.browser-test.cjs
 node src/pages/configuracoes/data-dictionary/DataDictionaryPage.browser-test.cjs
-npx eslint src/pages/configuracoes/data-dictionary
-npm run build
+pnpm exec eslint src/pages/configuracoes/data-dictionary
+pnpm run build
 ```
 
 O teste `test:data-dictionary:integration` exige um `DATABASE_URL` local. Ele usa PrismaPg/PostgreSQL reais, cria tabelas e sequências em um schema aleatório dentro de uma transação e faz rollback obrigatório ao terminar. Valida sincronização, importação, FKs compostas, curadoria e renomeações sem persistir fixtures no banco da aplicação.

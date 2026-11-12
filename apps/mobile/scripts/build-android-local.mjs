@@ -632,12 +632,10 @@ async function preflight(action) {
     expectedCertificateSha256: "",
   };
 
-  const rootPackageLock = join(repositoryRoot, "package-lock.json");
-  const mobilePackageLock = join(mobileDirectory, "package-lock.json");
-  if (existsSync(rootPackageLock) || existsSync(mobilePackageLock)) {
-    reporter.ok("Gerenciador de pacotes", "npm/package-lock");
+  if (existsSync(join(repositoryRoot, "pnpm-lock.yaml"))) {
+    reporter.ok("Gerenciador de pacotes", "pnpm/pnpm-lock.yaml");
   } else {
-    reporter.error("Gerenciador de pacotes", "package-lock.json não encontrado.");
+    reporter.error("Gerenciador de pacotes", "pnpm-lock.yaml não encontrado na raiz.");
   }
   reporter.ok("Node.js", process.version);
 
@@ -863,7 +861,7 @@ async function preflight(action) {
   } else {
     reporter.warn(
       "Expo Doctor",
-      "não está instalado localmente; execute npx expo-doctor antes da release.",
+      "não está instalado localmente; execute pnpm exec expo-doctor antes da release.",
     );
   }
 

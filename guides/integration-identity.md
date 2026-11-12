@@ -47,7 +47,7 @@ As APIs de cadastro não aceitam editar o subject. Não altere esse campo direta
 Sem `PDT_IDENTITY_CLIENTS`, o fluxo permanece desabilitado, todos os consumidores
 são negados e a limpeza agendada não consulta a tabela de sessões.
 
-1. Execute `npm run db:migrate:api` no ambiente de implantação. A migration adiciona
+1. Execute `pnpm run db:migrate:api` no ambiente de implantação. A migration adiciona
    `User.identitySubject` e `IntegrationSession`; não recria usuários nem altera senhas/grants.
    Não execute a migration em produção antes da revisão e do backup operacionais usuais.
 2. Defina `PDT_IDENTITY_ISSUER` com uma URL HTTPS permanente e exclusiva da instalação
@@ -220,15 +220,15 @@ Não há cache de usuários/grants no contrato nem armazenamento de senha no nov
 ## Validação reproduzível
 
 ```powershell
-npm --prefix apps/api run test:integration-identity
-npm --prefix apps/web run test:integration-identity
-npm --prefix apps/web run test:ia-mns
-(cd apps/api && npx jest --runInBand src/ia-mns)
-npm run build
-npm run lint:api
-npm run lint:web
-npm run lint:mobile
-npm --prefix apps/api test -- --runInBand
+pnpm --filter "./apps/api" run test:integration-identity
+pnpm --filter "./apps/web" run test:integration-identity
+pnpm --filter "./apps/web" run test:ia-mns
+(cd apps/api && pnpm exec jest --runInBand src/ia-mns)
+pnpm run build
+pnpm run lint:api
+pnpm run lint:web
+pnpm run lint:mobile
+pnpm --filter "./apps/api" run test --runInBand
 ```
 
 Os testes HTTP usam Nest, pipes/guards/JWT reais e persistência simulada; verificam

@@ -46,26 +46,26 @@ um container parado; não remova o container antes do resgate.
 Na raiz do repositório, primeiro calcule o plano sem copiar arquivos:
 
 ```bash
-npm --prefix apps/api run storage:migrate -- --destination /srv/pdt-data-new
+pnpm --filter "./apps/api" run storage:migrate --destination /srv/pdt-data-new
 ```
 
 O diretório pai precisa existir e o destino precisa ser **novo**, fora das origens.
 O comando lê o `.env` da API/raiz, com variáveis do processo prevalecendo, mas não
 imprime conteúdos, nomes individuais ou credenciais. `PDT_STORAGE_PATH` é ignorada
 na descoberta das origens antigas. Sem opções adicionais, usa os caminhos legados
-efetivos e `apps/api/uploads`, pois npm executa o script dentro de `apps/api`.
+efetivos e `apps/api/uploads`, pois o filtro pnpm executa o script dentro de `apps/api`.
 
 Pare todas as APIs/workers que escrevem nas origens e execute a cópia:
 
 ```bash
-npm --prefix apps/api run storage:migrate -- --destination /srv/pdt-data-new --offline-copy
+pnpm --filter "./apps/api" run storage:migrate --destination /srv/pdt-data-new --offline-copy
 ```
 
 Para arquivos resgatados de um container ou caminhos personalizados, especifique
 as origens explicitamente. Exemplo:
 
 ```bash
-npm --prefix apps/api run storage:migrate -- --destination /srv/pdt-data-new --source-sped /srv/resgate/sped --source-media /srv/resgate/media --source-products /srv/resgate/media/product-images --source-uploads /srv/resgate/uploads --offline-copy
+pnpm --filter "./apps/api" run storage:migrate --destination /srv/pdt-data-new --source-sped /srv/resgate/sped --source-media /srv/resgate/media --source-products /srv/resgate/media/product-images --source-uploads /srv/resgate/uploads --offline-copy
 ```
 
 Se a origem de mídias for alterada e produtos tiverem pasta separada, informe também
@@ -190,12 +190,12 @@ anteriores; o mapeamento ocorre ao preparar a recuperação.
 ## Validação
 
 ```powershell
-npm --prefix apps/api run test:storage
-npm --prefix apps/api run build
-npm --prefix apps/web run build
-npm --prefix apps/web run test:backup
-npm --prefix apps/web run test:storage
-npm --prefix apps/api run test:storage:permissions
+pnpm --filter "./apps/api" run test:storage
+pnpm --filter "./apps/api" run build
+pnpm --filter "./apps/web" run build
+pnpm --filter "./apps/web" run test:backup
+pnpm --filter "./apps/web" run test:storage
+pnpm --filter "./apps/api" run test:storage:permissions
 ```
 
 Os testes usam somente arquivos sintéticos em diretórios temporários, incluindo
