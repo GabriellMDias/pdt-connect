@@ -25,6 +25,10 @@ import {
   replaceCatalogProductBarcodesInExecutor,
   searchCatalogProductsInExecutor,
 } from '@/src/database/repositories/catalog-product-barcodes.operations';
+import {
+  deleteStaleCatalogProductsInExecutor,
+  writeCatalogProductBatchInExecutor,
+} from '@/src/database/repositories/catalog-product-write.operations';
 import { buildBarcodeLookupCandidates } from '@/src/features/shared/products/barcode-lookup';
 
 const featureDirectory = dirname(fileURLToPath(import.meta.url));
@@ -73,6 +77,95 @@ function getOperationalCounts(sqlite: DatabaseSync) {
     outbox: countRows('sync_outbox_events'),
   };
 }
+
+test('a gravação em lote respeita o limite de parâmetros e substitui o catálogo por loja', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    const database = createDatabase(sqlite);
+    sqlite.exec('CREATE TABLE auth_users (id INTEGER PRIMARY KEY NOT NULL);');
+    await migration007CreateRuptureFoundation.up(database);
+    await migration010CreateExchangeFoundation.up(database);
+    await migration016AddCatalogProductQuantityScale.up(database);
+    await migration034AddCatalogProductTemperature.up(database);
+    await migration036CreateCatalogProductBarcodes.up(database);
+    sqlite.exec('PRAGMA foreign_keys = OFF;');
+
+    const runAsync = database.runAsync;
+    let statements = 0;
+    const executor: DatabaseExecutor = {
+      execAsync: database.execAsync,
+      getFirstAsync: database.getFirstAsync,
+      getAllAsync: database.getAllAsync,
+      runAsync: async (sql: string, ...bindings: unknown[]) => {
+        const values = bindValues(bindings.length === 1 ? bindings[0] : bindings);
+        assert.ok(values.length <= 999);
+        statements++;
+        return runAsync(sql, values);
+      },
+    };
+
+    const syncedAt = '2026-11-12T12:00:00.000Z';
+    const nextSync = '2026-11-12T13:00:00.000Z';
+    const products = Array.from({ length: 1001 }, (_, index) => ({
+      id: index + 1,
+      storeId: 7,
+      barcode: String(20000 + index),
+      barcodes: [String(20000 + index), String(30000 + index)],
+      description: 'Produto ' + (index + 1),
+      activeStatus: true,
+      decimalAllowed: true,
+      temperature: -8,
+      syncedAt,
+      updatedAt: syncedAt,
+    }));
+    const duplicate = {
+      ...products[0]!,
+      barcodes: [' 40 000 ', '40000'],
+    };
+
+    await writeCatalogProductBatchInExecutor(executor, 8, [{
+      ...products[0]!,
+      storeId: 8,
+    }]);
+    await writeCatalogProductBatchInExecutor(executor, 7, [...products, duplicate]);
+    assert.ok(statements < 50);
+    assert.deepEqual(
+      (await executor.getAllAsync<{ barcode: string }>(
+        'SELECT barcode FROM catalog_product_barcodes WHERE store_id = 7 AND product_id = 1 ORDER BY barcode',
+      )).map((row) => row.barcode),
+      ['20000', '40000'],
+    );
+
+    const refreshed = products.slice(0, -1).map((product) => ({
+      ...product,
+      barcodes: [],
+      syncedAt: nextSync,
+      updatedAt: nextSync,
+    }));
+    await executor.runAsync(
+      'INSERT INTO catalog_product_barcodes (store_id, product_id, barcode) VALUES (7, 9999, ?)',
+      ['orphan-from-older-sync'],
+    );
+    await writeCatalogProductBatchInExecutor(executor, 7, refreshed);
+    await deleteStaleCatalogProductsInExecutor(executor, 7, nextSync);
+
+    const product = await executor.getFirstAsync<{ temperature: number; quantity_scale: number }>(
+      'SELECT temperature, quantity_scale FROM catalog_products WHERE store_id = 7 AND id = 1',
+    );
+    assert.equal(product?.temperature, -8);
+    assert.equal(product?.quantity_scale, 3);
+    const remaining = await executor.getAllAsync<{ store_id: number; total: number }>(
+      'SELECT store_id, count(*) AS total FROM catalog_products GROUP BY store_id ORDER BY store_id',
+    );
+    assert.deepEqual(remaining.map((row) => [row.store_id, row.total]), [[7, 1000], [8, 1]]);
+    const aliases = await executor.getAllAsync<{ store_id: number; total: number }>(
+      'SELECT store_id, count(*) AS total FROM catalog_product_barcodes GROUP BY store_id ORDER BY store_id',
+    );
+    assert.deepEqual(aliases.map((row) => [row.store_id, row.total]), [[7, 1000], [8, 2]]);
+  } finally {
+    sqlite.close();
+  }
+});
 
 test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta ou outbox', async () => {
   const sqlite = new DatabaseSync(':memory:');
@@ -158,11 +251,11 @@ test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta
       product.updatedAt,
     ],
   );
-  await replaceCatalogProductBarcodesInExecutor(executor, product);
-  await replaceCatalogProductBarcodesInExecutor(executor, {
+  await replaceCatalogProductBarcodesInExecutor(executor, product.storeId, [product]);
+  await replaceCatalogProductBarcodesInExecutor(executor, product.storeId, [{
     ...product,
     barcodes: [...product.barcodes].reverse(),
-  });
+  }]);
 
   const lookups = new Map<string, CatalogProductRow>();
   for (const barcode of ['7891203063311', '7891203069702']) {
@@ -207,10 +300,10 @@ test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta
     ['7891203063311', '7891203069702'],
   );
 
-  await replaceCatalogProductBarcodesInExecutor(executor, {
+  await replaceCatalogProductBarcodesInExecutor(executor, product.storeId, [{
     ...product,
     barcodes: ['7891203063311'],
-  });
+  }]);
   const removedAliasQuery = buildCatalogProductExactBarcodeQuery(7, '7891203069702');
   assert.deepEqual(
     await executor.getAllAsync<CatalogProductRow>(
@@ -219,14 +312,14 @@ test('os dois codigos localizam o produto 10818 sem multiplicar catalogo, coleta
     ),
     [],
   );
-  await replaceCatalogProductBarcodesInExecutor(executor, product);
+  await replaceCatalogProductBarcodesInExecutor(executor, product.storeId, [product]);
 
   const storedBarcode = '70847033301';
   const cameraBarcode = '0070847033301';
-  await replaceCatalogProductBarcodesInExecutor(executor, {
+  await replaceCatalogProductBarcodesInExecutor(executor, product.storeId, [{
     ...product,
     barcodes: [...product.barcodes, storedBarcode],
-  });
+  }]);
 
   assert.deepEqual(buildBarcodeLookupCandidates(cameraBarcode), [
     cameraBarcode,
@@ -520,8 +613,7 @@ test('todas as rotinas implementadas usam o resolvedor compartilhado e preservam
     'database/repositories/catalog-products.repository.ts',
   );
   assert.match(catalogSync, /barcodes:\s*item\.barcodes/);
-  assert.match(catalogRepository, /replaceCatalogProductBarcodesInExecutor\(/);
-  assert.match(catalogRepository, /ON CONFLICT\(store_id, id\) DO UPDATE SET/);
+  assert.match(catalogRepository, /writeCatalogProductBatchInExecutor\(/);
 });
 
 test('producao pesquisa pelos aliases sem alterar a identidade da selecao ou do evento', () => {

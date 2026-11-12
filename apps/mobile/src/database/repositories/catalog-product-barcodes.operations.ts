@@ -25,29 +25,36 @@ function normalizeProductBarcodes(product: CatalogProductUpsertInput): string[] 
     );
 }
 
+// Bound the number of variables per statement for SQLite builds with a 999-variable limit.
+const PRODUCTS_PER_DELETE = 998;
+const BARCODES_PER_INSERT = 333;
+
 export async function replaceCatalogProductBarcodesInExecutor(
   executor: DatabaseExecutor,
-  product: CatalogProductUpsertInput,
+  storeId: number,
+  products: readonly CatalogProductUpsertInput[],
 ): Promise<void> {
-  await executor.runAsync(
-    `
-      DELETE FROM catalog_product_barcodes
-      WHERE store_id = ? AND product_id = ?
-    `,
-    [product.storeId, product.id],
-  );
+  for (let offset = 0; offset < products.length; offset += PRODUCTS_PER_DELETE) {
+    const ids = products.slice(offset, offset + PRODUCTS_PER_DELETE).map((product) => product.id);
+    const placeholders = ids.map(() => '?').join(', ');
+    await executor.runAsync(
+      `DELETE FROM catalog_product_barcodes WHERE store_id = ? AND product_id IN (${placeholders})`,
+      [storeId, ...ids],
+    );
+  }
 
-  for (const barcode of normalizeProductBarcodes(product)) {
+  const rows = products.flatMap((product) =>
+    normalizeProductBarcodes(product).map((barcode) => [storeId, product.id, barcode]),
+  );
+  for (let offset = 0; offset < rows.length; offset += BARCODES_PER_INSERT) {
+    const chunk = rows.slice(offset, offset + BARCODES_PER_INSERT);
+    const groups = chunk.map(() => '(?, ?, ?)').join(', ');
     await executor.runAsync(
       `
-        INSERT OR IGNORE INTO catalog_product_barcodes (
-          store_id,
-          product_id,
-          barcode
-        )
-        VALUES (?, ?, ?)
+        INSERT OR IGNORE INTO catalog_product_barcodes (store_id, product_id, barcode)
+        VALUES ${groups}
       `,
-      [product.storeId, product.id, barcode],
+      chunk.flat(),
     );
   }
 }

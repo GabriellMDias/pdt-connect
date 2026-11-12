@@ -17,7 +17,7 @@ test('temperatura máxima percorre o catálogo existente até o produto local', 
     'features/shared/products/services/product-catalog-sync.ts',
   );
   const repositorySource = readSource(
-    'database/repositories/catalog-products.repository.ts',
+    'database/repositories/catalog-product-write.operations.ts',
   );
   const localMapperSource = readSource(
     'features/shared/products/data/product-catalog-db.ts',

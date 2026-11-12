@@ -5,12 +5,15 @@ import type {
   CatalogProductUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
+import {
+  deleteStaleCatalogProductsInExecutor,
+  writeCatalogProductBatchInExecutor,
+} from '@/src/database/repositories/catalog-product-write.operations';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 import {
   buildCatalogProductBarcodesByProductIdsQuery,
   buildCatalogProductExactBarcodeQuery,
   listCatalogProductsByBarcodeLookupInExecutor,
-  replaceCatalogProductBarcodesInExecutor,
   searchCatalogProductsInExecutor,
 } from '@/src/database/repositories/catalog-product-barcodes.operations';
 
@@ -28,6 +31,10 @@ export async function replaceCatalogProductsForStore(
     onBatchCommitted?: (processed: number, total: number) => void | Promise<void>;
   },
 ): Promise<void> {
+  if (products.some((product) => product.storeId !== storeId)) {
+    throw new Error('O catálogo retornado pertence a outra loja.');
+  }
+
   const executor = await resolveExecutor();
   const batchSize = Math.max(1, options?.batchSize ?? 500);
   const syncedAt = options?.syncedAt ?? products[0]?.syncedAt ?? new Date().toISOString();
@@ -36,75 +43,7 @@ export async function replaceCatalogProductsForStore(
     await options?.beforeBatch?.();
     const batch = products.slice(offset, offset + batchSize);
     await runInTransaction(executor, async (transaction) => {
-      for (const product of batch) {
-        await transaction.runAsync(
-        `
-          INSERT INTO catalog_products (
-            id,
-            store_id,
-            barcode,
-            description,
-            package_quantity,
-            packaging_type_id,
-            packaging_description,
-            shelf_code,
-            active_status,
-            decimal_allowed,
-            quantity_scale,
-            sale_price,
-            stock_quantity,
-            exchange_quantity,
-            average_cost_with_tax,
-            gross_weight,
-            temperature,
-            synced_at,
-            updated_at
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(store_id, id) DO UPDATE SET
-            barcode = excluded.barcode,
-            description = excluded.description,
-            package_quantity = excluded.package_quantity,
-            packaging_type_id = excluded.packaging_type_id,
-            packaging_description = excluded.packaging_description,
-            shelf_code = excluded.shelf_code,
-            active_status = excluded.active_status,
-            decimal_allowed = excluded.decimal_allowed,
-            quantity_scale = excluded.quantity_scale,
-            sale_price = excluded.sale_price,
-            stock_quantity = excluded.stock_quantity,
-            exchange_quantity = excluded.exchange_quantity,
-            average_cost_with_tax = excluded.average_cost_with_tax,
-            gross_weight = excluded.gross_weight,
-            temperature = excluded.temperature,
-            synced_at = excluded.synced_at,
-            updated_at = excluded.updated_at
-        `,
-        [
-          product.id,
-          product.storeId,
-          product.barcode ?? null,
-          product.description,
-          product.packageQuantity ?? null,
-          product.packagingTypeId ?? null,
-          product.packagingDescription ?? null,
-          product.shelfCode ?? null,
-          product.activeStatus ? 1 : 0,
-          product.decimalAllowed ? 1 : 0,
-          product.quantityScale ?? (product.decimalAllowed ? 3 : 0),
-          product.salePrice ?? null,
-          product.stockQuantity ?? null,
-          product.exchangeQuantity ?? null,
-          product.averageCostWithTax ?? null,
-          product.grossWeight ?? null,
-          product.temperature ?? null,
-          product.syncedAt,
-          product.updatedAt,
-        ],
-        );
-
-        await replaceCatalogProductBarcodesInExecutor(transaction, product);
-      }
+      await writeCatalogProductBatchInExecutor(transaction, storeId, batch);
     });
     await options?.onBatchCommitted?.(
       Math.min(offset + batch.length, products.length),
@@ -114,10 +53,7 @@ export async function replaceCatalogProductsForStore(
 
   await options?.beforeBatch?.();
   await runInTransaction(executor, async (transaction) => {
-    await transaction.runAsync(
-      'DELETE FROM catalog_products WHERE store_id = ? AND synced_at <> ?',
-      [storeId, syncedAt],
-    );
+    await deleteStaleCatalogProductsInExecutor(transaction, storeId, syncedAt);
   });
 }
 
