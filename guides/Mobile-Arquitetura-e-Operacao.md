@@ -11,7 +11,7 @@ Hoje o app novo ja entrega:
 - autenticacao online/offline e bootstrap local de sessao
 - sincronizacao de conta, lojas e permissoes
 - catalogos locais por loja e por dominio operacional
-- captura local e transmissao para `ruptura`, `troca`, `consumo`, `producao` e `balanco`
+- captura local e transmissao para `ruptura`, `troca`, `consumo`, `quebra`, `perda`, `producao`, `balanco` e conferencias de nota fiscal
 - home nova com favoritos, configuracoes do usuario, update do app e utilitarios de suporte/dev
 
 Itens ainda nao migrados aparecem como placeholder na home. Eles devem ser tratados como backlog de produto, nao como documentacao paralela em `guides/`.
@@ -26,7 +26,7 @@ Itens ainda nao migrados aparecem como placeholder na home. Eles devem ser trata
 
 - Consumir exclusivamente `apps/api`. Nao usar `apps/mobile_old/mobile_backend`.
 - Preservar o comportamento funcional ja consolidado no app novo e no legado quando ele ainda for valido.
-- Tratar `apps/mobile_old` como referencia funcional, nao como referencia arquitetural.
+- Consultar o legado como referencia funcional quando houver acesso a uma copia. O codigo legado fica fora do conteudo versionado do monorepo.
 - Manter a persistencia local em SQLite com migrations incrementais e manuais.
 - Centralizar transmissao em outbox compartilhada, sem replicar logica de transporte tela a tela.
 - Evitar mudancas invasivas no banco do VRMaster.
@@ -221,6 +221,8 @@ A regra pratica e: nova rotina deve entrar primeiro nas camadas compartilhadas; 
 - `ruptura`: coleta local + transmissao de eventos de ruptura
 - `troca`: coleta local + transmissao de itens de troca
 - `consumo`: coleta local + transmissao de itens de consumo
+- `quebra` e `perda`: coleta e transmissao de baixas com permissoes e eventos por rotina
+- `nota-fiscal-entrada` e `nota-fiscal-saida`: coleta e transmissao de conferencias de notas fiscais
 - `producao`: coleta local + transmissao de itens de producao
 - `balanco`: selecao de balanco, coleta local e transmissao de itens agrupados
 

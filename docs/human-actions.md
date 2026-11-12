@@ -1,0 +1,25 @@
+# Ações humanas
+
+Registre aqui decisões do mantenedor, configurações com acesso externo e validações que dependem de pessoas ou ambientes específicos. A fundação de engenharia pode seguir para revisão com as ações abaixo em aberto. Execute primeiro a preparação que estiver ao alcance da equipe.
+
+## H-01
+
+- [ ] **Política de checks no GitHub.** Pendente · administrador do repositório.
+- Quando a [etapa 4](implementation-plan.md) tiver checks estáveis em PR, definir quais serão obrigatórios em `main` e se uma automação de dependências poderá abrir PRs. Encerrar com a decisão e a verificação das regras efetivas do GitHub.
+
+## H-02
+
+- [ ] **Público e acesso do portal.** Pendente · mantenedor do PDT Connect.
+- Antes de ampliar o piloto local da [etapa 5](implementation-plan.md), decidir quem pode acessar o portal, se haverá hospedagem interna e se o escopo inclui chamadas à API. Encerrar com o escopo registrado e a verificação de acesso e isolamento do build.
+
+## H-03
+
+- [ ] **Ambiente e aparelhos para homologação.** Condicional · mantenedor e operação.
+- Quando um teste da [etapa 6](implementation-plan.md) exigir dependências representativas, indicar o ambiente isolado, os dados permitidos e a disponibilidade de coletor e Android TV. Encerrar com os cenários executados e suas evidências, incluindo recuperação ou upgrade quando aplicável.
+
+## H-04
+
+- [ ] **Destino e retenção de diagnósticos.** Condicional · mantenedor e operação.
+- Se a [etapa 6](implementation-plan.md) propuser enviar telemetria a outro sistema, decidir destino, responsáveis, permissões de acesso e retenção. Encerrar com a decisão e evidência de que o sinal recebido exclui segredos e dados pessoais desnecessários.
+
+Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

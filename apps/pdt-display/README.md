@@ -1,13 +1,15 @@
 # PDT Display
 
-Aplicativo Android TV/Google TV do monorepo PDT Connect. A implementação atual
-cobre o primeiro acesso, a vinculação por código, a persistência segura da
-credencial, o heartbeat e o cache local da configuração administrativa do
-Display.
+Aplicativo Android TV/Google TV do monorepo PDT Connect. Vincula-se por código,
+mantém a credencial e a configuração do dispositivo e reproduz playlists,
+mídia e listagens de produtos com cache local.
+
+Consulte as [instruções do app](AGENTS.md) para contribuir e o [guia de releases](../../guides/pdt-display-releases.md)
+para assinatura, publicação e atualização nas TVs.
 
 ## Requisitos locais
 
-- Node.js 20.19 ou superior
+- Node.js compatível com o lockfile (mínimo de 20.19.4 na linha 20)
 - Android Studio Iguana ou superior
 - JDK 17 ou superior (o JBR incluído no Android Studio é suficiente)
 - Android SDK com uma imagem Android TV ou Google TV API 31 ou superior
@@ -68,7 +70,7 @@ npm.cmd run pdt-display:build:android
 O build debug fica no projeto Android gerado em
 `apps/pdt-display/android/app/build/outputs/apk/debug/app-debug.apk`.
 
-## Arquitetura inicial
+## Arquitetura
 
 - Expo SDK 54, alinhado com `apps/mobile`.
 - React 19.1 e `react-native-tvos` na linha `0.81-stable`.
