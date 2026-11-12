@@ -1,0 +1,13 @@
+// CMake may embed absolute source paths in object paths on Windows.
+if (System.getProperty("os.name").startsWith("Windows")) {
+    subprojects { project ->
+        ["com.android.application", "com.android.library"].each { pluginId ->
+            project.pluginManager.withPlugin(pluginId) {
+                project.androidComponents.finalizeDsl { android ->
+                    android.externalNativeBuild.cmake.buildStagingDirectory =
+                        rootProject.file(".cxx/${project.name}")
+                }
+            }
+        }
+    }
+}
