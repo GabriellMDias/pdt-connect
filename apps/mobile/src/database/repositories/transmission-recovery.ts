@@ -2,7 +2,11 @@ import type {
   DatabaseExecutor,
   TransmissionJobRow,
 } from '@/src/database/types';
-import { recoverAbandonedSyncOutboxEventsInExecutor } from '@/src/database/repositories/sync-outbox-operations';
+import {
+  OUTBOX_AUTOMATIC_ALLOWED_SQL,
+  OUTBOX_RETRY_ALLOWED_SQL,
+  recoverAbandonedSyncOutboxEventsInExecutor,
+} from '@/src/database/repositories/sync-outbox-operations';
 import {
   calculateTransmissionProgress,
   resolveTransmissionTerminalStatus,
@@ -106,6 +110,8 @@ async function hasEligibleUnattachedEvent(
       FROM sync_outbox_events outbox
       WHERE outbox.status IN ('pending', 'failed')
         AND (outbox.next_attempt_at IS NULL OR outbox.next_attempt_at <= ?)
+        AND ${OUTBOX_RETRY_ALLOWED_SQL}
+        AND ${OUTBOX_AUTOMATIC_ALLOWED_SQL}
         AND NOT EXISTS (
           SELECT 1
           FROM transmission_job_items item

@@ -14,6 +14,8 @@ export const MOBILE_SYNC_LOG_ROUTINE_TYPES = [
   'ruptura',
   'troca',
   'consumo',
+  'quebra',
+  'perda',
   'producao',
   'balanco',
   'outro',

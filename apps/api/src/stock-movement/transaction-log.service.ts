@@ -39,7 +39,7 @@ export class TransactionLogService {
           $5,
           CURRENT_TIMESTAMP,
           $6,
-          CURRENT_DATE,
+          COALESCE($11::date, CURRENT_DATE),
           $7,
           COALESCE($10, (SELECT versao FROM versao WHERE id_programa = 0 LIMIT 1), 'MOBILE'),
           $8,
@@ -57,6 +57,7 @@ export class TransactionLogService {
         referenceId,
         input.alteracao === undefined ? "" : input.alteracao,
         input.version ?? null,
+        input.movementDate ?? null,
       ],
     );
   }

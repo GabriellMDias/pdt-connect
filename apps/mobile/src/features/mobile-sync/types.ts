@@ -42,6 +42,8 @@ export type MobileSyncCatalogDomain =
   | 'stock.products'
   | 'exchange.reasons'
   | 'consumption.reasons'
+  | 'breakage.reasons'
+  | 'loss.reasons'
   | 'production.recipes'
   | 'balance.headers';
 
@@ -124,7 +126,7 @@ export type RemoteExchangeReasonCatalogResponse = {
 };
 
 export type RemoteConsumptionReasonCatalogResponse = {
-  domain: 'consumption.reasons';
+  domain: 'consumption.reasons' | 'breakage.reasons' | 'loss.reasons';
   storeId: number;
   syncedAt: string;
   cursor: string | null;

@@ -2,6 +2,8 @@ export type MobileSyncLogRoutineType =
   | "ruptura"
   | "troca"
   | "consumo"
+  | "quebra"
+  | "perda"
   | "producao"
   | "balanco"
   | "outro";

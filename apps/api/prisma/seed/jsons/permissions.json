@@ -68,6 +68,16 @@
     "label": "Estornar Consumo de Estoque",
     "useStorePermission": true
   },
+  {
+    "code": "stock-breakage:lancar",
+    "label": "Lançar Quebra de Estoque",
+    "useStorePermission": true
+  },
+  {
+    "code": "stock-loss:lancar",
+    "label": "Lançar Perda de Estoque",
+    "useStorePermission": true
+  },
   { "code": "dbScripts:consultar", "label": "Consultar Ações Agendadas" },
   { "code": "dbScripts:incluir", "label": "Incluir Ações Agendadas" },
   { "code": "dbScripts:editar", "label": "Editar Ações Agendadas" },

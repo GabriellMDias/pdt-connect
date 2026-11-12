@@ -34,7 +34,7 @@ import type {
 const CONSUMPTION_EVENT_TYPE = 'consumption.item.recorded';
 const CONSUMPTION_SCHEMA_VERSION = 1;
 
-function mapConsumptionReason(row: ConsumptionReasonRow): LocalConsumptionReason {
+export function mapConsumptionReason(row: ConsumptionReasonRow): LocalConsumptionReason {
   return {
     id: row.id,
     description: row.description,
@@ -64,7 +64,7 @@ function resolveSyncStatus(row: ConsumptionEntryListRow): LocalConsumoEntry['syn
   return 'pending';
 }
 
-function mapConsumptionEntry(row: ConsumptionEntryListRow): LocalConsumoEntry {
+export function mapConsumptionEntry(row: ConsumptionEntryListRow): LocalConsumoEntry {
   const signedQuantity = row.movement_type === 'add' ? row.total_quantity : -row.total_quantity;
 
   return {

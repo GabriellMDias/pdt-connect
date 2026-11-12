@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BalancoService } from '../adm/balanco/balanco.service';
 import { ConsumoService } from '../adm/consumo/consumo.service';
+import { StockWriteOffService } from '../adm/stock-write-off/stock-write-off.service';
 import { ProducaoService } from '../adm/producao/producao.service';
 import { TrocaService } from '../adm/troca/troca.service';
 import { MobileSyncCatalogService } from './mobile-sync.catalog.service';
@@ -14,6 +15,10 @@ describe('MobileSyncCatalogService', () => {
     listReasonsForMobile: jest.fn(),
   };
   const consumoServiceMock = {
+    listReasonsForMobile: jest.fn(),
+  };
+  const writeOffServiceMock = {
+    assertStorePermission: jest.fn(),
     listReasonsForMobile: jest.fn(),
   };
   const balancoServiceMock = {
@@ -31,6 +36,7 @@ describe('MobileSyncCatalogService', () => {
         MobileSyncCatalogService,
         { provide: TrocaService, useValue: trocaServiceMock },
         { provide: ConsumoService, useValue: consumoServiceMock },
+        { provide: StockWriteOffService, useValue: writeOffServiceMock },
         { provide: BalancoService, useValue: balancoServiceMock },
         { provide: ProducaoService, useValue: producaoServiceMock },
       ],
@@ -124,6 +130,19 @@ describe('MobileSyncCatalogService', () => {
         { domain: 'unsupported.domain' as never, storeId: 5 },
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it.each(['breakage', 'loss'] as const)('consulta motivos de %s com a permissão da loja', async (routine) => {
+    writeOffServiceMock.listReasonsForMobile.mockResolvedValue([
+      { id: 1, description: 'Avaria', activeStatus: true },
+    ]);
+    const response = await service.pullCatalog(
+      { id: 1, email: 'user@test.com', permissions: [], codigoUsuarioVrMaster: 501 },
+      { domain: `${routine}.reasons`, storeId: 5 },
+    );
+    expect(writeOffServiceMock.assertStorePermission).toHaveBeenCalledWith(routine, 1, 5);
+    expect(writeOffServiceMock.listReasonsForMobile).toHaveBeenCalledWith(routine);
+    expect(response).toMatchObject({ domain: `${routine}.reasons`, storeId: 5, total: 1 });
   });
 
   it('deve retornar o catalogo de receitas de producao', async () => {

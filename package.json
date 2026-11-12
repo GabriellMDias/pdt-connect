@@ -1,9 +1,9 @@
 {
   "name": "pdt-monorepo",
   "private": true,
-  "version": "2.7.3",
+  "version": "2.8.0",
   "mobile": {
-    "androidVersionCode": 10213
+    "androidVersionCode": 10214
   },
   "display": {
     "androidVersionCode": 7

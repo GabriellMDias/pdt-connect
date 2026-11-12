@@ -1,3 +1,4 @@
+import { deleteOperationalHistoryInExecutor } from '@/src/database/repositories/operational-history-removal';
 import type {
   ConsumptionEntryInsertInput,
   ConsumptionEntryListRow,
@@ -242,11 +243,9 @@ export async function getConsumptionSignedBalanceByProductAndReason(payload: {
 
 export async function deleteConsumptionEntryWithOutboxByEventId(eventId: string): Promise<void> {
   const db = await getReadyDatabase();
-
-  await runInTransaction(db, async (transaction) => {
-    await transaction.runAsync('DELETE FROM consumption_entries WHERE event_id = ?', [eventId]);
-    await transaction.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
-  });
+  await runInTransaction(db, (transaction) =>
+    deleteOperationalHistoryInExecutor(transaction, 'consumption_entries', [eventId]),
+  );
 }
 
 export async function getConsumptionEntryByEventId(

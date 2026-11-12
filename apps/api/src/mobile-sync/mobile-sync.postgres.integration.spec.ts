@@ -1,11 +1,15 @@
 import { Pool, type PoolClient } from 'pg';
 import { BalancoService } from 'src/adm/balanco/balanco.service';
 import { NotaFiscalSaidaService } from 'src/adm/nota-fiscal-saida/nota-fiscal-saida.service';
+import { StockWriteOffService } from 'src/adm/stock-write-off/stock-write-off.service';
 import { TrocaService } from 'src/adm/troca/troca.service';
 import { PgService } from 'src/db/pg/pg.service';
 import { StockMovementService } from 'src/stock-movement/stock-movement.service';
+import { StockFreezeResolverService } from 'src/stock-movement/stock-freeze-resolver.service';
+import { ProductAssociationResolverService } from 'src/stock-movement/product-association-resolver.service';
 import { TransactionLogService } from 'src/stock-movement/transaction-log.service';
 import { BalanceItemRecordedProcessor } from './processors/balance-item-recorded.processor';
+import { StockWriteOffItemRecordedProcessor } from './processors/stock-write-off-item-recorded.processor';
 import { OutgoingInvoiceConferenceSubmittedProcessor } from './processors/outgoing-invoice-conference-submitted.processor';
 import { MobileSyncService } from './mobile-sync.service';
 import { MobileSyncReceiptsRepository } from './mobile-sync.receipts.repository';
@@ -50,6 +54,35 @@ function balanceEvent(index: number, signedQuantity = 1, productId = 191) {
       totalQuantity: Math.abs(signedQuantity),
       signedQuantity,
     },
+  };
+}
+
+function breakageEvent(index: number, movementType: 'add' | 'remove', dependsOnEventIds: string[] = []) {
+  return {
+    ...balanceEvent(index),
+    eventType: 'breakage.item.recorded',
+    aggregateType: 'breakage_entry',
+    aggregateKey: 'breakage:1:191:2026-02-04:1',
+    deviceId: 'breakage-fixture',
+    payload: {
+      productId: 191,
+      reasonId: 1,
+      movementDate: '2026-02-04',
+      movementType,
+      quantityInput: 1,
+      packageCount: 1,
+      observation: 'TESTE',
+      dependsOnEventIds,
+    },
+  };
+}
+
+function lossEvent(index: number, movementType: 'add' | 'remove', dependsOnEventIds: string[] = []) {
+  return {
+    ...breakageEvent(index, movementType, dependsOnEventIds),
+    eventType: 'loss.item.recorded',
+    aggregateType: 'loss_entry',
+    aggregateKey: 'loss:1:191:2026-02-04:1',
   };
 }
 
@@ -275,9 +308,18 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
     const outgoingInvoice = new NotaFiscalSaidaService(pg, transactionLog);
     const outgoingInvoiceProcessor =
       new OutgoingInvoiceConferenceSubmittedProcessor(outgoingInvoice);
+    const writeOff = new StockWriteOffService(
+      pg,
+      { userPermission: { findFirst: async ({ where }) =>
+        where.userId === 10 && where.OR[1].storeId === 1 ? { id: 1 } : null,
+      } } as never,
+      new StockMovementService(new StockFreezeResolverService(), new ProductAssociationResolverService()),
+      transactionLog,
+    );
     const processors: MobileSyncEventProcessor[] = [
       balanceProcessor,
       outgoingInvoiceProcessor,
+      new StockWriteOffItemRecordedProcessor(writeOff),
     ];
     const receipts = new MobileSyncReceiptsRepository(pg, {} as never);
     service = new MobileSyncService(
@@ -292,6 +334,235 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
 
   afterAll(async () => {
     await pool.end();
+  });
+
+  describe('Quebra e Perda', () => {
+    beforeEach(async () => {
+      await pool.query(`
+        CREATE SCHEMA IF NOT EXISTS contabilidade;
+        DROP TABLE IF EXISTS contabilidade.integracao, contabilidade.grupoeconomicoloja;
+        CREATE TABLE contabilidade.integracao (data date, fiscal boolean);
+        CREATE TABLE contabilidade.grupoeconomicoloja (id_loja integer, id_grupoeconomico integer);
+        ALTER TABLE produto ADD COLUMN id_tipoembalagem integer DEFAULT 1,
+          ADD COLUMN permitequebra boolean DEFAULT true, ADD COLUMN permiteperda boolean DEFAULT true,
+          ADD COLUMN id_tipopiscofinscredito integer DEFAULT 19;
+        ALTER TABLE produtocomplemento ADD COLUMN valoripi numeric DEFAULT 0,
+          ADD COLUMN valoricmssubstituicao numeric DEFAULT 0, ADD COLUMN id_aliquotacredito integer,
+          ADD COLUMN id_tipopiscofinscredito integer;
+        CREATE TABLE tipomotivoquebra (id integer, descricao text, id_situacaocadastro integer, emitenota boolean);
+        CREATE TABLE tipomotivoperda (LIKE tipomotivoquebra);
+        CREATE TABLE dataprocessamento (id_loja integer, data date);
+        CREATE TABLE parametro (id integer, descricao text);
+        CREATE TABLE parametrovalor (id_parametro integer, id_loja integer, valor text);
+        CREATE TABLE associado (id integer, id_produto integer, qtdembalagem numeric);
+        CREATE TABLE associadoitem (id integer, id_associado integer, id_produto integer,
+          qtdembalagem numeric, percentualcustoestoque numeric, aplicaestoque boolean);
+        CREATE TABLE kit (id_produto integer);
+        CREATE TABLE produtocongelado (id_loja integer, id_produto integer);
+        CREATE TABLE loja (id integer, id_fornecedor integer);
+        CREATE TABLE fornecedor (id integer, id_estado integer);
+        CREATE TABLE produtoaliquota (id_produto integer, id_estado integer,
+          id_aliquotacredito integer, id_aliquotacreditocusto integer);
+        CREATE TABLE produtopiscofins (id_produto integer, id_grupoeconomico integer, id_piscofinscredito integer);
+        CREATE TABLE aliquota (id integer, porcentagemfinal numeric);
+        CREATE TABLE tipopiscofins (id integer, valorpis numeric, valorcofins numeric);
+        CREATE TABLE quebra (
+          id serial PRIMARY KEY, id_loja integer, id_produto integer, data date,
+          id_tipomotivoquebra integer, quantidade numeric(12,3), observacao text, emitenota boolean,
+          custocomimposto numeric, custosemimposto numeric, customediocomimposto numeric,
+          customediosemimposto numeric, id_tipopiscofins integer, id_aliquota integer,
+          valoripi numeric, valoricmssubstituicao numeric, valorbasepiscofins numeric(11,4),
+          valorpis numeric(11,4), valorcofins numeric(11,4), id_notasaida bigint
+        );
+        CREATE TABLE perda (LIKE quebra INCLUDING ALL);
+        ALTER TABLE perda ALTER COLUMN id DROP DEFAULT;
+        ALTER TABLE perda ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY;
+        ALTER TABLE perda RENAME COLUMN id_tipomotivoquebra TO id_tipomotivoperda;
+        CREATE TABLE perdanotasaidaquantidadelancada (
+          id_perda integer REFERENCES perda(id), id_notasaida integer, quantidadelancada numeric
+        );
+        INSERT INTO tipomotivoquebra VALUES (1, 'Motivo de auditoria', 1, true);
+        INSERT INTO tipomotivoperda VALUES (1, 'Motivo de perda', 1, true);
+        INSERT INTO dataprocessamento VALUES (1, '2026-02-05');
+        INSERT INTO parametro VALUES (16, 'Estoque Congelado');
+        INSERT INTO parametrovalor VALUES
+          (16,1,'false'), (217,1,'true'), (322,1,'30'), (510,1,'true'), (511,1,'true'),
+          (711,1,'16/03/2017'), (712,1,'01/05/2023');
+        INSERT INTO loja VALUES (1, 1);
+        INSERT INTO fornecedor VALUES (1, 35);
+        INSERT INTO produtoaliquota VALUES (191, 35, 6, 6);
+        INSERT INTO aliquota VALUES (6, 0);
+        INSERT INTO tipopiscofins VALUES (19, 0, 0);
+      `);
+    });
+
+    it('Perda usa tipo 20 e formulário 8 e recalcula tributos da linha existente apenas ao adicionar', async () => {
+      const first = lossEvent(120, 'add');
+      expect((await service.pushEvents(user, { events: [first] })).summary.processed).toBe(1);
+      await pool.query(`
+        UPDATE produtocomplemento SET customediocomimposto = 99 WHERE id_produto = 191;
+        UPDATE aliquota SET porcentagemfinal = 12 WHERE id = 6;
+        UPDATE tipopiscofins SET valorpis = 1.65, valorcofins = 7.60 WHERE id = 19;
+      `);
+      const second = lossEvent(121, 'add');
+      expect((await service.pushEvents(user, { events: [second] })).summary.processed).toBe(1);
+      expect((await service.pushEvents(user, { events: [second] })).summary.duplicates).toBe(1);
+      const readLoss = () => pool.query(`
+        SELECT quantidade, customediocomimposto, valorbasepiscofins, valorpis, valorcofins, data::text FROM perda
+      `);
+      const calculated = { quantidade: 2, customediocomimposto: 6, valorbasepiscofins: 5.28,
+        valorpis: 0.0871, valorcofins: 0.4013, data: '2026-02-04' };
+      expect((await readLoss()).rows).toEqual([calculated]);
+      await pool.query('UPDATE tipopiscofins SET valorpis = 0, valorcofins = 0 WHERE id = 19');
+      expect((await service.pushEvents(user, { events: [lossEvent(122, 'remove', [second.eventId])] })).summary.processed).toBe(1);
+      expect((await readLoss()).rows).toEqual([{ ...calculated, quantidade: 1 }]);
+      expect((await pool.query(`
+        SELECT id_tipomovimentacao, id_tipoentradasaida, estoqueatual, datamovimento::text
+        FROM logestoque ORDER BY id
+      `)).rows).toEqual([
+        { id_tipomovimentacao: 20, id_tipoentradasaida: 1, estoqueatual: 99, datamovimento: '2026-02-04' },
+        { id_tipomovimentacao: 20, id_tipoentradasaida: 1, estoqueatual: 98, datamovimento: '2026-02-04' },
+        { id_tipomovimentacao: 20, id_tipoentradasaida: 0, estoqueatual: 99, datamovimento: '2026-02-04' },
+      ]);
+      expect((await pool.query(`
+        SELECT DISTINCT id_formulario, id_referencia, datamovimento::text FROM logtransacao
+      `)).rows).toEqual([{ id_formulario: 8, id_referencia: 0, datamovimento: '2026-02-04' }]);
+      expect((await pool.query('SELECT COUNT(*) AS total FROM quebra')).rows[0].total).toBe(0);
+    });
+
+    it('Perda protege lançamento com nota parcial e aplica a conversão do associado', async () => {
+      await pool.query(`
+        INSERT INTO associado VALUES (1, 191, 2);
+        INSERT INTO associadoitem VALUES (1, 1, 192, 1, 0, true);
+      `);
+      expect((await service.pushEvents(user, { events: [lossEvent(123, 'add')] })).summary.processed).toBe(1);
+      const note = await pool.connect();
+      let transactionOpen = false;
+      try {
+        await note.query('BEGIN');
+        transactionOpen = true;
+        await note.query('INSERT INTO perdanotasaidaquantidadelancada SELECT id, 123, 0.5 FROM perda');
+        const removal = service.pushEvents(user, { events: [lossEvent(124, 'remove')] });
+        let waitingOnNote = false;
+        for (let attempt = 0; attempt < 100 && !waitingOnNote; attempt++) {
+          waitingOnNote = (await pool.query(`
+            SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+              WHERE wait_event_type = 'Lock' AND query LIKE '%FROM public.perda entry%') AS waiting
+          `)).rows[0].waiting;
+          if (!waitingOnNote) await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        await note.query('COMMIT');
+        transactionOpen = false;
+        expect(waitingOnNote).toBe(true);
+        expect((await removal).acknowledgements[0].errorMessage).toContain('vinculada a nota de saída');
+      } finally {
+        if (transactionOpen) await note.query('ROLLBACK');
+        note.release();
+      }
+      expect((await pool.query('SELECT id_produto, estoque FROM produtocomplemento ORDER BY id_produto')).rows)
+        .toEqual([{ id_produto: 191, estoque: 100 }, { id_produto: 192, estoque: 98 }]);
+      expect((await pool.query('SELECT id_produto, quantidade FROM perda')).rows)
+        .toEqual([{ id_produto: 191, quantidade: 1 }]);
+      expect((await pool.query('SELECT COUNT(*) AS total FROM logestoque')).rows[0].total).toBe(1);
+    });
+
+    it('Perda usa os parâmetros 154, 319 e 1002 e mantém saldo e estoque em caso de recusa', async () => {
+      await pool.query(`
+        UPDATE produtocomplemento SET estoque = 0 WHERE id_produto = 191;
+        INSERT INTO parametrovalor VALUES (154,1,'true'), (319,1,'0'), (1002,1,'false');
+      `);
+      const closedDate = await service.pushEvents(user, { events: [lossEvent(125, 'add')] });
+      expect(closedDate.acknowledgements[0].errorMessage).toContain('fora do período');
+      await pool.query("UPDATE parametrovalor SET valor = '90' WHERE id_parametro = 319");
+      const noStock = await service.pushEvents(user, { events: [lossEvent(126, 'add')] });
+      expect(noStock.acknowledgements[0].errorMessage).toContain('Estoque insuficiente');
+      await pool.query("UPDATE parametrovalor SET valor = 'true' WHERE id_parametro = 1002");
+      const onlyInvoice = await service.pushEvents(user, { events: [lossEvent(127, 'add')] });
+      expect(onlyInvoice.acknowledgements[0].errorMessage).toContain('exige lançamento pelo VRMaster');
+      expect((await pool.query('SELECT COUNT(*) AS total FROM perda')).rows[0].total).toBe(0);
+      expect((await pool.query('SELECT COUNT(*) AS total FROM logestoque')).rows[0].total).toBe(0);
+    });
+
+    it('registra adição e remoção na mesma data, deduplica e restaura o estoque', async () => {
+      const addition = breakageEvent(101, 'add');
+      const removal = breakageEvent(102, 'remove', [addition.eventId]);
+      const first = await service.pushEvents(user, { events: [removal] });
+      expect(first.acknowledgements[0].errorCode).toBe('breakage_waiting_for_addition');
+      expect((await service.pushEvents(user, { events: [addition] })).summary.processed).toBe(1);
+      const results = await service.pushEvents(user, { events: [addition, removal] });
+      expect(results.acknowledgements.map((ack) => ack.status)).toEqual(['duplicate', 'processed']);
+      expect((await pool.query('SELECT quantidade, emitenota, observacao, data::text FROM quebra')).rows)
+        .toEqual([{ quantidade: 0, emitenota: true, observacao: 'TESTE', data: '2026-02-04' }]);
+      expect((await pool.query(`
+        SELECT id_tipomovimentacao, id_tipoentradasaida, estoqueanterior, estoqueatual,
+          datamovimento::text FROM logestoque ORDER BY id
+      `)).rows).toEqual([
+        { id_tipomovimentacao: 29, id_tipoentradasaida: 1, estoqueanterior: 100, estoqueatual: 99, datamovimento: '2026-02-04' },
+        { id_tipomovimentacao: 29, id_tipoentradasaida: 0, estoqueanterior: 99, estoqueatual: 100, datamovimento: '2026-02-04' },
+      ]);
+      expect((await pool.query(`
+        SELECT DISTINCT id_formulario, id_referencia, id_usuario, datamovimento::text FROM logtransacao
+      `)).rows).toEqual([{ id_formulario: 18, id_referencia: 0, id_usuario: 501, datamovimento: '2026-02-04' }]);
+    });
+
+    it('aguarda todas as adições locais da remoção e propaga rejeição definitiva', async () => {
+      const first = breakageEvent(110, 'add');
+      const second = breakageEvent(111, 'add');
+      const removal = breakageEvent(112, 'remove', [first.eventId, second.eventId]);
+      expect((await service.pushEvents(user, { events: [second] })).summary.processed).toBe(1);
+      expect((await service.pushEvents(user, { events: [removal] })).acknowledgements[0].errorCode)
+        .toBe('breakage_waiting_for_addition');
+      const invalidAddition = { ...first, payload: { ...first.payload, quantityInput: 0.5 } };
+      expect((await service.pushEvents(user, { events: [invalidAddition] })).summary.permanentErrors).toBe(1);
+      expect((await service.pushEvents(user, { events: [removal] })).acknowledgements[0].errorCode)
+        .toBe('breakage_addition_rejected');
+      expect((await pool.query('SELECT quantidade FROM quebra')).rows[0].quantidade).toBe(1);
+    });
+
+    it('usa o produto associado no estoque e o produto coletado para acumular e calcular tributos', async () => {
+      await pool.query(`
+        INSERT INTO associado VALUES (1, 191, 2);
+        INSERT INTO associadoitem VALUES (1, 1, 192, 1, 0, true);
+        UPDATE aliquota SET porcentagemfinal = 12;
+        UPDATE tipopiscofins SET valorpis = 1.65, valorcofins = 7.60;
+        UPDATE produtocomplemento SET valoripi = 0.5, valoricmssubstituicao = 0.2 WHERE id_produto = 191;
+      `);
+      const results = await Promise.all([103, 104, 105].map((index) =>
+        service.pushEvents(user, { events: [breakageEvent(index, 'add')] }),
+      ));
+      expect(results.every((result) => result.acknowledgements[0].status === 'processed')).toBe(true);
+      expect((await pool.query('SELECT id_produto, estoque FROM produtocomplemento ORDER BY id_produto')).rows)
+        .toEqual([{ id_produto: 191, estoque: 100 }, { id_produto: 192, estoque: 94 }]);
+      expect((await pool.query(`
+        SELECT id_produto, quantidade, valorbasepiscofins, valorpis, valorcofins FROM quebra
+      `)).rows).toEqual([{ id_produto: 191, quantidade: 3, valorbasepiscofins: 5.78, valorpis: 0.0838, valorcofins: 0.3861 }]);
+    });
+
+    it('desfaz estoque e logs ao recusar saldo, nota vinculada e falha de auditoria', async () => {
+      const rejected = await service.pushEvents(user, { events: [breakageEvent(106, 'remove')] });
+      expect(rejected.acknowledgements[0].status).toBe('permanent_error');
+      expect((await service.pushEvents(user, { events: [breakageEvent(107, 'add')] })).summary.processed).toBe(1);
+      await pool.query('UPDATE quebra SET id_notasaida = 123');
+      expect((await service.pushEvents(user, { events: [breakageEvent(108, 'remove')] })).summary.permanentErrors).toBe(1);
+      await pool.query('UPDATE quebra SET id_notasaida = NULL; ALTER TABLE logtransacao ADD CHECK (id_formulario <> 18) NOT VALID;');
+      expect((await service.pushEvents(user, { events: [breakageEvent(109, 'remove')] })).summary.temporaryErrors).toBe(1);
+      expect((await pool.query('SELECT estoque FROM produtocomplemento WHERE id_produto = 191')).rows[0].estoque).toBe(99);
+      expect((await pool.query('SELECT quantidade FROM quebra')).rows[0].quantidade).toBe(1);
+      expect((await pool.query('SELECT count(*) AS total FROM logestoque')).rows[0].total).toBe(1);
+    });
+
+    it('recusa data fiscal fechada, loja fora da permissão e estoque congelado sem efeitos', async () => {
+      await pool.query("INSERT INTO contabilidade.integracao VALUES ('2026-02-04', true)");
+      const closed = await service.pushEvents(user, { events: [breakageEvent(113, 'add')] });
+      expect(closed.acknowledgements[0].errorMessage).toContain('integração fiscal');
+      const denied = await service.pushEvents(user, { events: [{ ...breakageEvent(114, 'add'), storeId: 2 }] });
+      expect(denied.acknowledgements[0].errorCode).toBe('breakage_store_forbidden');
+      await pool.query('DELETE FROM contabilidade.integracao; INSERT INTO produtocongelado VALUES (1, 191)');
+      const frozen = await service.pushEvents(user, { events: [breakageEvent(115, 'add')] });
+      expect(frozen.acknowledgements[0].status).toBe('temporary_error');
+      expect((await pool.query('SELECT COUNT(*) AS total FROM quebra')).rows[0].total).toBe(0);
+      expect((await pool.query('SELECT COUNT(*) AS total FROM logestoque')).rows[0].total).toBe(0);
+    });
   });
 
   it('duas requisições simultâneas do mesmo eventId produzem um receipt e um efeito', async () => {

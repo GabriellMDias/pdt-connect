@@ -132,6 +132,12 @@ function RootNavigation() {
         <Stack.Screen name="consumo" />
         <Stack.Screen name="consumo-collect" />
         <Stack.Screen name="consumo-scan" />
+        <Stack.Screen name="quebra" />
+        <Stack.Screen name="quebra-collect" />
+        <Stack.Screen name="quebra-scan" />
+        <Stack.Screen name="perda" />
+        <Stack.Screen name="perda-collect" />
+        <Stack.Screen name="perda-scan" />
         <Stack.Screen name="troca" />
         <Stack.Screen name="troca-collect" />
         <Stack.Screen name="troca-scan" />

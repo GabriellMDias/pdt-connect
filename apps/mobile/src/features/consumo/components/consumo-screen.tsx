@@ -32,6 +32,13 @@ import {
 import { ConsumoListItem } from '@/src/features/consumo/components/consumo-list-item';
 import { ConsumoReasonModal } from '@/src/features/consumo/components/consumo-reason-modal';
 import type { LocalConsumoEntry, LocalConsumptionReason } from '@/src/features/consumo/types';
+import {
+  countLocalWriteOffEntries,
+  listLocalWriteOffReasons,
+  listLocalWriteOffEntries,
+  removeLocalWriteOffEntry,
+} from '@/src/features/shared/stock-write-off/data/stock-write-off-db';
+import { STOCK_WRITE_OFFS, type StockWriteOffRoutine } from '@/src/features/shared/stock-write-off/constants';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
 
@@ -41,7 +48,11 @@ function deriveErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
-export function ConsumoScreen() {
+export function ConsumoScreen({ writeOffRoutine }: { writeOffRoutine?: StockWriteOffRoutine }) {
+  const writeOff = writeOffRoutine ? STOCK_WRITE_OFFS[writeOffRoutine] : null;
+  const title = writeOff?.label ?? 'Consumo';
+  const routine = writeOffRoutine ?? 'consumption';
+  const slug = writeOff?.slug ?? 'consumo';
   const router = useRouter();
   const theme = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -89,22 +100,18 @@ export function ConsumoScreen() {
       }
 
       try {
+        const scope = {
+          userId: currentUser.id,
+          storeId: currentStoreId,
+          search: currentSearchRef.current,
+        };
+        const page = { ...scope, limit: PAGE_SIZE, offset };
         const [nextEntries, nextTotalCount, nextReasons, nextCatalogLastSyncedAt] =
           await Promise.all([
-            listLocalConsumoEntries({
-              userId: currentUser.id,
-              storeId: currentStoreId,
-              search: currentSearchRef.current,
-              limit: PAGE_SIZE,
-              offset,
-            }),
-            countLocalConsumoEntries({
-              userId: currentUser.id,
-              storeId: currentStoreId,
-              search: currentSearchRef.current,
-            }),
+            writeOffRoutine ? listLocalWriteOffEntries(writeOffRoutine, page) : listLocalConsumoEntries(page),
+            writeOffRoutine ? countLocalWriteOffEntries(writeOffRoutine, scope) : countLocalConsumoEntries(scope),
             mode === 'reset'
-              ? listLocalConsumptionReasons()
+              ? (writeOffRoutine ? listLocalWriteOffReasons(writeOffRoutine) : listLocalConsumptionReasons())
               : Promise.resolve<LocalConsumptionReason[] | null>(null),
             mode === 'reset'
               ? getConsumoCatalogLastSyncedAt(currentUser.id, currentStoreId)
@@ -131,7 +138,7 @@ export function ConsumoScreen() {
         setIsLoadingMore(false);
       }
     },
-    [currentStoreId, currentUser],
+    [currentStoreId, currentUser, writeOffRoutine],
   );
 
   const resetAndReloadEntries = useCallback(async () => {
@@ -139,7 +146,7 @@ export function ConsumoScreen() {
     hasMoreRef.current = true;
     await loadEntriesPage('reset');
   }, [loadEntriesPage]);
-  useTransmissionDataRefresh('consumption', resetAndReloadEntries);
+  useTransmissionDataRefresh(routine, resetAndReloadEntries);
 
   useFocusEffect(
     useCallback(() => {
@@ -167,8 +174,8 @@ export function ConsumoScreen() {
       const result = await enqueuePendingSyncOutbox({
         userId: currentUser.id,
         storeId: currentStoreId,
-        eventTypePrefix: 'consumption.',
-        scope: 'consumption.push',
+        eventTypePrefix: `${routine}.`,
+        scope: `${routine}.push`,
         triggerSource,
         batchLimit: 100,
       });
@@ -178,7 +185,7 @@ export function ConsumoScreen() {
       if (result.eventCount === 0) {
         Alert.alert(
           'Sem pendências',
-          'Não há pendências de consumo para transmitir na loja atual.',
+          `Não há pendências de ${title.toLowerCase()} para transmitir na loja atual.`,
         );
         return;
       }
@@ -206,7 +213,7 @@ export function ConsumoScreen() {
     try {
       setIsExportingEntries(true);
       const result = await exportOperationalRoutineTxt({
-        routineKey: 'consumo',
+        routineKey: slug,
         userId: currentUser.id,
         storeId: currentStoreId,
       });
@@ -226,15 +233,17 @@ export function ConsumoScreen() {
     if (!currentStoreId) {
       Alert.alert(
         'Loja atual não definida',
-        'Sincronize o app e escolha a loja atual na Home ou em Configurações antes de lançar consumos.',
+        `Sincronize o app e escolha a loja atual na Home ou em Configurações antes de lançar ${title.toLowerCase()}.`,
       );
       return;
     }
 
     if (reasons.length === 0) {
       Alert.alert(
-        'Tipos indisponíveis',
-        'Não há tipos de consumo sincronizados para esta base local.',
+        writeOff ? 'Motivos indisponíveis' : 'Tipos indisponíveis',
+        writeOff
+          ? `Sincronize o app para receber os motivos de ${slug}.`
+          : 'Não há tipos de consumo sincronizados para esta base local.',
       );
       return;
     }
@@ -245,13 +254,15 @@ export function ConsumoScreen() {
 
   function handleConfirmReason() {
     if (!currentStoreId || !selectedReasonId) {
-      Alert.alert('Tipo obrigatório', 'Selecione o tipo de consumo antes de continuar.');
+      Alert.alert(writeOff ? 'Motivo obrigatório' : 'Tipo obrigatório', writeOff
+        ? `Selecione o motivo de ${slug} antes de continuar.`
+        : 'Selecione o tipo de consumo antes de continuar.');
       return;
     }
 
     setReasonModalVisible(false);
     router.push({
-      pathname: '/consumo-collect' as Href,
+      pathname: `/${slug}-collect`,
       params: {
         storeId: String(currentStoreId),
         reasonId: String(selectedReasonId),
@@ -262,21 +273,25 @@ export function ConsumoScreen() {
   const handleRemoveEntry = useCallback((entry: LocalConsumoEntry) => {
     void (async () => {
       try {
-        await removeLocalConsumoEntry(entry.eventId);
+        if (writeOffRoutine) {
+          await removeLocalWriteOffEntry(writeOffRoutine, entry.eventId);
+        } else {
+          await removeLocalConsumoEntry(entry.eventId);
+        }
         await resetAndReloadEntries();
       } catch (error) {
         Alert.alert('Erro', deriveErrorMessage(error));
       }
     })();
-  }, [resetAndReloadEntries]);
+  }, [writeOffRoutine, resetAndReloadEntries]);
 
   const renderEntry = useCallback(
     ({ item }: { item: LocalConsumoEntry }) => (
       <View style={styles.listItemWrap}>
-        <ConsumoListItem entry={item} onRemove={handleRemoveEntry} />
+        <ConsumoListItem entry={item} onRemove={handleRemoveEntry} writeOffRoutine={writeOffRoutine} />
       </View>
     ),
-    [handleRemoveEntry, styles.listItemWrap],
+    [handleRemoveEntry, styles.listItemWrap, writeOffRoutine],
   );
 
   const listHeader = (
@@ -325,7 +340,7 @@ export function ConsumoScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Consumo"
+        title={title}
       >
         <FlatList
           contentContainerStyle={styles.listContent}
@@ -344,15 +359,15 @@ export function ConsumoScreen() {
                   {currentStore
                     ? searchQuery.trim()
                       ? 'Nenhum lançamento encontrado'
-                      : 'Nenhum lançamento de consumo'
+                      : `Nenhum lançamento de ${title.toLowerCase()}`
                     : 'Selecione a loja na sincronização'}
                 </Text>
                 <Text style={styles.emptyText}>
                   {currentStore
                     ? searchQuery.trim()
                       ? 'Nenhum lançamento corresponde ao filtro informado.'
-                      : 'Use o botão + para escolher o tipo e iniciar um novo lançamento.'
-                    : 'O consumo usa a loja atual do app. Sincronize pela Home ou pelas Configurações para definir a loja.'}
+                      : `Use o botão + para escolher ${writeOff ? 'o motivo' : 'o tipo'} e iniciar um novo lançamento.`
+                    : 'Sincronize pela Home ou pelas Configurações para definir a loja atual.'}
                 </Text>
               </View>
             )
@@ -377,6 +392,7 @@ export function ConsumoScreen() {
       </FeatureScreenLayout>
 
       <ConsumoReasonModal
+        writeOffRoutine={writeOffRoutine}
         reasons={reasons}
         selectedReasonId={selectedReasonId}
         visible={reasonModalVisible}

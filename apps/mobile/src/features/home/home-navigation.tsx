@@ -14,6 +14,7 @@ import type {
   HomeNavigationGroup,
   HomeNavigationItem,
 } from "@/src/features/home/types";
+import { STOCK_WRITE_OFFS } from "@/src/features/shared/stock-write-off/constants";
 
 function createPlaceholderItem(
   key: string,
@@ -216,16 +217,20 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
           href: "/consumo" as Href,
         },
       },
-      createPlaceholderItem(
-        "perda",
-        16,
-        "Perda",
-        "/developing",
-        null,
-        (size, color) => (
+      {
+        key: "perda",
+        legacyId: 16,
+        label: "Perda",
+        description: "Coleta e transmissão de lançamentos de perda por loja.",
+        legacyRoute: "/developing",
+        legacyTable: null,
+        status: "available",
+        permissionCode: STOCK_WRITE_OFFS.loss.permission,
+        renderIcon: (size, color) => (
           <FontAwesome6 color={color} name="arrow-trend-down" size={size} />
         ),
-      ),
+        target: { type: "route", href: "/perda" as Href },
+      },
       {
         key: "producao",
         legacyId: 17,
@@ -243,16 +248,20 @@ export const homeNavigationGroups: HomeNavigationGroup[] = [
           href: "/producao" as Href,
         },
       },
-      createPlaceholderItem(
-        "quebra",
-        18,
-        "Quebra",
-        "/developing",
-        null,
-        (size, color) => (
+      {
+        key: "quebra",
+        legacyId: 18,
+        label: "Quebra",
+        description: "Coleta e transmissão de lançamentos de quebra por loja.",
+        legacyRoute: "/developing",
+        legacyTable: null,
+        status: "available",
+        permissionCode: STOCK_WRITE_OFFS.breakage.permission,
+        renderIcon: (size, color) => (
           <FontAwesome6 color={color} name="trash-can" size={size} />
         ),
-      ),
+        target: { type: "route", href: "/quebra" as Href },
+      },
       createPlaceholderItem(
         "transferencia-interna",
         19,

@@ -11,6 +11,7 @@ type OperationalEntryCardShellProps<TEntry extends TransmissionBadgeEntry> = {
   entry: TEntry;
   deleteTitle: string;
   deleteHelper: string;
+  deleteDisabled?: boolean;
   onDelete: (entry: TEntry) => void;
   children: ReactNode;
 };
@@ -19,6 +20,7 @@ export function OperationalEntryCardShell<TEntry extends TransmissionBadgeEntry>
   entry,
   deleteTitle,
   deleteHelper,
+  deleteDisabled,
   onDelete,
   children,
 }: OperationalEntryCardShellProps<TEntry>) {
@@ -28,6 +30,7 @@ export function OperationalEntryCardShell<TEntry extends TransmissionBadgeEntry>
     <SwipeDeleteCard
       deleteHelper={deleteHelper}
       deleteTitle={deleteTitle}
+      disabled={deleteDisabled}
       onDelete={() => {
         onDelete(entry);
       }}

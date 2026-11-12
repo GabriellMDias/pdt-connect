@@ -1,3 +1,4 @@
+import { deleteOperationalHistoryInExecutor, operationalHistoryTables } from './operational-history-removal';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
@@ -5,7 +6,6 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { DatabaseExecutor } from '@/src/database/types';
 import { migration020CreateTransmissionJobs } from '@/src/database/migrations/020-transmission-jobs';
 import {
-  assertBalanceEventCanBeRemoved,
   deleteBalanceEntryWithOutboxInExecutor,
 } from './balance-removal-operations';
 
@@ -41,6 +41,7 @@ async function createDatabase() {
       event_id TEXT PRIMARY KEY NOT NULL,
       batch_id TEXT,
       event_type TEXT NOT NULL,
+      payload_json TEXT NOT NULL DEFAULT '{}',
       aggregate_key TEXT NOT NULL,
       store_id INTEGER NOT NULL,
       status TEXT NOT NULL,
@@ -92,7 +93,7 @@ function insertEvent(
   );
 }
 
-test('limpeza de coleta nunca apaga envio incerto ou falho já tentado', async () => {
+test('limpeza remove o histórico e preserva envio incerto ou falho já tentado', async () => {
   for (const [status, attemptCount] of [
     ['sending', 1],
     ['failed', 3],
@@ -100,17 +101,14 @@ test('limpeza de coleta nunca apaga envio incerto ou falho já tentado', async (
     const { sqlite, executor } = await createDatabase();
     insertEvent(sqlite, `event-${status}`, status, attemptCount);
 
-    await assert.rejects(
-      deleteBalanceEntryWithOutboxInExecutor(
-        executor,
-        `event-${status}`,
-        '2026-08-19T10:00:30.000Z',
-      ),
-      /preservada para uma nova tentativa segura/,
+    await deleteBalanceEntryWithOutboxInExecutor(
+      executor,
+      `event-${status}`,
+      '2026-08-19T10:00:30.000Z',
     );
     assert.equal(
       Number((sqlite.prepare('SELECT COUNT(*) AS total FROM balance_entries').get() as { total: number }).total),
-      1,
+      0,
     );
     assert.equal(
       Number((sqlite.prepare('SELECT COUNT(*) AS total FROM sync_outbox_events').get() as { total: number }).total),
@@ -185,12 +183,73 @@ test('limpeza local de coleta confirmada preserva receipt e ACK da outbox', asyn
   sqlite.close();
 });
 
-test('limpeza aceita coleta legada sem evento de outbox', () => {
-  assert.doesNotThrow(() =>
-    assertBalanceEventCanBeRemoved({
-      event_id: 'legacy-entry',
-      status: null,
-      attempt_count: null,
-    }),
-  );
+test('limpeza aceita coleta legada sem evento de outbox', async () => {
+  const { sqlite, executor } = await createDatabase();
+  sqlite.prepare('INSERT INTO balance_entries (event_id) VALUES (?)').run('legacy-entry');
+  await deleteBalanceEntryWithOutboxInExecutor(executor, 'legacy-entry', '2026-08-19T10:00:30.000Z');
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS total FROM balance_entries').get()?.total, 0);
+  sqlite.close();
+});
+
+test('todas as rotinas excluem o histórico em qualquer estado e preservam envios tentados', async () => {
+  for (const table of Object.values(operationalHistoryTables)) {
+    for (const foreignKeys of ['ON', 'OFF']) {
+      const { sqlite, executor } = await createDatabase();
+      try {
+        sqlite.exec(`
+          PRAGMA foreign_keys = ${foreignKeys};
+          CREATE TABLE IF NOT EXISTS ${table} (event_id TEXT PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS breakage_entry_dependencies (
+            removal_event_id TEXT, addition_event_id TEXT
+          );
+          CREATE TABLE IF NOT EXISTS loss_entry_dependencies (
+            removal_event_id TEXT, addition_event_id TEXT
+          );
+        `);
+        for (const [status, attempts] of [['pending', 0], ['pending', 2], ['sending', 1], ['failed', 3], ['success', 1]] as const) {
+          const id = table + '-' + status + '-' + attempts;
+          insertEvent(sqlite, id, status, attempts);
+          if (table !== 'balance_entries') {
+            sqlite.prepare(`INSERT INTO ${table} (event_id) VALUES (?)`).run(id);
+          }
+          await deleteOperationalHistoryInExecutor(executor, table, [id], '2026-08-19T10:00:30.000Z');
+          assert.equal(sqlite.prepare(`SELECT COUNT(*) AS total FROM ${table} WHERE event_id = ?`).get(id)?.total, 0);
+          const event = sqlite.prepare('SELECT status, attempt_count FROM sync_outbox_events WHERE event_id = ?').get(id);
+          if (status === 'pending' && attempts === 0) {
+            assert.equal(event, undefined);
+          } else {
+            assert.deepEqual({ ...event }, { status, attempt_count: attempts });
+          }
+        }
+      } finally {
+        sqlite.close();
+      }
+    }
+  }
+});
+
+test('excluir a adição do histórico preserva a fila e a dependência capturada pela remoção', async () => {
+  const { sqlite, executor } = await createDatabase();
+  try {
+    sqlite.exec(`
+      PRAGMA foreign_keys = OFF;
+      CREATE TABLE breakage_entries (event_id TEXT PRIMARY KEY);
+      CREATE TABLE breakage_entry_dependencies (removal_event_id TEXT, addition_event_id TEXT);
+    `);
+    for (const id of ['addition', 'removal']) {
+      insertEvent(sqlite, id, 'pending', 0);
+      sqlite.prepare('INSERT INTO breakage_entries VALUES (?)').run(id);
+    }
+    sqlite.prepare('UPDATE sync_outbox_events SET payload_json = ? WHERE event_id = ?')
+      .run(JSON.stringify({ dependsOnEventIds: ['addition'] }), 'removal');
+    sqlite.prepare('INSERT INTO breakage_entry_dependencies VALUES (?, ?)').run('removal', 'addition');
+    await deleteOperationalHistoryInExecutor(executor, 'breakage_entries', ['addition']);
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS total FROM breakage_entries WHERE event_id = ?').get('addition')?.total, 0);
+    assert.equal(sqlite.prepare('SELECT status FROM sync_outbox_events WHERE event_id = ?').get('addition')?.status, 'pending');
+    const pendingRemoval = sqlite.prepare('SELECT payload_json FROM sync_outbox_events WHERE event_id = ?').get('removal');
+    assert.deepEqual(JSON.parse(String(pendingRemoval?.payload_json)), { dependsOnEventIds: ['addition'] });
+    assert.equal(sqlite.prepare('SELECT COUNT(*) AS total FROM breakage_entry_dependencies').get()?.total, 0);
+  } finally {
+    sqlite.close();
+  }
 });

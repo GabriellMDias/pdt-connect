@@ -13,6 +13,8 @@ type MovementListEntry = TransmissionBadgeEntry & {
   signedQuantity: number;
   totalQuantity: number;
   lastErrorMessage: string | null;
+  movementDate?: string;
+  observation?: string;
 };
 
 type MovementListItemProps<TEntry extends MovementListEntry> = {
@@ -20,6 +22,7 @@ type MovementListItemProps<TEntry extends MovementListEntry> = {
   reasonLabel: string;
   deleteTitle?: string;
   deleteHelper?: string;
+  deleteDisabled?: boolean;
   onRemove: (entry: TEntry) => void;
 };
 
@@ -35,6 +38,7 @@ export function MovementListItem<TEntry extends MovementListEntry>({
   reasonLabel,
   deleteTitle = 'Excluir lançamento',
   deleteHelper = 'Deslize para a direita para remover este lançamento.',
+  deleteDisabled,
   onRemove,
 }: MovementListItemProps<TEntry>) {
   const styles = useThemedStyles(createStyles);
@@ -43,6 +47,7 @@ export function MovementListItem<TEntry extends MovementListEntry>({
     <OperationalEntryCardShell
       deleteHelper={deleteHelper}
       deleteTitle={deleteTitle}
+      deleteDisabled={deleteDisabled}
       entry={entry}
       onDelete={onRemove}
     >
@@ -63,6 +68,16 @@ export function MovementListItem<TEntry extends MovementListEntry>({
         <Text style={styles.infoText}>
           Quantidade coletada: <Text style={styles.infoValue}>{formatSignedQuantity(entry)}</Text>
         </Text>
+        {entry.movementDate ? (
+          <Text style={styles.infoText}>
+            Data de movimento: <Text style={styles.infoValue}>{entry.movementDate.split('-').reverse().join('/')}</Text>
+          </Text>
+        ) : null}
+        {entry.observation ? (
+          <Text style={styles.infoText}>
+            Observação: <Text style={styles.infoValue}>{entry.observation}</Text>
+          </Text>
+        ) : null}
         {entry.lastErrorMessage ? <Text style={styles.errorText}>{entry.lastErrorMessage}</Text> : null}
       </View>
     </OperationalEntryCardShell>

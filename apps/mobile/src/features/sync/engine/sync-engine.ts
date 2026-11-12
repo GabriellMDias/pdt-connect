@@ -18,6 +18,7 @@ import { syncOfflineUsers } from '@/src/features/auth/services/sync-users.servic
 import { syncBalanceHeadersCatalog } from '@/src/features/balanco/services/balanco-catalog-sync';
 import { syncConsumptionReasonsCatalog } from '@/src/features/consumo/services/consumo-catalog-sync';
 import { syncProductionRecipesCatalog } from '@/src/features/producao/services/producao-catalog-sync';
+import { hasLocalWriteOffOperator } from '@/src/features/shared/stock-write-off/data/stock-write-off-db';
 import { syncProductCatalog } from '@/src/features/shared/products/services/product-catalog-sync';
 import { syncExchangeReasonsCatalog } from '@/src/features/troca/services/troca-catalog-sync';
 import {
@@ -111,6 +112,14 @@ const PHASE_COPY: Readonly<Record<SyncJobPhase, { label: string; detail: string 
   consumption_reasons: {
     label: 'Tipos de consumo',
     detail: 'Atualizando os tipos usados na rotina de consumo.',
+  },
+  breakage_reasons: {
+    label: 'Motivos de quebra',
+    detail: 'Atualizando os motivos usados na rotina de quebra.',
+  },
+  loss_reasons: {
+    label: 'Motivos de perda',
+    detail: 'Atualizando os motivos usados na rotina de perda.',
   },
   production_recipes: {
     label: 'Receitas de produção',
@@ -284,28 +293,40 @@ async function runPhase(
       );
       return { operations: 1, cursor: result.syncedAt };
     }
+    case 'loss_reasons':
+    case 'breakage_reasons':
     case 'consumption_reasons': {
-      if (!storeId) throw new Error('O job não possui loja para sincronizar tipos de consumo.');
+      const routine = phase === 'loss_reasons' ? 'loss' : phase === 'breakage_reasons' ? 'breakage' : 'consumption';
+      const { label } = PHASE_COPY[phase];
+      if (!storeId) throw new Error(`O job não possui loja para sincronizar ${label.toLowerCase()}.`);
+      if (routine !== 'consumption' && !(await hasLocalWriteOffOperator(routine, storeId))) {
+        await progress.update(
+          (current) => completeSyncOperation(current, phase, 0),
+          `Nenhum operador autorizado para a rotina nesta loja.`,
+        );
+        return { operations: 1, cursor: new Date().toISOString() };
+      }
       const result = await syncConsumptionReasonsCatalog({
+        routine,
         userId: job.user_id,
         storeId,
         triggerSource,
         signal: cancellation.signal,
         onTotalAvailable: (total) =>
           progress.update(
-            (current) => startSyncOperation(current, 'consumption_reasons', total),
-            'Salvando tipos de consumo.',
+            (current) => startSyncOperation(current, phase, total),
+            `Salvando ${label.toLowerCase()}.`,
           ),
         onCommitted: (processed, total) =>
           progress.update(
             (current) =>
-              confirmSyncOperationProgress(current, 'consumption_reasons', processed, total),
-            `Tipos de consumo confirmados: ${processed} de ${total}.`,
+              confirmSyncOperationProgress(current, phase, processed, total),
+            `${label} confirmados: ${processed} de ${total}.`,
           ),
       });
       await progress.update(
-        (current) => completeSyncOperation(current, 'consumption_reasons', result.itemsCount),
-        'Tipos de consumo atualizados.',
+        (current) => completeSyncOperation(current, phase, result.itemsCount),
+        `${label} atualizados.`,
       );
       return { operations: 1, cursor: result.syncedAt };
     }

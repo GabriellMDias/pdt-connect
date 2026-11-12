@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BalanceItemRecordedProcessor } from './processors/balance-item-recorded.processor';
 import { ConsumptionItemRecordedProcessor } from './processors/consumption-item-recorded.processor';
+import { StockWriteOffItemRecordedProcessor } from './processors/stock-write-off-item-recorded.processor';
 import { NoopMobileSyncProcessor } from './processors/noop-mobile-sync.processor';
 import { ExchangeItemRecordedProcessor } from './processors/exchange-item-recorded.processor';
 import { ProductionItemRecordedProcessor } from './processors/production-item-recorded.processor';
@@ -22,6 +23,7 @@ export class MobileSyncProcessorRegistry {
     balanceItemRecordedProcessor: BalanceItemRecordedProcessor,
     outgoingInvoiceConferenceSubmittedProcessor: OutgoingInvoiceConferenceSubmittedProcessor,
     incomingInvoiceConferenceSubmittedProcessor: IncomingInvoiceConferenceSubmittedProcessor,
+    stockWriteOffItemRecordedProcessor: StockWriteOffItemRecordedProcessor,
   ) {
     this.processors = [
       noopProcessor,
@@ -32,6 +34,7 @@ export class MobileSyncProcessorRegistry {
       balanceItemRecordedProcessor,
       outgoingInvoiceConferenceSubmittedProcessor,
       incomingInvoiceConferenceSubmittedProcessor,
+      stockWriteOffItemRecordedProcessor,
     ];
   }
 

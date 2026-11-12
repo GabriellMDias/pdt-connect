@@ -51,6 +51,8 @@ async function createDatabase(): Promise<{
       user_id INTEGER NOT NULL,
       status TEXT NOT NULL,
       failure_class TEXT NOT NULL DEFAULT 'none',
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      payload_json TEXT NOT NULL DEFAULT '{}',
       next_attempt_at TEXT,
       locked_at TEXT,
       locked_by TEXT,
@@ -113,6 +115,53 @@ function insertJob(
       '2026-08-03T03:00:00.000Z', '2026-08-03T03:00:00.000Z')
   `).run(jobId, status);
 }
+
+test('recuperação de Quebra respeita envio manual e ignora rejeição definitiva', async () => {
+  const { sqlite, executor } = await createDatabase();
+  insertOutbox(sqlite, 'manual-breakage');
+  insertOutbox(sqlite, 'rejected-breakage', 'failed');
+  sqlite.exec(`
+    UPDATE sync_outbox_events SET event_type = 'breakage.item.recorded', aggregate_key = 'breakage:1:191:2026-02-04:1';
+    UPDATE sync_outbox_events SET payload_json = '{"manualTransmission":true}' WHERE event_id = 'manual-breakage';
+    UPDATE sync_outbox_events SET failure_class = 'permanent', attempt_count = 1 WHERE event_id = 'rejected-breakage';
+  `);
+  const input: TransmissionSnapshotInput = {
+    ...snapshotInput('job-breakage'), routineCode: 'breakage', routineLabel: 'Quebra',
+    eventTypePrefix: 'breakage.', aggregateKeyPrefix: null,
+  };
+  assert.equal(await getOldestRetransmittableSyncOutboxEventInExecutor(executor, input.createdAt), null);
+  assert.equal((await createTransmissionJobSnapshotInTransaction(executor, input)).job, null);
+  const manual = await createTransmissionJobSnapshotInTransaction(executor, { ...input, triggerSource: 'user' });
+  assert.equal(manual.job?.total_items, 1);
+  assert.equal(sqlite.prepare('SELECT event_id FROM transmission_job_items').get()?.event_id, 'manual-breakage');
+  sqlite.close();
+});
+
+test('Perda manual é isolada da fila automática e da rotina de Quebra', async () => {
+  const { sqlite, executor } = await createDatabase();
+  insertOutbox(sqlite, 'manual-loss');
+  insertOutbox(sqlite, 'auto-breakage');
+  sqlite.exec(`
+    UPDATE sync_outbox_events SET event_type = 'loss.item.recorded',
+      aggregate_key = 'loss:1:191:2026-02-04:1', payload_json = '{"manualTransmission":true}'
+      WHERE event_id = 'manual-loss';
+    UPDATE sync_outbox_events SET event_type = 'breakage.item.recorded'
+      WHERE event_id = 'auto-breakage';
+  `);
+  const input: TransmissionSnapshotInput = {
+    ...snapshotInput('job-loss'), routineCode: 'loss', routineLabel: 'Perda',
+    eventTypePrefix: 'loss.', aggregateKeyPrefix: null,
+  };
+  assert.equal(
+    (await getOldestRetransmittableSyncOutboxEventInExecutor(executor, input.createdAt))?.event_id,
+    'auto-breakage',
+  );
+  assert.equal((await createTransmissionJobSnapshotInTransaction(executor, input)).job, null);
+  const manual = await createTransmissionJobSnapshotInTransaction(executor, { ...input, triggerSource: 'user' });
+  assert.equal(manual.job?.total_items, 1);
+  assert.equal(sqlite.prepare('SELECT event_id FROM transmission_job_items').get()?.event_id, 'manual-loss');
+  sqlite.close();
+});
 
 function insertJobItem(
   sqlite: DatabaseSync,

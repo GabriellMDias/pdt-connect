@@ -39,6 +39,8 @@ const PHASE_LABELS: Record<SyncJobPhase, string> = {
   products: "Produtos",
   exchange_reasons: "Motivos de troca",
   consumption_reasons: "Tipos de consumo",
+  breakage_reasons: "Motivos de quebra",
+  loss_reasons: "Motivos de perda",
   production_recipes: "Receitas de produção",
   balance_headers: "Balanços",
   finalize: "Finalizando",
@@ -59,6 +61,8 @@ const PHASE_OPERATIONS: Partial<Record<SyncJobPhase, string>> = {
   products: "products",
   exchange_reasons: "exchange_reasons",
   consumption_reasons: "consumption_reasons",
+  breakage_reasons: "breakage_reasons",
+  loss_reasons: "loss_reasons",
   production_recipes: "production_recipes",
   balance_headers: "balance_headers",
 };

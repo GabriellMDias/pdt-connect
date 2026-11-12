@@ -5,6 +5,7 @@ import { PassportModule } from "@nestjs/passport";
 import { PrismaModule } from "src/db/prisma/prisma.module";
 import { PgModule } from "src/db/pg/pg.module";
 import { MobileSyncModule } from "src/mobile-sync/mobile-sync.module";
+import { StockWriteOffModule } from "src/adm/stock-write-off/stock-write-off.module";
 import { DeviceAuthGuard } from "./device-auth.guard";
 import { DeviceRegistrationRateLimitGuard } from "./device-registration-rate-limit.guard";
 import { DeviceJwtStrategy } from "./device-jwt.strategy";
@@ -21,6 +22,7 @@ import { MobileDeviceService } from "./mobile-device.service";
     PgModule,
     PassportModule,
     MobileSyncModule,
+    StockWriteOffModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

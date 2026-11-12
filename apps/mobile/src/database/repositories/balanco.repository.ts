@@ -1,3 +1,4 @@
+import { deleteOperationalHistoryInExecutor } from '@/src/database/repositories/operational-history-removal';
 import type {
   BalanceEntryInsertInput,
   BalanceEntryListRow,
@@ -8,11 +9,8 @@ import type {
 import { runInTransaction } from '@/src/database/client';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 import {
-  assertBalanceEventCanBeRemoved,
   deleteBalanceEntryWithOutboxInExecutor,
-  type RemovableBalanceOutboxRow,
 } from '@/src/database/repositories/balance-removal-operations';
-import { recoverTransmissionStateInExecutor } from '@/src/database/repositories/transmission-recovery';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
   return db ?? (await getReadyDatabase());
@@ -333,43 +331,14 @@ export async function deleteBalanceEntriesByBalanceWithOutbox(payload: {
   balanceId: number;
 }): Promise<void> {
   const db = await getReadyDatabase();
-  const now = new Date().toISOString();
   await runInTransaction(db, async (transaction) => {
-    const rows = await transaction.getAllAsync<RemovableBalanceOutboxRow>(
-      `
-        SELECT entry.event_id, outbox.status, outbox.attempt_count
-        FROM balance_entries entry
-        LEFT JOIN sync_outbox_events outbox ON outbox.event_id = entry.event_id
-        WHERE entry.user_id = ?
-          AND entry.store_id = ?
-          AND entry.balance_id = ?
-      `,
+    const rows = await transaction.getAllAsync<{ event_id: string }>(
+      'SELECT event_id FROM balance_entries WHERE user_id = ? AND store_id = ? AND balance_id = ?',
       [payload.userId, payload.storeId, payload.balanceId],
     );
-
-    if (rows.length === 0) {
-      return;
-    }
-
-    rows.forEach(assertBalanceEventCanBeRemoved);
-
-    const placeholders = rows.map(() => '?').join(', ');
-    const eventIds = rows.map((row) => row.event_id);
-
-    await transaction.runAsync(
-      `DELETE FROM balance_entries WHERE event_id IN (${placeholders})`,
-      eventIds,
+    await deleteOperationalHistoryInExecutor(
+      transaction, 'balance_entries', rows.map((row) => row.event_id),
     );
-    await transaction.runAsync(
-      `
-        DELETE FROM sync_outbox_events
-        WHERE event_id IN (${placeholders})
-          AND status = 'pending'
-          AND attempt_count = 0
-      `,
-      eventIds,
-    );
-    await recoverTransmissionStateInExecutor(transaction, now);
   });
 }
 

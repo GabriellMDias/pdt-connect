@@ -7,6 +7,7 @@ import type { LocalConsumoEntry } from '@/src/features/consumo/types';
 import {
   listLocalConsumoEntries,
 } from '@/src/features/consumo/data/consumo-db';
+import { listLocalWriteOffEntries, type LocalStockWriteOffEntry } from '@/src/features/shared/stock-write-off/data/stock-write-off-db';
 import type { LocalProducaoEntry } from '@/src/features/producao/types';
 import {
   listLocalProducaoEntries,
@@ -22,7 +23,7 @@ import {
 
 const EXPORT_PAGE_SIZE = 500;
 
-type ExportRoutineKey = 'rupture' | 'troca' | 'consumo' | 'producao' | 'balanco';
+type ExportRoutineKey = 'rupture' | 'troca' | 'consumo' | 'quebra' | 'perda' | 'producao' | 'balanco';
 type ExportSyncStatus =
   | 'pendente'
   | 'enviando'
@@ -42,7 +43,7 @@ type ExportRoutineRequest =
       storeId: number;
     }
   | {
-      routineKey: 'consumo';
+      routineKey: 'consumo' | 'quebra' | 'perda';
       userId: number;
       storeId: number;
     }
@@ -118,6 +119,7 @@ async function loadExportRecords(
   | LocalRuptureEntry[]
   | LocalTrocaEntry[]
   | LocalConsumoEntry[]
+  | LocalStockWriteOffEntry[]
   | LocalProducaoEntry[]
   | LocalBalancoEntry[]
 > {
@@ -147,6 +149,13 @@ async function loadExportRecords(
           storeId: request.storeId,
           limit,
           offset,
+        }),
+      );
+    case 'quebra':
+    case 'perda':
+      return collectAllPages(({ limit, offset }) =>
+        listLocalWriteOffEntries(request.routineKey === 'quebra' ? 'breakage' : 'loss', {
+          userId: request.userId, storeId: request.storeId, limit, offset,
         }),
       );
     case 'producao':
@@ -209,6 +218,10 @@ function resolveRoutineLabel(routineKey: ExportRoutineKey): string {
       return 'Troca';
     case 'consumo':
       return 'Consumo';
+    case 'quebra':
+      return 'Quebra';
+    case 'perda':
+      return 'Perda';
     case 'producao':
       return 'Produção';
     case 'balanco':
@@ -381,6 +394,13 @@ function formatRecordsForExport(
       return (records as readonly LocalTrocaEntry[]).map(formatTrocaRecord);
     case 'consumo':
       return (records as readonly LocalConsumoEntry[]).map(formatConsumoRecord);
+    case 'quebra':
+    case 'perda':
+      return (records as readonly LocalStockWriteOffEntry[]).map((entry, index) => ({
+        ...formatTrocaRecord(entry, index),
+        dataMovimento: entry.movementDate,
+        observacao: entry.observation,
+      }));
     case 'producao':
       return (records as readonly LocalProducaoEntry[]).map(formatProducaoRecord);
     case 'balanco':

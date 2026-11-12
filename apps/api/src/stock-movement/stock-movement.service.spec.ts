@@ -140,7 +140,7 @@ describe("StockMovementService", () => {
 
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO estoquecongelado"),
-      [191, 1, 18, 2, false, true, false, 1],
+      [191, 1, 18, 2, false, true, false, 1, null],
     );
 
     expect(

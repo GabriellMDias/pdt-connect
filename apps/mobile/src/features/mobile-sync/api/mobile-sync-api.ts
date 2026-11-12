@@ -6,6 +6,7 @@ import type {
   RemoteMobileSyncPushResponse,
 } from '@/src/features/mobile-sync/types';
 import { limitTransmissionRequestBatch } from '@/src/features/transmission/engine/transmission-policy';
+import type { StockWriteOffRoutine } from '@/src/features/shared/stock-write-off/constants';
 
 export async function pushMobileSyncEvents(payload: {
   events: RemoteMobileSyncEventEnvelope[];
@@ -30,5 +31,20 @@ export async function pullMobileSyncCatalog(payload: {
     url: '/mobile/sync/catalog/pull',
     data: { domain: payload.domain, storeId: payload.storeId, productRevision: payload.productRevision },
     signal: payload.signal,
+  });
+}
+
+export function pullWriteOffBalance(routine: StockWriteOffRoutine, data: {
+  actorUserId: number;
+  storeId: number;
+  productId: number;
+  reasonId: number;
+  movementDate: string;
+}, signal: AbortSignal): Promise<{ quantity: number }> {
+  return deviceRequest({
+    method: 'POST',
+    url: `/mobile/sync/${routine}/balance`,
+    data,
+    signal,
   });
 }

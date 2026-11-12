@@ -1,3 +1,4 @@
+import { STOCK_WRITE_OFFS } from "src/adm/stock-write-off/stock-write-off.service";
 import {
   BadRequestException,
   ForbiddenException,
@@ -1127,6 +1128,8 @@ export class MobileDeviceService {
   }
 
   private permissionForEvent(eventType?: string): string | null {
+    if (eventType === STOCK_WRITE_OFFS.breakage.eventType) return STOCK_WRITE_OFFS.breakage.permission;
+    if (eventType === STOCK_WRITE_OFFS.loss.eventType) return STOCK_WRITE_OFFS.loss.permission;
     if (eventType === "rupture.item.reported")
       return "ruptura:atualizar-prateleira";
     if (eventType === "consumption.item.recorded")

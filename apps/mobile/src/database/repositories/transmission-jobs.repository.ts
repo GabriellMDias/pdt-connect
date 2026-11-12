@@ -14,6 +14,7 @@ import {
   resolveTransmissionTerminalStatus,
 } from '@/src/features/transmission/engine/transmission-policy';
 import type { RemoteMobileSyncAcknowledgement } from '@/src/features/mobile-sync/types';
+import { STOCK_WRITE_OFFS, type StockWriteOffRoutine } from '@/src/features/shared/stock-write-off/constants';
 import {
   markSyncOutboxEventFailure,
   markSyncOutboxEventSuccess,
@@ -381,17 +382,33 @@ export async function confirmTransmissionBatch(payload: {
         continue;
       }
 
+      const writeOffRoutine: StockWriteOffRoutine | null =
+        event.event_type === STOCK_WRITE_OFFS.breakage.eventType ? 'breakage'
+          : event.event_type === STOCK_WRITE_OFFS.loss.eventType ? 'loss' : null;
+      const rejectedAddition = writeOffRoutine &&
+        acknowledgement?.errorCode === `${writeOffRoutine}_waiting_for_addition`
+        ? await transaction.getFirstAsync<{ last_error_message: string | null }>(`
+            SELECT addition.last_error_message
+            FROM ${writeOffRoutine}_entry_dependencies dependency
+            JOIN sync_outbox_events addition ON addition.event_id = dependency.addition_event_id
+            WHERE dependency.removal_event_id = ? AND addition.failure_class = 'permanent'
+            LIMIT 1
+          `, [event.event_id])
+        : null;
+      const permanent = writeOffRoutine != null &&
+        (acknowledgement?.status === 'permanent_error' || rejectedAddition != null);
+      const errorMessage = rejectedAddition
+        ? `Adição anterior recusada. ${rejectedAddition.last_error_message ?? 'Confira o lançamento de origem.'}`
+        : acknowledgement?.errorMessage ?? 'A API não retornou um ACK inequívoco para o evento.';
       await markSyncOutboxEventFailure(
         {
           eventId: event.event_id,
-          failureClass: 'temporary',
+          failureClass: permanent ? 'permanent' : 'temporary',
           httpStatus: 200,
-          errorCode: acknowledgement?.errorCode ?? 'ack_missing_or_ambiguous',
-          errorMessage:
-            acknowledgement?.errorMessage ??
-            'A API não retornou um ACK inequívoco para o evento.',
+          errorCode: rejectedAddition ? `${writeOffRoutine}_addition_rejected` : acknowledgement?.errorCode ?? 'ack_missing_or_ambiguous',
+          errorMessage,
           serverAckStatus: acknowledgement?.status ?? null,
-          nextAttemptAt: payload.nextAttemptAt(event.attempt_count),
+          nextAttemptAt: permanent ? null : payload.nextAttemptAt(event.attempt_count),
           updatedAt: payload.updatedAt,
         },
         transaction,
@@ -404,9 +421,8 @@ export async function confirmTransmissionBatch(payload: {
         `,
         [
           decision.itemStatus,
-          acknowledgement?.errorMessage ??
-            'A API não retornou um ACK inequívoco para o evento.',
-          acknowledgement?.status === 'permanent_error'
+          errorMessage,
+          permanent || acknowledgement?.status === 'permanent_error'
             ? 'business'
             : 'http_transient',
           payload.updatedAt,

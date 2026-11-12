@@ -20,6 +20,18 @@ export const clearDataRoutineDefinitions: readonly ClearDataRoutineDefinition[] 
     description: 'Remove o histórico local de lançamentos de consumo da loja atual.',
   },
   {
+    key: 'quebra',
+    label: 'Quebra',
+    groupLabel: 'Estoque',
+    description: 'Remove o histórico local de lançamentos de quebra da loja atual.',
+  },
+  {
+    key: 'perda',
+    label: 'Perda',
+    groupLabel: 'Estoque',
+    description: 'Remove o histórico local de lançamentos de perda da loja atual.',
+  },
+  {
     key: 'producao',
     label: 'Produção',
     groupLabel: 'Estoque',

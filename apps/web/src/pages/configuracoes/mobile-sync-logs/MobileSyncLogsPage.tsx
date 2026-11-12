@@ -56,6 +56,8 @@ const ROUTINE_OPTIONS: Array<{ value: "" | MobileSyncLogRoutineType; label: stri
   { value: "", label: "Todas as rotinas" },
   { value: "balanco", label: "Balanco" },
   { value: "consumo", label: "Consumo" },
+  { value: "quebra", label: "Quebra" },
+  { value: "perda", label: "Perda" },
   { value: "troca", label: "Troca" },
   { value: "ruptura", label: "Ruptura" },
   { value: "producao", label: "Producao" },

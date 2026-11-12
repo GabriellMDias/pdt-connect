@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { BalancoModule } from "src/adm/balanco/balanco.module";
 import { ConsumoModule } from "src/adm/consumo/consumo.module";
+import { StockWriteOffModule } from "src/adm/stock-write-off/stock-write-off.module";
 import { ProducaoModule } from "src/adm/producao/producao.module";
 import { RupturaModule } from "src/adm/ruptura/ruptura.module";
 import { TrocaModule } from "src/adm/troca/troca.module";
@@ -16,6 +17,7 @@ import { MobileSyncService } from "./mobile-sync.service";
 import { MobileSyncReceiptsRepository } from "./mobile-sync.receipts.repository";
 import { MobileSyncProcessorRegistry } from "./mobile-sync.processor.registry";
 import { ConsumptionItemRecordedProcessor } from "./processors/consumption-item-recorded.processor";
+import { StockWriteOffItemRecordedProcessor } from "./processors/stock-write-off-item-recorded.processor";
 import { BalanceItemRecordedProcessor } from "./processors/balance-item-recorded.processor";
 import { ExchangeItemRecordedProcessor } from "./processors/exchange-item-recorded.processor";
 import { NoopMobileSyncProcessor } from "./processors/noop-mobile-sync.processor";
@@ -31,6 +33,7 @@ import { IncomingInvoiceConferenceSubmittedProcessor } from "./processors/incomi
     RupturaModule,
     TrocaModule,
     ConsumoModule,
+    StockWriteOffModule,
     ProducaoModule,
     BalancoModule,
     NotaFiscalSaidaModule,
@@ -47,6 +50,7 @@ import { IncomingInvoiceConferenceSubmittedProcessor } from "./processors/incomi
     RuptureItemReportedProcessor,
     ExchangeItemRecordedProcessor,
     ConsumptionItemRecordedProcessor,
+    StockWriteOffItemRecordedProcessor,
     ProductionItemRecordedProcessor,
     BalanceItemRecordedProcessor,
     OutgoingInvoiceConferenceSubmittedProcessor,

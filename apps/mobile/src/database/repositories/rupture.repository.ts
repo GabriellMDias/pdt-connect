@@ -1,3 +1,4 @@
+import { deleteOperationalHistoryInExecutor } from '@/src/database/repositories/operational-history-removal';
 import type {
   DatabaseExecutor,
   RuptureEntryInsertInput,
@@ -201,13 +202,9 @@ export async function deleteRuptureEntryByEventId(
   );
 }
 
-export async function deleteRuptureEntryWithOutboxByEventId(
-  eventId: string,
-): Promise<void> {
+export async function deleteRuptureEntryWithOutboxByEventId(eventId: string): Promise<void> {
   const db = await getReadyDatabase();
-
-  await runInTransaction(db, async (transaction) => {
-    await transaction.runAsync('DELETE FROM rupture_entries WHERE event_id = ?', [eventId]);
-    await transaction.runAsync('DELETE FROM sync_outbox_events WHERE event_id = ?', [eventId]);
-  });
+  await runInTransaction(db, (transaction) =>
+    deleteOperationalHistoryInExecutor(transaction, 'rupture_entries', [eventId]),
+  );
 }

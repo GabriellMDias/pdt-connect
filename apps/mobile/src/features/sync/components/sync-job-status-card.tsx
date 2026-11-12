@@ -27,6 +27,8 @@ const PHASE_LABELS: Readonly<Record<SyncJobPhase, string>> = {
   products: "Produtos",
   exchange_reasons: "Motivos de troca",
   consumption_reasons: "Tipos de consumo",
+  breakage_reasons: "Motivos de quebra",
+  loss_reasons: "Motivos de perda",
   production_recipes: "Receitas de produção",
   balance_headers: "Balanços",
   finalize: "Finalizando",

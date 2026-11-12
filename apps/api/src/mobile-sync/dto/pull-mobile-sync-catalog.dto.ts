@@ -2,10 +2,15 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Matches, Min } from 'class-validator';
 
+export const MOBILE_CATALOG_DOMAINS = [
+  'rupture.products', 'stock.products', 'exchange.reasons', 'consumption.reasons',
+  'breakage.reasons', 'loss.reasons', 'production.recipes', 'balance.headers',
+] as const;
+
 export class PullMobileSyncCatalogDto {
-  @IsIn(['rupture.products', 'stock.products', 'exchange.reasons', 'consumption.reasons', 'production.recipes', 'balance.headers'])
-  @ApiProperty({ enum: ['rupture.products', 'stock.products', 'exchange.reasons', 'consumption.reasons', 'production.recipes', 'balance.headers'] })
-  domain: 'rupture.products' | 'stock.products' | 'exchange.reasons' | 'consumption.reasons' | 'production.recipes' | 'balance.headers';
+  @IsIn(MOBILE_CATALOG_DOMAINS)
+  @ApiProperty({ enum: [...MOBILE_CATALOG_DOMAINS] })
+  domain: typeof MOBILE_CATALOG_DOMAINS[number];
 
   @Type(() => Number)
   @IsInt()

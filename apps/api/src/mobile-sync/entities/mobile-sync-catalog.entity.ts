@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MOBILE_CATALOG_DOMAINS } from '../dto/pull-mobile-sync-catalog.dto';
 
 export class MobileSyncCatalogProductEntity {
   @ApiProperty()
@@ -111,7 +112,7 @@ export class MobileSyncBalanceHeaderEntity {
 }
 
 export class MobileSyncCatalogPullResponseEntity {
-  @ApiProperty({ enum: ['rupture.products', 'stock.products', 'exchange.reasons', 'consumption.reasons', 'production.recipes', 'balance.headers'] })
+  @ApiProperty({ enum: [...MOBILE_CATALOG_DOMAINS] })
   domain: string;
 
   @ApiProperty()

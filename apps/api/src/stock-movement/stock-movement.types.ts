@@ -64,6 +64,7 @@ export type StockMovementInput = {
   movementTypeId: number;
   quantity: number;
   stockEntryType: StockEntryType;
+  movementDate?: string;
   updateCost?: boolean;
   costs?: StockMovementCostInput;
   stockObservation?: string;
@@ -92,6 +93,7 @@ export type LogTransactionInput = {
   formId: number;
   transactionTypeId: number;
   codigoUsuarioVrMaster: number;
+  movementDate?: string;
   ipTerminal?: string | null;
   observation?: string;
   referenceId?: number | null;

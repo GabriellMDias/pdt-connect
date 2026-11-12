@@ -34,6 +34,15 @@ import type {
   LocalConsumoCatalogProduct,
   LocalConsumptionReason,
 } from '@/src/features/consumo/types';
+import { pullWriteOffBalance } from '@/src/features/mobile-sync/api/mobile-sync-api';
+import {
+  createLocalWriteOffEntry,
+  getPendingWriteOffBalance,
+  listLocalWriteOffReasons,
+} from '@/src/features/shared/stock-write-off/data/stock-write-off-db';
+import { STOCK_WRITE_OFFS, type StockWriteOffRoutine } from '@/src/features/shared/stock-write-off/constants';
+import { currentWriteOffMovementDate } from '@/src/features/shared/stock-write-off/movement-date';
+import { useTransmissionDataRefresh } from '@/src/features/transmission/services/transmission-data-events';
 import { enqueueAutomaticPendingSyncOutbox } from '@/src/features/sync/services/sync-enqueue.service';
 import { FeatureScreenLayout } from '@/src/features/shared/components/feature-screen-layout';
 import { ProductLookupField } from '@/src/features/shared/products/components/product-lookup-field';
@@ -70,10 +79,6 @@ function parseReasonId(rawValue: string | string[] | undefined) {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-function buildConsumoScanContextKey(storeId: number, reasonId: number) {
-  return `consumo:${storeId}:${reasonId}`;
-}
-
 function resolveExactMatch(
   query: string,
   products: LocalConsumoCatalogProduct[],
@@ -91,7 +96,12 @@ function resolveExactMatch(
   );
 }
 
-export function ConsumoCollectScreen() {
+export function ConsumoCollectScreen({ writeOffRoutine }: { writeOffRoutine?: StockWriteOffRoutine }) {
+  const writeOff = writeOffRoutine ? STOCK_WRITE_OFFS[writeOffRoutine] : null;
+  const title = writeOff?.label ?? 'Consumo';
+  const routine = writeOffRoutine ?? 'consumption';
+  const slug = writeOff?.slug ?? 'consumo';
+  const reasonLabel = writeOff ? `motivo de ${slug}` : 'tipo de consumo';
   const router = useRouter();
   const theme = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -127,16 +137,23 @@ export function ConsumoCollectScreen() {
   const [quantityInput, setQuantityInput] = useState('');
   const [packageCountInput, setPackageCountInput] = useState('1');
   const [collectedBalance, setCollectedBalance] = useState<number>(0);
+  const [confirmedBalance, setConfirmedBalance] = useState<number | null>(null);
+  const [balanceRevision, setBalanceRevision] = useState(0);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [noticeTone, setNoticeTone] = useState<'success' | 'warning' | 'error' | 'info'>('info');
   const [scannerLookupModalCode, setScannerLookupModalCode] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isReasonModalVisible, setIsReasonModalVisible] = useState(false);
 
-  const storeId = parsedStoreId ?? currentStoreId;
+  const storeId = writeOffRoutine ? currentStoreId : parsedStoreId ?? currentStoreId;
+  const movementDate = writeOffRoutine ? currentWriteOffMovementDate() : null;
+  const refreshWriteOffBalance = useCallback(() => {
+    if (writeOffRoutine) setBalanceRevision((value) => value + 1);
+  }, [writeOffRoutine]);
+  useTransmissionDataRefresh(routine, refreshWriteOffBalance);
   const scanContextKey =
     storeId != null && selectedReasonId != null
-      ? buildConsumoScanContextKey(storeId, selectedReasonId)
+      ? `${slug}:${storeId}:${selectedReasonId}`
       : '';
 
   const totalQuantity = useMemo(() => {
@@ -172,20 +189,20 @@ export function ConsumoCollectScreen() {
   const openScanner = useCallback(() => {
     if (!storeId || !selectedReasonId) {
       setNoticeTone('warning');
-      setNoticeMessage('Selecione a loja e o tipo de consumo antes de abrir o leitor.');
+      setNoticeMessage(`Selecione a loja e o ${reasonLabel} antes de abrir o leitor.`);
       void playOperationalErrorAsync();
       return;
     }
 
     dismissSuggestions();
     router.push({
-      pathname: '/consumo-scan' as Href,
+      pathname: `/${slug}-scan`,
       params: {
         reasonId: String(selectedReasonId),
         storeId: String(storeId),
       },
     } as Href);
-  }, [dismissSuggestions, router, selectedReasonId, storeId]);
+  }, [dismissSuggestions, reasonLabel, router, selectedReasonId, slug, storeId]);
 
   useEffect(() => {
     void warmupOperationalFeedbackAsync();
@@ -201,12 +218,10 @@ export function ConsumoCollectScreen() {
     let cancelled = false;
 
     async function loadReason() {
-      const [reasons, reason] = await Promise.all([
-        listLocalConsumptionReasons(),
-        selectedReasonId
-          ? getLocalConsumptionReasonById(selectedReasonId)
-          : Promise.resolve(null),
-      ]);
+      const reasons = await (writeOffRoutine ? listLocalWriteOffReasons(writeOffRoutine) : listLocalConsumptionReasons());
+      const reason = writeOffRoutine
+        ? reasons.find((item) => item.id === selectedReasonId) ?? null
+        : selectedReasonId ? await getLocalConsumptionReasonById(selectedReasonId) : null;
 
       if (cancelled) {
         return;
@@ -231,7 +246,7 @@ export function ConsumoCollectScreen() {
     return () => {
       cancelled = true;
     };
-  }, [selectedReasonId]);
+  }, [writeOffRoutine, selectedReasonId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -264,31 +279,53 @@ export function ConsumoCollectScreen() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     async function loadCollectedBalance() {
+      setConfirmedBalance(null);
       if (!currentUser || !storeId || !selectedReasonId || !selectedProduct) {
         setCollectedBalance(0);
         return;
       }
 
-      const balance = await getConsumoCollectedBalanceByProductAndReason({
+      const key = {
         userId: currentUser.id,
         storeId,
         reasonId: selectedReasonId,
         productId: selectedProduct.id,
-      });
+      };
+      if (writeOffRoutine) {
+        setCollectedBalance(0);
+        if (!movementDate) return;
+        const pending = await getPendingWriteOffBalance(writeOffRoutine, { ...key, movementDate });
+        if (cancelled) return;
+        setCollectedBalance(pending);
+        const confirmed = await pullWriteOffBalance(writeOffRoutine, {
+          actorUserId: key.userId,
+          storeId,
+          productId: key.productId,
+          reasonId: key.reasonId,
+          movementDate,
+        }, controller.signal);
+        if (!cancelled) setConfirmedBalance(confirmed.quantity);
+        return;
+      }
+      const balance = await getConsumoCollectedBalanceByProductAndReason(key);
 
       if (!cancelled) {
         setCollectedBalance(balance);
       }
     }
 
-    void loadCollectedBalance();
+    void loadCollectedBalance().catch(() => {
+      if (!cancelled) setConfirmedBalance(null);
+    });
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [currentUser, selectedProduct, selectedReasonId, storeId]);
+  }, [balanceRevision, currentUser, writeOffRoutine, movementDate, selectedProduct, selectedReasonId, storeId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -417,7 +454,7 @@ export function ConsumoCollectScreen() {
 
     if (quantityValue <= 0 || packageCountValue <= 0 || totalValue <= 0) {
       setNoticeTone('warning');
-      setNoticeMessage('Informe quantidade e embalagem válidas para salvar o consumo.');
+      setNoticeMessage('Informe quantidade e embalagem válidas para salvar o lançamento.');
       await playOperationalErrorAsync();
       return;
     }
@@ -426,7 +463,7 @@ export function ConsumoCollectScreen() {
       setIsSaving(true);
       setNoticeMessage(null);
 
-      await createLocalConsumoEntry({
+      const input = {
         userId: currentUser.id,
         storeId,
         reason: selectedReason,
@@ -435,18 +472,26 @@ export function ConsumoCollectScreen() {
         quantityInput: quantityValue,
         packageCount: packageCountValue,
         totalQuantity: totalValue,
-      });
+      };
+      if (writeOffRoutine) {
+        await createLocalWriteOffEntry(writeOffRoutine, { ...input, autoTransmit: autoTransmitEnabled });
+      } else {
+        await createLocalConsumoEntry(input);
+      }
 
       await playOperationalSuccessAsync();
 
-      let nextMessage = `Lançamento de consumo salvo para o produto ${selectedProduct.id}.`;
+      let nextMessage = `Lançamento de ${title.toLowerCase()} salvo para o produto ${selectedProduct.id}.`;
+      if (writeOffRoutine && movementType === 'remove' && confirmedBalance == null) {
+        nextMessage += ' O saldo será validado na transmissão.';
+      }
 
       if (autoTransmitEnabled) {
         enqueueAutomaticPendingSyncOutbox({
           userId: currentUser.id,
           storeId,
-          eventTypePrefix: 'consumption.',
-          scope: 'consumption.push',
+          eventTypePrefix: `${routine}.`,
+          scope: `${routine}.push`,
         });
       } else {
         nextMessage = `${nextMessage} O lançamento ficou pendente para transmissão manual.`;
@@ -465,7 +510,7 @@ export function ConsumoCollectScreen() {
       setNoticeMessage(
         error instanceof Error
           ? error.message
-          : 'Não foi possível salvar o lançamento de consumo.',
+          : `Não foi possível salvar o lançamento de ${title.toLowerCase()}.`,
       );
       await playOperationalErrorAsync();
     } finally {
@@ -479,9 +524,9 @@ export function ConsumoCollectScreen() {
         contentContainerStyle={styles.body}
         onBackPress={() => router.back()}
         padded={false}
-        title="Consumo"
+        title={title}
       >
-        <Text style={styles.noticeText}>Não foi possível resolver a coleta de consumo.</Text>
+        <Text style={styles.noticeText}>Não foi possível abrir a coleta de {title.toLowerCase()}.</Text>
       </FeatureScreenLayout>
     );
   }
@@ -493,7 +538,7 @@ export function ConsumoCollectScreen() {
       onBackPress={() => router.back()}
       padded={false}
       scrollable
-      title="Consumo"
+      title={title}
     >
       {isSuggestionBoxVisible ? (
         <Pressable onPress={dismissSuggestions} style={styles.suggestionsBackdrop} />
@@ -681,10 +726,17 @@ export function ConsumoCollectScreen() {
             />
             <MovementMetricField
               editable={false}
-              label="Coletados"
+              label={writeOffRoutine ? 'Pendente no app' : 'Coletados'}
               value={formatDisplayNumber(collectedBalance)}
             />
           </View>
+          {writeOffRoutine && selectedProduct && movementDate ? (
+            <MovementMetricField
+              editable={false}
+              label={`Saldo de ${slug} no VRMaster`}
+              value={confirmedBalance == null ? 'Indisponível' : formatDisplayNumber(confirmedBalance)}
+            />
+          ) : null}
         </Card>
       </View>
 
@@ -718,6 +770,7 @@ export function ConsumoCollectScreen() {
       </Modal>
 
       <ConsumoReasonModal
+        writeOffRoutine={writeOffRoutine}
         reasons={availableReasons}
         selectedReasonId={selectedReasonId}
         visible={isReasonModalVisible}
@@ -727,7 +780,7 @@ export function ConsumoCollectScreen() {
         onConfirm={() => {
           if (selectedReasonId == null) {
             setNoticeTone('warning');
-            setNoticeMessage('Selecione um tipo de consumo antes de continuar.');
+            setNoticeMessage(`Selecione o ${reasonLabel} antes de continuar.`);
             return;
           }
 

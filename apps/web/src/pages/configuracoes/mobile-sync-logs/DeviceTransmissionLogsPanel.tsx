@@ -39,6 +39,8 @@ const ROUTINE_OPTIONS: Array<{
   { value: "", label: "Todas as rotinas" },
   { value: "balanco", label: "Balanço" },
   { value: "consumo", label: "Consumo" },
+  { value: "quebra", label: "Quebra" },
+  { value: "perda", label: "Perda" },
   { value: "troca", label: "Troca" },
   { value: "ruptura", label: "Ruptura" },
   { value: "producao", label: "Produção" },

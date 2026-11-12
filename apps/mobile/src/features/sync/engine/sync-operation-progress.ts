@@ -10,6 +10,8 @@ const FULL_SYNC_OPERATIONS: readonly Pick<SyncOperationProgress, 'operation' | '
   { operation: 'products', label: 'Produtos' },
   { operation: 'exchange_reasons', label: 'Motivos de troca' },
   { operation: 'consumption_reasons', label: 'Tipos de consumo' },
+  { operation: 'breakage_reasons', label: 'Motivos de quebra' },
+  { operation: 'loss_reasons', label: 'Motivos de perda' },
   { operation: 'production_recipes', label: 'Receitas de produção' },
   { operation: 'balance_headers', label: 'Balanços' },
 ];

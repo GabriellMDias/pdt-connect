@@ -104,6 +104,7 @@ export class StockMovementService {
             movementTypeId: input.movementTypeId,
             quantity: movedQuantity,
             stockEntryType: input.stockEntryType,
+            movementDate: input.movementDate,
             frozenFlags: input.frozenStockFlags,
           },
           client,
@@ -118,6 +119,7 @@ export class StockMovementService {
             codigoUsuarioVrMaster: input.codigoUsuarioVrMaster,
             stockBefore: stockTarget.stockQuantity,
             stockEntryType: input.stockEntryType,
+            movementDate: input.movementDate,
             costWithoutTax: stockTarget.costWithoutTax,
             costWithTax: stockTarget.costWithTax,
             averageCostWithoutTax: stockTarget.averageCostWithoutTax,
@@ -395,6 +397,7 @@ export class StockMovementService {
       movementTypeId: number;
       quantity: number;
       stockEntryType: number;
+      movementDate?: string;
       frozenFlags?: StockMovementInput["frozenStockFlags"];
     },
     client: QueryExecutor,
@@ -431,7 +434,7 @@ export class StockMovementService {
           0,
           0,
           0,
-          CURRENT_DATE,
+          COALESCE($9::date, CURRENT_DATE),
           $8,
           NULL
         )
@@ -445,6 +448,7 @@ export class StockMovementService {
         payload.frozenFlags?.baixaAssociado ?? true,
         payload.frozenFlags?.baixaPerda ?? false,
         payload.stockEntryType,
+        payload.movementDate ?? null,
       ],
     );
   }
@@ -458,6 +462,7 @@ export class StockMovementService {
       codigoUsuarioVrMaster: number;
       stockBefore: number;
       stockEntryType: number;
+      movementDate?: string;
       costWithoutTax: number;
       costWithTax: number;
       averageCostWithoutTax: number;
@@ -505,7 +510,7 @@ export class StockMovementService {
           $9,
           $10,
           $11,
-          CURRENT_DATE,
+          COALESCE($14::date, CURRENT_DATE),
           $12,
           $13,
           NULL
@@ -525,6 +530,7 @@ export class StockMovementService {
         payload.costWithTax,
         payload.averageCostWithTax,
         payload.averageCostWithoutTax,
+        payload.movementDate ?? null,
       ],
     );
 

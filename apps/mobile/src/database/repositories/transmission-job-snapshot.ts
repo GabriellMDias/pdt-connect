@@ -10,6 +10,7 @@ import {
   isActiveTransmissionStatus,
 } from '@/src/features/transmission/engine/transmission-policy';
 import { recoverTransmissionStateInExecutor } from '@/src/database/repositories/transmission-recovery';
+import { OUTBOX_AUTOMATIC_ALLOWED_SQL, OUTBOX_RETRY_ALLOWED_SQL, WRITE_OFF_EVENT_TYPES_SQL } from '@/src/database/repositories/sync-outbox-operations';
 
 export async function updateTransmissionJobCounters(
   transaction: DatabaseExecutor,
@@ -126,6 +127,12 @@ export async function createTransmissionJobSnapshotInTransaction(
         AND o.event_type LIKE ?
         AND (? IS NULL OR o.aggregate_key LIKE ?)
         AND o.status IN ('pending', 'sending', 'failed')
+        AND ${OUTBOX_RETRY_ALLOWED_SQL}
+        AND (
+          o.event_type NOT IN ${WRITE_OFF_EVENT_TYPES_SQL}
+          OR (? = 'user' AND o.user_id = ?)
+          OR (? = 'auto_after_save' AND ${OUTBOX_AUTOMATIC_ALLOWED_SQL})
+        )
         AND (
           o.status <> 'failed'
           OR o.next_attempt_at IS NULL
@@ -145,6 +152,9 @@ export async function createTransmissionJobSnapshotInTransaction(
       `${input.eventTypePrefix}%`,
       input.aggregateKeyPrefix ?? null,
       input.aggregateKeyPrefix ? `${input.aggregateKeyPrefix}%` : null,
+      input.triggerSource,
+      input.triggeredByUserId ?? null,
+      input.triggerSource,
       input.createdAt,
     ],
   );

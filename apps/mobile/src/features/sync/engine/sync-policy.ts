@@ -16,6 +16,8 @@ export const FULL_SYNC_PHASES: readonly SyncJobPhase[] = [
   'products',
   'exchange_reasons',
   'consumption_reasons',
+  'breakage_reasons',
+  'loss_reasons',
   'production_recipes',
   'balance_headers',
   'finalize',

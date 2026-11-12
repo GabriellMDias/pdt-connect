@@ -10,6 +10,8 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { StockWriteOffBalanceDto } from "src/adm/stock-write-off/stock-write-off-balance.dto";
+import { STOCK_WRITE_OFFS, isWriteOffMovementDate, StockWriteOffRoutine, StockWriteOffService } from "src/adm/stock-write-off/stock-write-off.service";
 import { PullMobileSyncCatalogDto } from "src/mobile-sync/dto/pull-mobile-sync-catalog.dto";
 import { PushMobileSyncEventsDto } from "src/mobile-sync/dto/push-mobile-sync-events.dto";
 import { MobileSyncCatalogService } from "src/mobile-sync/mobile-sync.catalog.service";
@@ -28,6 +30,7 @@ export class DeviceSyncController {
     private readonly devices: MobileDeviceService,
     private readonly mobileSync: MobileSyncService,
     private readonly catalogs: MobileSyncCatalogService,
+    private readonly writeOff: StockWriteOffService,
   ) {}
 
   @Get("bootstrap")
@@ -89,5 +92,29 @@ export class DeviceSyncController {
       itemsCount: response.items.length,
     });
     return response;
+  }
+
+  @Post("breakage/balance")
+  @HttpCode(200)
+  getBreakageBalance(@Req() req: any, @Body() dto: StockWriteOffBalanceDto) {
+    return this.getWriteOffBalance("breakage", req.user, dto);
+  }
+
+  @Post("loss/balance")
+  @HttpCode(200)
+  getLossBalance(@Req() req: any, @Body() dto: StockWriteOffBalanceDto) {
+    return this.getWriteOffBalance("loss", req.user, dto);
+  }
+
+  private async getWriteOffBalance(routine: StockWriteOffRoutine, principal: DeviceSyncPrincipal, dto: StockWriteOffBalanceDto) {
+    if (!isWriteOffMovementDate(dto.movementDate)) {
+      throw new BadRequestException("Data de movimento inválida.");
+    }
+    await this.devices.resolveEventActor(principal, {
+      actorUserId: dto.actorUserId,
+      storeId: dto.storeId,
+      eventType: STOCK_WRITE_OFFS[routine].eventType,
+    });
+    return this.writeOff.getBalance(routine, dto);
   }
 }

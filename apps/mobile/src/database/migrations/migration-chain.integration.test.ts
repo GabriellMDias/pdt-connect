@@ -61,6 +61,12 @@ test('instalacao nova aplica a cadeia real e termina no schema atual sem dados a
     'rupture_entries',
     'exchange_entries',
     'consumption_entries',
+    'breakage_entries',
+    'breakage_reasons',
+    'breakage_entry_dependencies',
+    'loss_reasons',
+    'loss_entries',
+    'loss_entry_dependencies',
     'production_entries',
     'outgoing_invoice_conferences',
     'outgoing_invoice_items',
@@ -90,6 +96,25 @@ test('instalacao nova aplica a cadeia real e termina no schema atual sem dados a
     ),
     0,
   );
+  sqlite.close();
+});
+
+test('atualizar para Perda preserva os motivos de Quebra já sincronizados', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  for (const migration of migrations.filter((migration) => migration.version <= 38)) {
+    await applyMigrationAtomically(sqlite, migration);
+  }
+  sqlite.exec(`
+    INSERT INTO breakage_reasons VALUES (1, 'Motivo de quebra', 1, '2026-11-10', '2026-11-10');
+  `);
+  const lossMigration = migrations.find((migration) => migration.version === 39);
+  assert.ok(lossMigration);
+  await applyMigrationAtomically(sqlite, lossMigration);
+  sqlite.exec(`
+    INSERT INTO loss_reasons VALUES (1, 'Motivo de perda', 1, '2026-11-10', '2026-11-10');
+  `);
+  assert.equal(sqlite.prepare('SELECT description FROM breakage_reasons WHERE id = 1').get()?.description, 'Motivo de quebra');
+  assert.equal(sqlite.prepare('SELECT description FROM loss_reasons WHERE id = 1').get()?.description, 'Motivo de perda');
   sqlite.close();
 });
 

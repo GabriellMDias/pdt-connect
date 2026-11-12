@@ -24,6 +24,16 @@ const ROUTINES_BY_EVENT_NAMESPACE: Readonly<
     label: 'Consumos',
     eventTypePrefix: 'consumption.',
   },
+  breakage: {
+    code: 'breakage',
+    label: 'Quebra',
+    eventTypePrefix: 'breakage.',
+  },
+  loss: {
+    code: 'loss',
+    label: 'Perda',
+    eventTypePrefix: 'loss.',
+  },
   production: {
     code: 'production',
     label: 'Produção',

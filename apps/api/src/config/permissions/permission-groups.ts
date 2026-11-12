@@ -19,6 +19,8 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   expense: "administrativo/despesas",
   "stock-analysis": "estoque/analises",
   "stock-consumption": "estoque/consumo",
+  "stock-breakage": "estoque/quebra",
+  "stock-loss": "estoque/perda",
   sped: "fiscal/obrigacoes/sped",
   "top-restrictions": "fiscal/restricoes-top",
   "accounting-reconc": "contabil/conciliacao-contabil",

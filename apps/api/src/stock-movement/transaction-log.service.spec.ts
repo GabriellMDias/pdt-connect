@@ -41,7 +41,7 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [1, 191, 9, 1, "", 99, "/MOBILE-SYNC", 191, "", null],
+      [1, 191, 9, 1, "", 99, "/MOBILE-SYNC", 191, "", null, null],
     );
   });
 
@@ -67,7 +67,7 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [5, 3639, 196, 1, "ALTERA ESTOQUE", 7, "/10.0.0.20", 0, "X", null],
+      [5, 3639, 196, 1, "ALTERA ESTOQUE", 7, "/10.0.0.20", 0, "X", null, null],
     );
   });
 
@@ -92,7 +92,7 @@ describe("TransactionLogService", () => {
 
     expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO logtransacao"),
-      [1, 191, 9, 1, "", 99, "/192.168.82.35", 191, "", null],
+      [1, 191, 9, 1, "", 99, "/192.168.82.35", 191, "", null, null],
     );
   });
 
@@ -129,6 +129,7 @@ describe("TransactionLogService", () => {
         191,
         null,
         "VERSAO APP: 2.7.0",
+        null,
       ],
     );
     expect((client.query as jest.Mock).mock.calls[0][0]).toContain(

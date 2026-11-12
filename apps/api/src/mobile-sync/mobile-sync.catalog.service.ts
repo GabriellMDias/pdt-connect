@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { BalancoService } from 'src/adm/balanco/balanco.service';
 import { ConsumoService } from 'src/adm/consumo/consumo.service';
+import { StockWriteOffService } from 'src/adm/stock-write-off/stock-write-off.service';
 import { ProducaoService } from 'src/adm/producao/producao.service';
 import { TrocaService } from 'src/adm/troca/troca.service';
 import { PullMobileSyncCatalogDto } from './dto/pull-mobile-sync-catalog.dto';
@@ -17,10 +18,11 @@ export class MobileSyncCatalogService {
     private readonly consumoService: ConsumoService,
     private readonly producaoService: ProducaoService,
     private readonly balancoService: BalancoService,
+    private readonly writeOffService: StockWriteOffService,
   ) {}
 
   async pullCatalog(
-    _user: AuthenticatedMobileUser,
+    user: AuthenticatedMobileUser,
     dto: PullMobileSyncCatalogDto,
   ): Promise<MobileSyncCatalogPullResponseEntity> {
     switch (dto.domain) {
@@ -57,6 +59,20 @@ export class MobileSyncCatalogService {
       }
       case 'consumption.reasons': {
         const items = await this.consumoService.listReasonsForMobile();
+        return {
+          domain: dto.domain,
+          storeId: dto.storeId,
+          syncedAt: new Date().toISOString(),
+          cursor: null,
+          total: items.length,
+          items,
+        };
+      }
+      case 'loss.reasons':
+      case 'breakage.reasons': {
+        const routine = dto.domain === 'loss.reasons' ? 'loss' : 'breakage';
+        await this.writeOffService.assertStorePermission(routine, user.id, dto.storeId);
+        const items = await this.writeOffService.listReasonsForMobile(routine);
         return {
           domain: dto.domain,
           storeId: dto.storeId,

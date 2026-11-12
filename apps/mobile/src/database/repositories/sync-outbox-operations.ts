@@ -7,6 +7,19 @@ import type {
   SyncOutboxEventSuccessInput,
 } from '@/src/database/types';
 import { normalizeTransmissionBatchSize } from '@/src/features/transmission/engine/transmission-policy';
+import { STOCK_WRITE_OFFS } from '@/src/features/shared/stock-write-off/constants';
+
+export const WRITE_OFF_EVENT_TYPES_SQL =
+  `('${STOCK_WRITE_OFFS.breakage.eventType}', '${STOCK_WRITE_OFFS.loss.eventType}')`;
+
+export const OUTBOX_RETRY_ALLOWED_SQL =
+  `NOT (event_type IN ${WRITE_OFF_EVENT_TYPES_SQL} AND failure_class = 'permanent')`;
+
+export const OUTBOX_AUTOMATIC_ALLOWED_SQL = `CASE
+  WHEN event_type IN ${WRITE_OFF_EVENT_TYPES_SQL} AND attempt_count = 0
+    THEN json_extract(payload_json, '$.manualTransmission') IS NOT 1
+  ELSE 1
+END`;
 
 export async function insertSyncOutboxEventInExecutor(
   target: DatabaseExecutor,
@@ -104,6 +117,7 @@ export async function claimSyncOutboxBatchInTransaction(
           OR status = 'failed'
         )
         AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+        AND ${OUTBOX_RETRY_ALLOWED_SQL}
       ORDER BY created_at ASC, event_id ASC
       LIMIT ?
     `,
@@ -171,6 +185,8 @@ export async function getOldestRetransmittableSyncOutboxEventInExecutor(
       FROM sync_outbox_events
       WHERE (status = 'pending' OR status = 'failed')
         AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+        AND ${OUTBOX_RETRY_ALLOWED_SQL}
+        AND ${OUTBOX_AUTOMATIC_ALLOWED_SQL}
       ORDER BY created_at ASC, event_id ASC
       LIMIT 1
     `,
@@ -187,6 +203,8 @@ export async function getNextDeferredSyncOutboxRetryAtInExecutor(
       FROM sync_outbox_events
       WHERE status IN ('pending', 'failed')
         AND next_attempt_at IS NOT NULL
+        AND ${OUTBOX_RETRY_ALLOWED_SQL}
+        AND ${OUTBOX_AUTOMATIC_ALLOWED_SQL}
     `,
   );
   return row?.retry_at ?? null;

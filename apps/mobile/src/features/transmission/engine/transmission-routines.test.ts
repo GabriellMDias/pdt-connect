@@ -11,6 +11,8 @@ test('mapeia todas as rotinas reais da outbox pela mesma fonte', () => {
   assert.equal(resolveTransmissionRoutine('rupture.')?.code, 'rupture');
   assert.equal(resolveTransmissionRoutine('exchange.item.recorded')?.code, 'exchange');
   assert.equal(resolveTransmissionRoutine('consumption.item.recorded')?.code, 'consumption');
+  assert.equal(resolveTransmissionRoutine('breakage.item.recorded')?.code, 'breakage');
+  assert.equal(resolveTransmissionRoutine('loss.item.recorded')?.code, 'loss');
   assert.equal(resolveTransmissionRoutine('production.item.recorded')?.code, 'production');
   assert.deepEqual(resolveTransmissionRoutine('outgoing_invoice.conference.submitted'), {
     code: 'outgoing_invoice',

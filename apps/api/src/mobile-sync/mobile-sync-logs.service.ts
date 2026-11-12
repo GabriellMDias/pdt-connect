@@ -24,6 +24,8 @@ const ROUTINE_BY_EVENT_TYPE: Record<string, { key: MobileSyncLogRoutineType; lab
   'rupture.item.reported': { key: 'ruptura', label: 'Ruptura' },
   'exchange.item.recorded': { key: 'troca', label: 'Troca' },
   'consumption.item.recorded': { key: 'consumo', label: 'Consumo' },
+  'breakage.item.recorded': { key: 'quebra', label: 'Quebra' },
+  'loss.item.recorded': { key: 'perda', label: 'Perda' },
   'production.item.recorded': { key: 'producao', label: 'Produção' },
   'balance.item.recorded': { key: 'balanco', label: 'Balanço' },
 };
@@ -32,6 +34,8 @@ const EVENT_TYPES_BY_ROUTINE: Record<MobileSyncLogRoutineType, string[] | null> 
   ruptura: ['rupture.item.reported'],
   troca: ['exchange.item.recorded'],
   consumo: ['consumption.item.recorded'],
+  quebra: ['breakage.item.recorded'],
+  perda: ['loss.item.recorded'],
   producao: ['production.item.recorded'],
   balanco: ['balance.item.recorded'],
   outro: null,

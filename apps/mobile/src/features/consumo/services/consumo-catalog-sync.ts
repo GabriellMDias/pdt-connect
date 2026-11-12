@@ -17,12 +17,16 @@ export async function syncConsumptionReasonsCatalog(payload: {
   signal?: AbortSignal;
   onTotalAvailable?: (total: number) => void | Promise<void>;
   onCommitted?: (processed: number, total: number) => void | Promise<void>;
+  routine?: 'consumption' | 'breakage' | 'loss';
 }): Promise<{ syncedAt: string; itemsCount: number }> {
+  const routine = payload.routine ?? 'consumption';
+  const domain = `${routine}.reasons` as const;
+  const scope = `${routine}.catalog.reasons`;
   const startedAt = new Date().toISOString();
   const totalStartedAtMs = Date.now();
   const runId = await insertSyncRun({
     runType: 'pull',
-    scope: 'consumption.catalog.reasons',
+    scope,
     storeId: payload.storeId,
     userId: payload.userId,
     triggerSource: payload.triggerSource,
@@ -32,7 +36,7 @@ export async function syncConsumptionReasonsCatalog(payload: {
   try {
     const requestMetric = await measureSyncPhase('request.catalog_pull', () =>
       pullMobileSyncCatalog({
-        domain: 'consumption.reasons',
+        domain,
         storeId: payload.storeId,
         signal: payload.signal,
       }),
@@ -40,7 +44,7 @@ export async function syncConsumptionReasonsCatalog(payload: {
     const response = requestMetric.result;
     throwIfSyncSignalAborted(payload.signal);
 
-    if (response.domain !== 'consumption.reasons') {
+    if (response.domain !== domain) {
       throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
     const total = Number.isFinite(response.total) ? response.total : response.items.length;
@@ -57,7 +61,7 @@ export async function syncConsumptionReasonsCatalog(payload: {
     );
     throwIfSyncSignalAborted(payload.signal);
     const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
-      replaceConsumptionReasons(normalizationMetric.result),
+      replaceConsumptionReasons(normalizationMetric.result, undefined, `${routine}_reasons`),
     );
     await payload.onCommitted?.(normalizationMetric.result.length, total);
     throwIfSyncSignalAborted(payload.signal);
@@ -77,7 +81,7 @@ export async function syncConsumptionReasonsCatalog(payload: {
     ];
     const totalDurationMs = Date.now() - totalStartedAtMs;
 
-    emitSyncMetricsLog('consumption.catalog.reasons', {
+    emitSyncMetricsLog(scope, {
       storeId: payload.storeId,
       itemsCount: response.items.length,
       totalDurationMs,
@@ -103,9 +107,11 @@ export async function syncConsumptionReasonsCatalog(payload: {
     await finishSyncRun(runId, {
       status: 'failed',
       finishedAt: new Date().toISOString(),
-      errorCode: 'consumption_reasons_sync_failed',
+      errorCode: `${routine}_reasons_sync_failed`,
       errorMessage:
-        error instanceof Error ? error.message : 'Falha ao sincronizar os tipos de consumo.',
+        error instanceof Error
+          ? error.message
+          : 'Falha ao sincronizar os motivos ou tipos de lançamento.',
     });
 
     throw error;
