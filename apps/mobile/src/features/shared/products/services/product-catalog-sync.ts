@@ -1,5 +1,7 @@
 import {
+  applyCatalogProductDeltaForStore,
   finishSyncRun,
+  getCatalogProductRevisionForStore,
   insertSyncRun,
   replaceCatalogProductsForStore,
 } from '@/src/database/repositories';
@@ -31,9 +33,13 @@ export async function syncProductCatalog(payload: {
   });
 
   try {
+    const previousRevision = await getCatalogProductRevisionForStore(payload.storeId);
+    const checkCancelled = () => throwIfSyncSignalAborted(payload.signal);
+    checkCancelled();
     const requestMetric = await measureSyncPhase('request.catalog_pull', () =>
       pullMobileSyncCatalog({
         domain: 'stock.products',
+        productRevision: previousRevision,
         storeId: payload.storeId,
         signal: payload.signal,
       }),
@@ -44,7 +50,23 @@ export async function syncProductCatalog(payload: {
     if (response.domain !== 'stock.products' && response.domain !== 'rupture.products') {
       throw new Error(`Catálogo inesperado retornado pela API: ${response.domain}.`);
     }
-    const total = Number.isFinite(response.total) ? response.total : response.items.length;
+    if (response.storeId !== payload.storeId) {
+      throw new Error('O catálogo retornado pertence a outra loja.');
+    }
+    const revision = response.cursor && /^[a-f0-9]{64}$/.test(response.cursor)
+      ? response.cursor
+      : undefined;
+    const removedProductIds = response.removedProductIds ?? [];
+    const isDelta = response.syncMode === 'delta';
+    if (isDelta && (
+      !previousRevision ||
+      !revision ||
+      !Array.isArray(response.removedProductIds) ||
+      removedProductIds.some((id) => !Number.isSafeInteger(id) || id <= 0)
+    )) {
+      throw new Error('A resposta incremental do catálogo é inválida.');
+    }
+    const total = response.items.length + (isDelta ? removedProductIds.length : 0);
     await payload.onTotalAvailable?.(total);
 
     const normalizationMetric = await measureSyncPhase('normalize.catalog_items', () =>
@@ -74,14 +96,28 @@ export async function syncProductCatalog(payload: {
     );
 
     throwIfSyncSignalAborted(payload.signal);
-    const persistenceMetric = await measureSyncPhase('persist.catalog_items', () =>
-      replaceCatalogProductsForStore(payload.storeId, normalizationMetric.result, {
+    const persistenceMetric = await measureSyncPhase('persist.catalog_items', async () => {
+      if (isDelta && previousRevision && revision) {
+        await applyCatalogProductDeltaForStore({
+          storeId: payload.storeId,
+          products: normalizationMetric.result,
+          removedProductIds,
+          previousRevision,
+          revision,
+          syncedAt: response.syncedAt,
+          checkCancelled,
+        });
+        await payload.onBatchCommitted?.(total, total);
+        return;
+      }
+      await replaceCatalogProductsForStore(payload.storeId, normalizationMetric.result, {
         batchSize: 500,
         syncedAt: response.syncedAt,
-        beforeBatch: () => throwIfSyncSignalAborted(payload.signal),
+        revision: response.syncMode === 'full' ? revision : undefined,
+        beforeBatch: checkCancelled,
         onBatchCommitted: (processed) => payload.onBatchCommitted?.(processed, total),
-      }),
-    );
+      });
+    });
 
     throwIfSyncSignalAborted(payload.signal);
     const metaMetric = await measureSyncPhase('persist.catalog_meta', () =>
@@ -118,6 +154,9 @@ export async function syncProductCatalog(payload: {
       responsePayloadJson: JSON.stringify({
         syncedAt: response.syncedAt,
         itemsCount: response.items.length,
+        removedItemsCount: isDelta ? removedProductIds.length : 0,
+        catalogTotal: response.total,
+        syncMode: isDelta ? 'delta' : 'full',
         totalDurationMs,
         metrics,
       }),
@@ -125,7 +164,7 @@ export async function syncProductCatalog(payload: {
 
     return {
       syncedAt: response.syncedAt,
-      itemsCount: response.items.length,
+      itemsCount: total,
     };
   } catch (error) {
     await finishSyncRun(runId, {

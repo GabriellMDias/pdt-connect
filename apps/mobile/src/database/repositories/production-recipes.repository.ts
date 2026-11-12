@@ -6,6 +6,7 @@ import type {
   ProductionRecipeRow,
   ProductionRecipeUpsertInput,
 } from '@/src/database/types';
+import { replaceProductionRecipesInExecutor } from '@/src/database/repositories/catalog-replacement.operations';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -19,93 +20,8 @@ export async function replaceProductionRecipesForStore(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async (target: DatabaseExecutor = executor) => {
-    await target.runAsync('DELETE FROM production_recipe_inputs WHERE store_id = ?', [storeId]);
-    await target.runAsync('DELETE FROM production_recipe_outputs WHERE store_id = ?', [storeId]);
-    await target.runAsync('DELETE FROM production_recipes WHERE store_id = ?', [storeId]);
-
-    for (const recipe of recipes) {
-      await target.runAsync(
-        `
-          INSERT INTO production_recipes (
-            id,
-            store_id,
-            description,
-            active_status,
-            synced_at,
-            updated_at
-          )
-          VALUES (?, ?, ?, ?, ?, ?)
-        `,
-        [
-          recipe.id,
-          recipe.storeId,
-          recipe.description,
-          recipe.activeStatus ? 1 : 0,
-          recipe.syncedAt,
-          recipe.updatedAt,
-        ],
-      );
-
-      for (const output of recipe.outputs) {
-        await target.runAsync(
-          `
-            INSERT INTO production_recipe_outputs (
-              recipe_output_id,
-              recipe_id,
-              store_id,
-              product_id,
-              yield_quantity,
-              synced_at,
-              updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-          `,
-          [
-            output.recipeOutputId,
-            output.recipeId,
-            output.storeId,
-            output.productId,
-            output.yieldQuantity,
-            output.syncedAt,
-            output.updatedAt,
-          ],
-        );
-      }
-
-      for (const input of recipe.inputs) {
-        await target.runAsync(
-          `
-            INSERT INTO production_recipe_inputs (
-              recipe_input_id,
-              recipe_id,
-              store_id,
-              product_id,
-              recipe_package_quantity,
-              product_package_quantity,
-              deduct_stock,
-              conversion_factor,
-              synced_at,
-              updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `,
-          [
-            input.recipeInputId,
-            input.recipeId,
-            input.storeId,
-            input.productId,
-            input.recipePackageQuantity,
-            input.productPackageQuantity,
-            input.deductStock ? 1 : 0,
-            input.conversionFactor,
-            input.syncedAt,
-            input.updatedAt,
-          ],
-        );
-      }
-    }
-  };
+  const persist = (target: DatabaseExecutor = executor) =>
+    replaceProductionRecipesInExecutor(target, storeId, recipes);
 
   if (db) {
     await persist();

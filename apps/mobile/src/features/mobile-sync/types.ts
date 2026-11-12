@@ -110,6 +110,8 @@ export type RemoteStockCatalogResponse = {
   cursor: string | null;
   total: number;
   items: RemoteStockCatalogProduct[];
+  syncMode?: 'full' | 'delta';
+  removedProductIds?: number[];
 };
 
 export type RemoteExchangeReasonCatalogResponse = {

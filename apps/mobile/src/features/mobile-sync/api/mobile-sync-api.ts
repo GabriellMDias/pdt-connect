@@ -22,12 +22,13 @@ export async function pushMobileSyncEvents(payload: {
 export async function pullMobileSyncCatalog(payload: {
   domain: MobileSyncCatalogDomain;
   storeId: number;
+  productRevision?: string | null;
   signal?: AbortSignal;
 }): Promise<RemoteMobileSyncCatalogResponse> {
   return deviceRequest<RemoteMobileSyncCatalogResponse>({
     method: 'POST',
     url: '/mobile/sync/catalog/pull',
-    data: { domain: payload.domain, storeId: payload.storeId },
+    data: { domain: payload.domain, storeId: payload.storeId, productRevision: payload.productRevision },
     signal: payload.signal,
   });
 }

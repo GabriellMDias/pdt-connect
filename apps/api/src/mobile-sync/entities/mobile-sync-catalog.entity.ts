@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class MobileSyncCatalogProductEntity {
   @ApiProperty()
@@ -122,6 +122,12 @@ export class MobileSyncCatalogPullResponseEntity {
 
   @ApiProperty({ nullable: true, required: false })
   cursor: string | null;
+
+  @ApiPropertyOptional({ enum: ['full', 'delta'] })
+  syncMode?: 'full' | 'delta';
+
+  @ApiPropertyOptional({ type: Number, isArray: true })
+  removedProductIds?: number[];
 
   @ApiProperty({ minimum: 0 })
   total: number;

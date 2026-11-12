@@ -201,4 +201,60 @@ describe('MobileSyncCatalogService', () => {
       statusCode: 0,
     });
   });
+
+  it('serve apenas alterações e exclusões da revisão da mesma loja', async () => {
+    const actor = { id: 1, email: 'user@test.com', permissions: [], codigoUsuarioVrMaster: 501 };
+    const products = Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      stockQuantity: 0,
+      barcodes: [String(78900 + index)],
+    }));
+    trocaServiceMock.listProductsForMobile.mockResolvedValue(products);
+    const initial = await service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: null,
+    });
+    expect(initial).toMatchObject({ syncMode: 'full', total: 12 });
+    expect(initial.cursor).toMatch(/^[a-f0-9]{64}$/);
+
+    const reordered = [...products].reverse();
+    trocaServiceMock.listProductsForMobile.mockResolvedValue(reordered);
+    await expect(service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: initial.cursor,
+    })).resolves.toMatchObject({
+      cursor: initial.cursor, syncMode: 'delta', total: 12, items: [], removedProductIds: [],
+    });
+
+    const changed = { ...products[0], stockQuantity: 2, barcodes: ['777'] };
+    trocaServiceMock.listProductsForMobile.mockResolvedValue([changed, ...products.slice(1, -1)]);
+    const delta = await service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: initial.cursor,
+    });
+    expect(delta).toMatchObject({
+      syncMode: 'delta', total: 11, items: [changed], removedProductIds: [12],
+    });
+    expect(delta.cursor).not.toBe(initial.cursor);
+    await expect(service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 6, productRevision: initial.cursor,
+    })).resolves.toMatchObject({ syncMode: 'full', total: 11 });
+  });
+
+  it('mantém o catálogo completo para clientes legados e revisões desconhecidas', async () => {
+    const actor = { id: 1, email: 'user@test.com', permissions: [], codigoUsuarioVrMaster: 501 };
+    const items = [{ id: 1, barcodes: ['123'] }];
+    trocaServiceMock.listProductsForMobile.mockResolvedValue(items);
+    await expect(service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5,
+    })).resolves.toMatchObject({ cursor: null, items });
+    await expect(service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: 'a'.repeat(64),
+    })).resolves.toMatchObject({ syncMode: 'full', items });
+
+    const initial = await service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: null,
+    });
+    trocaServiceMock.listProductsForMobile.mockResolvedValue([]);
+    await expect(service.pullCatalog(actor, {
+      domain: 'stock.products', storeId: 5, productRevision: initial.cursor,
+    })).resolves.toMatchObject({ syncMode: 'full', total: 0, items: [] });
+  });
 });

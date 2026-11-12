@@ -4,6 +4,7 @@ import type {
   ConsumptionReasonUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
+import { insertCatalogRows } from '@/src/database/repositories/catalog-replacement.operations';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -19,27 +20,18 @@ export async function replaceConsumptionReasons(
   const persist = async (target: DatabaseExecutor = executor) => {
     await target.runAsync('DELETE FROM consumption_reasons', []);
 
-    for (const reason of reasons) {
-      await target.runAsync(
-        `
-          INSERT INTO consumption_reasons (
-            id,
-            description,
-            active_status,
-            synced_at,
-            updated_at
-          )
-          VALUES (?, ?, ?, ?, ?)
-        `,
-        [
-          reason.id,
-          reason.description,
-          reason.activeStatus ? 1 : 0,
-          reason.syncedAt,
-          reason.updatedAt,
-        ],
-      );
-    }
+    await insertCatalogRows(
+      target,
+      `INSERT INTO consumption_reasons (id, description, active_status, synced_at, updated_at)`,
+      5,
+      reasons.map((reason) => [
+        reason.id,
+        reason.description,
+        reason.activeStatus ? 1 : 0,
+        reason.syncedAt,
+        reason.updatedAt,
+      ]),
+    );
   };
 
   if (db) {

@@ -102,7 +102,6 @@ export async function syncProductionRecipesCatalog(payload: {
       {
         ...persistenceMetric.metric,
         itemsCount: normalizationMetric.result.length,
-        note: 'Cada receita ainda persiste cabeçalho, outputs e inputs em loops separados.',
       },
       metaMetric.metric,
     ];

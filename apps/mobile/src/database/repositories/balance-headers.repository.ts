@@ -4,6 +4,7 @@ import type {
   BalanceHeaderUpsertInput,
   DatabaseExecutor,
 } from '@/src/database/types';
+import { replaceBalanceHeadersInExecutor } from '@/src/database/repositories/catalog-replacement.operations';
 import { getReadyDatabase } from '@/src/database/repositories/shared';
 
 async function resolveExecutor(db?: DatabaseExecutor): Promise<DatabaseExecutor> {
@@ -17,35 +18,8 @@ export async function replaceBalanceHeadersForStore(
 ): Promise<void> {
   const executor = await resolveExecutor(db);
 
-  const persist = async (target: DatabaseExecutor = executor) => {
-    await target.runAsync('DELETE FROM balance_headers WHERE store_id = ?', [storeId]);
-
-    for (const header of headers) {
-      await target.runAsync(
-        `
-          INSERT INTO balance_headers (
-            id,
-            store_id,
-            description,
-            stock_label,
-            status_code,
-            synced_at,
-            updated_at
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `,
-        [
-          header.id,
-          header.storeId,
-          header.description,
-          header.stockLabel,
-          header.statusCode,
-          header.syncedAt,
-          header.updatedAt,
-        ],
-      );
-    }
-  };
+  const persist = (target: DatabaseExecutor = executor) =>
+    replaceBalanceHeadersInExecutor(target, storeId, headers);
 
   if (db) {
     await persist();

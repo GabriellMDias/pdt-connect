@@ -108,3 +108,25 @@ export async function deleteStaleCatalogProductsInExecutor(
     [storeId, syncedAt],
   );
 }
+
+export async function deleteCatalogProductsByIdsInExecutor(
+  executor: DatabaseExecutor,
+  storeId: number,
+  productIds: readonly number[],
+): Promise<void> {
+  // Include the store parameter within SQLite's conservative binding limit.
+  const batchSize = 998;
+  for (let offset = 0; offset < productIds.length; offset += batchSize) {
+    const ids = productIds.slice(offset, offset + batchSize);
+    const placeholders = ids.map(() => '?').join(', ');
+    const bindings = [storeId, ...ids];
+    await executor.runAsync(
+      `DELETE FROM catalog_product_barcodes WHERE store_id = ? AND product_id IN (${placeholders})`,
+      bindings,
+    );
+    await executor.runAsync(
+      `DELETE FROM catalog_products WHERE store_id = ? AND id IN (${placeholders})`,
+      bindings,
+    );
+  }
+}

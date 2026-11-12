@@ -6,9 +6,12 @@ import { TrocaService } from 'src/adm/troca/troca.service';
 import { PullMobileSyncCatalogDto } from './dto/pull-mobile-sync-catalog.dto';
 import { MobileSyncCatalogPullResponseEntity } from './entities/mobile-sync-catalog.entity';
 import { AuthenticatedMobileUser } from './mobile-sync.types';
+import { ProductCatalogRevisions } from './product-catalog-revisions';
 
 @Injectable()
 export class MobileSyncCatalogService {
+  private readonly productRevisions = new ProductCatalogRevisions();
+
   constructor(
     private readonly trocaService: TrocaService,
     private readonly consumoService: ConsumoService,
@@ -21,27 +24,25 @@ export class MobileSyncCatalogService {
     dto: PullMobileSyncCatalogDto,
   ): Promise<MobileSyncCatalogPullResponseEntity> {
     switch (dto.domain) {
-      case 'stock.products': {
-        const items = await this.trocaService.listProductsForMobile(dto.storeId);
-        return {
-          domain: dto.domain,
-          storeId: dto.storeId,
-          syncedAt: new Date().toISOString(),
-          cursor: null,
-          total: items.length,
-          items,
-        };
-      }
+      case 'stock.products':
       case 'rupture.products': {
         const items = await this.trocaService.listProductsForMobile(dto.storeId);
-        return {
+        const response = {
           domain: dto.domain,
           storeId: dto.storeId,
           syncedAt: new Date().toISOString(),
-          cursor: null,
           total: items.length,
-          items,
         };
+        if (dto.productRevision === undefined) {
+          return { ...response, cursor: null, items };
+        }
+
+        const { revision, delta } = this.productRevisions.compare(
+          dto.storeId, items, dto.productRevision,
+        );
+        return delta
+          ? { ...response, cursor: revision, syncMode: 'delta', ...delta }
+          : { ...response, cursor: revision, syncMode: 'full', items };
       }
       case 'exchange.reasons': {
         const items = await this.trocaService.listReasonsForMobile();

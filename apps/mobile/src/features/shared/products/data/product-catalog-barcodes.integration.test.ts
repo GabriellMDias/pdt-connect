@@ -26,6 +26,7 @@ import {
   searchCatalogProductsInExecutor,
 } from '@/src/database/repositories/catalog-product-barcodes.operations';
 import {
+  deleteCatalogProductsByIdsInExecutor,
   deleteStaleCatalogProductsInExecutor,
   writeCatalogProductBatchInExecutor,
 } from '@/src/database/repositories/catalog-product-write.operations';
@@ -162,6 +163,16 @@ test('a gravação em lote respeita o limite de parâmetros e substitui o catál
       'SELECT store_id, count(*) AS total FROM catalog_product_barcodes GROUP BY store_id ORDER BY store_id',
     );
     assert.deepEqual(aliases.map((row) => [row.store_id, row.total]), [[7, 1000], [8, 2]]);
+
+    await deleteCatalogProductsByIdsInExecutor(executor, 7, [1, 500, 1500]);
+    const afterDelta = await executor.getAllAsync<{ store_id: number; total: number }>(
+      'SELECT store_id, count(*) AS total FROM catalog_product_barcodes GROUP BY store_id ORDER BY store_id',
+    );
+    assert.deepEqual(afterDelta.map((row) => [row.store_id, row.total]), [[7, 998], [8, 2]]);
+    assert.equal(
+      await executor.getFirstAsync('SELECT id FROM catalog_products WHERE store_id = 7 AND id = 500'),
+      null,
+    );
   } finally {
     sqlite.close();
   }
