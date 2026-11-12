@@ -5,7 +5,7 @@ O PDT Connect usa os [princípios de engenharia do Orion](adr/0001-adocao-increm
 | Etapa | Estado | Entrega e critério de conclusão |
 | --- | --- | --- |
 | 1. Fundação de engenharia | Documentada | Instruções por app, arquitetura, desenvolvimento, ADRs e índice dos guias. |
-| 2. Workspace pnpm | Implementado neste PR | Um lockfile para API, Web, Mobile e Display. Validar instalação congelada, builds, testes, resolução nativa, Docker e o fluxo de versionamento. Registrar no PR as verificações que dependem de ambiente ou assinatura. |
+| 2. Workspace pnpm | Implementado neste PR | Um lockfile para API, Web, Mobile e Display. A instalação, os builds, os testes e a resolução nativa têm evidência e limites registrados no [PR 12](https://github.com/GabriellMDias/pdt-connect/pull/12). A validação da imagem Docker e da release assinada depende do ambiente correspondente. |
 | 3. Validação local reproduzível | Planejada | Inventariar checks por app, fixtures e falhas de base. Validar um fluxo existente de ponta a ponta com banco descartável e documentar como reproduzi-lo. |
 | 4. Contratos e referências derivadas | Planejada após a etapa 3 | Experimentar geração a partir do Swagger NestJS, do Prisma e do Dicionário de Dados. Inventariar componentes reutilizáveis a partir dos exports e guias atuais. Avaliar tipos de cliente gerados onde reduzirem duplicação real. |
 | 5. CI e segurança de dependências | Planejada após a etapa 3 | Propor checks de PR com instalação congelada via pnpm e fixtures descartáveis. Avaliar análise de dependências, detecção de segredos e limites arquiteturais. Confirmar resultados no GitHub antes de tornar checks obrigatórios. [H-01](human-actions.md#h-01) |

@@ -14,7 +14,7 @@ A fundação usa Orion como referência de engenharia. Os quatro apps instalavam
 
 Avaliar mudanças de tecnologia pelo benefício concreto e pela compatibilidade com a operação do PDT Connect. Manter a adoção incremental e verificar cada mudança isoladamente. Orion orienta as práticas de engenharia e as tecnologias são escolhidas por este projeto.
 
-Adotar pnpm com um workspace e um lockfile na raiz. Fixar o CLI no manifesto e usar a linha 10 para manter o Node.js 20 da imagem atual. Usar instalação isolada para manter a resolução de React Native e dos módulos nativos por app. Os peers compartilhados do Expo SDK 54 incluem a variante React Native na resolução para manter os módulos nativos no app correto. Cada app continua dono de seu manifesto. [Workspace](../../pnpm-workspace.yaml)
+Adotar pnpm com um workspace e um lockfile na raiz. Fixar o CLI no manifesto e usar a linha 10 para manter o Node.js 20 da imagem atual. Usar instalação isolada para manter a resolução de React Native e dos módulos nativos por app. Os peers compartilhados do Expo SDK 54 incluem a variante React Native na resolução para manter os módulos nativos no app correto. Cada app continua dono de seu manifesto. A resolução dos ícones do Expo acompanha a versão já instalada no Mobile, evitando duplicação durante o preflight de release. [Workspace](../../pnpm-workspace.yaml)
 
 ## Consequências
 

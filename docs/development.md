@@ -17,6 +17,8 @@ Use uma versão do Node.js suportada pelas dependências. Na linha 20, o mínimo
 
 No Windows, o workspace usa um store virtual curto e o prebuild Expo centraliza os intermediários CMake em cada projeto Android. Para atualizar um projeto nativo já gerado, execute `pnpm --filter "./apps/<app>" exec expo prebuild --platform android --no-install` para o app afetado. Em um mesmo checkout, execute os builds Gradle do Mobile e do Display em sequência, pois os projetos incluídos podem compartilhar arquivos intermediários. Para builds paralelos, use checkouts separados.
 
+Ao reutilizar um projeto Android gerado com a instalação anterior, arquive ou descarte seus intermediários `build/` e `.cxx/` antes de recompilar. Eles podem guardar caminhos absolutos para a antiga instalação. Preserve as configurações nativas e os arquivos de assinatura locais. Ao atualizar o Expo, revise os `packageExtensions` e o override de ícones no [workspace](../pnpm-workspace.yaml).
+
 ## Docker Compose
 
 A imagem usa o lockfile da raiz e instala as dependências da API e da Web antes do build. A inicialização continua aplicando migrations e seed antes de iniciar a API.

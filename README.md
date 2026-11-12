@@ -34,4 +34,4 @@ O [Docker Compose](infra/docker/docker-compose.yml) executa API e PostgreSQL. A 
 - Para contribuir, consulte as [instruções do repositório](AGENTS.md), o [fluxo de desenvolvimento](docs/development.md) e as instruções do app afetado.
 - Para entender o sistema, comece pela [arquitetura](docs/architecture.md) e pelas [decisões arquiteturais](docs/adr/README.md).
 - Para trabalhar com dados, componentes, operação ou releases, use o [índice de documentação](docs/README.md) e os [guias existentes](guides/README.md).
-- Para acompanhar a adoção das práticas Orion, consulte o [plano de implementação](docs/implementation-plan.md) e as [decisões que dependem do mantenedor](docs/human-actions.md).
+- Para acompanhar a modernização incremental, consulte o [plano de implementação](docs/implementation-plan.md) e as [decisões que dependem do mantenedor](docs/human-actions.md).
