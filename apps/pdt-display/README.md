@@ -7,6 +7,8 @@ mídia e listagens de produtos com cache local.
 Consulte as [instruções do app](AGENTS.md) para contribuir e o [guia de releases](../../docs/operations/display-releases.md)
 para assinatura, publicação e atualização nas TVs.
 
+O fluxo de preparação, ativação e retomada do cache tem um guia próprio e uma suíte local. [Continuidade de conteúdo](../../docs/applications/display/content-continuity.md)
+
 ## Requisitos locais
 
 - Node.js compatível com o lockfile (mínimo de 20.19.4 na linha 20)

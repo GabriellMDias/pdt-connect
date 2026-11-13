@@ -58,6 +58,7 @@
     "test:mobile-sync:postgres": "pnpm --filter ./apps/api run test:mobile-sync:postgres",
     "test:journey:dictionary": "node scripts/testing/dictionary-journey.cjs",
     "test:components": "pnpm --filter ./apps/web run test:components",
+    "test:display:continuity": "node --test apps/pdt-display/test/content-continuity.test.cjs",
     "validate": "node scripts/validation/run.cjs",
     "validate:foundation": "node scripts/validation/run.cjs foundation",
     "validate:api": "node scripts/validation/run.cjs api",

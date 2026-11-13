@@ -24,7 +24,7 @@ Criado pelo inicializador de produtos da TV. Snapshots são preparados em stagin
 | mime_type | TEXT | não | — | — | INTERNAL | Tipo MIME do arquivo ou artefato. | Não aceita NULL. |
 | status | TEXT | não | — | — | INTERNAL | Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo. | Não aceita NULL. |
 | created_at | TEXT | não | — | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
-| validated_at | TEXT | sim | — | — | INTERNAL | Instante da validação do conteúdo local contra o contrato/hash esperado. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| validated_at | TEXT | sim | — | — | INTERNAL | Instante em que a imagem baixada para o imghash esperado passou na conferência de existência e tamanho. | Nenhuma validação anterior registrada para a imagem. Use status para saber se a imagem está válida agora. |
 
 ### DDL de product_images
 
@@ -150,11 +150,11 @@ Listagens de produtos pertencentes a uma revisão, com atribuição e ordem de e
 
 Responsável: **PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/pdt-display/src/content/database.documentation.json).
 
-Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.
+As listagens são gravadas para a revisão STAGING e lidas pela revisão ACTIVE. A exclusão de uma revisão remove suas listagens por cascata.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| revision | TEXT | não | — | sim | INTERNAL | Revisão usada para detectar alteração concorrente ou identificar um snapshot. | Não aceita NULL. |
+| revision | TEXT | não | — | sim | INTERNAL | Identificador do snapshot de produtos recebido no manifesto, separado da revisão numérica da programação. | Não aceita NULL. |
 | listing_id | TEXT | não | — | sim | INTERNAL | Listagem de produtos que contém o item ou atribuição. | Não aceita NULL. |
 | assignment_id | TEXT | não | — | — | INTERNAL | Atribuição da listagem ao Display que originou o snapshot local. | Não aceita NULL. |
 | description | TEXT | não | — | — | INTERNAL | Descrição funcional apresentada ao usuário ou retornada pela origem. | Não aceita NULL. |
@@ -162,7 +162,7 @@ Criado pelo inicializador de produtos da TV. Snapshots são preparados em stagin
 | store_description | TEXT | sim | — | — | INTERNAL | Descrição da loja recebida no snapshot. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
 | store_name | TEXT | sim | — | — | INTERNAL | Nome comercial da loja usado na apresentação. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
 | position | INTEGER | não | — | — | INTERNAL | Posição ordenada no conjunto; a constraint física define os limites aceitos. | Não aceita NULL. |
-| status | TEXT | não | — | — | INTERNAL | Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo. | Não aceita NULL. |
+| status | TEXT | não | — | — | INTERNAL | Estado da listagem no manifesto. A publicação local é definida pelo status da revisão em product_revisions. | Não aceita NULL. |
 | listing_revision | TEXT | não | — | — | INTERNAL | Revisão da listagem usada para conferir consistência do snapshot. | Não aceita NULL. |
 | generated_at | TEXT | não | — | — | INTERNAL | Instante de geração do snapshot na origem. | Não aceita NULL. |
 
@@ -214,15 +214,15 @@ Revisões locais do catálogo de produtos. Staging só substitui a revisão ativ
 
 Responsável: **PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/pdt-display/src/content/database.documentation.json).
 
-Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.
+A revisão STAGING substitui a ACTIVE em uma transação SQLite, após a conferência das imagens exigidas. O commit remove as listagens e itens anteriores por cascata. Uma falha na promoção reverte a retirada da ACTIVE.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| revision | TEXT | não | — | sim | INTERNAL | Revisão usada para detectar alteração concorrente ou identificar um snapshot. | Não aceita NULL. |
-| status | TEXT | não | — | — | INTERNAL | Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo. | Não aceita NULL. |
-| generated_at | TEXT | sim | — | — | INTERNAL | Instante de geração do snapshot na origem. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| revision | TEXT | não | — | sim | INTERNAL | Identificador do snapshot de produtos recebido no manifesto, separado da revisão numérica da programação. | Não aceita NULL. |
+| status | TEXT | não | — | — | INTERNAL | ACTIVE é o snapshot consultado para exibição. STAGING é a revisão candidata, com imagens possivelmente pendentes. Os índices únicos parciais limitam a uma linha de cada estado. | Não aceita NULL. |
+| generated_at | TEXT | sim | — | — | INTERNAL | Instante de geração do snapshot na origem. | O manifesto não informou o instante de geração do snapshot de produtos. |
 | created_at | TEXT | não | — | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
-| activated_at | TEXT | sim | — | — | INTERNAL | Instante de ativação da revisão completa no dispositivo. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| activated_at | TEXT | sim | — | — | INTERNAL | Instante de ativação da revisão completa no dispositivo. | A revisão ainda está em preparação e não foi promovida. |
 
 ### DDL de product_revisions
 
@@ -253,7 +253,7 @@ Criado pelo inicializador de produtos da TV. Snapshots são preparados em stagin
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | singleton | INTEGER | não | — | sim | INTERNAL | Chave fixa que limita a tabela a uma única fotografia de diagnóstico. | Não aceita NULL. |
-| configured_revision | TEXT | sim | — | — | INTERNAL | Revisão de produtos pretendida pela configuração recebida. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| configured_revision | TEXT | sim | — | — | INTERNAL | Revisão de produtos solicitada pelo manifesto. Pode divergir da ACTIVE enquanto há trabalho pendente ou falha. | Nenhuma revisão solicitada registrada desde a criação ou limpeza do cache. |
 | pending_image_downloads | INTEGER | não | 0 | — | INTERNAL | Quantidade de imagens ainda pendentes de download/validação. | Não aceita NULL. |
 | pending_image_bytes | INTEGER | não | 0 | — | INTERNAL | Quantidade de bytes esperada para as imagens pendentes. | Não aceita NULL. |
 | last_successful_sync_at | TEXT | sim | — | — | INTERNAL | Instante da última sincronização de produtos concluída com sucesso. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |

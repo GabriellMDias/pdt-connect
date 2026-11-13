@@ -26,6 +26,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Credenciais, autorização offline e execução em segundo plano | PDT Mobile e API de sincronização | [Autenticação do dispositivo](applications/mobile/device-authentication.md), [Transmissão persistente](applications/mobile/background-transmission.md) |
 | Administração de dispositivos, revisão de autorização e auditoria | API de Dispositivos e Web de Configurações | [Contrato e fluxo administrativo](api/mobile-device-administration.md) |
 | Execução local e arquitetura da TV | PDT Display | [README do Display](../apps/pdt-display/README.md) |
+| Programação offline, cache de produtos e recuperação de downloads | PDT Display | [Continuidade de conteúdo](applications/display/content-continuity.md) |
 
 ## Operação e releases
 

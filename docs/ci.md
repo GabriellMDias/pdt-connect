@@ -13,7 +13,7 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 | `pnpm validate:api` | Build, lint sem `--fix`, 880 testes unitários e generator Prisma |
 | `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, dispositivos, Display, relatórios e dashboards |
 | `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
-| `pnpm validate:display` | Typecheck, 106 testes e testes dos scripts de release |
+| `pnpm validate:display` | Typecheck, 106 testes existentes, quatro cenários de continuidade com arquivos e SQLite em disco e testes dos scripts de release |
 | `pnpm validate:integration` | OpenAPI/HTTP, concorrência/recuperação Mobile, paridade PostgreSQL, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
 | `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
 

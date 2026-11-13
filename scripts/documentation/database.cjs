@@ -4,16 +4,7 @@ let DatabaseSync;
 try { ({ DatabaseSync } = require('node:sqlite')); }
 catch { throw new Error('Documentation tooling requires Node.js 24 with node:sqlite. Production runtime requirements are unchanged.'); }
 const { root, apiRequire, loadSource } = require('./runtime.cjs');
-
-function sqliteAdapter(db) {
-  const bind = (values) => values.length === 1 && Array.isArray(values[0]) ? values[0] : values;
-  return {
-    execAsync: async (sql) => db.exec(sql),
-    runAsync: async (sql, ...values) => db.prepare(sql).run(...bind(values)),
-    getAllAsync: async (sql, ...values) => db.prepare(sql).all(...bind(values)),
-    getFirstAsync: async (sql, ...values) => db.prepare(sql).get(...bind(values)) ?? null,
-  };
-}
+const { sqliteAdapter } = require('../testing/sqlite.cjs');
 
 function sqliteCatalog(db, store) {
   const tables = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();

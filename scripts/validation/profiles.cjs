@@ -28,6 +28,7 @@ module.exports = {
   display: [
     ['Display typecheck', app('pdt-display', 'typecheck')],
     ['Display tests', app('pdt-display', 'test')],
+    ['Display content continuity on disk', ['run', 'test:display:continuity']],
     ['Display release scripts', app('pdt-display', 'test:android-release')],
   ],
   integration: [

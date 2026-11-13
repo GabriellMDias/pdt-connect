@@ -15,6 +15,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
 | `pnpm test:mobile-sync:postgres` | 23 cenários de recibos, concorrência, estoque e recuperação, com bancos PDT/ERP sintéticos e serviços reais |
+| `pnpm test:display:continuity` | Quatro cenários de ativação, falhas e retomada no cache do Display com arquivos e SQLite descartáveis |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
 
@@ -68,6 +69,10 @@ A fixture aplica migrations no PDT e cria um banco ERP independente no mesmo con
 Os recibos usam o bootstrap real: `receipt_id` é TEXT, ao contrário do UUID da antiga cópia manual do teste. Locks e savepoints vêm do PostgreSQL 16 real. Os testes confirmam bloqueio por backend/lock observado, em vez de deduzir sucesso de uma espera fixa. Barreiras e tarefas concorrentes são liberadas/aguardadas em `finally` para que a limpeza também funcione em falha.
 
 Veja [as garantias e limites por fluxo](applications/mobile/background-transmission.md#recibos-e-efeitos-na-api). A execução direta do serviço não é uma jornada HTTP/aparelho, e o ERP mínimo não representa todas as instalações. [Evidência](validation/2026-11-13-mobile-sync-reliability.md)
+
+## Continuidade do PDT Display
+
+O perfil Display executa a sincronização existente com um servidor HTTP sintético em loopback. Arquivos e SQLite permanecem no mesmo diretório durante a reabertura da fixture, o que permite verificar o estado que o player recebe após uma falha e um retry. O teste compartilha o adaptador SQLite com a geração do dicionário e exercita o DDL e as transações do próprio aplicativo. [Cenários e limites](applications/display/content-continuity.md)
 
 ## Base e limites
 

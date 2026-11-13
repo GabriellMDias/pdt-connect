@@ -31,9 +31,9 @@
           "classification": "INTERNAL"
         },
         "validated_at": {
-          "description": "Instante da validação do conteúdo local contra o contrato/hash esperado.",
+          "description": "Instante em que a imagem baixada para o imghash esperado passou na conferência de existência e tamanho.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Nenhuma validação anterior registrada para a imagem. Use status para saber se a imagem está válida agora."
         }
       }
     },
@@ -119,11 +119,11 @@
     "main.product_listings": {
       "owner": "PDT Display",
       "description": "Listagens de produtos pertencentes a uma revisão, com atribuição e ordem de exibição.",
-      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "lifecycle": "As listagens são gravadas para a revisão STAGING e lidas pela revisão ACTIVE. A exclusão de uma revisão remove suas listagens por cascata.",
       "classification": "INTERNAL",
       "columns": {
         "revision": {
-          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "description": "Identificador do snapshot de produtos recebido no manifesto, separado da revisão numérica da programação.",
           "classification": "INTERNAL"
         },
         "listing_id": {
@@ -157,7 +157,7 @@
           "classification": "INTERNAL"
         },
         "status": {
-          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "description": "Estado da listagem no manifesto. A publicação local é definida pelo status da revisão em product_revisions.",
           "classification": "INTERNAL"
         },
         "listing_revision": {
@@ -173,21 +173,21 @@
     "main.product_revisions": {
       "owner": "PDT Display",
       "description": "Revisões locais do catálogo de produtos. Staging só substitui a revisão ativa quando o snapshot está completo.",
-      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "lifecycle": "A revisão STAGING substitui a ACTIVE em uma transação SQLite, após a conferência das imagens exigidas. O commit remove as listagens e itens anteriores por cascata. Uma falha na promoção reverte a retirada da ACTIVE.",
       "classification": "INTERNAL",
       "columns": {
         "revision": {
-          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "description": "Identificador do snapshot de produtos recebido no manifesto, separado da revisão numérica da programação.",
           "classification": "INTERNAL"
         },
         "status": {
-          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "description": "ACTIVE é o snapshot consultado para exibição. STAGING é a revisão candidata, com imagens possivelmente pendentes. Os índices únicos parciais limitam a uma linha de cada estado.",
           "classification": "INTERNAL"
         },
         "generated_at": {
           "description": "Instante de geração do snapshot na origem.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "O manifesto não informou o instante de geração do snapshot de produtos."
         },
         "created_at": {
           "description": "Instante de criação do registro.",
@@ -196,7 +196,7 @@
         "activated_at": {
           "description": "Instante de ativação da revisão completa no dispositivo.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "A revisão ainda está em preparação e não foi promovida."
         }
       }
     },
@@ -211,9 +211,9 @@
           "classification": "INTERNAL"
         },
         "configured_revision": {
-          "description": "Revisão de produtos pretendida pela configuração recebida.",
+          "description": "Revisão de produtos solicitada pelo manifesto. Pode divergir da ACTIVE enquanto há trabalho pendente ou falha.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Nenhuma revisão solicitada registrada desde a criação ou limpeza do cache."
         },
         "pending_image_downloads": {
           "description": "Quantidade de imagens ainda pendentes de download/validação.",
