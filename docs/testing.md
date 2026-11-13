@@ -11,7 +11,8 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Exportações OpenAPI determinísticas do Dicionário e da administração Mobile + requisições HTTP reais com respostas verificadas por schema |
+| `pnpm test:contracts` | OpenAPI do Dicionário e da administração Mobile, respostas HTTP verificadas por schema e sondas de saúde |
+| `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -25,7 +26,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 
 `scripts/testing/postgres.cjs` cria um contêiner PostgreSQL 16 exclusivo, com nome e credencial aleatórios, porta aleatória em `127.0.0.1` e banco `pdt_test_<uuid>`. Não recebe URLs externas nem lê `.env`. A identidade do banco é conferida antes do uso. Apenas o ID do contêiner criado pelo processo é removido no `finally`.
 
-Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL; os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente.
+Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL; os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente. As [sondas HTTP de saúde](operations/api-health.md) entram no mesmo perfil.
 
 Os cenários não ficam silenciosamente ignorados quando Docker ou Chromium falta. Eles falham, preservando a distinção entre teste executado e pré-requisito ausente. Não usar o antigo padrão de carregar `.env` e iniciar AppModule para um teste genérico: seus hooks podem registrar jobs e acessar integrações reais.
 

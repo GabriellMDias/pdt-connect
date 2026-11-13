@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **362 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **79 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **81 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -32,7 +32,7 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 | [AnalysisController](AnalysisController.md) | 9 |
 | [SpedAnalysisGroupsController](SpedAnalysisGroupsController.md) | 6 |
 | [SpedRulesController](SpedRulesController.md) | 20 |
-| [AppController](AppController.md) | 0 |
+| [AppController](AppController.md) | 2 |
 | [AuthController](AuthController.md) | 2 |
 | [IntegrationController](IntegrationController.md) | 5 |
 | [CodeJobsController](CodeJobsController.md) | 16 |

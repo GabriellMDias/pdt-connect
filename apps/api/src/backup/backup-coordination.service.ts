@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   OnModuleDestroy,
   ServiceUnavailableException,
 } from "@nestjs/common";
@@ -12,16 +13,24 @@ type Lease = { release(): Promise<void> };
 
 @Injectable()
 export class BackupCoordinationService implements OnModuleDestroy {
+  private readonly logger = new Logger(BackupCoordinationService.name);
   private pool?: Pool;
   private readonly scope = new AsyncLocalStorage<Lease>();
 
   private connectionPool() {
-    return (this.pool ??= new Pool({
+    if (this.pool) return this.pool;
+    this.pool = new Pool({
       connectionString: process.env.DATABASE_URL,
       max: 40,
       connectionTimeoutMillis: 15_000,
       application_name: "pdt-backup-coordination",
-    }));
+    });
+    // pg discards the broken idle client. Handle the event so it cannot
+    // terminate the HTTP process when the primary database disconnects.
+    this.pool.on("error", () => {
+      this.logger.warn("Conexão ociosa do pool de manutenção de backup perdida.");
+    });
+    return this.pool;
   }
 
   async withShared<T>(action: () => Promise<T>): Promise<T> {

@@ -29,5 +29,6 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 - [ ] **Destino e retenção de diagnósticos.** Condicional · mantenedor e operação.
 - Se a [etapa 7](implementation-plan.md) propuser enviar telemetria a outro sistema, decidir destino, responsáveis, permissões de acesso e retenção. Encerrar com a decisão e evidência de que o sinal recebido exclui segredos e dados pessoais desnecessários.
+- Ao configurar um consumidor para as [sondas HTTP da API](operations/api-health.md), definir frequência e reação no ambiente alvo. Considere a conectividade que `ready` mede e a recusa de rotas de produto durante a manutenção do backup.
 
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

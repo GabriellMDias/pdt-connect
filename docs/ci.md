@@ -10,11 +10,11 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 | --- | --- |
 | `pnpm validate` | Todos os perfis abaixo, exceto a compatibilidade separada com Node 20; falha no primeiro check que falhar |
 | `pnpm validate:foundation` | Freshness de documentação, verificadores e política da CI |
-| `pnpm validate:api` | Build, lint sem `--fix`, 880 testes unitários e generator Prisma |
+| `pnpm validate:api` | Build, lint sem `--fix`, testes unitários e generator Prisma |
 | `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, dispositivos, Display, relatórios e dashboards |
 | `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
 | `pnpm validate:display` | Typecheck, 106 testes existentes, quatro cenários de continuidade com arquivos e SQLite em disco e testes dos scripts de release |
-| `pnpm validate:integration` | OpenAPI/HTTP, concorrência/recuperação Mobile, restauração de backup, paridade e upgrade do PostgreSQL da API, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
+| `pnpm validate:integration` | OpenAPI/HTTP, sondas de saúde, concorrência/recuperação Mobile, restauração de backup, paridade e upgrade do PostgreSQL da API, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
 | `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
 
 Os totais crescem com os cenários. A [suíte PostgreSQL obrigatória](testing.md#transmissão-mobile-e-estoque) inclui os 21 testes antes ignorados e o reenvio da outbox entre Mobile e API. Avisos de lint permanecem identificados nas evidências. Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.

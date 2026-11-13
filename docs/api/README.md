@@ -12,7 +12,7 @@ O [OpenAPI do Dicionário](../references/api/data-dictionary.openapi.json) cobre
 
 O [guia de administração de dispositivos](mobile-device-administration.md) liga as sete operações existentes ao [OpenAPI gerado](../references/api/mobile-device-admin.openapi.json), às permissões por loja, revisões, efeitos de credenciais e auditoria. Testes HTTP reais verificam os schemas, rollback, repetição e sanitização sem mudar os serviços de negócio. Os POSTs desse domínio preservam status 200.
 
-Use `pnpm test:contracts` para os dois contratos e `pnpm test:journey:dictionary` para os componentes Web do Dicionário ligados à API real, ambos com fixtures descartáveis. Consulte [isolamento e limites da evidência](../testing.md). Os demais domínios continuam representados pelo inventário estático.
+Use `pnpm test:contracts` para os dois contratos e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -34,4 +34,5 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Relatórios e dashboards | [Report Builder](../features/report-builder.md), [Dashboard Builder](../features/dashboard-builder.md) |
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
+| Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Mídia, pareamento e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |

@@ -35,6 +35,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | --- | --- | --- |
 | Raiz de arquivos, migração e gerenciador | API de Armazenamento e Operação | [Armazenamento de arquivos](operations/storage.md) |
 | Backup criptografado, Google Drive e recuperação | API de Backup e Operação | [Backup e restauração](operations/backup-restore.md) |
+| Saúde do processo da API e acesso ao PostgreSQL principal | API e Operação | [Saúde da API](operations/api-health.md) |
 | Versão do monorepo e contadores de build | Mantenedor e responsáveis pelas releases | [Versionamento](operations/versioning.md) |
 | Build, assinatura, atualização e publicação do Mobile | PDT Mobile e Operação | [Build Android local](applications/mobile/android-build.md) |
 | Build, assinatura, atualização e publicação do Display | PDT Display e Operação | [Releases do PDT Display](operations/display-releases.md) |

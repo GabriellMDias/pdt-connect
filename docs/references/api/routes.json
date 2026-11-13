@@ -2564,7 +2564,47 @@
     {
       "name": "AppController",
       "file": "apps/api/src/app.controller.ts",
-      "routes": []
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/health/live",
+          "handler": "live",
+          "summary": "Verificar resposta do processo da API",
+          "line": 21,
+          "policy": [
+            "@Controller('health')",
+            "@ApiTags('health')",
+            "@Get('live')",
+            "@HealthProbe()",
+            "@Header('Cache-Control', 'no-store')",
+            "@ApiOperation({ summary: 'Verificar resposta do processo da API' })",
+            "@ApiOkResponse({ schema: probeSchema(ok.status) })"
+          ],
+          "parameters": [],
+          "returnType": null
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/ready",
+          "handler": "ready",
+          "summary": "Verificar acesso da API ao PostgreSQL principal",
+          "line": 30,
+          "policy": [
+            "@Controller('health')",
+            "@ApiTags('health')",
+            "@Get('ready')",
+            "@HealthProbe()",
+            "@Header('Cache-Control', 'no-store')",
+            "@ApiOperation({ summary: 'Verificar acesso da API ao PostgreSQL principal' })",
+            "@ApiOkResponse({ schema: probeSchema(ok.status) })",
+            "@ApiServiceUnavailableResponse({ schema: probeSchema(unavailable.status) })"
+          ],
+          "parameters": [
+            "@Res({ passthrough: true }) response: Response"
+          ],
+          "returnType": null
+        }
+      ]
     },
     {
       "name": "AuthController",
