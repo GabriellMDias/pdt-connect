@@ -13,6 +13,7 @@ const docker = (args) => {
 
 async function createPostgresFixture() {
   let container, client;
+  const additionalClients = new Set();
   const database = `pdt_test_${randomUUID().replaceAll('-', '')}`;
   const password = randomBytes(24).toString('hex');
   try {
@@ -21,7 +22,7 @@ async function createPostgresFixture() {
       '--publish', '127.0.0.1::5432', 'postgres:16']);
     if (!/^[a-f0-9]{64}$/.test(container)) throw new Error('Unexpected disposable container ID');
     const port = Number(docker(['port', container, '5432/tcp']).split(':').at(-1));
-    const url = (user) => `postgresql://${user}:${password}@127.0.0.1:${port}/${database}`;
+    const url = (user, name = database) => `postgresql://${user}:${password}@127.0.0.1:${port}/${name}`;
     const { Client } = apiRequire('pg');
     for (let attempt = 0; attempt < 30; attempt++) {
       client = new Client({ connectionString: url('postgres'), connectionTimeoutMillis: 1000 });
@@ -33,6 +34,17 @@ async function createPostgresFixture() {
     let closed = false;
     const fixture = {
       client, adminUrl: url('postgres'), runtimeUrl: url('pdt_runtime'), catalogUrl: url('pdt_catalog'),
+      async createDatabase(purpose) {
+        if (closed) throw new Error('Disposable PostgreSQL fixture already closed');
+        if (typeof purpose !== 'string' || !/^[a-z][a-z0-9_]{0,11}$/.test(purpose)) throw new Error('Disposable database purpose must be a short local identifier');
+        const name = `${database}_${purpose}`;
+        await client.query(`CREATE DATABASE "${name}"`);
+        const extra = new Client({ connectionString: url('postgres', name), connectionTimeoutMillis: 1000 });
+        additionalClients.add(extra);
+        await extra.connect();
+        if ((await extra.query('SELECT current_database() AS database')).rows[0].database !== name) throw new Error('Unexpected disposable database identity');
+        return { database: name, client: extra, adminUrl: url('postgres', name), runtimeUrl: url('pdt_runtime', name) };
+      },
       async migrate() {
         try {
           await promisify(execFile)(process.execPath, [apiRequire.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--config', 'prisma.disposable.config.ts'], {
@@ -51,7 +63,8 @@ async function createPostgresFixture() {
       },
       async close() {
         if (closed) return; closed = true;
-        try { await client.end(); } finally { docker(['rm', '--force', container]); }
+        try { await Promise.all([client, ...additionalClients].map((connection) => connection.end())); }
+        finally { docker(['rm', '--force', container]); }
       },
     };
     return fixture;

@@ -4,19 +4,20 @@ import { NotaFiscalSaidaService } from 'src/adm/nota-fiscal-saida/nota-fiscal-sa
 import { StockWriteOffService } from 'src/adm/stock-write-off/stock-write-off.service';
 import { TrocaService } from 'src/adm/troca/troca.service';
 import { PgService } from 'src/db/pg/pg.service';
+import { PrismaService } from 'src/db/prisma/prisma.service';
+import { PdtConnectBootstrapService } from 'src/db/pg/pdtconnect.bootstrap.service';
 import { StockMovementService } from 'src/stock-movement/stock-movement.service';
 import { StockFreezeResolverService } from 'src/stock-movement/stock-freeze-resolver.service';
 import { ProductAssociationResolverService } from 'src/stock-movement/product-association-resolver.service';
 import { TransactionLogService } from 'src/stock-movement/transaction-log.service';
-import { BalanceItemRecordedProcessor } from './processors/balance-item-recorded.processor';
-import { StockWriteOffItemRecordedProcessor } from './processors/stock-write-off-item-recorded.processor';
-import { OutgoingInvoiceConferenceSubmittedProcessor } from './processors/outgoing-invoice-conference-submitted.processor';
-import { MobileSyncService } from './mobile-sync.service';
-import { MobileSyncReceiptsRepository } from './mobile-sync.receipts.repository';
-import type { MobileSyncEventProcessor } from './mobile-sync.types';
+import { BalanceItemRecordedProcessor } from 'src/mobile-sync/processors/balance-item-recorded.processor';
+import { StockWriteOffItemRecordedProcessor } from 'src/mobile-sync/processors/stock-write-off-item-recorded.processor';
+import { OutgoingInvoiceConferenceSubmittedProcessor } from 'src/mobile-sync/processors/outgoing-invoice-conference-submitted.processor';
+import { MobileSyncService } from 'src/mobile-sync/mobile-sync.service';
+import { MobileSyncReceiptsRepository } from 'src/mobile-sync/mobile-sync.receipts.repository';
+import type { MobileSyncEventProcessor } from 'src/mobile-sync/mobile-sync.types';
 
-const auditDatabaseUrl = process.env.PDT_AUDIT_PG_URL;
-const describePostgres = auditDatabaseUrl ? describe : describe.skip;
+const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 
 type Barrier = {
   arrived: Promise<void>;
@@ -122,55 +123,58 @@ const user = {
   codigoUsuarioVrMaster: 501,
 };
 
-describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
+describe('MobileSync, estoque e recibos em PostgreSQL descartável', () => {
+  let fixture: Awaited<ReturnType<typeof createPostgresFixture>>;
   let pool: Pool;
+  let erpDatabase: string;
+  let runtimePool: Pool;
   let pg: PgService;
+  let administration: PgService;
+  let prisma: PrismaService;
   let service: MobileSyncService;
+  let resourcesClosed = false;
 
   beforeAll(async () => {
-    const parsed = new URL(auditDatabaseUrl!);
-    if (
-      !['127.0.0.1', 'localhost'].includes(parsed.hostname) ||
-      parsed.pathname !== '/pdt_audit'
-    ) {
-      throw new Error(
-        'PDT_AUDIT_PG_URL deve apontar exclusivamente para localhost/pdt_audit.',
-      );
+    fixture = await createPostgresFixture();
+    try {
+      await fixture.migrate();
+      const erp = await fixture.createDatabase('erp');
+      erpDatabase = erp.database;
+      pool = new Pool({ connectionString: erp.adminUrl, max: 30, application_name: 'pdt-sync-fixture' });
+      runtimePool = new Pool({ connectionString: erp.runtimeUrl, max: 30, application_name: 'pdt-sync-runtime' });
+      pg = Object.create(PgService.prototype) as PgService;
+      Object.defineProperty(pg, 'pool', { value: runtimePool });
+      administration = Object.create(PgService.prototype) as PgService;
+      Object.defineProperty(administration, 'pool', { value: pool });
+      prisma = await withEnvironment({ DATABASE_URL: fixture.runtimeUrl }, async () => new PrismaService());
+      await prisma.user.create({ data: { id: 10, name: 'Synthetic sync user', email: 'sync@example.invalid', password: 'synthetic-unused-password', codigoUsuarioVrMaster: 501 } });
+      await prisma.store.createMany({ data: [1, 2].map((id) => ({ id, storeName: `Synthetic store ${id}`, cnpj: `fixture-${id}`, activeStatus: true })) });
+      for (const code of ['stock-breakage:lancar', 'stock-loss:lancar']) {
+        const permission = await prisma.permission.upsert({ where: { code }, create: { code, label: code, useStorePermission: true }, update: {} });
+        await prisma.userPermission.create({ data: { userId: 10, permissionId: permission.id, storeId: 1 } });
+      }
+    } catch (error) {
+      await closeFixture();
+      throw error;
     }
-    pool = new Pool({ connectionString: auditDatabaseUrl, max: 30 });
-    pg = Object.create(PgService.prototype) as PgService;
-    Object.defineProperty(pg, 'pool', { value: pool });
   });
 
   beforeEach(async () => {
+    if ((await pool.query('SELECT current_database() AS name')).rows[0].name !== erpDatabase) {
+      throw new Error('Refusing to reset a database other than the owned ERP fixture');
+    }
     await pool.query(`
       DROP SCHEMA IF EXISTS pdtconnect CASCADE;
       DROP SCHEMA IF EXISTS public CASCADE;
+      DROP SCHEMA IF EXISTS contabilidade CASCADE;
       CREATE SCHEMA public;
       CREATE SCHEMA pdtconnect;
-
-      CREATE TABLE pdtconnect.mobile_event_receipts (
-        receipt_id uuid PRIMARY KEY,
-        event_id uuid NOT NULL,
-        event_type text NOT NULL,
-        aggregate_type text,
-        aggregate_key text,
-        store_id integer,
-        user_id integer NOT NULL,
-        device_id text,
-        schema_version integer NOT NULL,
-        payload_hash text NOT NULL,
-        request_payload_json jsonb NOT NULL,
-        response_payload_json jsonb,
-        status text NOT NULL,
-        error_code text,
-        error_message text,
-        processed_at timestamptz,
-        created_at timestamptz NOT NULL,
-        updated_at timestamptz NOT NULL
-      );
-      CREATE UNIQUE INDEX uq_mobile_event_receipts_event_id
-        ON pdtconnect.mobile_event_receipts(event_id);
+      CREATE SCHEMA contabilidade;
+      GRANT USAGE ON SCHEMA public, pdtconnect, contabilidade TO pdt_runtime;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public, pdtconnect, contabilidade
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pdt_runtime;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public, pdtconnect, contabilidade
+        GRANT USAGE, SELECT ON SEQUENCES TO pdt_runtime;
 
       CREATE TABLE tipoestoquebalanco (
         id integer PRIMARY KEY,
@@ -301,6 +305,9 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
       INSERT INTO tipomotivotroca VALUES (1, 'Auditoria');
       INSERT INTO versao VALUES (0, 'AUDIT');
     `);
+    await withEnvironment({ PDTCONNECT_BOOTSTRAP: 'true' }, async () => {
+      await new PdtConnectBootstrapService(administration).onApplicationBootstrap();
+    });
 
     const transactionLog = new TransactionLogService();
     const balanco = new BalancoService(pg, transactionLog);
@@ -310,9 +317,7 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
       new OutgoingInvoiceConferenceSubmittedProcessor(outgoingInvoice);
     const writeOff = new StockWriteOffService(
       pg,
-      { userPermission: { findFirst: async ({ where }) =>
-        where.userId === 10 && where.OR[1].storeId === 1 ? { id: 1 } : null,
-      } } as never,
+      prisma,
       new StockMovementService(new StockFreezeResolverService(), new ProductAssociationResolverService()),
       transactionLog,
     );
@@ -332,8 +337,63 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
     );
   });
 
-  afterAll(async () => {
-    await pool.end();
+  async function closeFixture() {
+    if (resourcesClosed) return;
+    resourcesClosed = true;
+    try { await Promise.all([pool?.end(), runtimePool?.end(), prisma?.$disconnect()]); }
+    finally { await fixture?.close(); }
+  }
+
+  afterAll(closeFixture);
+
+  async function waitForLock({ blockerPid, waiterPid }: { blockerPid?: number; waiterPid?: number }) {
+    if (!blockerPid && !waiterPid) throw new Error('A fixture connection must identify the expected lock');
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const result = await pool.query(`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+            AND ($1::integer IS NULL OR $1::integer = ANY(pg_blocking_pids(pid)))
+            AND ($2::integer IS NULL OR pid = $2::integer)
+        ) AS waiting
+      `, [blockerPid ?? null, waiterPid ?? null]);
+      if (result.rows[0].waiting) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('Expected PostgreSQL lock was not observed in the disposable database');
+  }
+
+  async function waitForBarrier(barrier: Barrier) {
+    let timer: ReturnType<typeof setTimeout>;
+    try {
+      await Promise.race([
+        barrier.arrived,
+        new Promise<void>((_, reject) => { timer = setTimeout(() => reject(new Error('Processor did not reach its controlled barrier')), 5000); }),
+      ]);
+    } finally { clearTimeout(timer); }
+  }
+
+  it('isola ERP e PDT e recusa DDL na conexão de execução', async () => {
+    const erp = (await runtimePool.query('SELECT current_database() AS name, current_user AS actor')).rows[0];
+    const pdt = (await fixture.client.query('SELECT current_database() AS name')).rows[0];
+    expect(erp.name).not.toBe(pdt.name);
+    expect(erp.actor).toBe('pdt_runtime');
+    await expect(runtimePool.query('CREATE TABLE public.fixture_forbidden_ddl (id integer)')).rejects.toMatchObject({ code: '42501' });
+    await expect(runtimePool.query('CREATE TABLE pdtconnect.fixture_forbidden_ddl (id integer)')).rejects.toMatchObject({ code: '42501' });
+    await expect(fixture.createDatabase('../../unowned')).rejects.toThrow('short local identifier');
+    const column = await pool.query(`SELECT data_type FROM information_schema.columns WHERE table_schema='pdtconnect' AND table_name='mobile_event_receipts' AND column_name='receipt_id'`);
+    expect(column.rows[0].data_type).toBe('text');
+  });
+
+  it('reexecuta o bootstrap real sem apagar ou reescrever um recibo confirmado', async () => {
+    const response = await service.pushEvents(user, { events: [balanceEvent(900, 2)] });
+    expect(response.summary.processed).toBe(1);
+    const before = await pool.query('SELECT * FROM pdtconnect.mobile_event_receipts');
+    await withEnvironment({ PDTCONNECT_BOOTSTRAP: 'true' }, async () => {
+      await new PdtConnectBootstrapService(administration).onApplicationBootstrap();
+    });
+    expect((await pool.query('SELECT * FROM pdtconnect.mobile_event_receipts')).rows).toEqual(before.rows);
   });
 
   describe('Quebra e Perda', () => {
@@ -438,25 +498,20 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
       expect((await service.pushEvents(user, { events: [lossEvent(123, 'add')] })).summary.processed).toBe(1);
       const note = await pool.connect();
       let transactionOpen = false;
+      let removal: ReturnType<MobileSyncService['pushEvents']> | undefined;
       try {
+        const blockerPid = (await note.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
         await note.query('BEGIN');
         transactionOpen = true;
         await note.query('INSERT INTO perdanotasaidaquantidadelancada SELECT id, 123, 0.5 FROM perda');
-        const removal = service.pushEvents(user, { events: [lossEvent(124, 'remove')] });
-        let waitingOnNote = false;
-        for (let attempt = 0; attempt < 100 && !waitingOnNote; attempt++) {
-          waitingOnNote = (await pool.query(`
-            SELECT EXISTS (SELECT 1 FROM pg_stat_activity
-              WHERE wait_event_type = 'Lock' AND query LIKE '%FROM public.perda entry%') AS waiting
-          `)).rows[0].waiting;
-          if (!waitingOnNote) await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+        removal = service.pushEvents(user, { events: [lossEvent(124, 'remove')] });
+        await waitForLock({ blockerPid });
         await note.query('COMMIT');
         transactionOpen = false;
-        expect(waitingOnNote).toBe(true);
         expect((await removal).acknowledgements[0].errorMessage).toContain('vinculada a nota de saída');
       } finally {
         if (transactionOpen) await note.query('ROLLBACK');
+        await Promise.allSettled(removal ? [removal] : []);
         note.release();
       }
       expect((await pool.query('SELECT id_produto, estoque FROM produtocomplemento ORDER BY id_produto')).rows)
@@ -751,23 +806,27 @@ describePostgres('MobileSync + Balanço em PostgreSQL real', () => {
       { resolve: () => processor } as never,
     );
 
-    const recording = lockingService.pushEvents(user, {
-      events: [balanceEvent(60, 1)],
-    });
-    await entered.arrived;
+    const finalizer = await pool.connect();
+    const waiterPid = (await finalizer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    const recording = lockingService.pushEvents(user, { events: [balanceEvent(60, 1)] });
+    let finalization: Promise<unknown> | undefined;
     let finalized = false;
-    const finalization = pool
-      .query(`UPDATE balanco SET id_situacaobalanco = 1 WHERE id = 77`)
-      .then(() => {
+    try {
+      await waitForBarrier(entered);
+      finalization = finalizer.query(`UPDATE balanco SET id_situacaobalanco = 1 WHERE id = 77`).then(() => {
         finalized = true;
       });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(finalized).toBe(false);
-
-    canFinish.release();
-    await recording;
-    await finalization;
-    expect(finalized).toBe(true);
+      await waitForLock({ waiterPid });
+      expect(finalized).toBe(false);
+      canFinish.release();
+      await recording;
+      await finalization;
+      expect(finalized).toBe(true);
+    } finally {
+      canFinish.release();
+      await Promise.allSettled(finalization ? [recording, finalization] : [recording]);
+      finalizer.release();
+    }
 
     const after = await service.pushEvents(user, {
       events: [balanceEvent(61, 1)],

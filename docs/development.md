@@ -58,6 +58,8 @@ Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em sche
 
 Execute `pnpm test:contracts` com Node 24 e Docker para validar Dicionário e administração Mobile pelo HTTP; `pnpm test:journey:dictionary` valida os componentes Web do Dicionário. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.
 
+Para concorrência, recibos e estoque Mobile, use `pnpm test:mobile-sync:postgres`. A suíte cria seus bancos PDT/ERP e aplica o bootstrap real; não configure o antigo `PDT_AUDIT_PG_URL`. [Escopo](testing.md#transmissão-mobile-e-estoque)
+
 ## Validação canônica e CI
 
 Use `pnpm validate` com o Node de `.node-version`. Para repetir uma capacidade, use `validate:foundation`, `validate:api`, `validate:web`, `validate:mobile`, `validate:display` ou `validate:integration`. O perfil `validate:node20-build` roda separadamente sob Node 20, preservando a compatibilidade de implantação. Consulte [pré-requisitos e política](ci.md).

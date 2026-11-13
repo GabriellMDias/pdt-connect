@@ -14,6 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Exportações OpenAPI determinísticas do Dicionário e da administração Mobile + requisições HTTP reais com respostas verificadas por schema |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
+| `pnpm test:mobile-sync:postgres` | 23 cenários de recibos, concorrência, estoque e recuperação, com bancos PDT/ERP sintéticos e serviços reais |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
 
@@ -24,6 +25,8 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL; os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente.
 
 Os cenários não ficam silenciosamente ignorados quando Docker ou Chromium falta. Eles falham, preservando a distinção entre teste executado e pré-requisito ausente. Não usar o antigo padrão de carregar `.env` e iniciar AppModule para um teste genérico: seus hooks podem registrar jobs e acessar integrações reais.
+
+Quando a fronteira exige dois bancos, `createDatabase(purpose)` cria apenas um nome derivado da identidade aleatória da própria fixture; não aceita URLs ou nomes de ambientes existentes. O helper verifica a identidade e fecha os clientes dos bancos adicionais antes de remover seu contêiner. A finalidade tem formato restrito e não admite traversal.
 
 ## Primeiro fluxo protegido: Dicionário de Dados
 
@@ -56,10 +59,20 @@ Cada cenário abre e fecha sua própria página, evitando que um modal deixado p
 
 A prova não usa banco e não substitui as jornadas HTTP/feature. Não é auditoria de acessibilidade completa nem teste de todas as tabelas ou diálogos do produto. [Evidência e limites](validation/2026-11-13-component-examples.md)
 
+## Transmissão Mobile e estoque
+
+`pnpm test:mobile-sync:postgres` usa `apps/api/test/jest-postgres.config.cjs`, separado da suíte unitária. Os 21 cenários antigos que dependiam de `localhost/pdt_audit` e eram ignorados sem `PDT_AUDIT_PG_URL` foram movidos para `test/mobile-sync.postgres.spec.ts`, preservando seus casos e acrescentando dois. O perfil de integração local/CI executa esse comando obrigatoriamente. Docker ausente produz falha, sem skip ou escolha de um banco externo.
+
+A fixture aplica migrations no PDT e cria um banco ERP independente no mesmo contêiner. Concessões são lidas pelo Prisma real. Somente a conexão administradora prepara as tabelas sintéticas e executa explicitamente `PdtConnectBootstrapService`, sem AppModule ou jobs. Os serviços usam uma role com DML, sem CREATE nos schemas de produto. Os resets afetam exclusivamente os schemas do banco ERP criado por esse teste, preservando o PDT migrado.
+
+Os recibos usam o bootstrap real: `receipt_id` é TEXT, ao contrário do UUID da antiga cópia manual do teste. Locks e savepoints vêm do PostgreSQL 16 real. Os testes confirmam bloqueio por backend/lock observado, em vez de deduzir sucesso de uma espera fixa. Barreiras e tarefas concorrentes são liberadas/aguardadas em `finally` para que a limpeza também funcione em falha.
+
+Veja [as garantias e limites por fluxo](applications/mobile/background-transmission.md#recibos-e-efeitos-na-api). A execução direta do serviço não é uma jornada HTTP/aparelho, e o ERP mínimo não representa todas as instalações. [Evidência](validation/2026-11-13-mobile-sync-reliability.md)
+
 ## Base e limites
 
 A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeDefined()` e falhavam por providers Nest ausentes. Eles foram removidos como scaffolds sem cenários. O antigo E2E de `Hello World`, que inicializava o AppModule real, foi substituído pelos contratos isolados. Isso não acrescenta cobertura aos domínios dos scaffolds removidos: cadastros, rateio/comparativo e Sankhya ainda pedem cenários próprios conforme risco e mudanças.
 
-A suíte remanescente possui **880 testes aprovados e 21 já ignorados**, sem novas exclusões ou skips nesta rodada. Os novos testes de contrato/HTTP e navegador são comandos separados. Ver [evidências da rodada](validation/2026-11-12-http-contracts.md).
+A base de 2026-11-12 tinha **880 testes unitários aprovados e 21 ignorados**, conforme a [evidência histórica](validation/2026-11-12-http-contracts.md). Os 21 agora pertencem à suíte PostgreSQL obrigatória acima; não foram apagados. Os testes unitários, de contratos/HTTP, navegador e PostgreSQL mantêm comandos próprios e compõem os perfis canônicos. Resultados atuais ficam na [evidência da confiabilidade Mobile](validation/2026-11-13-mobile-sync-reliability.md).
 
 Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. A CI está preparada localmente, com execução remota pendente; portal e homologação em aparelhos continuam no [plano](implementation-plan.md).

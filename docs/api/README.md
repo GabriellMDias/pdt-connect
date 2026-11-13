@@ -14,6 +14,10 @@ O [guia de administração de dispositivos](mobile-device-administration.md) lig
 
 Use `pnpm test:contracts` para os dois contratos e `pnpm test:journey:dictionary` para os componentes Web do Dicionário ligados à API real, ambos com fixtures descartáveis. Consulte [isolamento e limites da evidência](../testing.md). Os demais domínios continuam representados pelo inventário estático.
 
+## Confiabilidade da transmissão Mobile
+
+A [transmissão Mobile](../applications/mobile/background-transmission.md#recibos-e-efeitos-na-api) também possui provas de serviço/SQL para recibos, concorrência e rollback, executadas por `pnpm test:mobile-sync:postgres`. Isso amplia a confiabilidade da implementação existente; não acrescenta um terceiro OpenAPI completo ou cobertura HTTP desses endpoints.
+
 ## Evoluir um contrato
 
 - Preserve rotas, payloads, códigos de erro e compatibilidade com Web e versões instaladas dos dois clientes Android. Consulte a feature proprietária antes de mudar tipos ou obrigatoriedade de campos.

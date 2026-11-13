@@ -4,7 +4,7 @@
 | --- | --- |
 | Entender a estrutura, os limites entre os apps e as fontes de dados | [Arquitetura e princípios](architecture.md) |
 | Configurar o ambiente e desenvolver | [Desenvolvimento](development.md) |
-| Executar contratos HTTP e uma jornada de feature com banco descartável | [Validação reproduzível](testing.md) |
+| Executar contratos, jornadas e concorrência com banco descartável | [Validação reproduzível](testing.md) |
 | Reproduzir os checks dos quatro apps e da CI | [Validação local e CI](ci.md) |
 | Encontrar o motivo de uma decisão arquitetural | [Índice de ADRs](adr/README.md) |
 | Encontrar guias funcionais, integrações e operação | [Guias por assunto e área responsável](catalog.md) |
