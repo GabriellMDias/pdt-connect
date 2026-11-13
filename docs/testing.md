@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Exportações OpenAPI determinísticas do Dicionário e da administração Mobile + requisições HTTP reais com respostas verificadas por schema |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
-| `pnpm test:mobile-sync:postgres` | 23 cenários de recibos, concorrência, estoque e recuperação, com bancos PDT/ERP sintéticos e serviços reais |
+| `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
 | `pnpm --filter ./apps/api run test:backup:integration` | Coordenação entre instâncias e restauração do banco migrado e dos arquivos de um pacote criptografado |
 | `pnpm test:display:continuity` | Quatro cenários de ativação, falhas e retomada no cache do Display com arquivos e SQLite descartáveis |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
@@ -63,13 +63,13 @@ A prova não usa banco e não substitui as jornadas HTTP/feature. Não é audito
 
 ## Transmissão Mobile e estoque
 
-`pnpm test:mobile-sync:postgres` usa `apps/api/test/jest-postgres.config.cjs`, separado da suíte unitária. Os 21 cenários antigos que dependiam de `localhost/pdt_audit` e eram ignorados sem `PDT_AUDIT_PG_URL` foram movidos para `test/mobile-sync.postgres.spec.ts`, preservando seus casos e acrescentando dois. O perfil de integração local/CI executa esse comando obrigatoriamente. Docker ausente produz falha, sem skip ou escolha de um banco externo.
+`pnpm test:mobile-sync:postgres` usa `apps/api/test/jest-postgres.config.cjs`, separado da suíte unitária. Os 21 cenários antigos que dependiam de `localhost/pdt_audit` e eram ignorados sem `PDT_AUDIT_PG_URL` foram movidos para `test/mobile-sync.postgres.spec.ts`. O perfil de integração local/CI executa esse comando obrigatoriamente. Docker ausente produz falha, sem skip ou escolha de um banco externo.
 
 A fixture aplica migrations no PDT e cria um banco ERP independente no mesmo contêiner. Concessões são lidas pelo Prisma real. Somente a conexão administradora prepara as tabelas sintéticas e executa explicitamente `PdtConnectBootstrapService`, sem AppModule ou jobs. Os serviços usam uma role com DML, sem CREATE nos schemas de produto. Os resets afetam exclusivamente os schemas do banco ERP criado por esse teste, preservando o PDT migrado.
 
 Os recibos usam o bootstrap real: `receipt_id` é TEXT, ao contrário do UUID da antiga cópia manual do teste. Locks e savepoints vêm do PostgreSQL 16 real. Os testes confirmam bloqueio por backend/lock observado, em vez de deduzir sucesso de uma espera fixa. Barreiras e tarefas concorrentes são liberadas/aguardadas em `finally` para que a limpeza também funcione em falha.
 
-Veja [as garantias e limites por fluxo](applications/mobile/background-transmission.md#recibos-e-efeitos-na-api). A execução direta do serviço não é uma jornada HTTP/aparelho, e o ERP mínimo não representa todas as instalações. [Evidência](validation/2026-11-13-mobile-sync-reliability.md)
+A suíte inclui um cenário com a engine Mobile, SQLite em disco e o endpoint autenticado em loopback. A resposta perdida depois do commit força o reenvio do mesmo evento ao reabrir o banco local. O teste consulta os dois lados para conferir o recibo, o efeito único e o progresso. A homologação em aparelho e ERP representativo segue o [guia da transmissão](applications/mobile/background-transmission.md#roteiro-de-aparelho-real). [Evidência da suíte PostgreSQL](validation/2026-11-13-mobile-sync-reliability.md) · [Evidência do reenvio](validation/2026-11-13-mobile-outbox-replay.md)
 
 ## Continuidade do PDT Display
 
@@ -83,6 +83,6 @@ O perfil de integração executa o [ensaio de recuperação](operations/backup-r
 
 A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeDefined()` e falhavam por providers Nest ausentes. Eles foram removidos como scaffolds sem cenários. O antigo E2E de `Hello World`, que inicializava o AppModule real, foi substituído pelos contratos isolados. Isso não acrescenta cobertura aos domínios dos scaffolds removidos: cadastros, rateio/comparativo e Sankhya ainda pedem cenários próprios conforme risco e mudanças.
 
-A base de 2026-11-12 tinha **880 testes unitários aprovados e 21 ignorados**, conforme a [evidência histórica](validation/2026-11-12-http-contracts.md). Os 21 agora pertencem à suíte PostgreSQL obrigatória acima; não foram apagados. Os testes unitários, de contratos/HTTP, navegador e PostgreSQL mantêm comandos próprios e compõem os perfis canônicos. Resultados atuais ficam na [evidência da confiabilidade Mobile](validation/2026-11-13-mobile-sync-reliability.md).
+A base de 2026-11-12 tinha **880 testes unitários aprovados e 21 ignorados**, conforme a [evidência histórica](validation/2026-11-12-http-contracts.md). Os 21 agora pertencem à suíte PostgreSQL obrigatória acima. Os testes unitários, de contratos/HTTP, navegador e PostgreSQL mantêm comandos próprios e compõem os perfis canônicos.
 
 Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. A CI está preparada localmente, com execução remota pendente; portal e homologação em aparelhos continuam no [plano](implementation-plan.md).

@@ -1,3 +1,14 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { Test } from '@nestjs/testing';
+import type { Request, Response, NextFunction } from 'express';
 import { Pool, type PoolClient } from 'pg';
 import { BalancoService } from 'src/adm/balanco/balanco.service';
 import { NotaFiscalSaidaService } from 'src/adm/nota-fiscal-saida/nota-fiscal-saida.service';
@@ -16,8 +27,16 @@ import { OutgoingInvoiceConferenceSubmittedProcessor } from 'src/mobile-sync/pro
 import { MobileSyncService } from 'src/mobile-sync/mobile-sync.service';
 import { MobileSyncReceiptsRepository } from 'src/mobile-sync/mobile-sync.receipts.repository';
 import type { MobileSyncEventProcessor } from 'src/mobile-sync/mobile-sync.types';
+import type { MobileSyncPushResponseEntity } from 'src/mobile-sync/entities/mobile-sync-ack.entity';
+import { MobileSyncCatalogService } from 'src/mobile-sync/mobile-sync.catalog.service';
+import { DeviceSyncController } from 'src/mobile-device/device-sync.controller';
+import { DeviceJwtStrategy } from 'src/mobile-device/device-jwt.strategy';
+import { DEVICE_SYNC_SCOPES } from 'src/mobile-device/device-auth.types';
+import { MobileDeviceService } from 'src/mobile-device/mobile-device.service';
+import { configureHttp } from 'src/http/configure-http';
 
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
+const { openTransmissionClient } = require('../../mobile/test/transmission-client.cjs');
 
 type Barrier = {
   arrived: Promise<void>;
@@ -883,6 +902,132 @@ describe('MobileSync, estoque e recibos em PostgreSQL descartável', () => {
           .rows[0].total,
       ),
     ).toBe(1);
+  });
+
+  it('reabre a outbox Mobile e confirma o recibo original após perder a resposta HTTP', async () => {
+    const temp = await realpath(tmpdir());
+    const root = await mkdtemp(join(temp, 'pdt-transmission-'));
+    let app: INestApplication | undefined;
+    let client: ReturnType<typeof openTransmissionClient> | undefined;
+    try {
+      const installationId = randomUUID();
+      const device = await prisma.mobileDevice.create({ data: {
+        installationId, name: 'Synthetic transmission device', platform: 'android',
+        stores: { create: { storeId: 1 } },
+      } });
+      const secret = randomBytes(32).toString('hex');
+      const jwt = new JwtService({ secret });
+      const config = new ConfigService({ MOBILE_DEVICE_JWT_SECRET: secret, MOBILE_DEVICE_AUTH_SECRET: secret });
+      const module = await Test.createTestingModule({
+        imports: [PassportModule],
+        controllers: [DeviceSyncController],
+        providers: [
+          { provide: DeviceJwtStrategy, useValue: new DeviceJwtStrategy(config, prisma) },
+          { provide: MobileDeviceService, useValue: new MobileDeviceService(prisma, pg, jwt, config) },
+          { provide: MobileSyncService, useValue: service },
+          { provide: MobileSyncCatalogService, useValue: {} },
+          { provide: StockWriteOffService, useValue: {} },
+        ],
+      }).compile();
+      app = module.createNestApplication({ logger: false });
+      configureHttp(app);
+      let lostResponse: MobileSyncPushResponseEntity | undefined;
+      app.use((request: Request, response: Response, next: NextFunction) => {
+        if (request.method === 'POST' && request.path === '/api/mobile/sync/outbox') {
+          const sendJson = response.json.bind(response);
+          response.json = (body: MobileSyncPushResponseEntity) => {
+            if (response.statusCode === 200 && !lostResponse) {
+              lostResponse = body;
+              request.socket.destroy();
+              return response;
+            }
+            return sendJson(body);
+          };
+        }
+        next();
+      });
+      await app.listen(0, '127.0.0.1');
+      const apiUrl = `${await app.getUrl()}/api`;
+      const event = { ...balanceEvent(81, 2), deviceId: installationId };
+      const unauthenticated = await fetch(`${apiUrl}/mobile/sync/outbox`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ events: [event] }), signal: AbortSignal.timeout(5000),
+      });
+      expect(unauthenticated.status).toBe(401);
+      await unauthenticated.body?.cancel();
+      const token = jwt.sign({
+        typ: 'device', sub: device.id, deviceId: device.id, installationId,
+        tokenVersion: device.tokenVersion, scopes: DEVICE_SYNC_SCOPES,
+      }, { expiresIn: '5m' });
+
+      const open = () => openTransmissionClient({ filename: join(root, 'pdt-connect.db'), apiUrl, token });
+      client = open();
+      const payloadJson = JSON.stringify(event.payload);
+      const createdAt = new Date().toISOString();
+      await client.outbox.insertSyncOutboxEvent({
+        ...event, userId: user.id, payloadJson,
+        payloadHash: createHash('sha256').update(payloadJson).digest('hex'), createdAt, updatedAt: createdAt,
+      });
+      const jobId = randomUUID();
+      const snapshot = await client.jobs.createTransmissionJobSnapshot({
+        jobId, routineCode: 'balance', routineLabel: 'Balanço', eventTypePrefix: event.eventType,
+        storeId: event.storeId, triggeredByUserId: user.id, triggerSource: 'user', createdAt,
+      });
+      expect(snapshot).toMatchObject({ created: true, job: { job_id: jobId, total_items: 1 } });
+      const run = (executionId: string) => client.engine.executePersistedTransmissionJob({ jobId, executionId });
+      expect(await run('first-execution')).toMatchObject({ state: 'retry', shouldNativeRetry: true });
+      const firstAck = lostResponse?.acknowledgements[0];
+      expect(firstAck).toMatchObject({ eventId: event.eventId, status: 'processed' });
+      const readServer = async () => (await pool.query(`
+        SELECT receipt_id, event_id::text, user_id, store_id, status,
+          (SELECT quantidade::int FROM balancoestoque WHERE id_balanco=77 AND id_produto=191) AS quantity
+        FROM pdtconnect.mobile_event_receipts
+      `)).rows;
+      const committed = await readServer();
+      expect(committed).toEqual([{
+        receipt_id: firstAck?.receiptId, event_id: event.eventId, user_id: user.id,
+        store_id: event.storeId, status: 'processed', quantity: 2,
+      }]);
+      expect(client.requests).toEqual([{ events: [event] }]);
+      client.close();
+      client = undefined;
+
+      client = open();
+      const waiting = await client.outbox.getSyncOutboxEventById(event.eventId);
+      expect(waiting).toMatchObject({ status: 'failed', failure_class: 'temporary',
+        attempt_count: 1, payload_json: payloadJson, server_receipt_id: null });
+      expect(await client.jobs.getTransmissionJobById(jobId)).toMatchObject({
+        status: 'waiting_network', transmitted_items: 0, pending_items: 1,
+      });
+      const backoff = Date.parse(waiting.next_attempt_at) - Date.parse(waiting.updated_at);
+      expect(backoff).toBeGreaterThanOrEqual(15_000);
+      expect(backoff).toBeLessThan(30_000);
+      await delay(Math.max(0, Date.parse(waiting.next_attempt_at) - Date.now()) + 10);
+
+      expect(await run('second-execution')).toMatchObject({ state: 'success', shouldNativeRetry: false });
+      expect(client.requests).toEqual([{ events: [event] }]);
+      expect(await readServer()).toEqual(committed);
+      expect(await client.outbox.getSyncOutboxEventById(event.eventId)).toMatchObject({
+        status: 'success', failure_class: 'none', attempt_count: 2, payload_json: payloadJson,
+        server_ack_status: 'duplicate', server_receipt_id: firstAck?.receiptId,
+        server_processed_at: firstAck?.processedAt, lease_expires_at: null,
+      });
+      expect(await client.database.getFirstAsync('SELECT status FROM transmission_job_items WHERE job_id = ?', jobId))
+        .toEqual({ status: 'transmitted' });
+      expect(await client.jobs.getTransmissionJobById(jobId)).toMatchObject({
+        status: 'success', transmitted_items: 1, pending_items: 0, failed_items: 0, progress_percent: 100,
+      });
+    } finally {
+      try { client?.close(); }
+      finally {
+        // The PostgreSQL pool and Prisma client belong to the outer test suite.
+        try { await app?.close(); }
+        finally {
+          expect(dirname(await realpath(root))).toBe(temp);
+          await rm(root, { recursive: true, force: true });
+        }
+      }
+    }
   });
 
   it('NF Saída agrupa coletas, insere o Total com desconto e gera um log por produto', async () => {

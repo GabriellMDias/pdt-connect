@@ -65,9 +65,15 @@ Um savepoint envolve os efeitos de negócio. Em falha, o serviço desfaz esses e
 
 `pnpm test:mobile-sync:postgres`, na raiz, executa a suíte Jest dedicada com Docker e PostgreSQL 16 descartável. Não lê `.env` nem `PDT_AUDIT_PG_URL`. O helper cria um banco PDT, aplica as migrations versionadas e cria outro banco ERP sintético no mesmo contêiner exclusivo. Não há reset de banco existente. As tabelas ERP de teste são mínimas; a tabela de recibos vem do bootstrap real, sem cópia manual do DDL.
 
-Os 21 cenários herdados foram preservados e retirados do skip condicional da suíte unitária. Com dois cenários novos, são 23 testes obrigatórios: duplicação simultânea, soma de deltas, locks por item, finalização de Balanço, savepoint, ACK perdido após commit, Nota de Saída, Quebra/Perda, associações e rollback de estoque/logs. A fixture também verifica isolamento dos bancos, recusa de DDL persistente pela role de execução e preservação de um recibo ao repetir o bootstrap. Esperas de concorrência observam `pg_blocking_pids`/`pg_stat_activity`, com limite de tempo, e liberam conexões/barreiras em `finally`.
+Os cenários de serviço cobrem duplicação simultânea, soma de deltas, locks por item, finalização de Balanço, savepoint, ACK perdido após commit, Nota de Saída, Quebra/Perda, associações e rollback de estoque/logs. A fixture também verifica isolamento dos bancos, recusa de DDL persistente pela role de execução e preservação de um recibo ao repetir o bootstrap. Esperas de concorrência observam `pg_blocking_pids`/`pg_stat_activity`, com limite de tempo, e liberam conexões/barreiras em `finally`.
 
-Serviços, processors, SQL, repository e concessões Prisma são reais nos fluxos exercitados. Doubles pontuais controlam barreiras/falhas de auditoria e delimitam resolvers fora de alguns cenários de estoque. A prova chama o serviço: não certifica HTTP, credencial do aparelho, SQLite/outbox, WorkManager, todo o ERP ou todas as rotinas. O ACK perdido é simulado descartando a resposta do serviço após commit, sem derrubar a conexão TCP. [Estratégia e evidências](../../testing.md#transmissão-mobile-e-estoque)
+Os cenários de serviço usam processors, SQL, repository e concessões Prisma reais. Doubles pontuais controlam barreiras e falhas de auditoria. O cenário de ACK perdido dessa camada descarta o retorno do serviço após o commit. [Estratégia e evidências](../../testing.md#transmissão-mobile-e-estoque)
+
+### Reenvio da outbox após perda da resposta HTTP
+
+A mesma suíte executa a transmissão de um lançamento de Balanço com as migrations Mobile, SQLite em disco e `POST /api/mobile/sync/outbox`. O endpoint autentica a credencial sintética pelo guard de dispositivo e resolve autor e loja no banco PDT. O ensaio derruba a conexão após o commit, reabre o SQLite e executa o mesmo job quando o retry fica elegível.
+
+Antes do retry, o lançamento já consta no ERP sintético e a outbox segue sem ACK. Depois do reenvio, o cliente grava `duplicate` e o recibo original, conclui o item e atualiza o progresso do job. A quantidade do Balanço e o número de recibos permanecem iguais. A engine roda em Node com adaptadores Expo e uma credencial fornecida pela fixture. A execução do worker, o provisionamento e a retomada pelo sistema operacional são exercitados no roteiro de aparelho. [Evidência](../../validation/2026-11-13-mobile-outbox-replay.md)
 
 ## Roteiro de aparelho real
 
