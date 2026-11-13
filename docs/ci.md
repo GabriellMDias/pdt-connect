@@ -14,7 +14,7 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 | `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, dispositivos, Display, relatórios e dashboards |
 | `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
 | `pnpm validate:display` | Typecheck, 106 testes existentes, quatro cenários de continuidade com arquivos e SQLite em disco e testes dos scripts de release |
-| `pnpm validate:integration` | OpenAPI/HTTP, concorrência/recuperação Mobile, restauração de backup, paridade PostgreSQL, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
+| `pnpm validate:integration` | OpenAPI/HTTP, concorrência/recuperação Mobile, restauração de backup, paridade e upgrade do PostgreSQL da API, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
 | `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
 
 Os totais crescem com os cenários. A [suíte PostgreSQL obrigatória](testing.md#transmissão-mobile-e-estoque) inclui os 21 testes antes ignorados e o reenvio da outbox entre Mobile e API. Avisos de lint permanecem identificados nas evidências. Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.
@@ -26,6 +26,8 @@ A CI dispara em PRs para `main`, pushes em `main`, execução manual e merge que
 As Actions externas usam SHAs completos verificados nos repositórios oficiais. O token tem somente `contents: read`; checkout não persiste credenciais. A instalação usa lockfile congelado e o cache guarda o store pnpm, sem cache de `node_modules`. PRs executam sem segredos de produção e não usam `pull_request_target`. Os workflows não têm publicação, assinatura, deploy, merge ou acesso a ambientes existentes.
 
 A integração usa Docker e as [fixtures descartáveis](testing.md). No Ubuntu 24.04, usa o Chrome já instalado no runner, selecionado por `PUPPETEER_EXECUTABLE_PATH`, mantendo seu sandbox. O download automático de outro Chromium é desabilitado na instalação. Isso evita a restrição de namespaces que o AppArmor pode aplicar ao Chrome for Testing baixado pelo Puppeteer. [Puppeteer: AppArmor](https://pptr.dev/troubleshooting#issues-with-apparmor-on-ubuntu)
+
+O checkout da integração busca o histórico Git para o [ensaio de upgrade da API](database/README.md#evolução-do-postgresql-da-api), que lê o SQL no commit publicado fixado no teste.
 
 A seleção do browser é preparação do ambiente, não uma implementação paralela de testes no YAML. Os testes continuam usando Puppeteer e os componentes existentes. Não foi introduzido outro framework. O teste de Mobile mantém o glob entre aspas para o runner descobrir todos os níveis em Windows e Linux, sem expansão parcial pelo shell.
 

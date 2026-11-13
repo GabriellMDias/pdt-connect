@@ -19,6 +19,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:display:continuity` | Quatro cenários de ativação, falhas e retomada no cache do Display com arquivos e SQLite descartáveis |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
+| `pnpm test:database:upgrade` | Evolução do PostgreSQL da API desde as migrations da release `v1.1.2`, com dados sintéticos e verificação de histórico |
 
 ## Infraestrutura descartável
 
@@ -29,6 +30,8 @@ Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migration
 Os cenários não ficam silenciosamente ignorados quando Docker ou Chromium falta. Eles falham, preservando a distinção entre teste executado e pré-requisito ausente. Não usar o antigo padrão de carregar `.env` e iniciar AppModule para um teste genérico: seus hooks podem registrar jobs e acessar integrações reais.
 
 Quando a fronteira exige dois bancos, `createDatabase(purpose)` cria apenas um nome derivado da identidade aleatória da própria fixture; não aceita URLs ou nomes de ambientes existentes. O helper verifica a identidade e fecha os clientes dos bancos adicionais antes de remover seu contêiner. A finalidade tem formato restrito e não admite traversal.
+
+O [ensaio de upgrade](database/README.md#evolução-do-postgresql-da-api) usa a mesma fixture em duas etapas. Em clone raso que não contém o commit histórico, execute `git fetch origin tag v1.1.2` e repita o teste.
 
 ## Primeiro fluxo protegido: Dicionário de Dados
 

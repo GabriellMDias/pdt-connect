@@ -9,6 +9,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Assunto | Área responsável | Referência |
 | --- | --- | --- |
 | Metadados, introspecção e sincronização Prisma | API e Web de Dados | [Dicionário de Dados](database/data-dictionary.md) |
+| Migrations e verificação de upgrade do banco principal | API e Operação | [Evolução do PostgreSQL](database/README.md#evolução-do-postgresql-da-api) |
 | Fontes, desenho, execução e publicação de relatórios | API e Web de Relatórios | [Report Builder](features/report-builder.md) |
 | Design e publicação de dashboards | API e Web de Dashboards | [Dashboard Builder](features/dashboard-builder.md) |
 | Configuração de vendas por centro de custo | API e Web de Dashboards | [Vendas detalhadas](features/sales-dashboard.md) |

@@ -12,6 +12,6 @@ if (
 }
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
+  migrations: { path: process.env.PDT_TEST_MIGRATIONS_PATH || "prisma/migrations" },
   datasource: { url },
 });

@@ -61,12 +61,18 @@ async function createPostgresFixture() {
           throw new Error(`Disposable PostgreSQL: ${tool} failed (${error.code ?? error.signal ?? error.status})`);
         }
       },
-      async migrate() {
+      async deployMigrations(migrationsPath) {
+        if (closed) throw new Error('Disposable PostgreSQL fixture already closed');
         try {
           await promisify(execFile)(process.execPath, [apiRequire.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--config', 'prisma.disposable.config.ts'], {
-            cwd: path.join(root, 'apps/api'), env: { ...process.env, PDT_TEST_DATABASE_URL: url('postgres') }, timeout: 120000, maxBuffer: 2*1024*1024,
+            cwd: path.join(root, 'apps/api'),
+            env: { ...process.env, PDT_TEST_DATABASE_URL: url('postgres'), PDT_TEST_MIGRATIONS_PATH: migrationsPath },
+            timeout: 120000, maxBuffer: 2*1024*1024,
           });
         } catch { throw new Error('Prisma migrate deploy failed in the disposable database; no existing database was selected'); }
+      },
+      async migrate() {
+        await fixture.deployMigrations();
         await client.query(`
           CREATE ROLE pdt_runtime LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           CREATE ROLE pdt_catalog LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;

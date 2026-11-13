@@ -17,3 +17,11 @@ O [Dicionário de Dados do produto](data-dictionary.md) continua responsável pe
 Defaults na referência são **defaults físicos**; funções executadas pelo Prisma, como `uuid()` e `@updatedAt`, permanecem no schema e não devem ser confundidas com defaults do PostgreSQL. IDs de ERP, eventos, instalações e PKs locais têm papéis diferentes. Não use uma PK local como substituta da identidade idempotente de um evento.
 
 Alterações em banco existente pedem diagnóstico próprio, com destino confirmado e consultas de catálogo read-only. Não execute a geração de documentação contra uma conexão de produção.
+
+## Evolução do PostgreSQL da API
+
+Use migrations novas para corrigir SQL já distribuído. Ao alterar schema ou dados, revise os leitores e escritores que coexistem durante a implantação. Para remoções, renomes e novas restrições, confirme primeiro quais versões usam a estrutura antiga, como os dados serão preenchidos e quando é seguro retirar a compatibilidade. Registre a ordem de aplicação e a recuperação no procedimento da mudança.
+
+`pnpm test:database:upgrade` usa Node 24, Docker e o histórico Git da release `v1.1.2`. O teste copia as migrations desse commit para uma pasta temporária, confere que os arquivos históricos continuam equivalentes no checkout e executa `prisma migrate deploy` antes e depois de inserir dados sintéticos. O perfil de integração exige esse ensaio. [Evidência e escopo](../validation/2026-11-13-database-upgrade.md)
+
+Para planejar uma atualização real, identifique o commit em uso e confira as migrations concluídas em `_prisma_migrations` com acesso autorizado de leitura. Verifique alterações fora do histórico, pré-requisitos, backup e combinações de código e schema necessárias durante o rollout. Voltar o código exige compatibilidade com o schema já migrado. Correção via migration nova e recuperação de dados seguem o procedimento aprovado para o ambiente. [Backup e restauração](../operations/backup-restore.md#recuperação-em-outro-servidor)
