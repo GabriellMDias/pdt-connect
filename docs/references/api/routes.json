@@ -6856,15 +6856,20 @@
           "method": "GET",
           "path": "/api/mobile/devices/provision-options",
           "handler": "provisionOptions",
-          "summary": "",
-          "line": 28,
+          "summary": "Consultar lojas ativas permitidas para provisionamento",
+          "line": 47,
           "policy": [
             "@Controller(\"mobile/devices\")",
             "@ApiTags(\"mobile-devices\")",
+            "@ApiInternalServerErrorResponse({ type: MobileDeviceCredentialErrorEntity })",
             "@Get(\"provision-options\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions(\"mobile:provisionarDispositivo\")",
-            "@ApiBearerAuth()"
+            "@ApiBearerAuth()",
+            "@ApiOperation({ summary: \"Consultar lojas ativas permitidas para provisionamento\" })",
+            "@ApiOkResponse({ type: MobileProvisionStoreEntity, isArray: true })",
+            "@ApiUnauthorizedResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiForbiddenResponse({ type: MobileDeviceCredentialErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any"
@@ -6875,15 +6880,21 @@
           "method": "POST",
           "path": "/api/mobile/devices/provision",
           "handler": "provision",
-          "summary": "",
-          "line": 36,
+          "summary": "Provisionar uma instalação com JWT de operador e escopo de lojas",
+          "line": 59,
           "policy": [
             "@Controller(\"mobile/devices\")",
             "@ApiTags(\"mobile-devices\")",
+            "@ApiInternalServerErrorResponse({ type: MobileDeviceCredentialErrorEntity })",
             "@Post(\"provision\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions(\"mobile:provisionarDispositivo\")",
-            "@ApiBearerAuth()"
+            "@ApiBearerAuth()",
+            "@ApiOperation({ summary: \"Provisionar uma instalação com JWT de operador e escopo de lojas\" })",
+            "@ApiCreatedResponse({ type: ProvisionedMobileDeviceEntity })",
+            "@ApiBadRequestResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiForbiddenResponse({ type: MobileDeviceCredentialErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any",
@@ -6895,13 +6906,21 @@
           "method": "POST",
           "path": "/api/mobile/devices/register",
           "handler": "register",
-          "summary": "",
-          "line": 44,
+          "summary": "Registrar ou reemitir a credencial da instalação pelo binding local",
+          "line": 72,
           "policy": [
             "@Controller(\"mobile/devices\")",
             "@ApiTags(\"mobile-devices\")",
+            "@ApiInternalServerErrorResponse({ type: MobileDeviceCredentialErrorEntity })",
             "@Post(\"register\")",
-            "@UseGuards(DeviceRegistrationRateLimitGuard)"
+            "@UseGuards(DeviceRegistrationRateLimitGuard)",
+            "@ApiOperation({\n    summary: \"Registrar ou reemitir a credencial da instalação pelo binding local\",\n    description: \"Público, com limite por IP e installationId. Reemissão preserva lojas existentes e incrementa tokenVersion.\",\n  })",
+            "@ApiCreatedResponse({ type: ProvisionedMobileDeviceEntity })",
+            "@ApiBadRequestResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiForbiddenResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiResponse({ status: 426, type: MobileDeviceCredentialErrorEntity, description: \"Versão mínima do aplicativo exigida.\" })",
+            "@ApiResponse({ status: 429, type: MobileDeviceCredentialErrorEntity, description: \"Limite de registro por instância atingido.\" })",
+            "@ApiResponse({ status: 503, type: MobileDeviceCredentialErrorEntity, description: \"Registro desabilitado ou limite de dispositivos ativos atingido.\" })"
           ],
           "parameters": [
             "@Body() dto: RegisterMobileDeviceDto"
@@ -6912,12 +6931,17 @@
           "method": "POST",
           "path": "/api/mobile/devices/token",
           "handler": "rotateToken",
-          "summary": "",
-          "line": 50,
+          "summary": "Rotacionar um refresh token e emitir o JWT curto do dispositivo",
+          "line": 88,
           "policy": [
             "@Controller(\"mobile/devices\")",
             "@ApiTags(\"mobile-devices\")",
-            "@Post(\"token\")"
+            "@ApiInternalServerErrorResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@Post(\"token\")",
+            "@ApiOperation({\n    summary: \"Rotacionar um refresh token e emitir o JWT curto do dispositivo\",\n    description: \"Reuso bloqueia o dispositivo e revoga a família. Uma credencial encerrada sem rotação exige reemissão.\",\n  })",
+            "@ApiCreatedResponse({ type: RotatedMobileDeviceTokenEntity })",
+            "@ApiBadRequestResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: MobileDeviceCredentialErrorEntity })"
           ],
           "parameters": [
             "@Body() dto: RotateMobileDeviceTokenDto"
@@ -6928,14 +6952,19 @@
           "method": "PATCH",
           "path": "/api/mobile/devices/me",
           "handler": "updateCurrentDevice",
-          "summary": "",
-          "line": 55,
+          "summary": "Atualizar o nome da instalação autenticada por JWT de dispositivo",
+          "line": 100,
           "policy": [
             "@Controller(\"mobile/devices\")",
             "@ApiTags(\"mobile-devices\")",
+            "@ApiInternalServerErrorResponse({ type: MobileDeviceCredentialErrorEntity })",
             "@Patch(\"me\")",
             "@UseGuards(DeviceAuthGuard)",
-            "@ApiBearerAuth()"
+            "@ApiBearerAuth()",
+            "@ApiOperation({ summary: \"Atualizar o nome da instalação autenticada por JWT de dispositivo\" })",
+            "@ApiOkResponse({ type: MobileDeviceMetadataEntity })",
+            "@ApiBadRequestResponse({ type: MobileDeviceCredentialErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: MobileDeviceCredentialErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any",

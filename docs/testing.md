@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | OpenAPI do Dicionário e da administração Mobile, respostas HTTP verificadas por schema e sondas de saúde |
+| `pnpm test:contracts` | OpenAPI do Dicionário, administração e credenciais Mobile, respostas HTTP verificadas por schema e sondas de saúde |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
@@ -53,9 +53,13 @@ O segundo domínio cobre [sete operações administrativas](api/mobile-device-ad
 
 Os oito cenários verificam escopo sobre todas as lojas, proteção de dispositivos ocultos e sem loja, filtros/DTOs, revisão obsoleta, normalização e descarte de campos extras, revogação legada sem body, repetição, recuperação de bloqueio, encerramento de credenciais e auditoria sanitizada. Uma falha SQL após a mutação e antes da auditoria comprova rollback; o retry posterior usa a mesma revisão. A role de runtime não recebe DDL: somente a conexão administradora da fixture instala e remove a restrição temporária.
 
-`test/support/authenticated-application.cjs` mantém a composição real de login/JWT, Prisma, guards e HTTP usada pelos dois domínios. `test/support/openapi-contract.cjs` verifica respostas com Ajv diretamente contra os schemas exportados, sem relaxar nulls ou substituir respostas. Objetos anuláveis usam composição explícita no OpenAPI 3.0; os testes aceitam null/objeto válido e rejeitam objetos incompletos e tipos errados. [Semântica OpenAPI](https://spec.openapis.org/oas/v3.0.3.html#schema-object)
+`test/support/authenticated-application.cjs` mantém a composição real de login/JWT, Prisma, guards e HTTP usada pelos testes. `test/support/openapi-contract.cjs` verifica respostas com Ajv diretamente contra os schemas exportados, sem relaxar nulls ou substituir respostas. Objetos anuláveis usam composição explícita no OpenAPI 3.0; os testes aceitam null/objeto válido e rejeitam objetos incompletos e tipos errados. [Semântica OpenAPI](https://spec.openapis.org/oas/v3.0.3.html#schema-object)
 
 A prova não inclui registro/refresh de credencial do coletor, sync no ERP, aparelhos, UI completa ou todos os conflitos simultâneos de transações serializáveis. Os testes da Web e Mobile existentes continuam sendo comandos distintos. [Evidências](validation/2026-11-13-mobile-device-contracts.md)
+
+## Credenciais de dispositivo Mobile
+
+O [contrato de registro e rotação](api/mobile-device-credentials.md) possui nove cenários HTTP com serviços reais e PostgreSQL descartável. A suíte verifica escopo de operador, validação, reemissão, expiração, reuso de refresh, JWT de dispositivo e configurações públicas. Duas requisições simultâneas ao endpoint de rotação comprovam um único sucessor e o bloqueio da família reutilizada. Os testes consultam as tabelas e a auditoria para conferir a ausência do material secreto em texto puro. [Evidência e limites](validation/2026-11-13-mobile-device-credentials.md)
 
 ## Exemplos de componentes Web
 

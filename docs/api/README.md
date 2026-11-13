@@ -12,7 +12,11 @@ O [OpenAPI do Dicionário](../references/api/data-dictionary.openapi.json) cobre
 
 O [guia de administração de dispositivos](mobile-device-administration.md) liga as sete operações existentes ao [OpenAPI gerado](../references/api/mobile-device-admin.openapi.json), às permissões por loja, revisões, efeitos de credenciais e auditoria. Testes HTTP reais verificam os schemas, rollback, repetição e sanitização sem mudar os serviços de negócio. Os POSTs desse domínio preservam status 200.
 
-Use `pnpm test:contracts` para os dois contratos e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de credenciais Mobile
+
+O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco operações do controller ao [OpenAPI gerado](../references/api/mobile-device-credential.openapi.json). Os testes cobrem o escopo de provisionamento, registro público, reemissão, rotação, reuso e metadados do próprio dispositivo. Os POSTs desse controller retornam `201`.
+
+Use `pnpm test:contracts` para os três contratos e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -31,6 +35,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Identidade e integrações internas | [Identidade](../integrations/identity.md) |
 | Login offline, dispositivo e sync Mobile | [Autenticação](../applications/mobile/device-authentication.md), [transmissão](../applications/mobile/background-transmission.md), [arquitetura Mobile](../applications/mobile/architecture.md) |
 | Administração de dispositivos Mobile pela Web | [Contrato, escopo, revisão e auditoria](mobile-device-administration.md) |
+| Registro, provisionamento e rotação Mobile | [Credenciais de dispositivo](mobile-device-credentials.md) |
 | Relatórios e dashboards | [Report Builder](../features/report-builder.md), [Dashboard Builder](../features/dashboard-builder.md) |
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |

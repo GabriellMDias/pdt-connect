@@ -2,13 +2,15 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **81 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **86 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
 [Contrato OpenAPI do Dicionário de Dados](data-dictionary.openapi.json) — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.
 
 [Contrato OpenAPI da administração de dispositivos Mobile](mobile-device-admin.openapi.json) — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.
+
+[Contrato OpenAPI das credenciais de dispositivo Mobile](mobile-device-credential.openapi.json) — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.
 
 | Controller | Rotas |
 | --- | ---: |

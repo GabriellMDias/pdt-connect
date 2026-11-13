@@ -7,11 +7,13 @@ const { Test } = require('@nestjs/testing');
 const { SwaggerModule } = require('@nestjs/swagger');
 const { configureHttp, swaggerConfiguration } = require('../src/http/configure-http');
 
-async function controllerOpenApi({ controllers, providers, description }) {
-  const module = await Test.createTestingModule({
+async function controllerOpenApi({ controllers, providers, guards = [], description }) {
+  const builder = Test.createTestingModule({
     controllers,
     providers: providers.map((provide) => ({ provide, useValue: Object.freeze({}) })),
-  }).compile();
+  });
+  for (const guard of guards) builder.overrideGuard(guard).useValue(Object.freeze({}));
+  const module = await builder.compile();
   const app = module.createNestApplication({ logger: false });
   try {
     configureHttp(app);

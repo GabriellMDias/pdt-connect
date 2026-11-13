@@ -2,6 +2,8 @@
 
 Para consultar, revogar, autorizar e administrar lojas pela Web, veja o [contrato administrativo](../../api/mobile-device-administration.md). Ele mantém as permissões, revisões e efeitos de credenciais separados do fluxo de sincronização descrito aqui.
 
+O [contrato de registro e credenciais](../../api/mobile-device-credentials.md) reúne as cinco operações HTTP, suas respostas e os testes com PostgreSQL descartável.
+
 ## Identidades independentes
 
 O PDT Connect mantém duas identidades separadas:
@@ -22,7 +24,7 @@ Na primeira sincronização, inclusive em uma instalação limpa, o cliente:
 5. rotaciona o refresh token por um access token curto de dispositivo;
 6. executa o bootstrap completo de lojas, usuários, permissões e catálogos.
 
-O servidor persiste somente HMACs do binding e do refresh token. O registro é idempotente por `installationId`: uma identidade ativa com o mesmo binding recebe uma credencial rotacionada; binding divergente, dispositivo `BLOCKED` ou `REVOKED` são recusados e auditados. O cliente não cria outra identidade para contornar a recusa.
+O servidor persiste somente HMACs do binding e do refresh token. Repetir o registro com a mesma `installationId` e binding reusa o dispositivo e emite outra credencial, encerrando as anteriores. O escopo de lojas existente é preservado. Binding divergente e dispositivo `BLOCKED` ou `REVOKED` são recusados e auditados. O cliente preserva a identidade ao tratar a recusa.
 
 Depois de uma liberação administrativa explícita, uma nova sincronização revalida a mesma `installationId`. O provisionamento administrativo zera o binding anterior para permitir que o mesmo aparelho estabeleça um novo binding; a outbox local não é apagada.
 

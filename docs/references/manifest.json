@@ -147,7 +147,7 @@
     },
     {
       "file": "docs/references/api/MobileDeviceController.md",
-      "sha256": "e511710f642ba71a424a4cfa6ea0a12c8fa83057235a5db0af12209c7b8322b1"
+      "sha256": "85114e0273325f92459a387b933da10d2cb0fe602b3c450994828d215c5acd2d"
     },
     {
       "file": "docs/references/api/MobileSyncAdminController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "3c103ca45857917e5676b56f187ec62786eca2c6f6479034d4af28e896d59d29"
+      "sha256": "ccdf3b91372983d612e62af254b1c919998dfdee6fd988adb20d07e1e04a6740"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -270,8 +270,12 @@
       "sha256": "8ac6edac6ba6b98eb9b7f2ec8943f0b627c83dbdb39d4cde9e4e5945ca069ff2"
     },
     {
+      "file": "docs/references/api/mobile-device-credential.openapi.json",
+      "sha256": "e3d40a6762409aeb7ceeff593ccf8f43e37cf71e8d4da70e926b6d7022d31488"
+    },
+    {
       "file": "docs/references/api/routes.json",
-      "sha256": "9b22d1f617470b62f7558975afd358f7b6aab1ffcee3b3a0b2b5c7794f51b7b1"
+      "sha256": "417e7973c92be1a5935a0fb28e84f980915ea3fec9937012fc38a2515d5db1f9"
     },
     {
       "file": "docs/references/components/README.md",
