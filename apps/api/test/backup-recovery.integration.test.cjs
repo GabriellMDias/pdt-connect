@@ -1,117 +1,266 @@
-// Uses an ISOLATED disposable PostgreSQL cluster, never DATABASE_URL from .env.
-// PDT_TEST_POSTGRES_BIN must identify the directory containing initdb/pg_ctl/pg_dump/pg_restore.
-const { test } = require('node:test');
+const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, mkdir, writeFile, readFile, rm } = require('node:fs/promises');
+const childProcess = require('node:child_process');
+const { randomBytes, randomUUID } = require('node:crypto');
+const { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { dirname, join, resolve } = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
 const { promisify } = require('node:util');
-const { execFile, spawn } = require('node:child_process');
-const { createServer } = require('node:net');
-const { randomBytes } = require('node:crypto');
-const { Pool } = require('pg');
-const exec = promisify(execFile);
+const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
+
 require('ts-node').register({ project: resolve(__dirname, '../tsconfig.json'), transpileOnly: true });
 const { BackupCoordinationService } = require('../src/backup/backup-coordination.service.ts');
-const { writeEncryptedArchive, extractEncryptedArchive, hashFile } = require('../src/backup/backup-archive.ts');
-const { postgresEnvironment } = require('../src/backup/postgres-tools.ts');
-const { main, restoreEmptyDatabase } = require('../src/backup/backup-cli.ts');
+const { writeEncryptedArchive, hashFile } = require('../src/backup/backup-archive.ts');
 const { StorageUsageService } = require('../src/storage/storage-usage.service.ts');
 const { ConfigService } = require('@nestjs/config');
 
-test('PostgreSQL backup/restore and cross-instance maintenance against an isolated cluster', { skip: !process.env.PDT_TEST_POSTGRES_BIN, timeout: 120_000 }, async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pdt-postgres-backup-'));
-  const bin = process.env.PDT_TEST_POSTGRES_BIN;
-  const command = (name) => join(bin, process.platform === 'win32' ? `${name}.exe` : name);
-  const data = join(root, 'cluster');
-  const run = (name, args, options = {}) => exec(command(name), args, { windowsHide: true, ...options });
-  // On Windows the postmaster can inherit pg_ctl's pipe handles after pg_ctl exits.
-  const control = (args) => new Promise((yes, no) => {
-    const child = spawn(command('pg_ctl'), args, { stdio: 'ignore', windowsHide: true });
-    child.on('error', no); child.on('exit', (code) => code === 0 ? yes() : no(new Error('Isolated pg_ctl failed.')));
-  });
-  const port = await new Promise((yes, no) => { const server = createServer(); server.on('error', no); server.listen(0, '127.0.0.1', () => { const value = server.address().port; server.close(() => yes(value)); }); });
-  const oldUrl = process.env.DATABASE_URL;
-  const oldRestoreUrl = process.env.PDT_RESTORE_DATABASE_URL;
-  const oldRestorePath = process.env.PG_RESTORE_PATH;
-  const baseUrl = `postgresql://backup_test@127.0.0.1:${port}`;
-  const pool = new Pool({ connectionString: `${baseUrl}/postgres` });
+const restoreProgram = 'pdt-test-pg-restore';
+
+function loadRecoveryCli(restore) {
+  // The CLI captures promisify(execFile) at load time. Route only this test's
+  // restore executable into the container and immediately restore the export.
+  const original = childProcess.execFile;
+  const execFile = (...args) => original(...args);
+  execFile[promisify.custom] = async (command, args, options) => {
+    assert.equal(command, restoreProgram);
+    return restore(args, options.env);
+  };
+  try {
+    childProcess.execFile = execFile;
+    return require('../src/backup/backup-cli.ts');
+  } finally {
+    childProcess.execFile = original;
+  }
+}
+
+async function checkMaintenance(source) {
   const first = new BackupCoordinationService();
   const second = new BackupCoordinationService();
-  let started = false;
-  let reader, exclusive, releaseReader, releaseExclusive;
-  const exclusiveRelease = new Promise((yes) => { releaseExclusive = yes; });
+  const writerEntered = Promise.withResolvers();
+  const finishWriter = Promise.withResolvers();
+  const backupEntered = Promise.withResolvers();
+  const finishBackup = Promise.withResolvers();
+  let writer;
+  let backup;
   try {
-    await run('initdb', ['-D', data, '--username=backup_test', '--auth=trust', '--encoding=UTF8', '--no-locale']);
-    await control(['-D', data, '-l', join(root, 'postgres.log'), '-o', `-h 127.0.0.1 -p ${port}`, '-w', 'start']);
-    started = true;
-    await pool.query('CREATE DATABASE source'); await pool.query('CREATE DATABASE recovered');
-    const sourceUrl = `${baseUrl}/source`;
-    const source = new Pool({ connectionString: sourceUrl });
-    try { await source.query('CREATE TABLE fixture(id serial PRIMARY KEY, content text NOT NULL)'); await source.query('INSERT INTO fixture(content) VALUES ($1)', ['synthetic recovery fixture']); } finally { await source.end(); }
-    process.env.DATABASE_URL = sourceUrl;
-
-    let readerEntered;
-    const readerReady = new Promise((yes) => { readerEntered = yes; });
-    reader = first.withShared(async () => { readerEntered(); await new Promise((yes) => { releaseReader = yes; }); });
-    await readerReady;
-    let exclusiveEntered = false;
-    exclusive = second.withExclusive(async () => { exclusiveEntered = true; await exclusiveRelease; });
-    // Wait until the second session owns the maintenance-intent lock.
-    for (let i = 0; i < 100; i++) {
-      const locks = await pool.query('SELECT COUNT(*)::int AS count FROM pg_locks WHERE locktype=$1 AND classid=$2::oid AND objid=1 AND mode=$3 AND granted', ['advisory', '764903', 'ExclusiveLock']);
-      if (locks.rows[0].count) break;
-      await new Promise((yes) => setTimeout(yes, 10));
+    writer = first.withShared(async () => {
+      writerEntered.resolve();
+      await finishWriter.promise;
+    });
+    await Promise.race([writerEntered.promise, writer]);
+    backup = second.withExclusive(async () => {
+      backupEntered.resolve();
+      await finishBackup.promise;
+    });
+    // Observe a rejection even if it arrives while the lock query is running.
+    backup.catch(() => {});
+    const enteredEarly = backupEntered.promise.then(() => true);
+    let waiting = false;
+    for (let attempt = 0; attempt < 100 && !waiting; attempt++) {
+      const { rows: [row] } = await source.query(`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_locks WHERE locktype = 'advisory'
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+            AND classid = 764903 AND objid = 2 AND mode = 'ExclusiveLock' AND NOT granted
+        ) AS waiting
+      `);
+      waiting = row.waiting;
+      if (!waiting) {
+        const entered = await Promise.race([delay(50, false), backup, enteredEarly]);
+        assert.equal(entered, false, 'backup entered while a writer still held the lock');
+      }
     }
-    assert.equal(exclusiveEntered, false, 'backup waits for an in-flight writer');
-    await assert.rejects(first.withShared(async () => assert.fail('new writer entered maintenance')), /Backup em preparação/);
-    releaseReader(); await reader;
-    for (let i = 0; i < 100 && !exclusiveEntered; i++) await new Promise((yes) => setTimeout(yes, 10));
-    assert.equal(exclusiveEntered, true);
-    await assert.rejects(first.withShared(async () => {}), /Backup em preparação/);
-    releaseExclusive(); await exclusive;
+    assert.ok(waiting, 'PostgreSQL shows backup waiting on the in-flight writer');
+    await assert.rejects(first.withShared(async () => assert.fail('new writer entered')), /Backup em preparação/);
+    finishWriter.resolve();
+    await writer;
+    await Promise.race([backupEntered.promise, backup]);
+    await assert.rejects(first.withShared(async () => assert.fail('writer entered during backup')), /Backup em preparação/);
+    finishBackup.resolve();
+    await backup;
     await first.withShared(async () => {});
-    // Manual HTTP/job execution can upgrade its own shared lease without deadlocking.
     await first.withShared(() => first.withExclusive(async () => {}));
     await assert.rejects(first.withExclusive(async () => { throw new Error('synthetic failure'); }), /synthetic failure/);
     await second.withShared(async () => {});
-
-    const stage = join(root, 'stage'); await mkdir(join(stage, 'database'), { recursive: true }); await mkdir(join(stage, 'runtime'));
-    const dump = join(stage, 'database/main.dump');
-    await run('pg_dump', ['-F', 'c', '-f', dump], { env: postgresEnvironment(sourceUrl) });
-    await writeFile(join(stage, 'runtime/environment.json'), '{}');
-    const { randomUUID } = require('node:crypto');
-    const files = [];
-    for (const path of ['database/main.dump', 'runtime/environment.json']) files.push({ path, size: (await readFile(join(stage, path))).length, sha256: await hashFile(join(stage, path)) });
-    const manifest = { formatVersion: 1, installationId: 'integration-test', backupId: randomUUID(), startedAt: new Date().toISOString(), completedAt: new Date().toISOString(), consistency: 'coordinated-maintenance', applicationVersion: 'test', database: { name: 'source', serverVersion: '16', dumpVersion: '16', migrations: [] }, domains: [], files };
-    const key = randomBytes(32); const archive = join(root, 'complete.pdtbackup');
-    await writeEncryptedArchive(stage, manifest, archive, key);
-    const targetUrl = `${baseUrl}/recovered`;
-    await writeFile(join(root, 'backup.key'), key.toString('hex'));
-    process.env.PDT_RESTORE_DATABASE_URL = targetUrl;
-    process.env.PG_RESTORE_PATH = command('pg_restore');
-    await main(['restore', '--archive', archive, '--destination', join(root, 'recovery'), '--key-file', join(root, 'backup.key')]);
-    const restoredRoots = JSON.parse(await readFile(join(root, 'recovery/runtime/storage-roots.json'), 'utf8'));
-    assert.equal(restoredRoots.uploads, join(root, 'recovery/storage/uploads'));
-    const target = new Pool({ connectionString: targetUrl });
-    try {
-      assert.deepEqual((await target.query('SELECT content FROM fixture')).rows, [{ content: 'synthetic recovery fixture' }]);
-      assert.equal((await target.query("INSERT INTO fixture(content) VALUES ('second') RETURNING id")).rows[0].id, 2, 'sequences are restored');
-      const measured = await new StorageUsageService({ $queryRawUnsafe: (sql) => target.query(sql).then((result) => result.rows) }, new ConfigService({ PDT_STORAGE_PATH: restoredRoots.PDT_STORAGE_PATH })).usage();
-      assert.equal(measured.complete, true);
-      assert.ok(BigInt(measured.databaseBytes) > 0n, 'reports real physical size from the restored database');
-    } finally { await target.end(); }
-    await assert.rejects(restoreEmptyDatabase(targetUrl, dump, command('pg_restore')), /destino vazio/);
   } finally {
-    releaseReader?.(); releaseExclusive();
-    await Promise.allSettled([reader, exclusive].filter(Boolean));
-    if (oldUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = oldUrl;
-    if (oldRestoreUrl === undefined) delete process.env.PDT_RESTORE_DATABASE_URL; else process.env.PDT_RESTORE_DATABASE_URL = oldRestoreUrl;
-    if (oldRestorePath === undefined) delete process.env.PG_RESTORE_PATH; else process.env.PG_RESTORE_PATH = oldRestorePath;
-    await Promise.all([first.onModuleDestroy(), second.onModuleDestroy(), pool.end()]);
-    if (started) await control(['-D', data, '-m', 'immediate', '-w', 'stop']);
-    // root is the absolute directory created by this invocation, not a user-supplied path.
-    assert.ok(resolve(root).startsWith(resolve(tmpdir()) + require('node:path').sep));
+    finishWriter.resolve();
+    finishBackup.resolve();
+    await Promise.allSettled([writer, backup]);
+    await Promise.all([first.onModuleDestroy(), second.onModuleDestroy()]);
+  }
+}
+
+const migrationHistory = (client) => client.query(`
+  SELECT migration_name, checksum FROM "_prisma_migrations"
+  WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name
+`).then(({ rows }) => rows);
+
+const storedFiles = [
+  ['sped/input.txt', 'storage/sped/input.txt'],
+  ['display-media/media.bin', 'storage/display-media/media.bin'],
+  ['product-images/image.bin', 'storage/product-images/image.bin'],
+  ['mobile-releases/mobile.apk', 'storage/uploads/mobile-updates/android/mobile.apk'],
+  ['display-releases/display.apk', 'storage/uploads/display-updates/android/display.apk'],
+  ['extra-uploads/attachment.bin', 'storage/uploads/attachment.bin'],
+  ['server-config/example.conf', 'files/server-config/example.conf'],
+];
+
+async function checkRecovery(fixture, root) {
+  const { client: source } = fixture;
+  const { rows: [user] } = await source.query(`
+    INSERT INTO "User" (name, email, password) VALUES ('Recovery fixture', 'restore@example.invalid', 'unused-fixture')
+    RETURNING id, email, "identitySubject"
+  `);
+  const { rows: [notification] } = await source.query(`
+    INSERT INTO "Notification" (type, title, message) VALUES ('test', 'Recovery fixture', 'synthetic notice')
+    RETURNING id, message
+  `);
+  await source.query(
+    'INSERT INTO "NotificationRecipient" ("notificationId", "userId") VALUES ($1, $2)',
+    [notification.id, user.id],
+  );
+
+  const history = await migrationHistory(source);
+  assert.ok(history.length > 0);
+  const stage = join(root, 'stage');
+  const dump = fixture.runPostgresTool('pg_dump', source.database, ['--format=custom', '--blobs']);
+  const recoveryEnvironment = Buffer.from('{"NODE_ENV":"test"}');
+  const contents = [
+    ['database/main.dump', dump],
+    ['runtime/environment.json', recoveryEnvironment],
+    ...storedFiles.map(([file], index) => [`files/${file}`, Buffer.from([0, index, 255])]),
+  ];
+  const files = [];
+  for (const [path, bytes] of contents) {
+    const filename = join(stage, path);
+    await mkdir(dirname(filename), { recursive: true });
+    await writeFile(filename, bytes);
+    files.push({ path, size: bytes.length, sha256: await hashFile(filename) });
+  }
+  const { rows: [version] } = await source.query('SHOW server_version');
+  const manifest = {
+    formatVersion: 1,
+    installationId: 'integration-test',
+    backupId: randomUUID(),
+    startedAt: new Date().toISOString(),
+    completedAt: new Date().toISOString(),
+    consistency: 'coordinated-maintenance',
+    applicationVersion: 'test',
+    database: {
+      name: source.database,
+      serverVersion: version.server_version,
+      dumpVersion: fixture.runPostgresTool('pg_dump', source.database, ['--version']).toString().trim(),
+      migrations: history.map((row) => row.migration_name),
+    },
+    domains: storedFiles.map(([file]) => ({ name: file.split('/')[0], files: 1, bytes: 3, references: 0 })),
+    files,
+  };
+  const archive = join(root, 'complete.pdtbackup');
+  const keyFile = join(root, 'backup.key');
+  const key = randomBytes(32);
+  try {
+    await writeEncryptedArchive(stage, manifest, archive, key);
+    await writeFile(keyFile, key.toString('hex'), { mode: 0o600 });
+  } finally {
+    key.fill(0);
+  }
+
+  const target = await fixture.createDatabase('recovered');
+  const destination = join(root, 'recovery');
+  const targetUrl = new URL(target.adminUrl);
+  let restoreCalls = 0;
+  const { main } = loadRecoveryCli(async (args, env) => {
+    restoreCalls++;
+    assert.equal(env.PGHOST, '127.0.0.1');
+    assert.equal(env.PGPORT, targetUrl.port);
+    assert.equal(env.PGUSER, targetUrl.username);
+    assert.equal(env.PGDATABASE, target.database);
+    assert.ok(env.PGPASSWORD === targetUrl.password, 'restore uses the disposable credential');
+    const [dbnameFlag, database, ...options] = args;
+    assert.equal(dbnameFlag, '--dbname');
+    assert.equal(database, target.database);
+    const dumpPath = options.pop();
+    assert.equal(dumpPath, join(destination, 'database/main.dump'));
+    assert.deepEqual(options, ['--exit-on-error', '--single-transaction', '--no-owner', '--no-privileges']);
+    fixture.runPostgresTool('pg_restore', database, options, await readFile(dumpPath));
+  });
+
+  const restore = (folder, key = keyFile) => main([
+    'restore', '--archive', archive, '--destination', folder, '--key-file', key,
+  ]);
+  await withEnvironment({
+    PDT_RESTORE_DATABASE_URL: target.adminUrl,
+    PG_RESTORE_PATH: restoreProgram,
+    BACKUP_MAX_BYTES: undefined,
+  }, async () => {
+    const wrongKey = join(root, 'wrong.key');
+    const rejected = join(root, 'invalid-key');
+    await writeFile(wrongKey, randomBytes(32).toString('hex'), { mode: 0o600 });
+    await assert.rejects(restore(rejected, wrongKey), /autentic|chave/i);
+    await assert.rejects(stat(rejected), { code: 'ENOENT' });
+    assert.equal(restoreCalls, 0, 'archive authentication precedes pg_restore');
+
+    await restore(destination);
+    assert.equal(restoreCalls, 1);
+    await assert.rejects(restore(join(root, 'already-populated')), /destino vazio/);
+    assert.equal(restoreCalls, 1, 'an occupied database is rejected before pg_restore');
+  });
+
+  const restoredRoots = JSON.parse(await readFile(join(destination, 'runtime/storage-roots.json'), 'utf8'));
+  assert.equal(restoredRoots.PDT_STORAGE_PATH, join(destination, 'storage'));
+  assert.equal(restoredRoots.uploads, join(destination, 'storage/uploads'));
+  assert.deepEqual(await readFile(join(destination, 'runtime/environment.json')), recoveryEnvironment);
+  for (const [file, output] of storedFiles) {
+    const entry = files.find(({ path }) => path === `files/${file}`);
+    assert.equal(await hashFile(join(destination, output)), entry.sha256, output);
+  }
+  const storageState = JSON.parse(await readFile(join(restoredRoots.PDT_STORAGE_PATH, '.pdt-storage-state.json'), 'utf8'));
+  assert.equal(storageState.state, 'complete');
+
+  const { client } = target;
+  assert.deepEqual(await migrationHistory(client), history);
+  const { rows } = await client.query(`
+    SELECT u.id, u.email, u."identitySubject", n.message
+    FROM "NotificationRecipient" r JOIN "User" u ON u.id = r."userId"
+    JOIN "Notification" n ON n.id = r."notificationId"
+  `);
+  assert.deepEqual(rows, [{ ...user, message: notification.message }]);
+  const next = await client.query(`
+    INSERT INTO "Notification" (type, title, message) VALUES ('test', 'Second notice', 'after recovery') RETURNING id
+  `);
+  assert.equal(next.rows[0].id, notification.id + 1, 'the sequence keeps its value');
+  await assert.rejects(
+    client.query('INSERT INTO "NotificationRecipient" ("notificationId", "userId") VALUES (-1, $1)', [user.id]),
+    { code: '23503' },
+  );
+
+  const measured = await new StorageUsageService(
+    { $queryRawUnsafe: (sql) => client.query(sql).then((result) => result.rows) },
+    new ConfigService({ PDT_STORAGE_PATH: restoredRoots.PDT_STORAGE_PATH }),
+  ).usage();
+  assert.equal(measured.complete, true);
+  assert.ok(BigInt(measured.databaseBytes) > 0n, 'measures the restored database');
+}
+
+test('backup recovery on disposable PostgreSQL 16', { timeout: 180_000 }, async (t) => {
+  const temp = await realpath(tmpdir());
+  const root = await mkdtemp(join(temp, 'pdt-recovery-'));
+  try {
+    const fixture = await createPostgresFixture();
+    try {
+      await fixture.migrate();
+      await t.test('maintenance coordinates independent instances', async () => {
+        await withEnvironment({ DATABASE_URL: fixture.adminUrl }, () => checkMaintenance(fixture.client));
+      });
+      await t.test('encrypted archive restores the migrated database and persistent files', async () => {
+        await checkRecovery(fixture, root);
+      });
+    } finally {
+      await fixture.close();
+    }
+  } finally {
+    assert.equal(dirname(await realpath(root)), temp);
     await rm(root, { recursive: true, force: true });
   }
 });

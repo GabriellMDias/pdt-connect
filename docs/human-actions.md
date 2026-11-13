@@ -21,6 +21,7 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 - [ ] **Ambiente e aparelhos para homologação.** Condicional · mantenedor e operação.
 - Quando um teste da [etapa 7](implementation-plan.md) exigir dependências representativas, indicar o ambiente isolado, os dados permitidos e a disponibilidade de coletor e Android TV. Encerrar com os cenários executados e suas evidências, incluindo recuperação ou upgrade quando aplicável.
+- Para o ensaio operacional de recuperação, indicar um destino isolado e um pacote autorizado. A [prova sintética](validation/2026-11-13-backup-recovery.md) já cobre o CLI e o layout recuperado. Use o [procedimento de troca de servidor](operations/backup-restore.md#recuperação-em-outro-servidor) para definir as verificações de configuração, permissões e funcionamento da aplicação.
 
 ## H-04
 

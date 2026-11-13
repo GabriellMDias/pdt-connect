@@ -15,6 +15,7 @@ async function createPostgresFixture() {
   let container, client;
   const additionalClients = new Set();
   const database = `pdt_test_${randomUUID().replaceAll('-', '')}`;
+  const databases = new Set([database]);
   const password = randomBytes(24).toString('hex');
   try {
     container = docker(['run', '--rm', '--detach', '--label', 'pdt.testing=disposable', '--name', database,
@@ -43,7 +44,22 @@ async function createPostgresFixture() {
         additionalClients.add(extra);
         await extra.connect();
         if ((await extra.query('SELECT current_database() AS database')).rows[0].database !== name) throw new Error('Unexpected disposable database identity');
+        databases.add(name);
         return { database: name, client: extra, adminUrl: url('postgres', name), runtimeUrl: url('pdt_runtime', name) };
+      },
+      runPostgresTool(tool, name, args, input) {
+        if (closed || !databases.has(name) || !['pg_dump', 'pg_restore'].includes(tool)) {
+          throw new Error('Expected a dump/restore tool and an open disposable database');
+        }
+        // The archive crosses the container boundary as binary stdin/stdout.
+        try {
+          return execFileSync('docker', ['exec', '--interactive', '--user', 'postgres', container,
+            tool, ...args, '--host', '/var/run/postgresql', '--username', 'postgres', '--no-password', '--dbname', name], {
+            input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, maxBuffer: 8 * 1024 ** 2,
+          });
+        } catch (error) {
+          throw new Error(`Disposable PostgreSQL: ${tool} failed (${error.code ?? error.signal ?? error.status})`);
+        }
       },
       async migrate() {
         try {

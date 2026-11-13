@@ -15,6 +15,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
 | `pnpm test:mobile-sync:postgres` | 23 cenários de recibos, concorrência, estoque e recuperação, com bancos PDT/ERP sintéticos e serviços reais |
+| `pnpm --filter ./apps/api run test:backup:integration` | Coordenação entre instâncias e restauração do banco migrado e dos arquivos de um pacote criptografado |
 | `pnpm test:display:continuity` | Quatro cenários de ativação, falhas e retomada no cache do Display com arquivos e SQLite descartáveis |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
@@ -73,6 +74,10 @@ Veja [as garantias e limites por fluxo](applications/mobile/background-transmiss
 ## Continuidade do PDT Display
 
 O perfil Display executa a sincronização existente com um servidor HTTP sintético em loopback. Arquivos e SQLite permanecem no mesmo diretório durante a reabertura da fixture, o que permite verificar o estado que o player recebe após uma falha e um retry. O teste compartilha o adaptador SQLite com a geração do dicionário e exercita o DDL e as transações do próprio aplicativo. [Cenários e limites](applications/display/content-continuity.md)
+
+## Recuperação de backup
+
+O perfil de integração executa o [ensaio de recuperação](operations/backup-restore.md#validação-reproduzível) no mesmo tipo de PostgreSQL 16 descartável usado pelas demais suítes. O CLI de recuperação recebe um pacote sintético e usa `pg_restore` no contêiner da fixture. A suíte verifica também os locks de manutenção entre instâncias independentes. [Evidência e limites](validation/2026-11-13-backup-recovery.md)
 
 ## Base e limites
 

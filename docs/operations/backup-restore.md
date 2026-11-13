@@ -271,20 +271,22 @@ instalação e funcionam com outro nome de banco no destino.
 
 ## Validação reproduzível
 
-```powershell
+```bash
 pnpm --filter "./apps/api" run test:backup
-$env:PDT_TEST_POSTGRES_BIN='C:\Program Files\PostgreSQL\16\bin'
 pnpm --filter "./apps/api" run test:backup:integration
 pnpm --filter "./apps/api" run build
 pnpm --filter "./apps/web" run build
 node apps/web/src/pages/configuracoes/acoes-agendadas/backup-google-drive/BackupGoogleDrivePage.browser-test.cjs
 ```
 
-O teste de integração cria seu próprio cluster temporário em loopback com dados
-sintéticos; não carrega `.env` nem usa o banco configurado da aplicação. Sem
-`PDT_TEST_POSTGRES_BIN`, fica explicitamente marcado como ignorado. A configuração
-real do Drive, volume de produção e ensaio funcional dos dispositivos precisam de
-validação na implantação; não foram acessados nesta entrega.
+O ensaio usa Node 24 e Docker. O perfil `pnpm validate:integration` exige sua
+execução. A fixture cria PostgreSQL 16 em loopback, aplica as migrations da API
+e recupera um pacote sintético em um segundo banco, com chave e arquivos
+temporários. `pg_dump` e `pg_restore` rodam no contêiner descartável. O teste
+confere o histórico de migrations, os vínculos e sequências, o layout dos sete
+domínios de arquivos e a recusa de chave incorreta ou de banco já populado.
+Drive, volumes reais e validação funcional após a troca de servidor seguem os
+passos operacionais acima. [Evidência do ensaio](../validation/2026-11-13-backup-recovery.md)
 
 ## Referências
 

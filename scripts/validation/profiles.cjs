@@ -34,6 +34,7 @@ module.exports = {
   integration: [
     ['HTTP/OpenAPI contracts', ['run', 'test:contracts']],
     ['Mobile sync concurrency and recovery', ['run', 'test:mobile-sync:postgres']],
+    ['Backup recovery on PostgreSQL 16', app('api', 'test:backup:integration')],
     ['PostgreSQL 16 schema parity', ['run', 'docs:postgres16']],
     ['Dictionary browser/API journey', ['run', 'test:journey:dictionary']],
     ['Shared Web component examples', app('web', 'test:components:browser')],
