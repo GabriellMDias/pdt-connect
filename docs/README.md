@@ -12,7 +12,7 @@
 
 ## Manutenção
 
-Quem altera um contrato ou procedimento atualiza a documentação da área no mesmo PR. As áreas da tabela de guias indicam onde revisar mudanças e identificar quem conhece o assunto. O mantenedor do repositório coordena revisões que cruzam áreas.
+Quem altera um contrato ou procedimento atualiza a documentação da área na mesma mudança. As áreas da tabela de guias indicam onde revisar mudanças e identificar quem conhece o assunto. O mantenedor do repositório coordena revisões que cruzam áreas.
 
 - Os READMEs apresentam o projeto e orientam a execução. Os `AGENTS.md` reúnem instruções curtas para trabalhar nos respectivos escopos.
 - Este diretório mantém as práticas de engenharia, as decisões e o plano de adoção.

@@ -31,9 +31,9 @@ As versões do monorepo e os builds Android seguem o [guia de versionamento](../
 
 ## Fluxo de mudança
 
-1. Identifique a área dona e leia as instruções do app. Abra a mudança em uma branch e confira o estado do checkout antes de editar.
+1. Identifique a área dona e leia as instruções do app. Desenvolva diretamente na `main` e confira o estado do checkout antes de editar.
 2. Siga os contratos e padrões locais. Ao mudar comportamento, cubra o risco específico com os testes do domínio e atualize o guia afetado. Registre em ADR as escolhas duradouras que precisam de contexto.
-3. Revise o diff, incluindo lockfiles, migrations e artefatos gerados. No PR, descreva o efeito para os apps ou operação, as validações com resultado e os pré-requisitos ainda pendentes. Use o fluxo de release da área quando aplicável.
+3. Revise o diff, incluindo lockfiles, migrations e artefatos gerados. Na entrega da mudança, descreva o efeito para os apps ou operação, as validações com resultado e os pré-requisitos ainda pendentes. Use o fluxo de release da área quando aplicável.
 
 ## Validação
 

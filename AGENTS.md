@@ -10,9 +10,9 @@ Leia as instruções do app afetado antes de editar. Para mudanças entre apps, 
 | PDT Display | [apps/pdt-display/AGENTS.md](apps/pdt-display/AGENTS.md) |
 | Docker, armazenamento e releases | [Desenvolvimento e operação local](docs/development.md#docker-compose), [guias operacionais](guides/README.md) |
 
-- Verifique o status Git, leia a implementação e os testes próximos e preserve alterações locais. Faça mudanças pequenas por responsabilidade, seguindo a [arquitetura vigente](docs/architecture.md) e as [decisões registradas](docs/adr/README.md).
+- Desenvolva diretamente na `main` neste repositório. Verifique o status Git, leia a implementação e os testes próximos e preserve alterações locais. Faça mudanças pequenas por responsabilidade, seguindo a [arquitetura vigente](docs/architecture.md) e as [decisões registradas](docs/adr/README.md).
 - Reuse serviços, contratos e componentes com a mesma responsabilidade. Preserve regras de negócio, permissões, identidade visual e compatibilidade com bancos e clientes já instalados. Valide entradas e permissões na API, inclusive escopo de loja quando aplicável.
 - Use o pnpm fixado no manifesto da raiz e instale com `pnpm install --frozen-lockfile`. Declare dependências no app que as usa e mantenha o lockfile compartilhado. Faça modernizações em mudanças próprias, com benefício e compatibilidade verificáveis. [Estratégia](docs/implementation-plan.md)
-- Revise o diff e rode os [checks aplicáveis](docs/development.md#validação) em ambiente local isolado. Registre resultados, falhas e pré-requisitos ausentes no PR.
+- Revise o diff e rode os [checks aplicáveis](docs/development.md#validação) em ambiente local isolado. Registre resultados, falhas e pré-requisitos ausentes na entrega da mudança.
 - Atualize o guia canônico quando mudar um contrato, comportamento ou procedimento. Gere artefatos a partir da fonte. Registre decisões duradouras em [ADR](docs/adr/README.md); para etapas de adoção Orion, mantenha o [plano](docs/implementation-plan.md) e as [ações humanas](docs/human-actions.md) quando houver progresso ou dependência real.
 - Mantenha dados reais, credenciais, chaves e conteúdo de `.env` fora de commits, documentação e logs. Confirme banco, armazenamento e destino antes de migrations, seed, recuperação ou publicação. Operações de produção exigem autorização para a ação e o ambiente.
