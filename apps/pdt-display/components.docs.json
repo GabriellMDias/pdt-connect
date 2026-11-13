@@ -1,0 +1,70 @@
+{
+  "components": {
+    "apps/pdt-display/src/player/DisplayPlayer.tsx": {
+      "owner": "PDT Display",
+      "scope": "application",
+      "summary": "Player de mídia e programação da TV.",
+      "usage": "Use com o manifesto/cache existentes; preserve continuidade durante download e falha de rede.",
+      "states": [
+        "Sem conteúdo válido, reprodução/atualização em andamento e falha transitória conforme responsabilidade do componente."
+      ],
+      "accessibility": "Verificar foco e navegação por controle remoto em Android TV, legibilidade à distância e orientação. O player é dirigido pela programação, sem controles de formulário.",
+      "exports": [
+        "DisplayPlayer"
+      ]
+    },
+    "apps/pdt-display/src/products/ProductFooterMarquee.tsx": {
+      "owner": "PDT Display",
+      "scope": "application",
+      "summary": "Rodapé animado da composição de produtos.",
+      "usage": "Preserve legibilidade na resolução/orientação da TV e considere movimento prolongado.",
+      "states": [
+        "Sem conteúdo válido, reprodução/atualização em andamento e falha transitória conforme responsabilidade do componente."
+      ],
+      "accessibility": "Verificar foco e navegação por controle remoto em Android TV, legibilidade à distância e orientação. O player é dirigido pela programação, sem controles de formulário.",
+      "exports": [
+        "ProductFooterMarquee"
+      ]
+    },
+    "apps/pdt-display/src/products/ProductView.tsx": {
+      "owner": "PDT Display",
+      "scope": "application",
+      "summary": "Composição de páginas de produtos com preços e destaques.",
+      "usage": "Use snapshot ativo validado; não fazer consulta ERP diretamente pelo componente.",
+      "states": [
+        "Sem conteúdo válido, reprodução/atualização em andamento e falha transitória conforme responsabilidade do componente."
+      ],
+      "accessibility": "Verificar foco e navegação por controle remoto em Android TV, legibilidade à distância e orientação. O player é dirigido pela programação, sem controles de formulário.",
+      "exports": [
+        "ProductView"
+      ]
+    },
+    "apps/pdt-display/src/update/DisplayUpdateCoordinator.tsx": {
+      "owner": "PDT Display",
+      "scope": "application",
+      "summary": "Coordena a apresentação do fluxo de atualização Android.",
+      "usage": "Integra serviços e modal; não iniciar download/publicação a partir de exemplos de documentação.",
+      "states": [
+        "Sem conteúdo válido, reprodução/atualização em andamento e falha transitória conforme responsabilidade do componente."
+      ],
+      "accessibility": "Verificar foco e navegação por controle remoto em Android TV, legibilidade à distância e orientação. O player é dirigido pela programação, sem controles de formulário.",
+      "exports": [
+        "DisplayUpdateCoordinator"
+      ]
+    },
+    "apps/pdt-display/src/update/DisplayUpdateModal.tsx": {
+      "owner": "PDT Display",
+      "scope": "application",
+      "summary": "Interface de atualização e indicador DisplayUpdateProgress.",
+      "usage": "Preserve foco de controle remoto, progresso e apresentação de falha da atualização.",
+      "states": [
+        "Sem conteúdo válido, reprodução/atualização em andamento e falha transitória conforme responsabilidade do componente."
+      ],
+      "accessibility": "Verificar foco e navegação por controle remoto em Android TV, legibilidade à distância e orientação. O player é dirigido pela programação, sem controles de formulário.",
+      "exports": [
+        "DisplayUpdateModal",
+        "DisplayUpdateProgress"
+      ]
+    }
+  }
+}

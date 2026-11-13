@@ -1,0 +1,668 @@
+{
+  "tables": {
+    "public.AnalysisField": {
+      "owner": "API de Análise e SPED",
+      "description": "Definição dos campos tipados de um tipo de análise e sua ordem de apresentação.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "analysisTypeId": {
+          "description": "Tipo de análise ao qual pertence o campo, resultado ou regra.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "dataType": {
+          "description": "Tipo lógico do campo do resultado de análise.",
+          "classification": "INTERNAL"
+        },
+        "nullable": {
+          "description": "Indica se o campo descrito aceita ausência de valor.",
+          "classification": "INTERNAL"
+        },
+        "order": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "isArray": {
+          "description": "Indica que o campo admite uma coleção de valores.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.AnalysisResult": {
+      "owner": "API de Análise e SPED",
+      "description": "Resultado calculado por tipo, loja, bucket e granularidade, associado ao arquivo quando aplicável.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "analysisTypeId": {
+          "description": "Tipo de análise ao qual pertence o campo, resultado ou regra.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "bucket": {
+          "description": "Chave do agrupamento temporal ou funcional do resultado calculado.",
+          "classification": "INTERNAL"
+        },
+        "granularity": {
+          "description": "Granularidade temporal/funcional usada para consolidar os resultados.",
+          "classification": "INTERNAL"
+        },
+        "data": {
+          "description": "Conteúdo estruturado do resultado ou contexto de navegação da notificação.",
+          "classification": "INTERNAL"
+        },
+        "sourceStart": {
+          "description": "Limites do intervalo da origem usado no cálculo do resultado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sourceEnd": {
+          "description": "Limites do intervalo da origem usado no cálculo do resultado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "computedAt": {
+          "description": "Instante em que o resultado foi calculado.",
+          "classification": "INTERNAL"
+        },
+        "checksum": {
+          "description": "Resumo criptográfico usado para detectar alteração de conteúdo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "arquivoAnaliseId": {
+          "description": "Arquivo importado que originou a análise, execução ou teste.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.AnalysisType": {
+      "owner": "API de Análise e SPED",
+      "description": "Tipos de análise e seu agrupamento funcional.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "groupName": {
+          "description": "Agrupamento funcional do tipo de análise.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ArquivoAnalise": {
+      "owner": "API de Análise e SPED",
+      "description": "Arquivo importado para análise, referência temporal, loja, estado e metadados do arquivo armazenado.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "dataImportacao": {
+          "description": "Instante da importação do arquivo para análise.",
+          "classification": "INTERNAL"
+        },
+        "mesRef": {
+          "description": "Mês de competência da análise ou consolidação.",
+          "classification": "INTERNAL"
+        },
+        "arquivoNome": {
+          "description": "Nome original do arquivo recebido.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "statusAnaliseId": {
+          "description": "Estado de processamento do arquivo de análise.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "arquivoNomeArmazenado": {
+          "description": "Nome do arquivo no armazenamento administrado pela aplicação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "caminhoRelativo": {
+          "description": "Caminho relativo à raiz de armazenamento; não é caminho absoluto do servidor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "tamanhoBytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "mimeType": {
+          "description": "Tipo MIME do arquivo ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "hashSha256": {
+          "description": "Hash SHA-256 do conteúdo usado na verificação de integridade.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.SpedAnalysisGroup": {
+      "owner": "API de Análise e SPED",
+      "description": "Agrupamento operacional de análises/regras SPED com ordenação e exclusão lógica.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "sortOrder": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "deletedAt": {
+          "description": "Instante da exclusão lógica; ausente enquanto o registro não foi excluído.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        }
+      }
+    },
+    "public.SpedAnalysisGroupAuditLog": {
+      "owner": "API de Análise e SPED",
+      "description": "Trilha de manutenção dos grupos SPED, com autor, motivo e estados anterior/posterior.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "groupId": {
+          "description": "Grupo de parâmetros ou de análise ao qual pertence o registro; consulte a relação física.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "action": {
+          "description": "Ação auditada sobre a regra ou grupo.",
+          "classification": "INTERNAL"
+        },
+        "before": {
+          "description": "Fotografia estruturada anterior/posterior à ação auditada; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "after": {
+          "description": "Fotografia estruturada anterior/posterior à ação auditada; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "reason": {
+          "description": "Motivo da ação, execução ou disparo no contexto da tabela.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.SpedRule": {
+      "owner": "API de Análise e SPED",
+      "description": "Identidade de regra SPED, prioridade, severidade e ponteiro para versão vigente; exclusão lógica preserva histórico.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "analysisTypeId": {
+          "description": "Tipo de análise ao qual pertence o campo, resultado ou regra.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "currentVersionId": {
+          "description": "Versão vigente da regra SPED.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhuma versão vigente associada à regra."
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "source": {
+          "description": "Origem dos dados, da configuração ou do disparo; valores pertencem ao domínio da tabela.",
+          "classification": "INTERNAL"
+        },
+        "kind": {
+          "description": "Categoria do mecanismo ou regra SPED.",
+          "classification": "INTERNAL"
+        },
+        "severity": {
+          "description": "Severidade atribuída às ocorrências da regra.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "executionOrder": {
+          "description": "Prioridade relativa de execução da regra.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "operationalMode": {
+          "description": "Modo operacional configurado para execução da regra.",
+          "classification": "INTERNAL"
+        },
+        "groupId": {
+          "description": "Grupo de parâmetros ou de análise ao qual pertence o registro; consulte a relação física.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "deletedAt": {
+          "description": "Instante da exclusão lógica; ausente enquanto o registro não foi excluído.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        }
+      }
+    },
+    "public.SpedRuleAuditLog": {
+      "owner": "API de Análise e SPED",
+      "description": "Trilha de ações sobre regras e versões, com estados anterior/posterior e justificativa.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "ruleId": {
+          "description": "Identidade estável da regra SPED.",
+          "classification": "INTERNAL"
+        },
+        "ruleVersionId": {
+          "description": "Versão exata da regra SPED usada na ação ou execução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "action": {
+          "description": "Ação auditada sobre a regra ou grupo.",
+          "classification": "INTERNAL"
+        },
+        "before": {
+          "description": "Fotografia estruturada anterior/posterior à ação auditada; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "after": {
+          "description": "Fotografia estruturada anterior/posterior à ação auditada; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "reason": {
+          "description": "Motivo da ação, execução ou disparo no contexto da tabela.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.SpedRuleException": {
+      "owner": "API de Análise e SPED",
+      "description": "Exceção condicional de uma versão de regra, com precedência e validade opcional.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "ruleVersionId": {
+          "description": "Versão exata da regra SPED usada na ação ou execução.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "condition": {
+          "description": "Condição declarativa que ativa a exceção da regra.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "order": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "validFrom": {
+          "description": "Início/fim da vigência da exceção; ausência deixa o respectivo limite em aberto.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "validUntil": {
+          "description": "Início/fim da vigência da exceção; ausência deixa o respectivo limite em aberto.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.SpedRuleExecution": {
+      "owner": "API de Análise e SPED",
+      "description": "Execução de uma versão de regra sobre análise/arquivo, resumo, amostra de ocorrências e duração.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "ruleId": {
+          "description": "Identidade estável da regra SPED.",
+          "classification": "INTERNAL"
+        },
+        "ruleVersionId": {
+          "description": "Versão exata da regra SPED usada na ação ou execução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "arquivoAnaliseId": {
+          "description": "Arquivo importado que originou a análise, execução ou teste.",
+          "classification": "INTERNAL"
+        },
+        "analysisResultId": {
+          "description": "Resultado de análise sobre o qual a regra foi executada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "issueCount": {
+          "description": "Quantidade de ocorrências produzidas pela regra.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "errorMessage": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "mode": {
+          "description": "Modo de autenticação ou execução usado no contexto da tabela.",
+          "classification": "INTERNAL"
+        },
+        "summary": {
+          "description": "Resumo estruturado do processamento, contagens e conclusões do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sampleIssues": {
+          "description": "Amostra limitada das ocorrências da execução; não representa necessariamente a lista integral.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.SpedRuleTestRun": {
+      "owner": "API de Análise e SPED",
+      "description": "Teste de uma versão de regra sobre arquivo, incluindo ocorrências e responsável.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "ruleVersionId": {
+          "description": "Versão exata da regra SPED usada na ação ou execução.",
+          "classification": "INTERNAL"
+        },
+        "arquivoAnaliseId": {
+          "description": "Arquivo importado que originou a análise, execução ou teste.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "summary": {
+          "description": "Resumo estruturado do processamento, contagens e conclusões do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "issues": {
+          "description": "Ocorrências retornadas pelo teste da regra SPED.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "errorMessage": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.SpedRuleVersion": {
+      "owner": "API de Análise e SPED",
+      "description": "Versão da definição de regra e da saída, com checksum, publicação e responsáveis.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "ruleId": {
+          "description": "Identidade estável da regra SPED.",
+          "classification": "INTERNAL"
+        },
+        "version": {
+          "description": "Número da versão funcional do recurso.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "definition": {
+          "description": "Definição declarativa das condições e ações da regra SPED.",
+          "classification": "INTERNAL"
+        },
+        "resultDefinition": {
+          "description": "Contrato declarativo dos campos e apresentação da saída da regra.",
+          "classification": "INTERNAL"
+        },
+        "checksum": {
+          "description": "Resumo criptográfico usado para detectar alteração de conteúdo.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "approvedByUserId": {
+          "description": "Usuário responsável pela aprovação da versão.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "publishedAt": {
+          "description": "Instante de publicação do recurso ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.StatusAnalise": {
+      "owner": "API de Análise e SPED",
+      "description": "Estados de processamento disponíveis para arquivos de análise.",
+      "lifecycle": "Mantido pela importação de arquivos, motor de análises e versionamento de regras. Preservar versões e auditoria; arquivos seguem armazenamento central.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

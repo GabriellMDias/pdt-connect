@@ -1,0 +1,306 @@
+{
+  "tables": {
+    "public.CodeJob": {
+      "owner": "API de Automação",
+      "description": "Ação de código agendável: handler, calendário, política de retry e notificações.",
+      "lifecycle": "Mantido pela configuração do agendador e executores. Retry e concorrência seguem os serviços existentes. Históricos não possuem uma política geral de expurgo documentada.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "handler": {
+          "description": "Identificador do handler de código registrado na aplicação; não é código arbitrário executável.",
+          "classification": "INTERNAL"
+        },
+        "enabled": {
+          "description": "Habilita o recurso ou sua execução automática.",
+          "classification": "INTERNAL"
+        },
+        "timezone": {
+          "description": "Fuso horário usado para interpretar a agenda ou exibição, conforme contrato do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "scheduleType": {
+          "description": "Modalidade do agendamento; as configurações dependem do tipo escolhido.",
+          "classification": "INTERNAL"
+        },
+        "cronExpression": {
+          "description": "Expressão cron interpretada pelo agendador no fuso configurado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda CRON ou a expressão ainda não foi configurada."
+        },
+        "intervalSeconds": {
+          "description": "Intervalo entre disparos em segundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda INTERVAL ou o intervalo ainda não foi configurado."
+        },
+        "dailyAtTime": {
+          "description": "Horário local do disparo diário.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda DAILY_AT ou o horário ainda não foi configurado."
+        },
+        "weeklyWeekday": {
+          "description": "Dia da semana selecionado para o disparo semanal.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda WEEKLY_AT ou este componente do agendamento ainda não foi configurado."
+        },
+        "weeklyTime": {
+          "description": "Horário local do disparo semanal.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda WEEKLY_AT ou este componente do agendamento ainda não foi configurado."
+        },
+        "lastStatus": {
+          "description": "Estado da última execução conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhum resultado de execução registrado até o momento."
+        },
+        "latestRunAt": {
+          "description": "Instante da execução mais recente conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhuma execução registrada até o momento."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "notificarSucesso": {
+          "description": "Habilita notificação no resultado indicado da execução.",
+          "classification": "INTERNAL"
+        },
+        "notificarFalha": {
+          "description": "Habilita notificação no resultado indicado da execução.",
+          "classification": "INTERNAL"
+        },
+        "actionType": {
+          "description": "Tipo da ação agendada usado para selecionar sua configuração funcional.",
+          "classification": "INTERNAL"
+        },
+        "maxAttempts": {
+          "description": "Limite de tentativas previsto para a ação.",
+          "classification": "INTERNAL"
+        },
+        "retryDelaySeconds": {
+          "description": "Espera entre tentativas em segundos.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.CodeJobRun": {
+      "owner": "API de Automação",
+      "description": "Execução de uma ação agendada e suas tentativas, duração e diagnóstico.",
+      "lifecycle": "Mantido pela configuração do agendador e executores. Retry e concorrência seguem os serviços existentes. Históricos não possuem uma política geral de expurgo documentada.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "jobId": {
+          "description": "Ação/job ao qual pertence a configuração ou execução; consulte o tipo e a relação física.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "source": {
+          "description": "Origem dos dados, da configuração ou do disparo; valores pertencem ao domínio da tabela.",
+          "classification": "INTERNAL"
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "log": {
+          "description": "Saída diagnóstica da execução; pode conter contexto de integração e não deve ser publicada sem revisão.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error": {
+          "description": "Diagnóstico da falha da execução; não divulgar dados sensíveis da origem.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "attemptCount": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DbScript": {
+      "owner": "API de Automação",
+      "description": "Script SQL agendável da integração PostgreSQL, limites, transação e notificações. Conteúdo exige acesso restrito.",
+      "lifecycle": "Mantido pela configuração do agendador e executores. Retry e concorrência seguem os serviços existentes. Históricos não possuem uma política geral de expurgo documentada.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sqlText": {
+          "description": "Consulta ou script SQL configurado; pode revelar estrutura de integração e exige acesso restrito.",
+          "classification": "RESTRICTED"
+        },
+        "enabled": {
+          "description": "Habilita o recurso ou sua execução automática.",
+          "classification": "INTERNAL"
+        },
+        "scheduleType": {
+          "description": "Modalidade do agendamento; as configurações dependem do tipo escolhido.",
+          "classification": "INTERNAL"
+        },
+        "cronExpression": {
+          "description": "Expressão cron interpretada pelo agendador no fuso configurado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda CRON ou a expressão ainda não foi configurada."
+        },
+        "intervalSeconds": {
+          "description": "Intervalo entre disparos em segundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Não usa agenda INTERVAL ou o intervalo ainda não foi configurado."
+        },
+        "timezone": {
+          "description": "Fuso horário usado para interpretar a agenda ou exibição, conforme contrato do domínio.",
+          "classification": "INTERNAL"
+        },
+        "timeoutSec": {
+          "description": "Tempo máximo permitido para execução do script em segundos.",
+          "classification": "INTERNAL"
+        },
+        "wrapInTransaction": {
+          "description": "Indica execução do script dentro de uma transação.",
+          "classification": "INTERNAL"
+        },
+        "searchPath": {
+          "description": "Schemas PostgreSQL usados na resolução de nomes do script.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "lastStatus": {
+          "description": "Estado da última execução conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhum resultado de execução registrado até o momento."
+        },
+        "latestRunAt": {
+          "description": "Instante da execução mais recente conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhuma execução registrada até o momento."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "notificarSucesso": {
+          "description": "Habilita notificação no resultado indicado da execução.",
+          "classification": "INTERNAL"
+        },
+        "notificarFalha": {
+          "description": "Habilita notificação no resultado indicado da execução.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DbScriptRun": {
+      "owner": "API de Automação",
+      "description": "Execução de script SQL, origem do disparo, duração, linhas afetadas e diagnóstico.",
+      "lifecycle": "Mantido pela configuração do agendador e executores. Retry e concorrência seguem os serviços existentes. Históricos não possuem uma política geral de expurgo documentada.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "scriptId": {
+          "description": "Script SQL ao qual pertence a execução.",
+          "classification": "INTERNAL"
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "rowsAffected": {
+          "description": "Quantidade de linhas afetadas informada pelo executor SQL.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error": {
+          "description": "Diagnóstico da falha da execução; não divulgar dados sensíveis da origem.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "triggeredBy": {
+          "description": "Origem ou responsável pelo disparo da execução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "appInstanceId": {
+          "description": "Identificador da instância da API que executou o script.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "log": {
+          "description": "Saída diagnóstica da execução; pode conter contexto de integração e não deve ser publicada sem revisão.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    }
+  }
+}

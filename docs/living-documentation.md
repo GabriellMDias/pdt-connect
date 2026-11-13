@@ -1,0 +1,37 @@
+# Documentação viva
+
+A referência é produzida pelo código e pelas migrations, com significado mantido junto ao domínio. Os guias descrevem decisões, regras e operação. O [catálogo](catalog.md) identifica a área responsável, sem criar uma cópia do mesmo conteúdo para cada público.
+
+| Assunto | Fonte canônica | Saída |
+| --- | --- | --- |
+| Estrutura PostgreSQL | Migrations Prisma e bootstrap `pdtconnect` da API | [Tabelas, colunas, tipos, chaves, restrições e índices](references/database/README.md) |
+| Significado dos dados | `apps/api/prisma/documentation/*.json`, anotações existentes de `Store` e metadados SQLite junto aos apps | Mesma referência de bancos, com classificação, ciclo de vida e ausência |
+| SQLite | As 39 migrations Mobile e o inicializador de produtos do Display | Mesma referência, separada por banco |
+| UI compartilhada | Exports e tipos TypeScript + `components.docs.json` de cada cliente | [Catálogo e inventário de componentes](references/components/README.md) |
+| API | Decorators dos controllers e classes `*.dto.ts` | [Rotas, contratos e validações declaradas](references/api/README.md) |
+| Uso e operação | Markdown neste diretório | [Guias por assunto](catalog.md) |
+
+## Gerar e verificar
+
+Após `pnpm install --frozen-lockfile`, use **Node.js 24** para estas ferramentas, validado em 24.13.0. Isso é um requisito da ferramenta de documentação que usa `node:sqlite`; não altera o runtime Node 20 da imagem de produção.
+
+```sh
+pnpm docs:generate
+pnpm docs:check
+pnpm docs:test
+```
+
+Opcionalmente, com Docker disponível, `pnpm docs:postgres16` cria seu próprio PostgreSQL 16 descartável em porta aleatória de loopback, reaplica as migrations/bootstrap e compara a estrutura com o catálogo. Não aceita uma URL de banco existente e remove o contêiner que criou ao terminar. Pode precisar baixar a imagem `postgres:16`.
+
+Os comandos partem da raiz. O primeiro atualiza as referências versionadas; o segundo regenera em memória e falha diante de mudanças, lacunas, metadados obsoletos ou links locais inválidos; o terceiro verifica os validadores. A configuração Prisma específica não carrega `.env`. PostgreSQL é reconstruído com o PGlite já usado nos testes, sem conexão externa, e SQLite usa bancos efêmeros em memória. Os dados de seed presentes nas migrations/bootstrap são executados apenas nesses bancos e não entram nas saídas. Não há leitura de dados de negócio, portas abertas ou inicialização do AppModule.
+
+O manifesto em `references/manifest.json` registra arquivos e hashes. Saídas não incluem data de execução nem caminhos absolutos do checkout e normalizam finais de linha para manter estabilidade entre Windows e Linux. Mudanças devem passar por revisão do diff, especialmente descrições e material potencialmente sensível em exemplos/decorators. [Evidência desta entrega](validation/2026-11-12-living-documentation.md).
+
+## Limites da evidência
+
+- O catálogo descreve a estrutura resultante das migrations deste commit. Não atesta a estrutura aplicada em ambientes existentes. O PGlite é PostgreSQL embarcado e não substitui a homologação das migrations no PostgreSQL 16 usado em produção.
+- O dicionário administrativo do produto continua com suas fontes `PDT_CONNECT` e `VRMASTER`, IDs e curadoria. Metadados de engenharia não são enviados à sua sincronização. Tabelas nativas do ERP são propriedade externa; o catálogo cobre o banco próprio, os SQLite e as quatro tabelas do schema `pdtconnect` criadas pelo PDT. Inventariar todo o ERP exigiria outra fonte e outro escopo.
+- O inventário da API descreve declarações. O Swagger interativo existente, os serviços, guards e testes HTTP continuam necessários para avaliar comportamento. Nem todas as rotas têm resumo Swagger ou resposta tipada; essa lacuna está registrada no [plano](implementation-plan.md).
+- O catálogo UI inclui fontes, exports, tipos locais, responsabilidades e orientações. Exemplos são estáticos e sintéticos, sem consultas à API. Navegação por teclado, leitor de tela, toque e controle remoto exigem validação no contexto do consumidor.
+
+O portal navegável e a integração à CI continuam em etapas posteriores. Esta rodada entrega fontes, referências verificáveis e navegação Markdown; não altera o build nem as rotas de produto. O [ADR 0006](adr/0006-documentacao-viva-e-catalogos.md) registra a adaptação dos princípios Orion à estrutura atual.

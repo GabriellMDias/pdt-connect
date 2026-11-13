@@ -4,10 +4,10 @@ O PDT Connect usa os [princípios de engenharia do Orion](adr/0001-adocao-increm
 
 | Etapa | Estado | Entrega e critério de conclusão |
 | --- | --- | --- |
-| 1. Fundação de engenharia | Documentada | Instruções por app, arquitetura, desenvolvimento, ADRs e índice dos guias. |
-| 2. Workspace pnpm | Implementado neste PR | Um lockfile para API, Web, Mobile e Display. A instalação, os builds, os testes e a resolução nativa têm evidência e limites registrados no [PR 12](https://github.com/GabriellMDias/pdt-connect/pull/12). A validação da imagem Docker e da release assinada depende do ambiente correspondente. |
-| 3. Validação local reproduzível | Planejada | Inventariar checks por app, fixtures e falhas de base. Validar um fluxo existente de ponta a ponta com banco descartável e documentar como reproduzi-lo. |
-| 4. Contratos e referências derivadas | Planejada após a etapa 3 | Experimentar geração a partir do Swagger NestJS, do Prisma e do Dicionário de Dados. Inventariar componentes reutilizáveis a partir dos exports e guias atuais. Avaliar tipos de cliente gerados onde reduzirem duplicação real. |
+| 1. Fundação de engenharia | Implementada localmente na main | Instruções por app e para documentação, arquitetura, desenvolvimento e ADRs. Guias e contratos Mobile consolidados em `docs`, com índice de assuntos e responsáveis e registros históricos identificados. |
+| 2. Workspace pnpm | Implementado localmente na main | Um lockfile para API, Web, Mobile e Display. Instalação, builds, testes e resolução nativa têm evidência e limites no [PR 12](https://github.com/GabriellMDias/pdt-connect/pull/12), ainda uma entrega separada. Release assinada e implantação exigem o ambiente correspondente. |
+| 3. Validação local reproduzível | Parcial | Checks existentes inventariados em desenvolvimento; documentação possui geração isolada e checks próprios. Ainda falta consolidar um fluxo de produto ponta a ponta com fixtures descartáveis e separar todas as falhas de base. |
+| 4. Contratos e referências derivadas | Primeira entrega implementada localmente | [Documentação viva](living-documentation.md): cobertura de todas as 125 tabelas e 1.362 colunas mantidas pelo PDT, 45 enums PostgreSQL, catálogo de 78 fontes UI e inventário de 362 rotas/196 DTOs. `docs:check` verifica completude, exports, drift e links. Preservado o dicionário administrativo. Lacunas seguintes abaixo. |
 | 5. CI e segurança de dependências | Planejada após a etapa 3 | Propor checks de PR com instalação congelada via pnpm e fixtures descartáveis. Avaliar análise de dependências, detecção de segredos e limites arquiteturais. Confirmar resultados no GitHub antes de tornar checks obrigatórios. [H-01](human-actions.md#h-01) |
 | 6. Portal de documentação | Planejada após a etapa 4 | Experimentar navegação e busca sobre os guias existentes e as referências geradas. Validar isolamento do build padrão de produto e decidir o escopo de distribuição interna e exploração de APIs. [H-02](human-actions.md#h-02) |
 | 7. Confiabilidade e evolução segura | Planejada após a etapa 3 | Exercitar reenvio da outbox, continuidade do Display, migrations com dados representativos e restauração isolada. Propor sinais de saúde onde houver lacunas observáveis. [H-03](human-actions.md#h-03) [H-04](human-actions.md#h-04) |
@@ -19,6 +19,14 @@ O PDT Connect usa os [princípios de engenharia do Orion](adr/0001-adocao-increm
 | Atualização do Node.js e da imagem base | Suporte do runtime e manutenção de segurança | Builds, ferramentas Prisma e Chromium, migrations e startup no ambiente equivalente ao de implantação. |
 | Atualização de Expo e React Native | Compatibilidade com Android e correções em módulos nativos | CNG e Gradle nos dois apps, instalação sobre APKs existentes, sincronização do Mobile e navegação por controle remoto no Display. |
 | Automação de dependências e validação | Atualizações rastreáveis e feedback reproduzível em PRs | Piloto com lockfile congelado, testes estáveis, permissões mínimas e revisão do ruído gerado. |
+
+## Próximos incrementos de documentação
+
+- **Contratos HTTP:** completar resumos e respostas Swagger gradualmente por domínio (69 das 362 rotas possuem `ApiOperation` nesta revisão), verificando os DTOs e o comportamento HTTP. Avaliar exportação OpenAPI isolada e tipos de cliente apenas quando o benefício e a cobertura justificarem.
+- **UI:** ampliar exemplos tipados e cenários de vazio/loading/falha das composições de feature conforme forem alteradas. Exemplos interativos e testes de acessibilidade pertencem ao piloto do portal e à validação do consumidor, sem promover o scaffold Expo a padrão visual.
+- **Dados:** manter cobertura na mesma mudança de cada tabela/coluna. Complementar especificações de unidades herdadas do ERP e retenção por domínio quando houver contrato definido; não inventar políticas nem consultar dados reais para preencher documentação. Validar mudanças físicas no PostgreSQL 16 e em upgrade de bancos SQLite representativos.
+- **Contrato físico/lógico existente:** avaliar separadamente `DashboardLauncher.keywords`: Prisma declara `String[]` com default vazio e a migration permite SQL NULL. A referência registra a estrutura física atual; esta rodada não altera dados nem DDL para alinhar os contratos.
+- **Portal e CI:** consumir as fontes atuais nas etapas 5/6, com isolamento do produto e acesso decidido em H-02. Não introduzidos nesta rodada. A entrega de referências Markdown é independente dessas etapas.
 
 ## Como manter o plano
 

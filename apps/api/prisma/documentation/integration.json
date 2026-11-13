@@ -1,0 +1,158 @@
+{
+  "tables": {
+    "pdtconnect.mobile_event_receipts": {
+      "owner": "API de Integração VRMaster",
+      "description": "Recibos idempotentes de eventos Mobile, payloads, processamento e resposta. Permite conciliar retry sem duplicar movimentos.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "receipt_id": {
+          "description": "Identificador do recibo de processamento retornado pelo servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "event_type": {
+          "description": "Discriminador do evento de negócio, autenticação ou auditoria.",
+          "classification": "INTERNAL"
+        },
+        "aggregate_type": {
+          "description": "Tipo do agregado de negócio ao qual pertence o evento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "aggregate_key": {
+          "description": "Chave estável do agregado usado na coordenação da transmissão.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "device_id": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "schema_version": {
+          "description": "Versão do formato do documento, evento ou layout serializado.",
+          "classification": "INTERNAL"
+        },
+        "payload_hash": {
+          "description": "Resumo do payload usado para verificar consistência e idempotência.",
+          "classification": "RESTRICTED"
+        },
+        "request_payload_json": {
+          "description": "Payload serializado da requisição/evento; pode conter dados pessoais e operacionais.",
+          "classification": "RESTRICTED"
+        },
+        "response_payload_json": {
+          "description": "Resposta serializada recebida do processamento; conteúdo de acesso restrito.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "error_code": {
+          "description": "Código estável da falha para tratamento e diagnóstico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error_message": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "processed_at": {
+          "description": "Instante em que o servidor confirmou o processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_restricao": {
+      "owner": "API de Integração VRMaster",
+      "description": "Permissão ou bloqueio de tipo de operação por movimento e dimensão. Usa código ou série de forma mutuamente exclusiva.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "codtipoper": {
+          "description": "Código do tipo de operação na integração ERP.",
+          "classification": "INTERNAL"
+        },
+        "id_tipmov": {
+          "description": "Tipo de movimento relacionado ao domínio top_tipmov.",
+          "classification": "INTERNAL"
+        },
+        "id_tiporestricao": {
+          "description": "Dimensão de restrição relacionada ao domínio top_tiporestricao.",
+          "classification": "INTERNAL"
+        },
+        "codcolrest": {
+          "description": "Código do elemento restringido na dimensão escolhida; mutuamente exclusivo com serie.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Restrição identificada por série; o CHECK exige serie preenchida quando codcolrest está ausente."
+        },
+        "serie": {
+          "description": "Série restringida; mutuamente exclusiva com codcolrest.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Restrição identificada por código; o CHECK exige codcolrest preenchido quando serie está ausente."
+        },
+        "restricao": {
+          "description": "S/N indicando a configuração de restrição conforme regra do tipo de operação.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_tipmov": {
+      "owner": "API de Integração VRMaster",
+      "description": "Domínio de movimentos usado nas restrições de tipos de operação: entrada, saída e despesa.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_tiporestricao": {
+      "owner": "API de Integração VRMaster",
+      "description": "Domínio de restrições de tipo de operação: loja, fornecedor, produto, série, usuário e tipo de produto.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

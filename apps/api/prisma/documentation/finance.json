@@ -1,0 +1,722 @@
+{
+  "tables": {
+    "public.CostCenter": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Centros de custo usados nos resultados e rateios.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "activeStatus": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.CostCenterApportionmentPreviewItem": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Diagnóstico por documento da prévia de rateio, incluindo tipo efetivo, avisos e detalhes da decisão.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "previewRunId": {
+          "description": "Execução da prévia de rateio à qual pertence o diagnóstico.",
+          "classification": "INTERNAL"
+        },
+        "noteExpenseId": {
+          "description": "Identificador da nota de despesa na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "supplierId": {
+          "description": "Código do fornecedor na origem ERP.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "supplierName": {
+          "description": "Nome do fornecedor observado no documento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "entryDate": {
+          "description": "Data de entrada do documento na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "competence": {
+          "description": "Competência atribuída ao documento para rateio.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "effectiveCostCenterTypeVrId": {
+          "description": "Tipo de rateio VRMaster efetivamente escolhido para o documento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "effectiveCostCenterTypeId": {
+          "description": "Tipo de rateio PDT efetivamente escolhido para o documento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "warnings": {
+          "description": "Avisos de validação e conciliação produzidos na prévia.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "details": {
+          "description": "Detalhes estruturados do evento ou diagnóstico; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "documentSource": {
+          "description": "Discriminador da origem do documento analisado.",
+          "classification": "INTERNAL"
+        },
+        "noteEntryId": {
+          "description": "Identificador da nota de entrada na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "entryTypeId": {
+          "description": "Tipo de entrada do documento na origem ERP.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "otherExpenseId": {
+          "description": "Identificador da despesa avulsa na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.CostCenterApportionmentPreviewRun": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Execução diagnóstica da prévia de rateio de documentos, vinculável a uma ação agendada; não é o rateio definitivo.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "codeJobRunId": {
+          "description": "Execução da ação de código que originou o processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "source": {
+          "description": "Origem dos dados, da configuração ou do disparo; valores pertencem ao domínio da tabela.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "summary": {
+          "description": "Resumo estruturado do processamento, contagens e conclusões do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.CostCenterType": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Tipos de rateio e correspondência com centros de resultado dos ERPs; participação pode depender de loja e centro.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "activeStatus": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "id_costcentertype_vr": {
+          "description": "Identificador do tipo de rateio correspondente no VRMaster.",
+          "classification": "INTERNAL"
+        },
+        "codcencus_sankhya": {
+          "description": "Código do centro de resultado correspondente no Sankhya.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "useParticipationStore": {
+          "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
+          "classification": "INTERNAL"
+        },
+        "useParticipationCostCenter": {
+          "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
+          "classification": "INTERNAL"
+        },
+        "verified": {
+          "description": "Indica conferência da configuração de rateio.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.CostCenterTypeItem": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Distribuição percentual ou por participação de um tipo de rateio por loja e centro de custo.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "costCenterTypeId": {
+          "description": "Tipo de rateio definido no PDT Connect.",
+          "classification": "INTERNAL"
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "percentage": {
+          "description": "Percentual configurado para distribuição; não confundir com participação calculada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "participation": {
+          "description": "Participação utilizada no rateio por loja/centro de custo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.DailyResultLineConfig": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Linhas configuráveis do Resultado Diário: origem, cálculo, estilo, detalhes e vínculo à DRE VRMaster.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "lineId": {
+          "description": "Chave lógica da linha do Resultado Diário.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "order": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "sourceType": {
+          "description": "Tipo de origem usado para obter o valor ou identificar o proprietário dinâmico.",
+          "classification": "INTERNAL"
+        },
+        "format": {
+          "description": "Formato de apresentação ou exportação configurado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "visible": {
+          "description": "Habilita a apresentação do campo ou linha; não concede autorização de acesso.",
+          "classification": "INTERNAL"
+        },
+        "bold": {
+          "description": "Aplica destaque tipográfico à linha do Resultado Diário.",
+          "classification": "INTERNAL"
+        },
+        "shade": {
+          "description": "Aplica fundo de destaque à linha do Resultado Diário.",
+          "classification": "INTERNAL"
+        },
+        "sourceConfig": {
+          "description": "Configuração da fonte da linha, incluindo filtros específicos do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "calculationConfig": {
+          "description": "Definição declarativa do cálculo da linha.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "styleConfig": {
+          "description": "Configuração visual da linha do Resultado Diário.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "vrDreId": {
+          "description": "Identificador da DRE ou do item da DRE no VRMaster.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "vrDreItemId": {
+          "description": "Identificador da DRE ou do item da DRE no VRMaster.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "vrDreType": {
+          "description": "Tipo e regra de totalização da linha de DRE na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "vrDreTotalizationType": {
+          "description": "Tipo e regra de totalização da linha de DRE na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "detailConfig": {
+          "description": "Configuração da consulta ou navegação de detalhamento da linha.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.Department": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Departamentos associados a centro de custo e níveis/códigos do VRMaster.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "departmentVrId1": {
+          "description": "Código de classificação departamental no nível correspondente do VRMaster.",
+          "classification": "INTERNAL"
+        },
+        "departmentVrId2": {
+          "description": "Código de classificação departamental no nível correspondente do VRMaster.",
+          "classification": "INTERNAL"
+        },
+        "level": {
+          "description": "Nível do departamento na hierarquia de classificação.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.Expense": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Despesa lançada por loja, data e tipo, antes de sua distribuição nos centros de custo.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "date": {
+          "description": "Data de referência do lançamento ou apuração.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "value": {
+          "description": "Valor monetário da despesa na moeda operacional, antes do rateio por centro de custo.",
+          "classification": "INTERNAL"
+        },
+        "expenseTypeId": {
+          "description": "Classificação da despesa ou do modelo de despesa.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ExpenseApportionment": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Distribuição de uma despesa entre lojas e centros de custo, por percentual ou participação.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "expenseId": {
+          "description": "Despesa cuja distribuição está sendo configurada.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "percentage": {
+          "description": "Percentual configurado para distribuição; não confundir com participação calculada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "useParticipation": {
+          "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ExpenseType": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Classificação de despesas; a desativação mantém lançamentos históricos.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "isActived": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.MonthlyResult": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Valores mensais por loja e centro de custo, usados na apuração do resultado.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL"
+        },
+        "date": {
+          "description": "Data de referência do lançamento ou apuração.",
+          "classification": "INTERNAL"
+        },
+        "recBruta": {
+          "description": "Receita bruta apurada para a loja/centro de custo no mês.",
+          "classification": "INTERNAL"
+        },
+        "devolucao": {
+          "description": "Valor de devoluções usado no resultado mensal.",
+          "classification": "INTERNAL"
+        },
+        "imposto": {
+          "description": "Valor de impostos usado no resultado mensal.",
+          "classification": "INTERNAL"
+        },
+        "custo": {
+          "description": "Custo das mercadorias na apuração mensal.",
+          "classification": "INTERNAL"
+        },
+        "embalagem": {
+          "description": "Custo de embalagens na apuração mensal.",
+          "classification": "INTERNAL"
+        },
+        "quebra": {
+          "description": "Valor das quebras na apuração mensal.",
+          "classification": "INTERNAL"
+        },
+        "recCom": {
+          "description": "Receitas comerciais da apuração mensal.",
+          "classification": "INTERNAL"
+        },
+        "despesaPessoal": {
+          "description": "Despesas de pessoal atribuídas ao centro de custo.",
+          "classification": "INTERNAL"
+        },
+        "despesaOperacional": {
+          "description": "Despesas operacionais atribuídas ao centro de custo.",
+          "classification": "INTERNAL"
+        },
+        "despesaPessoalRat": {
+          "description": "Despesas de pessoal distribuídas por rateio.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.MonthlyResultConsolidation": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Consolidação e eventual estorno do resultado por loja e mês. Preserva responsáveis e datas.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "month": {
+          "description": "Mês de competência da análise ou consolidação.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "consolidatedAt": {
+          "description": "Instante da consolidação da competência.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "consolidatedByUserId": {
+          "description": "Usuário que confirmou a consolidação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "reversedAt": {
+          "description": "Instante do estorno da consolidação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "reversedByUserId": {
+          "description": "Usuário que confirmou o estorno.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "notes": {
+          "description": "Observações registradas na consolidação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.MonthlyResultManualEditLog": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Trilha de alterações manuais de um campo do resultado mensal, com valor anterior, novo valor e autor.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "monthlyResultId": {
+          "description": "Resultado mensal afetado pela edição manual.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL"
+        },
+        "month": {
+          "description": "Mês de competência da análise ou consolidação.",
+          "classification": "INTERNAL"
+        },
+        "field": {
+          "description": "Nome do campo alterado na edição manual.",
+          "classification": "INTERNAL"
+        },
+        "previousValue": {
+          "description": "Valor anterior à edição registrada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "newValue": {
+          "description": "Valor gravado pela edição registrada.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.PreExpense": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Modelo recorrente de despesa por loja e tipo, usado para preparar lançamentos.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "expenseTypeId": {
+          "description": "Classificação da despesa ou do modelo de despesa.",
+          "classification": "INTERNAL"
+        },
+        "isActived": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.PreExpenseApportionment": {
+      "owner": "API de Financeiro e Resultado",
+      "description": "Configuração de distribuição dos modelos de despesa por loja e centro de custo.",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "preExpenseId": {
+          "description": "Modelo de despesa ao qual pertence a distribuição.",
+          "classification": "INTERNAL"
+        },
+        "costCenterId": {
+          "description": "Centro de custo associado à apuração ou distribuição.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "percentage": {
+          "description": "Percentual configurado para distribuição; não confundir com participação calculada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "useParticipation": {
+          "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.Store": {
+      "owner": "API de Financeiro e Resultado",
+      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "descriptionFromPrisma": true,
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "descriptionFromPrisma": true,
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "storeName": {
+          "descriptionFromPrisma": true,
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "activeStatus": {
+          "descriptionFromPrisma": true,
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "cnpj": {
+          "descriptionFromPrisma": true,
+          "classification": "INTERNAL"
+        }
+      },
+      "descriptionFromPrisma": true
+    }
+  }
+}

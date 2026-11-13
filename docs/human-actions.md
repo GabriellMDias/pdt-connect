@@ -2,6 +2,8 @@
 
 Registre aqui decisões do mantenedor, configurações com acesso externo e validações que dependem de pessoas ou ambientes específicos. A fundação de engenharia pode seguir para revisão com as ações abaixo em aberto. Execute primeiro a preparação que estiver ao alcance da equipe.
 
+A documentação viva pode ser gerada e validada localmente sem ação humana ou credenciais. As ações abaixo continuam condicionais às próximas fases; não bloqueiam a consolidação dos guias e dos catálogos. Não há pedido de acesso a produção nesta rodada.
+
 ## H-01
 
 - [ ] **Política de checks no GitHub.** Pendente · administrador do repositório.

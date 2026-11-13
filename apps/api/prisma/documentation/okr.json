@@ -1,0 +1,64 @@
+{
+  "tables": {
+    "public.OkrBuyerResponsibility": {
+      "owner": "API de Compras",
+      "description": "Responsabilidade de um comprador por mercadológico de primeiro nível, sem duplicar o par.",
+      "lifecycle": "Mantido pela configuração de metas e responsabilidades de compras. Alterações futuras devem preservar a referência temporal das metas.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "mercadologico1": {
+          "description": "Código do primeiro nível mercadológico no VRMaster.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.OkrBuyerTarget": {
+      "owner": "API de Compras",
+      "description": "Meta de margem sobre venda por mercadológico de primeiro nível, período semanal/mensal e referência.",
+      "lifecycle": "Mantido pela configuração de metas e responsabilidades de compras. Alterações futuras devem preservar a referência temporal das metas.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "mercadologico1": {
+          "description": "Código do primeiro nível mercadológico no VRMaster.",
+          "classification": "INTERNAL"
+        },
+        "periodType": {
+          "description": "Periodicidade semanal ou mensal da meta.",
+          "classification": "INTERNAL"
+        },
+        "referenceDate": {
+          "description": "Data de referência da meta no período escolhido.",
+          "classification": "INTERNAL"
+        },
+        "marginOnSale": {
+          "description": "Meta de margem sobre venda em percentual de 0 a 100 (por exemplo, 25 representa 25%); não é markup sobre custo.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

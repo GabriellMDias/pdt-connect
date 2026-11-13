@@ -12,12 +12,12 @@ Cliente operacional em Expo SDK 54, com coleta em loja, autenticação offline, 
 
 ## Desenvolvimento e operação
 
-Após instalar as dependências do app, execute `pnpm run dev:mobile` na raiz para iniciar o Metro. Para usar um aparelho ou testar recursos nativos, siga as instruções do [guia de arquitetura e operação](../../guides/Mobile-Arquitetura-e-Operacao.md#build-e-teste-em-aparelho-real).
+Após instalar as dependências do app, execute `pnpm run dev:mobile` na raiz para iniciar o Metro. Para usar um aparelho ou testar recursos nativos, siga as instruções do [guia de arquitetura e operação](../../docs/applications/mobile/architecture.md#build-e-teste-em-aparelho-real).
 
 | Assunto | Guia |
 | --- | --- |
-| Arquitetura offline, rotinas, sync e outbox | [Arquitetura e operação](../../guides/Mobile-Arquitetura-e-Operacao.md) |
-| Sessão, identidade do dispositivo e jobs persistentes | [Autenticação](docs/device-authentication.md), [transmissão](docs/background-transmission.md) |
-| Componentes e tokens | [Identidade visual](../../guides/Identidade-Visual-Mobile.md) |
-| Build assinado, testes em aparelho e publicação | [Build Android local](../../guides/mobile-local-android-build.md), [versionamento](../../guides/versionamento.md) |
+| Arquitetura offline, rotinas, sync e outbox | [Arquitetura e operação](../../docs/applications/mobile/architecture.md) |
+| Sessão, identidade do dispositivo e jobs persistentes | [Autenticação](../../docs/applications/mobile/device-authentication.md), [transmissão](../../docs/applications/mobile/background-transmission.md) |
+| Componentes e tokens | [Identidade visual](../../docs/components/mobile-visual-identity.md) |
+| Build assinado, testes em aparelho e publicação | [Build Android local](../../docs/applications/mobile/android-build.md), [versionamento](../../docs/operations/versioning.md) |
 | Alterar o app | [Instruções do Mobile](AGENTS.md), [checks existentes](../../docs/development.md#validação) |

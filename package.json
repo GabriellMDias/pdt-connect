@@ -8,7 +8,7 @@
   "display": {
     "androidVersionCode": 7
   },
-  "description": "Monorepo com API NestJS, web React e app mobile Expo",
+  "description": "Monorepo PDT Connect: API, Web, Mobile e PDT Display",
   "scripts": {
     "setup": "pnpm install --frozen-lockfile",
     "db:migrate:api": "pnpm --filter \"./apps/api\" run db:migrate:deploy",
@@ -49,7 +49,11 @@
     "docker:up": "docker compose -f infra/docker/docker-compose.yml up -d",
     "docker:up:build": "docker compose -f infra/docker/docker-compose.yml up --build -d",
     "docker:down": "docker compose -f infra/docker/docker-compose.yml down",
-    "docker:down:volumes": "docker compose -f infra/docker/docker-compose.yml down -v"
+    "docker:down:volumes": "docker compose -f infra/docker/docker-compose.yml down -v",
+    "docs:generate": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs --write",
+    "docs:check": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs && node scripts/documentation/links.cjs",
+    "docs:test": "node --test scripts/documentation/*.test.cjs",
+    "docs:postgres16": "node scripts/documentation/postgres16.cjs"
   },
   "packageManager": "pnpm@10.34.9"
 }

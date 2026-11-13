@@ -1,0 +1,969 @@
+{
+  "tables": {
+    "public.Display": {
+      "owner": "API e PDT Display",
+      "description": "Configuração lógica da TV: loja, localidade, tema, orientação, intervalos e revisões de conteúdo.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "locationState": {
+          "description": "UF da localidade utilizada pela TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "locationCityCode": {
+          "description": "Código do município usado na configuração da localidade.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "locationCityName": {
+          "description": "Nome do município usado na configuração da localidade.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "listTransitionSeconds": {
+          "description": "Intervalo de transição da listagem em segundos.",
+          "classification": "INTERNAL"
+        },
+        "promoTransitionSeconds": {
+          "description": "Intervalo de transição de promoções em segundos.",
+          "classification": "INTERNAL"
+        },
+        "theme": {
+          "description": "Tema visual selecionado para a TV.",
+          "classification": "INTERNAL"
+        },
+        "footerText": {
+          "description": "Texto configurado para o rodapé da TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "verticalLayout": {
+          "description": "Ativa a composição vertical da tela.",
+          "classification": "INTERNAL"
+        },
+        "showLogo": {
+          "description": "Controla a apresentação da marca na TV.",
+          "classification": "INTERNAL"
+        },
+        "promotionalOnly": {
+          "description": "Limita a apresentação ao conteúdo promocional conforme configuração.",
+          "classification": "INTERNAL"
+        },
+        "showNews": {
+          "description": "Habilita a apresentação de notícias.",
+          "classification": "INTERNAL"
+        },
+        "configurationRevision": {
+          "description": "Revisão da configuração usada para detectar mudanças no dispositivo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "timeZone": {
+          "description": "Fuso horário usado para interpretar a agenda ou exibição, conforme contrato do domínio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "contentRevision": {
+          "description": "Revisão do conteúdo de mídia publicada para o Display.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayDevice": {
+      "owner": "API e PDT Display",
+      "description": "Instalação física da TV, pareamento temporário, credencial e histórico de vínculo ao Display lógico.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "deviceIdentifier": {
+          "description": "Identificador estável da instalação física da TV.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "pairingCodeHash": {
+          "description": "Hash do código temporário apresentado no pareamento.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "pairingCodeExpiresAt": {
+          "description": "Prazo de validade do código de pareamento.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "pairingSecretHash": {
+          "description": "Hash do segredo da sessão de pareamento.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "pairingSessionExpiresAt": {
+          "description": "Prazo de validade da sessão de pareamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "credentialHash": {
+          "description": "Hash da credencial do dispositivo vinculada à API.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credentialVersion": {
+          "description": "Versão da credencial usada para invalidar autorizações antigas.",
+          "classification": "RESTRICTED"
+        },
+        "credentialIssuedAt": {
+          "description": "Instante de emissão da credencial do dispositivo.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "displayId": {
+          "description": "Display lógico ao qual o dispositivo ou conteúdo está associado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "linkedAt": {
+          "description": "Instante do vínculo/desvínculo da instalação física ao Display lógico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "lastSeenAt": {
+          "description": "Instante do último contato reconhecido do dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "linkedByUserId": {
+          "description": "Usuário que confirmou o vínculo/desvínculo da TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "unlinkedAt": {
+          "description": "Instante do vínculo/desvínculo da instalação física ao Display lógico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "unlinkedByUserId": {
+          "description": "Usuário que confirmou o vínculo/desvínculo da TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.DisplayMedia": {
+      "owner": "API e PDT Display",
+      "description": "Metadados dos arquivos de imagem/vídeo persistidos no armazenamento central. A tabela não contém os bytes.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "originalName": {
+          "description": "Nome original do arquivo enviado à aplicação.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "mimeType": {
+          "description": "Tipo MIME do arquivo ou artefato.",
+          "classification": "INTERNAL"
+        },
+        "sizeBytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL"
+        },
+        "sha256": {
+          "description": "Hash SHA-256 do conteúdo usado na verificação de integridade.",
+          "classification": "INTERNAL"
+        },
+        "storageKey": {
+          "description": "Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo.",
+          "classification": "INTERNAL"
+        },
+        "widthPixels": {
+          "description": "Dimensão da mídia em pixels.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "heightPixels": {
+          "description": "Dimensão da mídia em pixels.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "durationSeconds": {
+          "description": "Duração da mídia em segundos, quando informada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayMediaPlaylist": {
+      "owner": "API e PDT Display",
+      "description": "Playlist de mídia com título e duração padrão para imagens.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "title": {
+          "description": "Título apresentado no recurso, mensagem ou componente.",
+          "classification": "INTERNAL"
+        },
+        "defaultDisplaySeconds": {
+          "description": "Duração padrão de apresentação de imagem da playlist, em segundos.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayMediaPlaylistAssignment": {
+      "owner": "API e PDT Display",
+      "description": "Atribuição de playlist a Display, com ordem, ativação e agenda no horário local configurado.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "displayId": {
+          "description": "Display lógico ao qual o dispositivo ou conteúdo está associado.",
+          "classification": "INTERNAL"
+        },
+        "playlistId": {
+          "description": "Playlist de mídia associada ao item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "position": {
+          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "scheduleType": {
+          "description": "Modalidade do agendamento; as configurações dependem do tipo escolhido.",
+          "classification": "INTERNAL"
+        },
+        "specificStartLocal": {
+          "description": "Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "specificEndLocal": {
+          "description": "Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "weekdays": {
+          "description": "Dias da semana habilitados para a agenda recorrente.",
+          "classification": "INTERNAL"
+        },
+        "dailyStartTime": {
+          "description": "Horário local de início/fim da janela diária da agenda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "dailyEndTime": {
+          "description": "Horário local de início/fim da janela diária da agenda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "validFromLocalDate": {
+          "description": "Datas locais que limitam a vigência da agenda recorrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "validUntilLocalDate": {
+          "description": "Datas locais que limitam a vigência da agenda recorrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayMediaPlaylistItem": {
+      "owner": "API e PDT Display",
+      "description": "Mídia e posição ordenada dentro de uma playlist.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "playlistId": {
+          "description": "Playlist de mídia associada ao item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "mediaId": {
+          "description": "Arquivo de mídia associado ao item da playlist.",
+          "classification": "INTERNAL"
+        },
+        "position": {
+          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayProductImageCache": {
+      "owner": "API e PDT Display",
+      "description": "Cache de imagem por loja/produto/EAN, hash de conteúdo e caminho no armazenamento central.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "productId": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "ean": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL"
+        },
+        "imageHash": {
+          "description": "Hash de conteúdo usado para identificar e deduplicar a imagem.",
+          "classification": "RESTRICTED"
+        },
+        "storageKey": {
+          "description": "Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo.",
+          "classification": "INTERNAL"
+        },
+        "mimeType": {
+          "description": "Tipo MIME do arquivo ou artefato.",
+          "classification": "INTERNAL"
+        },
+        "sizeBytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL"
+        },
+        "obtainedAt": {
+          "description": "Instante em que a imagem foi obtida da origem.",
+          "classification": "INTERNAL"
+        },
+        "lastVerifiedAt": {
+          "description": "Instante da última verificação do arquivo de imagem no cache.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayProductListing": {
+      "owner": "API e PDT Display",
+      "description": "Listagem de produtos de uma loja para apresentação na TV.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayProductListingAssignment": {
+      "owner": "API e PDT Display",
+      "description": "Atribuição ordenada de uma listagem de produtos a um Display.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "displayId": {
+          "description": "Display lógico ao qual o dispositivo ou conteúdo está associado.",
+          "classification": "INTERNAL"
+        },
+        "listingId": {
+          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "position": {
+          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayProductListingItem": {
+      "owner": "API e PDT Display",
+      "description": "Produto e destaque dentro de uma listagem; a chave composta impede duplicações.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "listingId": {
+          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "productId": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "highlight": {
+          "description": "Indica produto em destaque na apresentação da listagem.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DisplayTelemetry": {
+      "owner": "API e PDT Display",
+      "description": "Última fotografia operacional recebida da TV: reprodução, cache, clima, atualização, armazenamento e erros. Não é série histórica.",
+      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "classification": "INTERNAL",
+      "columns": {
+        "deviceId": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL"
+        },
+        "receivedAt": {
+          "description": "Instante de recebimento da fotografia de telemetria na API.",
+          "classification": "INTERNAL"
+        },
+        "lastHeartbeatAt": {
+          "description": "Instante do último heartbeat aceito para o dispositivo.",
+          "classification": "INTERNAL"
+        },
+        "lastConfigurationSyncAt": {
+          "description": "Instante da última sincronização de configuração informada pela TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "manufacturer": {
+          "description": "Fabricante informado pelo dispositivo Android.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "model": {
+          "description": "Modelo do equipamento informado pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "androidVersion": {
+          "description": "Versão do Android instalada no equipamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "appVersion": {
+          "description": "Versão semântica informada pelo aplicativo instalado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "appBuild": {
+          "description": "versionCode Android informado pela TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "screenWidthPixels": {
+          "description": "Dimensão física da tela em pixels informada pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "screenHeightPixels": {
+          "description": "Dimensão física da tela em pixels informada pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "screenResolution": {
+          "description": "Descrição da resolução de tela informada pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "screenOrientation": {
+          "description": "Orientação da tela informada pelo dispositivo.",
+          "classification": "INTERNAL"
+        },
+        "storageTotalBytes": {
+          "description": "Capacidade total/disponível/utilizada de armazenamento do equipamento em bytes, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "storageAvailableBytes": {
+          "description": "Capacidade total/disponível/utilizada de armazenamento do equipamento em bytes, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "storageUsedBytes": {
+          "description": "Capacidade total/disponível/utilizada de armazenamento do equipamento em bytes, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "appStorageBytes": {
+          "description": "Espaço usado pela categoria indicada de arquivos da aplicação, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "imagesStorageBytes": {
+          "description": "Espaço usado pela categoria indicada de arquivos da aplicação, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "videosStorageBytes": {
+          "description": "Espaço usado pela categoria indicada de arquivos da aplicação, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "temporaryStorageBytes": {
+          "description": "Espaço usado pela categoria indicada de arquivos da aplicação, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "memoryTotalBytes": {
+          "description": "Memória total/disponível informada pelo Android, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "memoryAvailableBytes": {
+          "description": "Memória total/disponível informada pelo Android, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lowMemory": {
+          "description": "Sinal de pressão de memória recebido do sistema operacional.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastErrorCode": {
+          "description": "Código estável da última falha conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastErrorMessage": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastErrorAt": {
+          "description": "Instante da última falha conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "configuredContentRevision": {
+          "description": "Revisão de mídia pretendida pela configuração da TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "activeContentRevision": {
+          "description": "Revisão de mídia efetivamente ativa no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastContentSyncAt": {
+          "description": "Instante da última sincronização de conteúdo de mídia.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "assignedPlaylistCount": {
+          "description": "Quantidade de playlists atribuídas pela configuração.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localPlaylistCount": {
+          "description": "Quantidade de playlists persistidas no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "activePlaylistIds": {
+          "description": "IDs das playlists habilitadas pela agenda no momento da observação.",
+          "classification": "INTERNAL"
+        },
+        "nextScheduleChangeAt": {
+          "description": "Próxima mudança de janela de programação calculada no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "contentTimeZone": {
+          "description": "Fuso horário usado para avaliar a programação de mídia.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "deviceObservedAt": {
+          "description": "Instante local em que o dispositivo produziu a telemetria.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "serverClockOffsetMs": {
+          "description": "Diferença estimada entre relógio do servidor e dispositivo, em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "pendingDownloadCount": {
+          "description": "Quantidade de arquivos/bytes ainda pendentes no download de mídia, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "pendingDownloadBytes": {
+          "description": "Quantidade de arquivos/bytes ainda pendentes no download de mídia, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "insufficientStorage": {
+          "description": "Indica que o espaço disponível impede completar o conteúdo pretendido.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "storageAllocationError": {
+          "description": "Diagnóstico da falha ao reservar ou preparar espaço para conteúdo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastDownloadErrorCode": {
+          "description": "Código/mensagem/instante da última falha de download de mídia, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastDownloadErrorMessage": {
+          "description": "Código/mensagem/instante da última falha de download de mídia, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastDownloadErrorAt": {
+          "description": "Código/mensagem/instante da última falha de download de mídia, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localImageCount": {
+          "description": "Quantidade local de imagens/vídeos de mídia, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localVideoCount": {
+          "description": "Quantidade local de imagens/vídeos de mídia, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localMediaBytes": {
+          "description": "Espaço ocupado pelo conteúdo de mídia local, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "playerState": {
+          "description": "Estado operacional do player de mídia no instante observado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentPlaylistId": {
+          "description": "Identidade/título da playlist atualmente em reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentPlaylistTitle": {
+          "description": "Identidade/título da playlist atualmente em reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentMediaId": {
+          "description": "Identidade/nome/tipo da mídia atualmente em reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentMediaName": {
+          "description": "Identidade/nome/tipo da mídia atualmente em reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentMediaType": {
+          "description": "Identidade/nome/tipo da mídia atualmente em reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentItemStartedAt": {
+          "description": "Instante de início da reprodução do item corrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedPlaylistId": {
+          "description": "Identidade/título da última playlist reproduzida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedPlaylistTitle": {
+          "description": "Identidade/título da última playlist reproduzida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedMediaId": {
+          "description": "Identidade/nome/tipo da última mídia reproduzida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedMediaName": {
+          "description": "Identidade/nome/tipo da última mídia reproduzida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedMediaType": {
+          "description": "Identidade/nome/tipo da última mídia reproduzida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlayedAt": {
+          "description": "Instante da última reprodução registrada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlaybackErrorPlaylistId": {
+          "description": "Playlist/mídia associada à última falha de reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlaybackErrorMediaId": {
+          "description": "Playlist/mídia associada à última falha de reprodução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlaybackErrorCode": {
+          "description": "Código/mensagem/instante da última falha do player, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlaybackErrorMessage": {
+          "description": "Código/mensagem/instante da última falha do player, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastPlaybackErrorAt": {
+          "description": "Código/mensagem/instante da última falha do player, conforme o campo indicado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "weatherLastSuccessAt": {
+          "description": "Instante da última consulta de clima concluída com sucesso.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "weatherAgeSeconds": {
+          "description": "Idade do dado de clima em segundos no instante observado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "weatherLocation": {
+          "description": "Localidade usada na consulta do clima.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "weatherState": {
+          "description": "Estado operacional da consulta/cache de clima.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "configuredProductsRevision": {
+          "description": "Revisão de produtos pretendida pela configuração da TV.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "activeProductsRevision": {
+          "description": "Revisão de produtos efetivamente ativa no cache local.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localProductListingCount": {
+          "description": "Quantidade local de listagens/produtos/imagens de produtos, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localProductCount": {
+          "description": "Quantidade local de listagens/produtos/imagens de produtos, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localProductImageCount": {
+          "description": "Quantidade local de listagens/produtos/imagens de produtos, conforme a métrica indicada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "localProductImageBytes": {
+          "description": "Espaço ocupado por imagens de produtos no dispositivo, em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "pendingProductImageCount": {
+          "description": "Quantidade de imagens/bytes pendentes na sincronização de produtos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "pendingProductImageBytes": {
+          "description": "Quantidade de imagens/bytes pendentes na sincronização de produtos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastProductSyncAt": {
+          "description": "Instante da última sincronização de produtos informada pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastProductErrorCode": {
+          "description": "Código/mensagem/instante da última falha de sincronização de produtos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastProductErrorMessage": {
+          "description": "Código/mensagem/instante da última falha de sincronização de produtos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "lastProductErrorAt": {
+          "description": "Código/mensagem/instante da última falha de sincronização de produtos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductListingId": {
+          "description": "Identidade/título da listagem de produtos atualmente apresentada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductListingTitle": {
+          "description": "Identidade/título da listagem de produtos atualmente apresentada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductPage": {
+          "description": "Número da página de produtos atualmente apresentada, conforme contrato do player.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductTotalPages": {
+          "description": "Quantidade de páginas calculada para a listagem corrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductIds": {
+          "description": "IDs dos produtos apresentados na página corrente.",
+          "classification": "INTERNAL"
+        },
+        "currentHighlightProductId": {
+          "description": "Produto destacado na página corrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "currentProductPageStartedAt": {
+          "description": "Instante em que começou a apresentação da página de produtos corrente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "updateAvailable": {
+          "description": "Indica existência de atualização de APK reconhecida pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "availableAppVersion": {
+          "description": "Versão semântica/versionCode do artefato de atualização disponível.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "availableAppBuild": {
+          "description": "Versão semântica/versionCode do artefato de atualização disponível.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "updaterState": {
+          "description": "Estado do fluxo de atualização da APK no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        },
+        "updaterLastError": {
+          "description": "Último diagnóstico do mecanismo de atualização da APK.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Métrica ainda não informada ou indisponível no dispositivo observado; ausência não equivale a zero, falso ou estado de sucesso."
+        }
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ A API concentra regras e integrações. A Web usa a API na mesma origem e sua en
 
 ## Decisão
 
-Manter NestJS e Prisma na API, React e Vite na Web, Expo e React Native no Mobile e Expo com React Native TV no Display. Manter os lockfiles npm por app, os clientes integrados via HTTP, a Web distribuída pela API e as APKs separadas. Usar os mecanismos de build e distribuição registrados nos [guias de operação](../../guides/README.md#operação-e-releases).
+Manter NestJS e Prisma na API, React e Vite na Web, Expo e React Native no Mobile e Expo com React Native TV no Display. Manter os lockfiles npm por app, os clientes integrados via HTTP, a Web distribuída pela API e as APKs separadas. Usar os mecanismos de build e distribuição registrados nos [guias de operação](../catalog.md#operação-e-releases).
 
 ## Consequências
 

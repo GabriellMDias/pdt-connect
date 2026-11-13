@@ -1,6 +1,6 @@
 # ADR 0004 — Manter fontes canônicas de documentação e instruções
 
-**Estado** Aceita
+**Estado** Parcialmente substituída pelo [ADR 0006](0006-documentacao-viva-e-catalogos.md): guias consolidados em `docs/`. As regras de fonte canônica e preservação de conteúdo continuam válidas.
 
 **Data** 2026-11-12
 

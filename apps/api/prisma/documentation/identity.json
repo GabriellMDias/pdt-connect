@@ -1,0 +1,376 @@
+{
+  "tables": {
+    "public.IntegrationSession": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Troca de código PKCE por credencial de integração interna. Guarda hashes e prazos; não representa JWT da API.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "codeHash": {
+          "description": "Hash do código temporário de troca; o código original não é persistido.",
+          "classification": "RESTRICTED"
+        },
+        "accessTokenHash": {
+          "description": "Hash do token de integração emitido; nunca publicar o token original.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Token de integração ainda não emitido para esta sessão."
+        },
+        "clientId": {
+          "description": "Identificador do cliente de integração autorizado.",
+          "classification": "INTERNAL"
+        },
+        "redirectUri": {
+          "description": "URI de retorno validada para o cliente no contrato de identidade.",
+          "classification": "INTERNAL"
+        },
+        "codeChallenge": {
+          "description": "Desafio PKCE S256 usado para validar o verificador na troca do código.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "credentialVersion": {
+          "description": "Versão da credencial usada para invalidar autorizações antigas.",
+          "classification": "RESTRICTED"
+        },
+        "codeExpiresAt": {
+          "description": "Prazo final de validade do código temporário.",
+          "classification": "INTERNAL"
+        },
+        "tokenExpiresAt": {
+          "description": "Prazo final de validade da credencial ou token.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Prazo do token ainda não definido, antes da emissão."
+        },
+        "consumedAt": {
+          "description": "Instante em que o código de uso único foi consumido.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Código ainda não consumido."
+        }
+      }
+    },
+    "public.MobileDevice": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Instalações provisionadas do coletor, versão de credenciais e revisão da autorização. Revogação preserva histórico.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "installationId": {
+          "description": "Identidade estável da instalação do aplicativo, independente da sessão do operador.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "platform": {
+          "description": "Plataforma à qual pertence o dispositivo ou artefato distribuído.",
+          "classification": "INTERNAL"
+        },
+        "appVersion": {
+          "description": "Versão semântica informada pelo aplicativo instalado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "deviceModel": {
+          "description": "Modelo do equipamento informado pelo dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "provisionedByUserId": {
+          "description": "Usuário que autorizou o provisionamento da instalação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "lastSeenAt": {
+          "description": "Instante do último contato reconhecido do dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "lastSyncAt": {
+          "description": "Instante da última sincronização registrada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "revokedAt": {
+          "description": "Instante da revogação da credencial ou dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "tokenVersion": {
+          "description": "Revisão de token usada para invalidar credenciais anteriores.",
+          "classification": "RESTRICTED"
+        },
+        "authorizationRevision": {
+          "description": "Revisão da autorização usada para reconciliar escopos e eventos offline.",
+          "classification": "INTERNAL"
+        },
+        "registrationKeyHash": {
+          "description": "Hash da chave de registro usada no provisionamento; o valor original não é guardado.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "registrationSource": {
+          "description": "Origem do cadastro/provisionamento do dispositivo.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.MobileDeviceAuditEvent": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Eventos administrativos de provisionamento e autorização dos dispositivos, com ator e detalhes.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "PERSONAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "deviceId": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL"
+        },
+        "actorUserId": {
+          "description": "Usuário responsável pela ação administrativa; pode faltar em ações do sistema.",
+          "classification": "PERSONAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "eventType": {
+          "description": "Discriminador do evento de negócio, autenticação ou auditoria.",
+          "classification": "INTERNAL"
+        },
+        "details": {
+          "description": "Detalhes estruturados do evento ou diagnóstico; revisar conteúdo antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.MobileDeviceRefreshToken": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Famílias de refresh tokens de dispositivo e rastreio de rotação, reutilização e revogação. Somente hashes.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "deviceId": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL"
+        },
+        "tokenHash": {
+          "description": "Hash do refresh token; não contém o token original.",
+          "classification": "RESTRICTED"
+        },
+        "familyId": {
+          "description": "Identificador da família de rotação de refresh tokens.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "expiresAt": {
+          "description": "Prazo final de validade da credencial ou token.",
+          "classification": "INTERNAL"
+        },
+        "rotatedAt": {
+          "description": "Instante da rotação que substituiu o token.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "revokedAt": {
+          "description": "Instante da revogação da credencial ou dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "reusedAt": {
+          "description": "Instante em que foi detectada reutilização de um token já consumido.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "replacedByTokenId": {
+          "description": "Token sucessor na cadeia de rotação.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.MobileDeviceStore": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Lojas autorizadas para cada dispositivo Mobile.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "deviceId": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.Permission": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Catálogo de capacidades estáticas ou derivadas de publicações, incluindo escopo por loja.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "useStorePermission": {
+          "description": "Indica se a permissão exige avaliação do escopo de loja.",
+          "classification": "INTERNAL"
+        },
+        "groupPath": {
+          "description": "Caminho de agrupamento da permissão no catálogo administrativo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sourceType": {
+          "description": "Tipo de origem usado para obter o valor ou identificar o proprietário dinâmico.",
+          "classification": "INTERNAL"
+        },
+        "sourceId": {
+          "description": "Identidade do recurso que originou uma permissão dinâmica.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.User": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Usuários do PDT Connect, vínculo opcional com o VRMaster e política de acesso Mobile. Desativar preserva referências e auditoria.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "PERSONAL"
+        },
+        "email": {
+          "description": "Endereço de e-mail do usuário; dado pessoal.",
+          "classification": "PERSONAL"
+        },
+        "password": {
+          "description": "Hash de senha usado na autenticação; nunca é senha em texto nem deve ser exposto.",
+          "classification": "RESTRICTED"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "notifyCostCenterType": {
+          "description": "Preferência de notificação relacionada à configuração de tipos de rateio.",
+          "classification": "INTERNAL"
+        },
+        "activeStatus": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "codigoUsuarioVrMaster": {
+          "description": "Código correspondente do usuário no VRMaster.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "recebeNotificacaoAcoesAgendadas": {
+          "description": "Indica recebimento das notificações de ações agendadas.",
+          "classification": "INTERNAL"
+        },
+        "mobileEnabled": {
+          "description": "Habilita o usuário para autenticação e uso no Mobile.",
+          "classification": "INTERNAL"
+        },
+        "credentialVersion": {
+          "description": "Versão da credencial usada para invalidar autorizações antigas.",
+          "classification": "RESTRICTED"
+        },
+        "credentialUpdatedAt": {
+          "description": "Instante da última alteração da credencial.",
+          "classification": "RESTRICTED"
+        },
+        "identitySubject": {
+          "description": "Identificador UUID estável do usuário para integrações, independente de e-mail/login.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.UserPermission": {
+      "owner": "API de Identidade e Dispositivos",
+      "description": "Concessão de uma permissão ao usuário, global ou limitada a uma loja.",
+      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "permissionId": {
+          "description": "Permissão concedida ao usuário.",
+          "classification": "INTERNAL"
+        },
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço."
+        }
+      }
+    }
+  }
+}

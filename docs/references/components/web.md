@@ -1,0 +1,2120 @@
+# Componentes: web
+
+> Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
+
+- [InfoHint](#infohint)
+- [Layout](#layout)
+- [GlobalMenuSearch](#globalmenusearch)
+- [PermissionGate](#permissiongate)
+- [Sidebar](#sidebar)
+- [SidebarButton](#sidebarbutton)
+- [SidebarItem](#sidebaritem)
+- [Tag](#tag)
+- [ThemeProviderWrapper](#themeproviderwrapper)
+- [ThemeSwitch](#themeswitch)
+- [GridForm](#gridform)
+- [IconButton, ConfirmDialog, EmptyState](#iconbutton)
+- [ConstCenterMultiSelect](#constcentermultiselect)
+- [DateRange](#daterange)
+- [DefaultButton](#defaultbutton)
+- [DefaultCheckbox](#defaultcheckbox)
+- [DefaultInput](#defaultinput)
+- [DefaultSelect](#defaultselect)
+- [DefaultTextarea](#defaulttextarea)
+- [MonthYear](#monthyear)
+- [MultiSelect](#multiselect)
+- [SingleDate](#singledate)
+- [StoreMultiSelect](#storemultiselect)
+- [StoreSelect](#storeselect)
+- [TimezoneSelect](#timezoneselect)
+- [ContentLoader](#contentloader)
+- [FullscreenLoader](#fullscreenloader)
+- [CodeDescriptionLookup](#codedescriptionlookup)
+- [LookupSearchModal](#lookupsearchmodal)
+- [RemoteCodeDescriptionLookup](#remotecodedescriptionlookup)
+- [ChangePasswordModal](#changepasswordmodal)
+- [ConfirmModal](#confirmmodal)
+- [NotificationDetailsModal](#notificationdetailsmodal)
+- [ScreenPermissionsModal](#screenpermissionsmodal)
+- [WorkspaceDialog](#workspacedialog)
+- [ColumnMultiSelectFilter](#columnmultiselectfilter)
+- [ExportButtons](#exportbuttons)
+- [PaginationBar](#paginationbar)
+- [SimpleTable](#simpletable)
+- [TableCard](#tablecard)
+- [TableColumnFilterButton](#tablecolumnfilterbutton)
+- [ExportToExcelButton](#exporttoexcelbutton)
+
+## InfoHint
+
+Ajuda contextual curta junto a um campo ou título.
+
+[Fonte](../../../apps/web/src/components/InfoHint.tsx) · Exports: `InfoHint` · Responsável: **Web** · Escopo: **shared**.
+
+Use para explicar critérios sem substituir o rótulo principal.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type InfoHintPlacement =
+  | "bottom-start"
+  | "bottom-end"
+  | "top-start"
+  | "top-end";
+
+type InfoHintProps = {
+  content: ReactNode;
+  title?: ReactNode;
+  placement?: InfoHintPlacement;
+  ariaLabel?: string;
+  className?: string;
+  iconClassName?: string;
+  panelClassName?: string;
+};
+
+InfoHint({
+  content,
+  title,
+  placement = "bottom-start",
+  ariaLabel = "Abrir informacoes",
+  className,
+  iconClassName,
+  panelClassName,
+}: InfoHintProps)
+```
+
+## Layout
+
+Composição autenticada de navegação e área de conteúdo.
+
+[Fonte](../../../apps/web/src/components/Layout.tsx) · Exports: `Layout` · Responsável: **Web** · Escopo: **application**.
+
+Monte na árvore de rotas existente; depende de sessão, notificações e roteamento.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface LayoutProps {
+  children: ReactNode;
+  title?: string;
+}
+
+Layout({ children, title = 'Pagina' }: LayoutProps)
+```
+
+## GlobalMenuSearch
+
+Busca das entradas de navegação disponíveis ao usuário.
+
+[Fonte](../../../apps/web/src/components/MenuSearch/GlobalMenuSearch.tsx) · Exports: `GlobalMenuSearch` · Responsável: **Web** · Escopo: **application**.
+
+Reuse o catálogo autorizado de rotas; a busca não concede acesso à API.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+GlobalMenuSearch()
+```
+
+## PermissionGate
+
+Condiciona conteúdo à permissão do usuário.
+
+[Fonte](../../../apps/web/src/components/PermissionGate.tsx) · Exports: `PermissionGate` · Responsável: **Web** · Escopo: **shared**.
+
+Use para visibilidade da interface; mantenha a autorização efetiva no backend.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type PermissionGrant = { code: string; global: boolean; stores: number[] }
+
+type PermissionBag = Array<string | PermissionGrant>
+
+interface PermissionGateProps {
+  required: string | string[]
+  /** Opcional: validação por loja — se informado, aceita global=true OU presence na stores[] */
+  storeId?: number
+  children: React.ReactNode
+}
+
+PermissionGate({ required, storeId, children }: PermissionGateProps)
+```
+
+## Sidebar
+
+Navegação lateral da aplicação com grupos e estado de abertura.
+
+[Fonte](../../../apps/web/src/components/Sidebar/Sidebar.tsx) · Exports: `Sidebar` · Responsável: **Web** · Escopo: **application**.
+
+Mantenha ligada à estrutura de rotas e tema existentes.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface SidebarProps {
+  isOpen: boolean;
+  toggleMenu: () => void;
+}
+
+Sidebar({ isOpen, toggleMenu }: SidebarProps)
+```
+
+## SidebarButton
+
+Botão visual da navegação lateral.
+
+[Fonte](../../../apps/web/src/components/Sidebar/SidebarButton.tsx) · Exports: `SidebarButton` · Responsável: **Web** · Escopo: **application**.
+
+Componente interno do Sidebar; não usar como botão genérico de formulário.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface SidebarButtonProps {
+  icon: ReactNode;
+  label: string;
+  isOpen: boolean;
+  onClick?: () => void;
+  title?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  active?: boolean;
+  expandable?: boolean;
+}
+
+SidebarButton({
+  icon,
+  label,
+  isOpen,
+  onClick,
+  title,
+  className = '',
+  style,
+  active = false,
+  expandable = false,
+}: SidebarButtonProps)
+```
+
+## SidebarItem
+
+Item recursivo da navegação, com indicação da rota ativa.
+
+[Fonte](../../../apps/web/src/components/Sidebar/SidebarItem.tsx) · Exports: `SidebarItem` · Responsável: **Web** · Escopo: **application**.
+
+Preserve recursão, navegação por React Router e comportamento recolhido.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface Props {
+  item: ProtectedRoute;
+  isOpen: boolean;
+  level?: number;
+  onRequestOpen?: () => void; // <- novo: pedir para abrir o sidebar
+}
+```
+
+## Tag
+
+Marcador visual compacto.
+
+[Fonte](../../../apps/web/src/components/Tag.tsx) · Exports: `Tag` · Responsável: **Web** · Escopo: **shared**.
+
+Use para classificação de informação; inclua texto compreensível além da cor.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = { children: React.ReactNode; title?: string } & React.HTMLAttributes<HTMLSpanElement>;
+
+Tag({ children, title, className = '', ...rest }: Props)
+```
+
+## ThemeProviderWrapper
+
+Provedor de tema Material UI integrado à aplicação.
+
+[Fonte](../../../apps/web/src/components/ThemeProviderWrapper.tsx) · Exports: `ThemeProviderWrapper` · Responsável: **Web** · Escopo: **application**.
+
+Monte no bootstrap existente; não crie tema paralelo nas features.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+ThemeProviderWrapper({ children }: { children: React.ReactNode })
+```
+
+## ThemeSwitch
+
+Controle de alternância do tema.
+
+[Fonte](../../../apps/web/src/components/ThemeSwitch.tsx) · Exports: `ThemeSwitch` · Responsável: **Web** · Escopo: **application**.
+
+Reuse o provedor e a persistência existentes.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+ThemeSwitch()
+```
+
+## GridForm
+
+Composição de CRUD com lista, formulário, ações e exportação.
+
+[Fonte](../../../apps/web/src/components/crud/GridForm.tsx) · Exports: `GridForm` · Responsável: **Web** · Escopo: **shared**.
+
+Use nos cadastros com fetchAll/createItem/updateItem/deleteItem; implemente permissões no domínio. Consulte o guia específico.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type Id = string | number;
+
+export type Column<T> = {
+  key: keyof T | string;
+  header: string;
+  width?: string;
+  render?: (row: T, index: number) => React.ReactNode;
+  align?: "left" | "center" | "right";
+  thClassName?: string;
+  tdClassName?: string;
+  overflow?: "ellipsis" | "wrap";
+  sortable?: boolean;
+  sortAccessor?: (row: T) => unknown;
+  sortCompare?: (a: unknown, b: unknown, dir: SortDirection) => number;
+};
+
+export type SortDirection = "asc" | "desc";
+
+export type SortState = { key: string; direction: SortDirection };
+
+export type FetchParams = { search?: string };
+
+type RowAction<T> = {
+  key: string;
+  label: string;
+  disabled?: boolean;
+  allowWithoutSelection?: boolean;
+  onClick: (row: T) => void | Promise<void>;
+};
+
+export type GridFormProps<T, TCreate, TUpdate> = {
+  title: string;
+  idOf: (row: T) => Id;
+  columns: Column<T>[];
+  fetchAll: (params: FetchParams) => Promise<T[]>;
+  createItem: (data: TCreate) => Promise<void>;
+  updateItem: (id: Id, data: TUpdate) => Promise<void>;
+  deleteItem: (id: Id) => Promise<void>;
+  renderForm: (args: {
+    initial?: Partial<T>;
+    onCancel: () => void;
+    onSubmit: (payload: TCreate | TUpdate, id?: Id) => Promise<void>;
+    submitting: boolean;
+    isEdit: boolean;
+    maySubmit: boolean;
+  }) => React.ReactNode;
+  searchPlaceholder?: string;
+  initialMode?: "grid" | "form";
+  exportFileName?: string;
+  exportTitle?: string;
+  canCreate?: boolean;
+  canEdit?: boolean | ((row: T | undefined) => boolean);
+  canDelete?: boolean | ((row: T | undefined) => boolean);
+  /** NOVO: ações de linha exibidas no botão “Ações”. Retorne vazio para ocultar o botão. */
+  actionsForRow?: (row?: T) => RowAction<T>[];
+  defaultSort?: SortState | null;
+};
+
+GridForm<T, TCreate = any, TUpdate = any>({
+  title,
+  idOf,
+  columns,
+  fetchAll,
+  createItem,
+  updateItem,
+  deleteItem,
+  renderForm,
+  searchPlaceholder = "Buscar...",
+  initialMode = "grid",
+  exportFileName,
+  exportTitle,
+  canCreate,
+  canEdit,
+  canDelete,
+  actionsForRow,
+  defaultSort = null,
+}: GridFormProps<T, TCreate, TUpdate>)
+```
+
+## IconButton
+
+IconButton, ConfirmDialog e EmptyState usados no GridForm.
+
+[Fonte](../../../apps/web/src/components/crud/primitives.tsx) · Exports: `IconButton`, `ConfirmDialog`, `EmptyState` · Responsável: **Web** · Escopo: **shared**.
+
+Reaproveite dentro de CRUDs; ConfirmDialog tem contrato próprio, diferente de ConfirmModal.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+IconButton({
+  children,
+  onClick,
+  title,
+  variant = "default",
+  disabled,
+  type = "button",
+  className = "",
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  title?: string;
+  variant?: "green" | "default" | "primary" | "danger";
+  disabled?: boolean;
+  type?: "button" | "submit";
+  className?: string;
+})
+
+ConfirmDialog({
+  open,
+  title = "Confirmar ação",
+  message,
+  confirmText = "Confirmar",
+  cancelText = "Cancelar",
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+})
+
+EmptyState({
+  title = "Nada por aqui",
+  description = "Tente ajustar a busca ou incluir um novo registro.",
+  action,
+}: {
+  title?: string;
+  description?: string;
+  action?: React.ReactNode;
+})
+```
+
+## ConstCenterMultiSelect
+
+Seleção múltipla de centros de custo.
+
+[Fonte](../../../apps/web/src/components/inputs/CostCenterMultiSelect.tsx) · Exports: `ConstCenterMultiSelect` · Responsável: **Web** · Escopo: **shared**.
+
+O export público atual se chama ConstCenterMultiSelect; preserve a grafia ao importar.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type CostCenter = {
+  id: number;
+  description: string;
+  activeStatus: boolean;
+};
+
+type Props = {
+  /** IDs selecionados (números ou strings) */
+  value: Array<number | string>;
+  /** Callback de alteração */
+  onChange: (ids: Array<number | string>) => void;
+  /** Placeholder do botão */
+  placeholder?: string;
+  /** Se true, auto-seleciona a única centro custo disponível */
+  autoSelectIfSingle?: boolean;
+
+  /** Select all on load */
+  autoSelectAll?: boolean
+
+  /** Filtrar somente centro custo ativos */
+  onlyActive?: boolean;
+  /** Inclui a opção sintética usada pelos relatórios para registros sem centro de custo */
+  includeNoCostCenterOption?: boolean;
+  className?: string;
+
+  /** ---- URL Sync (opcional) ---- */
+  /** Habilita/desabilita sincronização com a URL */
+  syncUrl?: boolean;
+  /** Nome do parâmetro para escrever (ex.: "storeIds") */
+  urlParamKey?: string;
+  /** Chaves legadas aceitas para leitura inicial (ex.: ["centrocusto"]) */
+  legacyUrlKeys?: string[];
+  /** Usa replace ao atualizar a URL (true = não polui histórico) */
+  replaceHistory?: boolean;
+};
+
+ConstCenterMultiSelect({
+  value,
+  onChange,
+  placeholder = 'Selecione os centro custos...',
+  autoSelectIfSingle = true,
+  autoSelectAll = false,
+  onlyActive = false,
+  includeNoCostCenterOption = false,
+  className,
+
+  // URL sync (opcional)
+  syncUrl = true,
+  urlParamKey = 'costCenterIds',
+  legacyUrlKeys = ['centrocustos'],
+  replaceHistory = true,
+}: Props)
+```
+
+## DateRange
+
+Intervalo controlado de datas com integração opcional à URL.
+
+[Fonte](../../../apps/web/src/components/inputs/DateRange.tsx) · Exports: `DateRange` · Responsável: **Web** · Escopo: **shared**.
+
+Use as strings de data do contrato; revise chaves de URL e evite mudanças involuntárias do filtro.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type DateYMD = string;
+
+type Props = {
+  start: DateYMD;
+  end: DateYMD;
+  onChange: (next: { start: DateYMD; end: DateYMD }) => void;
+
+  startLabel?: string;
+  endLabel?: string;
+
+  /** Se true, quando start > end o componente inverte automaticamente. */
+  autoOrder?: boolean;
+
+  className?: string;
+  inputClassName?: string;
+
+  required?: boolean;
+  disabled?: boolean;
+  min?: DateYMD;
+  max?: DateYMD;
+
+  /** Dispara quando o usuário pressiona Enter em qualquer input. */
+  onEnter?: () => void;
+
+  /** ---- URL Sync (opcional) ---- */
+  syncUrl?: boolean;
+  startKey?: string;
+  endKey?: string;
+  startLegacyKeys?: string[];
+  endLegacyKeys?: string[];
+  replaceHistory?: boolean;
+};
+
+DateRange({
+  start,
+  end,
+  onChange,
+  startLabel = "Data inicial",
+  endLabel = "Data final",
+  autoOrder = false,
+  className,
+  inputClassName = fieldControlBaseClass,
+  required,
+  disabled,
+  min,
+  max,
+  onEnter,
+  syncUrl = true,
+  startKey = "initialDate",
+  endKey = "finalDate",
+  startLegacyKeys = ["dataInicial", "start"],
+  endLegacyKeys = ["dataFinal", "end"],
+  replaceHistory = true,
+}: Props)
+```
+
+## DefaultButton
+
+Botão HTML com variantes visuais e slots de ícone.
+
+[Fonte](../../../apps/web/src/components/inputs/DefaultButton.tsx) · Exports: `DefaultButton` · Responsável: **Web** · Escopo: **shared**.
+
+Encaminha atributos nativos; especifique type em formulários e disabled durante operações pendentes.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type DefaultButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'secondary'
+  iconLeft?: ReactNode
+  iconRight?: ReactNode
+}
+
+DefaultButton({
+  children,
+  className = '',
+  variant = 'primary',
+  iconLeft,
+  iconRight,
+  ...rest
+}: DefaultButtonProps)
+```
+
+### Ação explícita
+
+Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+
+```tsx
+<DefaultButton type="button" variant="primary" onClick={salvar} disabled={salvando}>Salvar</DefaultButton>
+```
+
+## DefaultCheckbox
+
+Checkbox com identidade visual compartilhada.
+
+[Fonte](../../../apps/web/src/components/inputs/DefaultCheckbox.tsx) · Exports: `DefaultCheckbox` · Responsável: **Web** · Escopo: **shared**.
+
+Controle checked/onChange no formulário e forneça nome acessível.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  label?: string;
+  hint?: string;
+};
+
+DefaultCheckbox({
+  label,
+  hint,
+  className = "",
+  ...rest
+}: Props)
+```
+
+## DefaultInput
+
+Input HTML com rótulo e slots laterais.
+
+[Fonte](../../../apps/web/src/components/inputs/DefaultInput.tsx) · Exports: `DefaultInput` · Responsável: **Web** · Escopo: **shared**.
+
+Encaminha atributos nativos. A exibição de label não garante associação htmlFor/id; confira o nome acessível na tela.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type DefaultInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label?: string
+  iconLeft?: ReactNode
+  iconRight?: ReactNode
+}
+
+DefaultInput({
+  label,
+  iconLeft,
+  iconRight,
+  className = '',
+  ...rest
+}: DefaultInputProps)
+```
+
+## DefaultSelect
+
+Select HTML com estilo compartilhado.
+
+[Fonte](../../../apps/web/src/components/inputs/DefaultSelect.tsx) · Exports: `DefaultSelect` · Responsável: **Web** · Escopo: **shared**.
+
+Use para opções locais simples; mantenha value e onChange controlados.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Option = { value: string | number; label: ReactNode; disabled?: boolean };
+
+type Value = string | number | "";
+
+type NativeSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & {
+  /** onChange nativo (modo legado). Continua suportado. */
+  onChange?: ChangeEventHandler<HTMLSelectElement>;
+};
+
+type BaseProps = NativeSelectProps & {
+  label?: string;
+  options: Option[];
+  hint?: string;
+
+  /** Valor controlado do select. */
+  value: Value;
+
+  /** Novo handler tipado. Agora é OPCIONAL (retrocompat). */
+  onChangeValue?: (value: Value) => void;
+
+  /** ---- URL Sync (opcional) ---- */
+  syncUrl?: boolean;
+  paramKey?: string;
+  legacyKeys?: string[];
+  replaceHistory?: boolean;
+
+  /**
+   * Se true, quando a option original for number, o valor emitido será number;
+   * caso contrário string. Se suas options já usam number, detectamos sozinhos.
+   */
+  coerceNumber?: boolean;
+};
+
+DefaultSelect({
+  label,
+  options,
+  className = "",
+  hint,
+  value,
+  onChangeValue,
+
+  // URL sync
+  syncUrl = true,
+  paramKey = "select",
+  legacyKeys = ["opt", "value"],
+  replaceHistory = true,
+  coerceNumber,
+
+  // onChange nativo (modo legado)
+  onChange: nativeOnChange,
+  ...rest
+}: BaseProps)
+```
+
+## DefaultTextarea
+
+Área de texto com estilo compartilhado.
+
+[Fonte](../../../apps/web/src/components/inputs/DefaultTextarea.tsx) · Exports: `DefaultTextarea` · Responsável: **Web** · Escopo: **shared**.
+
+Encaminhe atributos nativos, limite e validação do campo conforme o DTO.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label?: string;
+  hint?: string;
+};
+
+DefaultTextarea({
+  label,
+  hint,
+  className = "",
+  ...rest
+}: Props)
+```
+
+## MonthYear
+
+Filtro de competência mensal.
+
+[Fonte](../../../apps/web/src/components/inputs/MonthYear.tsx) · Exports: `MonthYear` · Responsável: **Web** · Escopo: **shared**.
+
+Preserve o contrato de valor e a sincronização de URL quando habilitada; não tratar competência como timestamp UTC.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type YearMonth = string;
+
+type Props = {
+  /** Valor controlado em "YYYY-MM" */
+  value: YearMonth;
+  /** Dispara com o próximo valor (YYYY-MM) */
+  onChange: (next: YearMonth) => void;
+
+  label?: string;
+
+  className?: string;
+  inputClassName?: string;
+
+  required?: boolean;
+  disabled?: boolean;
+  /** Limites em "YYYY-MM" (ex.: "2024-01") */
+  min?: YearMonth;
+  max?: YearMonth;
+
+  /** Dispara quando o usuário pressiona Enter no input. */
+  onEnter?: () => void;
+
+  /** ---- URL Sync (opcional) ---- */
+  syncUrl?: boolean;
+  /** Nome do parâmetro na URL (ex.: ?month=2025-11) */
+  key?: string;
+  /** Chaves legadas aceitas na leitura inicial (removidas na normalização) */
+  legacyKeys?: string[];
+  /** Se true, usa history.replace ao escrever na URL (default: true) */
+  replaceHistory?: boolean;
+};
+
+MonthYear({
+  value,
+  onChange,
+  label = "Mês",
+
+  className,
+  inputClassName = fieldControlBaseClass,
+
+  required,
+  disabled,
+  min,
+  max,
+
+  onEnter,
+
+  syncUrl = true,
+  key: urlKey = "month",
+  legacyKeys = ["competencia", "mes"],
+  replaceHistory = true,
+}: Props)
+```
+
+## MultiSelect
+
+Seleção múltipla com busca.
+
+[Fonte](../../../apps/web/src/components/inputs/MultiSelect.tsx) · Exports: `MultiSelect` · Responsável: **Web** · Escopo: **shared**.
+
+Use valores estáveis das opções e trate seleção vazia no consumidor.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type Option = {
+  value: string | number;
+  label: string;
+  disabled?: boolean;
+};
+
+type Props = {
+  options: Option[];
+  value: Array<string | number>;
+  onChange: (values: Array<string | number>) => void;
+  placeholder?: string;
+  className?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  showSelectAll?: boolean;
+  clearable?: boolean;
+  maxMenuHeight?: number;
+  ariaLabel?: string;
+  selectedLabels?: Record<string, string>;
+  showValueInLabel?: boolean;
+  single?: boolean;
+  portal?: boolean;
+  virtualized?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  remote?: {
+    search: string;
+    onSearch: (search: string) => void;
+    loading: boolean;
+    hasMore: boolean;
+    onLoadMore: () => void;
+    error?: string;
+    onRetry: () => void;
+    capped?: boolean;
+  };
+};
+
+MultiSelect({
+  options,
+  value,
+  onChange,
+  placeholder = "Selecione...",
+  className,
+  disabled,
+  searchable = true,
+  showSelectAll = true,
+  clearable = true,
+  maxMenuHeight = 240,
+  ariaLabel,
+  selectedLabels,
+  showValueInLabel = false,
+  single = false,
+  portal = false,
+  virtualized = false,
+  onOpenChange,
+  remote,
+}: Props)
+```
+
+## SingleDate
+
+Filtro de data YYYY-MM-DD.
+
+[Fonte](../../../apps/web/src/components/inputs/SingleDate.tsx) · Exports: `SingleDate` · Responsável: **Web** · Escopo: **shared**.
+
+A sincronização com URL é habilitada por padrão. Precisa do Router; confira date e chaves legadas. A prop key sofre a semântica reservada do React; não depender dela como prop comum.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type DateYMD = string;
+
+type Props = {
+  /** Valor controlado em "YYYY-MM-DD" */
+  value: DateYMD;
+  /** Dispara com o próximo valor (YYYY-MM-DD) */
+  onChange: (next: DateYMD) => void;
+
+  label?: string;
+
+  className?: string;
+  inputClassName?: string;
+
+  required?: boolean;
+  disabled?: boolean;
+  min?: DateYMD;
+  max?: DateYMD;
+
+  /** Dispara quando o usuário pressiona Enter no input. */
+  onEnter?: () => void;
+
+  /** ---- URL Sync (opcional) ---- */
+  syncUrl?: boolean;
+  /** Nome do parâmetro na URL (ex.: ?date=2025-10-01) */
+  key?: string;
+  /** Chaves legadas aceitas na leitura inicial (todas removidas na normalização) */
+  legacyKeys?: string[];
+  /** Se true, usa history.replace ao escrever na URL (default: true) */
+  replaceHistory?: boolean;
+};
+
+SingleDate({
+  value,
+  onChange,
+  label = "Data",
+
+  className,
+  inputClassName = fieldControlBaseClass,
+
+  required,
+  disabled,
+  min,
+  max,
+
+  onEnter,
+
+  syncUrl = true,
+  key: urlKey = "date",
+  legacyKeys = ["data", "dt", "dia"],
+  replaceHistory = true,
+}: Props)
+```
+
+## StoreMultiSelect
+
+Seleção de várias lojas no contexto autorizado.
+
+[Fonte](../../../apps/web/src/components/inputs/StoreMultiSelect.tsx) · Exports: `StoreMultiSelect` · Responsável: **Web** · Escopo: **shared**.
+
+Reutilize o carregamento e o escopo de lojas do componente; a API revalida o acesso.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Store = {
+  id: number;
+  description: string;
+  storeName: string;
+  activeStatus: boolean;
+  cnpj: string;
+};
+
+type Permission = {
+  code: string;
+  global: boolean;
+  stores: number[];
+  useStorePermission: boolean;
+};
+
+type Props = {
+  /** Código da permissão que rege o acesso às lojas (ex.: "stock-analysis:consultar") */
+  permissionCode: string;
+  /** IDs selecionados (números ou strings) */
+  value: Array<number | string>;
+  /** Callback de alteração */
+  onChange: (ids: Array<number | string>) => void;
+  /** Placeholder do botão */
+  placeholder?: string;
+  /** Se true, auto-seleciona a única loja disponível */
+  autoSelectIfSingle?: boolean;
+  /** Filtrar somente lojas ativas */
+  onlyActive?: boolean;
+  className?: string;
+
+  /** ---- URL Sync (opcional) ---- */
+  /** Habilita/desabilita sincronização com a URL */
+  syncUrl?: boolean;
+  /** Nome do parâmetro para escrever (ex.: "storeIds") */
+  urlParamKey?: string;
+  /** Chaves legadas aceitas para leitura inicial (ex.: ["lojas"]) */
+  legacyUrlKeys?: string[];
+  /** Usa replace ao atualizar a URL (true = não polui histórico) */
+  replaceHistory?: boolean;
+};
+
+StoreMultiSelect({
+  permissionCode,
+  value,
+  onChange,
+  placeholder = "Selecione as lojas...",
+  autoSelectIfSingle = true,
+  onlyActive = false,
+  className,
+
+  // URL sync (opcional)
+  syncUrl = true,
+  urlParamKey = "storeIds",
+  legacyUrlKeys = ["lojas"],
+  replaceHistory = true,
+}: Props)
+```
+
+## StoreSelect
+
+Seleção de uma loja no contexto autorizado.
+
+[Fonte](../../../apps/web/src/components/inputs/StoreSelect.tsx) · Exports: `StoreSelect` · Responsável: **Web** · Escopo: **shared**.
+
+Mantenha a seleção coerente com os demais filtros da tela.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Store = {
+  id: number;
+  description: string;
+  storeName: string;
+  activeStatus: boolean;
+  cnpj: string;
+};
+
+type Permission = {
+  code: string;
+  global: boolean;
+  stores: number[];
+  useStorePermission: boolean;
+};
+
+type Props = {
+  /** Código da permissão que rege o acesso às lojas (ex.: "stock-analysis:consultar"). Opcional: se omitido, não restringe por permissão */
+  permissionCode?: string;
+  /** ID selecionado */
+  value?: number | string | null;
+  /** Callback de alteração */
+  onChange: (id: number | null) => void;
+  /** Placeholder do select */
+  placeholder?: string;
+  /** Filtrar somente lojas ativas */
+  onlyActive?: boolean;
+  className?: string;
+  disabled?: boolean;
+
+  /** ---- URL Sync (opcional) ---- */
+  /** Habilita/desabilita sincronização com a URL */
+  syncUrl?: boolean;
+  /** Nome do parâmetro para escrever (ex.: "storeId") */
+  urlParamKey?: string;
+  /** Chaves legadas aceitas para leitura inicial (ex.: ["loja"]) */
+  legacyUrlKeys?: string[];
+  /** Usa replace ao atualizar a URL (true = não polui histórico) */
+  replaceHistory?: boolean;
+  /** Auto‑seleciona a única loja disponível */
+  autoSelectIfSingle?: boolean;
+};
+
+StoreSelect({
+  permissionCode,
+  value = null,
+  onChange,
+  placeholder = "Selecione a loja…",
+  onlyActive = false,
+  className,
+  disabled,
+  syncUrl = false,
+  urlParamKey = "storeId",
+  legacyUrlKeys = ["loja"],
+  replaceHistory = true,
+  autoSelectIfSingle = true,
+}: Props)
+```
+
+## TimezoneSelect
+
+Seleção de fuso horário.
+
+[Fonte](../../../apps/web/src/components/inputs/TimezoneSelect.tsx) · Exports: `TimezoneSelect` · Responsável: **Web** · Escopo: **shared**.
+
+Use o identificador de fuso esperado pelo serviço e não substitua por deslocamento UTC fixo.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type ControlledSelectProps = Pick<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  "name" | "id" | "required" | "value" | "onChange" | "onBlur" | "tabIndex" | "autoFocus" | "form"
+>;
+
+type Props = ControlledSelectProps & {
+  label?: string;
+  preferred?: string[];
+  showOffset?: boolean;
+  includeUTC?: boolean;
+  searchable?: boolean;
+  hint?: string;
+  className?: string;
+  disabled?: boolean;
+};
+
+TimezoneSelect({
+  label = "Time zone",
+  preferred = ["America/Sao_Paulo", "UTC"],
+  showOffset = true,
+  includeUTC = true,
+  searchable = true,
+  hint,
+  value,
+  onChange,
+  className = "",
+  disabled,
+  name,
+  id,
+  tabIndex,
+  autoFocus,
+}: Props)
+```
+
+## ContentLoader
+
+Indicador de carregamento dentro do conteúdo.
+
+[Fonte](../../../apps/web/src/components/loading/ContentLoader.tsx) · Exports: `ContentLoader` · Responsável: **Web** · Escopo: **shared**.
+
+Use em consultas locais à região da tela, preservando o contexto de navegação.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = {
+  open: boolean;
+  label?: string;
+};
+
+ContentLoader({ open, label = "Carregando..." }: Props)
+```
+
+## FullscreenLoader
+
+Indicador de carregamento que ocupa a tela.
+
+[Fonte](../../../apps/web/src/components/loading/FullscreenLoader.tsx) · Exports: `FullscreenLoader` · Responsável: **Web** · Escopo: **shared**.
+
+Reserve para transições que impedem uso do conteúdo completo.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = {
+  open: boolean;
+  label?: string;
+  backdropClassName?: string; // opcional para customizar o escurecimento
+};
+
+FullscreenLoader({
+  open,
+  label = "Carregando...",
+  backdropClassName = "bg-black/40", // leve escurecimento
+}: Props)
+```
+
+## CodeDescriptionLookup
+
+Lookup por código e descrição com opções locais.
+
+[Fonte](../../../apps/web/src/components/lookup/CodeDescriptionLookup.tsx) · Exports: `CodeDescriptionLookup` · Responsável: **Web** · Escopo: **shared**.
+
+Use quando o conjunto já está carregado; valor selecionado e texto digitado não são a mesma coisa.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type CodeDescriptionOption = {
+  code: number;
+  description: string;
+};
+
+type CodeDescriptionLookupProps = {
+  code: number | null;
+  options: CodeDescriptionOption[];
+  onCodeChange: (code: number | null) => void;
+  onValidityChange?: (isValid: boolean) => void;
+  disabled?: boolean;
+  codePlaceholder?: string;
+  descriptionPlaceholder?: string;
+  invalidCodeMessage?: string;
+  maxSuggestions?: number;
+  modalTitle?: string;
+  modalLabelHeader?: string;
+};
+
+CodeDescriptionLookup({
+  code,
+  options,
+  onCodeChange,
+  onValidityChange,
+  disabled = false,
+  codePlaceholder = "Codigo",
+  descriptionPlaceholder = "Descricao",
+  invalidCodeMessage = "Codigo informado nao existe neste contexto.",
+  maxSuggestions = 8,
+  modalTitle = "Selecionar item",
+  modalLabelHeader = "Descricao",
+}: CodeDescriptionLookupProps)
+```
+
+## LookupSearchModal
+
+Janela de busca e seleção usada pelos lookups.
+
+[Fonte](../../../apps/web/src/components/lookup/LookupSearchModal.tsx) · Exports: `LookupSearchModal` · Responsável: **Web** · Escopo: **shared**.
+
+Composição interna; forneça opções e confirme a seleção no componente dono do campo.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type LookupSearchItem = {
+  id: number;
+  label: string;
+};
+
+type LookupSearchModalProps = {
+  open: boolean;
+  title: string;
+  search: string;
+  onSearchChange: (value: string) => void;
+  loading?: boolean;
+  rows: LookupSearchItem[];
+  onSelect: (id: number) => void;
+  onClose: () => void;
+  emptyMessage?: string;
+  searchPlaceholder?: string;
+  idHeader?: string;
+  labelHeader?: string;
+};
+
+LookupSearchModal({
+  open,
+  title,
+  search,
+  onSearchChange,
+  loading = false,
+  rows,
+  onSelect,
+  onClose,
+  emptyMessage = "Nenhum resultado encontrado.",
+  searchPlaceholder = "Buscar...",
+  idHeader = "ID",
+  labelHeader = "Descricao",
+}: LookupSearchModalProps)
+```
+
+## RemoteCodeDescriptionLookup
+
+Lookup por código e descrição com pesquisa assíncrona.
+
+[Fonte](../../../apps/web/src/components/lookup/RemoteCodeDescriptionLookup.tsx) · Exports: `RemoteCodeDescriptionLookup` · Responsável: **Web** · Escopo: **shared**.
+
+Passe searchOptions do cliente da feature; trate falhas/escopo no serviço e mantenha value/onChange controlados.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type RemoteCodeDescriptionOption = {
+  id: number;
+  description: string;
+};
+
+type RemoteCodeDescriptionLookupProps = {
+  value: RemoteCodeDescriptionOption | null;
+  onChange: (option: RemoteCodeDescriptionOption | null) => void;
+  searchOptions: (search: string) => Promise<RemoteCodeDescriptionOption[]>;
+  disabled?: boolean;
+  codePlaceholder?: string;
+  descriptionPlaceholder?: string;
+  invalidCodeMessage?: string;
+  maxSuggestions?: number;
+  modalTitle?: string;
+  modalLabelHeader?: string;
+};
+
+RemoteCodeDescriptionLookup({
+  value,
+  onChange,
+  searchOptions,
+  disabled = false,
+  codePlaceholder = "Codigo",
+  descriptionPlaceholder = "Descricao",
+  invalidCodeMessage = "Codigo informado nao existe neste contexto.",
+  maxSuggestions = 8,
+  modalTitle = "Selecionar item",
+  modalLabelHeader = "Descricao",
+}: RemoteCodeDescriptionLookupProps)
+```
+
+## ChangePasswordModal
+
+Fluxo autenticado de alteração de senha.
+
+[Fonte](../../../apps/web/src/components/modals/ChangePasswordModal.tsx) · Exports: `ChangePasswordModal` · Responsável: **Web** · Escopo: **application**.
+
+Use o endpoint e tratamento de sessão existentes; nunca registrar conteúdo dos campos.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface ChangePasswordModalProps {
+  open: boolean;
+  onClose: () => void;
+  token: string | null;
+}
+
+ChangePasswordModal({ open, onClose, token }: ChangePasswordModalProps)
+```
+
+## ConfirmModal
+
+Confirmação reutilizável de ações.
+
+[Fonte](../../../apps/web/src/components/modals/ConfirmModal.tsx) · Exports: `ConfirmModal` · Responsável: **Web** · Escopo: **shared**.
+
+O consumidor decide a ação, o estado pendente e a mensagem; não inicia operação apenas ao abrir.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type ConfirmModalProps = {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  confirmTone?: "primary" | "danger";
+  loading?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+};
+
+ConfirmModal({
+  open,
+  title,
+  message,
+  confirmLabel = "Confirmar",
+  cancelLabel = "Cancelar",
+  confirmTone = "primary",
+  loading = false,
+  onCancel,
+  onConfirm,
+}: ConfirmModalProps)
+```
+
+## NotificationDetailsModal
+
+Detalhamento de uma notificação do usuário.
+
+[Fonte](../../../apps/web/src/components/modals/NotificationDetailsModal.tsx) · Exports: `NotificationDetailsModal` · Responsável: **Web** · Escopo: **application**.
+
+Preserve leitura, navegação e tratamento de conteúdo do domínio de notificações.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+interface NotificationDetailsModalProps {
+  open: boolean;
+  onClose: () => void;
+  item: NotificationRecipient | null;
+}
+
+NotificationDetailsModal({
+  open,
+  onClose,
+  item,
+}: NotificationDetailsModalProps)
+```
+
+## ScreenPermissionsModal
+
+Consulta/manutenção das permissões da tela.
+
+[Fonte](../../../apps/web/src/components/modals/ScreenPermissionsModal.tsx) · Exports: `ScreenPermissionsModal` · Responsável: **Web** · Escopo: **application**.
+
+Uso administrativo; a API continua validando quem pode consultar ou alterar concessões.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type PermissionGrant = {
+  code: string;
+  global: boolean;
+  stores: number[];
+};
+
+type UserPermissionsResponse = {
+  userId: number;
+  permissions: PermissionGrant[];
+};
+
+type Props = {
+  open: boolean;
+  title: string;
+  token: string | null;
+  currentUserId: number | null;
+  requiredPermissions: string[];
+  onClose: () => void;
+};
+
+type PermissionState = Record<number, Record<string, boolean>>;
+
+type StoreState = Record<number, Record<string, number[]>>;
+
+type ScreenPermissionEntry = PermissionCatalogEntry & { code: string };
+
+ScreenPermissionsModal({
+  open,
+  title,
+  token,
+  currentUserId,
+  requiredPermissions,
+  onClose,
+}: Props)
+```
+
+## WorkspaceDialog
+
+Dialog MUI para área de trabalho com título e conteúdo.
+
+[Fonte](../../../apps/web/src/components/modals/WorkspaceDialog.tsx) · Exports: `WorkspaceDialog` · Responsável: **Web** · Escopo: **shared**.
+
+É aberto enquanto montado. busy e nestedDialog impedem fechamento; forneça onClose e preserve o fluxo de diálogo aninhado.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+WorkspaceDialog({
+  title,
+  children,
+  onClose,
+  busy = false,
+  fullHeight = false,
+  nestedDialog = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  busy?: boolean;
+  fullHeight?: boolean;
+  nestedDialog?: boolean;
+})
+```
+
+### Área de trabalho
+
+Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+
+```tsx
+<WorkspaceDialog title="Exemplo" busy={salvando} onClose={fechar}><p>Conteúdo de demonstração</p></WorkspaceDialog>
+```
+
+## ColumnMultiSelectFilter
+
+Filtro de coluna por múltiplos valores.
+
+[Fonte](../../../apps/web/src/components/table/ColumnMultiSelectFilter.tsx) · Exports: `ColumnMultiSelectFilter` · Responsável: **Web** · Escopo: **shared**.
+
+Controle estado no dono da tabela e preserve a interpretação de seleção vazia.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type ColumnMultiSelectFilterOption = {
+  value: string | number;
+  label: string;
+  disabled?: boolean;
+};
+
+type ColumnMultiSelectFilterProps = {
+  options: ColumnMultiSelectFilterOption[];
+  selectedValues: Array<string | number>;
+  onChange: (values: Array<string | number>) => void;
+  label?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  searchable?: boolean;
+  maxHeight?: number;
+  menuWidth?: number;
+  align?: "left" | "right";
+  showSelectAll?: boolean;
+  triggerVariant?: "select" | "icon";
+};
+
+ColumnMultiSelectFilter({
+  options,
+  selectedValues,
+  onChange,
+  label,
+  placeholder = "Todos",
+  disabled = false,
+  className,
+  searchable,
+  maxHeight = 240,
+  menuWidth = 320,
+  align = "left",
+  showSelectAll = true,
+  triggerVariant = "select",
+}: ColumnMultiSelectFilterProps)
+```
+
+## ExportButtons
+
+Controles compartilhados de exportação.
+
+[Fonte](../../../apps/web/src/components/table/ExportButtons.tsx) · Exports: `ExportButtons` · Responsável: **Web** · Escopo: **shared**.
+
+Use handlers da exportação existente; não supor que a seleção virtual contém todas as linhas.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = {
+  onExcel?: () => void;
+  onPDF?: () => void;
+  disabled?: boolean;
+  excelDisabled?: boolean;
+  pdfDisabled?: boolean;
+  className?: string;
+  excelTitle?: string;
+  pdfTitle?: string;
+};
+
+ExportButtons({
+  onExcel,
+  onPDF,
+  disabled = false,
+  excelDisabled = false,
+  pdfDisabled = false,
+  className = "",
+  excelTitle = "Exportar Excel (.xlsx)",
+  pdfTitle = "Exportar PDF (.pdf)",
+}: Props)
+```
+
+## PaginationBar
+
+Controles de paginação da listagem.
+
+[Fonte](../../../apps/web/src/components/table/PaginationBar.tsx) · Exports: `PaginationBar` · Responsável: **Web** · Escopo: **shared**.
+
+Informe contadores coerentes com a fonte e limite de página.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props = {
+  total: number;
+  page: number;
+  pageSize: number;
+  loading?: boolean;
+
+  onPageChange: (nextPage: number) => void;
+  onPageSizeChange?: (nextSize: number) => void;
+
+  pageSizeOptions?: PageSizeOption[];
+  className?: string;
+};
+
+type PageSizeOption =
+  | number
+  | {
+      value: number;
+      label: string;
+    };
+
+PaginationBar({
+  total,
+  page,
+  pageSize,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 50, 100],
+  className,
+}: Props)
+```
+
+## SimpleTable
+
+Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e virtualização.
+
+[Fonte](../../../apps/web/src/components/table/SimpleTable.tsx) · Exports: `SimpleTable` · Responsável: **Web** · Escopo: **shared**.
+
+Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+export type Align = "left" | "center" | "right";
+
+export type SortDirection = "asc" | "desc";
+
+export type SortState = { key: string; direction: SortDirection };
+
+export type Column<T> = {
+  key: string;
+  header: React.ReactNode;
+  /** Independent header controls, outside the sorting target. */
+  headerAction?: React.ReactNode;
+  groupHeader?: React.ReactNode;
+  groupHeaderKey?: string;
+  groupHeaderClassName?: string;
+  field?: keyof T;
+  cell?: (row: T, rowIndex: number) => React.ReactNode;
+  align?: Align;
+  thClassName?: string;
+  tdClassName?: string | ((row: T, rowIndex: number) => string);
+  width?: string | number;
+  /** Pinned columns require a pixel width (160px by default). */
+  sticky?: "left";
+
+  /** ---- Ordenação ---- */
+  sortable?: boolean;
+  sortAccessor?: (row: T) => unknown;
+  sortCompare?: (a: unknown, b: unknown, dir: SortDirection) => number;
+
+  /** ---- Redimensionamento ---- */
+  resizable?: boolean;
+  minWidth?: number; // px
+  maxWidth?: number; // px
+
+  /** ---- Estouro de conteúdo ---- */
+  /** 'ellipsis' (default) => corta com … em uma linha; 'wrap' => quebra de linha */
+  overflow?: "ellipsis" | "wrap";
+
+  /** ---- popup no duplo clique ---- */
+  expandOnDblClick?: boolean;
+  fullFormatter?: (value: any, row: T, rowIndex: number) => string;
+  fullTitle?: (row: T, rowIndex: number) => string;
+};
+
+export type TableExportOptions<T> = {
+  /** Habilita exportação e escolhe quais botões mostrar */
+  enabled?: boolean; // default: false
+  excel?: boolean; // default: true se enabled
+  pdf?: boolean; // default: true se enabled
+  /** Nome base do arquivo (sem extensão) */
+  filename?: string; // default: "export"
+  /** Nome da planilha (Excel) */
+  sheetName?: string; // default: "Dados"
+  /** Cabeçalhos de override (para headers JSX complexos) */
+  headersOverride?: (string | undefined)[];
+  /** Normalizador de célula (para converter JSX/objetos) */
+  mapCell?: (
+    value: unknown,
+    row: T,
+    col: Column<T>,
+    rowIndex: number,
+  ) => string | number | null | undefined;
+  /** Opções específicas de PDF (orientação, margem, título, etc.) */
+  pdfOptions?: ExportPDFOptions<T>["pdf"];
+  /**
+   * Render customizado do toolbar. Recebe handlers prontos.
+   * Use para trocar os botões padrão pelo seu componente.
+   */
+  renderControls?: (ctx: {
+    onExcel: () => void;
+    onPDF: () => void;
+  }) => React.ReactNode;
+};
+
+export type TableFooterRow = {
+  cells: Record<string, React.ReactNode>;
+  sticky?: boolean;
+  rowClassName?: string;
+  cellClassName?: string;
+};
+
+export type VirtualRows<T> = {
+  count: number;
+  getRow: (index: number) => T | undefined;
+  estimateSize?: number;
+  overscan?: number;
+  onRangeChange?: (start: number, end: number) => void;
+  resetKey?: string;
+  /** Enable for wrapped/custom cells; fixed-height mode defaults to 40px. */
+  measureRows?: boolean;
+};
+
+type Props<T> = {
+  columns: Column<T>[];
+  data: T[];
+  loading?: boolean;
+  emptyMessage?: React.ReactNode;
+
+  wrapperClassName?: string;
+  tableClassName?: string;
+
+  headerWrapperClassName?: string;
+  headerRowClassName?: string;
+  headerCellClassName?: string;
+
+  bodyClassName?: string;
+  rowBaseClassName?: string;
+  cellBaseClassName?: string;
+
+  stickyHeader?: boolean;
+
+  getRowKey?: (row: T, idx: number) => React.Key;
+  onRowClick?: (row: T, idx: number) => void;
+  onRowDoubleClick?: (row: T, idx: number) => void;
+  onRowKeyDown?: (
+    row: T,
+    idx: number,
+    event: React.KeyboardEvent<HTMLTableRowElement>,
+  ) => void;
+  rowClassName?: (row: T, idx: number) => string;
+  rowTabIndex?: (row: T, idx: number) => number | undefined;
+  rowAriaSelected?: (row: T, idx: number) => boolean | undefined;
+
+  defaultSort?: SortState;
+  sortState?: SortState | null;
+  onSortChange?: (next: SortState | null) => void;
+  disableLocalSort?: boolean;
+  /** Optional local page, applied after sorting the complete bounded dataset. */
+  pagination?: { page: number; pageSize: number };
+  /** Supply a bounded-height wrapperClassName. Sorting is always remote. */
+  virtualRows?: VirtualRows<T>;
+  /** Virtualize the complete local dataset instead of paging; retain sorting and exports. */
+  virtualizeLocalRows?: Pick<VirtualRows<T>, "estimateSize" | "overscan" | "measureRows">;
+  /** Optional lightweight scroll restoration for callers that remount remote data. */
+  initialScrollTop?: number;
+  onScrollTopChange?: (scrollTop: number) => void;
+  scrollRestoreKey?: string | number;
+
+  onColumnResize?: (key: string, widthPx: number) => void;
+  columnWidths?: Record<string, number>;
+  /** Keep each pixel width; never redistribute it to fit the viewport. */
+  freeColumnWidths?: boolean;
+
+  footerRow?: TableFooterRow;
+
+  /** ===== Export integrado ===== */
+  exportOptions?: TableExportOptions<T>;
+};
+
+SimpleTable<T>({
+  columns,
+  data,
+  loading = false,
+  emptyMessage = "Sem resultados",
+
+  wrapperClassName,
+  tableClassName = `w-full text-left ${tableStyles.table}`,
+
+  headerWrapperClassName = tableStyles.header,
+  headerRowClassName,
+  headerCellClassName = tableStyles.headerCell,
+
+  bodyClassName,
+  rowBaseClassName = tableStyles.row,
+  cellBaseClassName,
+
+  stickyHeader = false,
+  getRowKey = (_r, i) => i,
+  onRowClick,
+  onRowDoubleClick,
+  onRowKeyDown,
+  rowClassName = tableRowAppearance,
+  rowTabIndex,
+  rowAriaSelected,
+
+  // sorting
+  defaultSort,
+  sortState,
+  onSortChange,
+  disableLocalSort = false,
+  pagination,
+  virtualRows,
+  virtualizeLocalRows,
+  initialScrollTop = 0,
+  onScrollTopChange,
+  scrollRestoreKey,
+
+  // resize
+  onColumnResize,
+  columnWidths,
+  freeColumnWidths = false,
+
+  footerRow,
+
+  // export
+  exportOptions,
+}: Props<T>)
+```
+
+### Dados sintéticos locais
+
+Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+
+```tsx
+<SimpleTable columns={[{ key: "name", header: "Nome", field: "name" }]} data={[{ id: 1, name: "Exemplo" }]} />
+```
+
+## TableCard
+
+Contêiner visual compartilhado para tabelas.
+
+[Fonte](../../../apps/web/src/components/table/TableCard.tsx) · Exports: `TableCard` · Responsável: **Web** · Escopo: **shared**.
+
+Use com SimpleTable e toolbar da feature para manter espaçamento e bordas.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+type Props<T> = {
+  data: T[];
+  columns: Column<T>[];
+  total: number;
+  page: number;
+  pageSize: number;
+  loading?: boolean;
+  error?: string | null;
+
+  onPageChange: (nextPage: number) => void;
+  onPageSizeChange?: (next: number) => void;
+
+  emptyMessage?: string;
+  tableClassName?: string;
+  className?: string;
+
+  // repasses opcionais do SimpleTable (se você usa em outras telas também)
+  stickyHeader?: boolean;
+  getRowKey?: (row: T, idx: number) => React.Key;
+  onRowDoubleClick?: (row: T, idx: number) => void;
+  rowClassName?: (row: T, idx: number) => string;
+};
+
+TableCard<T>({
+  data,
+  columns,
+  total,
+  page,
+  pageSize,
+  loading,
+  error,
+  onPageChange,
+  onPageSizeChange,
+  emptyMessage = "Nenhum registro encontrado.",
+  tableClassName,
+  className = "",
+  stickyHeader,
+  getRowKey,
+  onRowDoubleClick,
+  rowClassName,
+}: Props<T>)
+```
+
+## TableColumnFilterButton
+
+Acionador de filtro de cabeçalho de tabela.
+
+[Fonte](../../../apps/web/src/components/table/TableColumnFilterButton.tsx) · Exports: `TableColumnFilterButton` · Responsável: **Web** · Escopo: **shared**.
+
+Mantenha separado do alvo de ordenação e forneça rótulo compreensível.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+
+### Tipos e assinatura da fonte
+
+Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
+
+```tsx
+TableColumnFilterButton({
+  label,
+  active = false,
+  disabled = false,
+  expanded,
+  popup = "dialog",
+  onClick,
+}: {
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  expanded?: boolean;
+  popup?: "dialog" | "listbox";
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+})
+```
+
+## ExportToExcelButton
+
+Botão de exportação Excel do fluxo legado.
+
+[Fonte](../../../apps/web/src/components/table/exportTableToExcel/ExportToExcelButton.tsx) · Exports: `ExportToExcelButton` · Responsável: **Web** · Escopo: **shared**.
+
+Preserve consumidores existentes; em novas tabelas avalie primeiro ExportButtons e as opções do SimpleTable.
+
+Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+
+Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.

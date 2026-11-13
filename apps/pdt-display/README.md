@@ -4,7 +4,7 @@ Aplicativo Android TV/Google TV do monorepo PDT Connect. Vincula-se por código,
 mantém a credencial e a configuração do dispositivo e reproduz playlists,
 mídia e listagens de produtos com cache local.
 
-Consulte as [instruções do app](AGENTS.md) para contribuir e o [guia de releases](../../guides/pdt-display-releases.md)
+Consulte as [instruções do app](AGENTS.md) para contribuir e o [guia de releases](../../docs/operations/display-releases.md)
 para assinatura, publicação e atualização nas TVs.
 
 ## Requisitos locais

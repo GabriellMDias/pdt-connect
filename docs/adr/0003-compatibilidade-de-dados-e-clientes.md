@@ -16,4 +16,4 @@ Evoluir o PostgreSQL próprio com migrations incrementais, preservando o histór
 
 Mudanças em contratos ou persistência precisam prever coexistência de versões, reenvio, recuperação e dados criados antes da mudança. A validação deve exercitar as fronteiras afetadas em bancos descartáveis e aparelhos representativos conforme o risco.
 
-Detalhes operacionais ficam nos guias de cada área. [Arquitetura Mobile](../../guides/Mobile-Arquitetura-e-Operacao.md) · [PDT Display](../../apps/pdt-display/README.md) · [Backup e restauração](../../guides/backup-e-restauracao.md)
+Detalhes operacionais ficam nos guias de cada área. [Arquitetura Mobile](../applications/mobile/architecture.md) · [PDT Display](../../apps/pdt-display/README.md) · [Backup e restauração](../operations/backup-restore.md)

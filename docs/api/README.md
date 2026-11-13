@@ -1,0 +1,22 @@
+# Contratos da API
+
+A API NestJS atende sob `/api`. O Swagger interativo existente fica em `/api-docs`, protegido pela configuração `SWAGGER_USER`/`SWAGGER_PASSWORD` da instância. Não publicar credenciais ou desativar essa proteção para documentar endpoints.
+
+O [inventário gerado](../references/api/README.md) liga cada rota declarada ao controller, método, parâmetros, decorators de autorização e metadados Swagger. O [catálogo de DTOs](../references/api/dtos.md) apresenta tipos e validadores declarados em `*.dto.ts`. As referências são extraídas estaticamente e podem ser geradas sem banco ou servidor. Não são uma especificação OpenAPI completa nem um teste de autorização.
+
+## Evoluir um contrato
+
+- Preserve rotas, payloads, códigos de erro e compatibilidade com Web e versões instaladas dos dois clientes Android. Consulte a feature proprietária antes de mudar tipos ou obrigatoriedade de campos.
+- Coloque validação de entrada nos DTOs e autorização nos guards/serviços existentes, incluindo escopo de loja e identidade do dispositivo. O bootstrap usa `ValidationPipe` com `whitelist` e `transform`; tipos TypeScript isolados não validam JSON em runtime.
+- Use `ApiOperation`, `ApiResponse` e metadados dos DTOs para explicar o contrato quando disponíveis. Documente regras específicas no guia funcional e mantenha os testes HTTP/do serviço que as comprovam.
+- Não importe `AppModule` ou inicialize a aplicação para gerar documentação: hooks de bootstrap sincronizam metadados, registram jobs e acessam integrações. A geração atual lê arquivos e não executa providers.
+- Atualize as referências com `pnpm docs:generate` e valide com `pnpm docs:check`, `pnpm run build:api` e os testes da área. O inventário informa a cobertura de resumos Swagger para tornar a dívida visível.
+
+| Contrato | Guia canônico |
+| --- | --- |
+| Identidade e integrações internas | [Identidade](../integrations/identity.md) |
+| Login offline, dispositivo e sync Mobile | [Autenticação](../applications/mobile/device-authentication.md), [transmissão](../applications/mobile/background-transmission.md), [arquitetura Mobile](../applications/mobile/architecture.md) |
+| Relatórios e dashboards | [Report Builder](../features/report-builder.md), [Dashboard Builder](../features/dashboard-builder.md) |
+| Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
+| Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
+| Mídia, pareamento e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |

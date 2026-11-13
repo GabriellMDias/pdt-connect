@@ -1,0 +1,249 @@
+{
+  "tables": {
+    "main.product_images": {
+      "owner": "PDT Display",
+      "description": "Cache local de imagens por hash, caminho, tamanho e estado de validação.",
+      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "imghash": {
+          "description": "Hash de conteúdo usado para identificar e deduplicar a imagem.",
+          "classification": "RESTRICTED"
+        },
+        "local_path": {
+          "description": "Caminho do arquivo no armazenamento privado do dispositivo.",
+          "classification": "INTERNAL"
+        },
+        "size_bytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL"
+        },
+        "mime_type": {
+          "description": "Tipo MIME do arquivo ou artefato.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "validated_at": {
+          "description": "Instante da validação do conteúdo local contra o contrato/hash esperado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.product_items": {
+      "owner": "PDT Display",
+      "description": "Produtos de cada listagem/revisão, preços textuais, destaque e referência à imagem validada.",
+      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "revision": {
+          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "classification": "INTERNAL"
+        },
+        "listing_id": {
+          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "descricao_loja_virtual": {
+          "description": "Descrição comercial do produto para loja virtual, quando disponibilizada na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "descricao_completa": {
+          "description": "Descrição completa do produto recebida da origem.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "codigo_barras": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL"
+        },
+        "preco_normal": {
+          "description": "Preço da modalidade indicada, preservado como texto no snapshot para apresentação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "preco_oferta": {
+          "description": "Preço da modalidade indicada, preservado como texto no snapshot para apresentação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "preco_connect": {
+          "description": "Preço da modalidade indicada, preservado como texto no snapshot para apresentação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "em_oferta": {
+          "description": "Indica que o produto participa de uma oferta na origem.",
+          "classification": "INTERNAL"
+        },
+        "destaque": {
+          "description": "Indica produto em destaque na apresentação da listagem.",
+          "classification": "INTERNAL"
+        },
+        "possui_imagem": {
+          "description": "Indica disponibilidade de imagem no snapshot do produto.",
+          "classification": "INTERNAL"
+        },
+        "imghash": {
+          "description": "Hash de conteúdo usado para identificar e deduplicar a imagem.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "image_size_bytes": {
+          "description": "Tamanho esperado do arquivo da imagem em bytes.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "image_mime_type": {
+          "description": "Tipo MIME esperado para a imagem do produto.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "main.product_listings": {
+      "owner": "PDT Display",
+      "description": "Listagens de produtos pertencentes a uma revisão, com atribuição e ordem de exibição.",
+      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "classification": "INTERNAL",
+      "columns": {
+        "revision": {
+          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "classification": "INTERNAL"
+        },
+        "listing_id": {
+          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "classification": "INTERNAL"
+        },
+        "assignment_id": {
+          "description": "Atribuição da listagem ao Display que originou o snapshot local.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "store_description": {
+          "description": "Descrição da loja recebida no snapshot.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "store_name": {
+          "description": "Nome comercial da loja usado na apresentação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "position": {
+          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "listing_revision": {
+          "description": "Revisão da listagem usada para conferir consistência do snapshot.",
+          "classification": "INTERNAL"
+        },
+        "generated_at": {
+          "description": "Instante de geração do snapshot na origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.product_revisions": {
+      "owner": "PDT Display",
+      "description": "Revisões locais do catálogo de produtos. Staging só substitui a revisão ativa quando o snapshot está completo.",
+      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "classification": "INTERNAL",
+      "columns": {
+        "revision": {
+          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "generated_at": {
+          "description": "Instante de geração do snapshot na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "activated_at": {
+          "description": "Instante de ativação da revisão completa no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.product_sync_diagnostics": {
+      "owner": "PDT Display",
+      "description": "Estado singleton da sincronização de produtos: revisão pretendida, pendências e último erro.",
+      "lifecycle": "Criado pelo inicializador de produtos da TV. Snapshots são preparados em staging e ativados após validação; revisão anterior e arquivos órfãos seguem a limpeza do cache.",
+      "classification": "INTERNAL",
+      "columns": {
+        "singleton": {
+          "description": "Chave fixa que limita a tabela a uma única fotografia de diagnóstico.",
+          "classification": "INTERNAL"
+        },
+        "configured_revision": {
+          "description": "Revisão de produtos pretendida pela configuração recebida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "pending_image_downloads": {
+          "description": "Quantidade de imagens ainda pendentes de download/validação.",
+          "classification": "INTERNAL"
+        },
+        "pending_image_bytes": {
+          "description": "Quantidade de bytes esperada para as imagens pendentes.",
+          "classification": "INTERNAL"
+        },
+        "last_successful_sync_at": {
+          "description": "Instante da última sincronização de produtos concluída com sucesso.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "last_error_code": {
+          "description": "Código estável da última falha conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_message": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_at": {
+          "description": "Instante da última falha conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    }
+  }
+}

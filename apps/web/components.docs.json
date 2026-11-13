@@ -1,0 +1,570 @@
+{
+  "components": {
+    "apps/web/src/components/InfoHint.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Ajuda contextual curta junto a um campo ou título.",
+      "usage": "Use para explicar critérios sem substituir o rótulo principal.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "InfoHint"
+      ]
+    },
+    "apps/web/src/components/Layout.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Composição autenticada de navegação e área de conteúdo.",
+      "usage": "Monte na árvore de rotas existente; depende de sessão, notificações e roteamento.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "Layout"
+      ]
+    },
+    "apps/web/src/components/MenuSearch/GlobalMenuSearch.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Busca das entradas de navegação disponíveis ao usuário.",
+      "usage": "Reuse o catálogo autorizado de rotas; a busca não concede acesso à API.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "GlobalMenuSearch"
+      ]
+    },
+    "apps/web/src/components/PermissionGate.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Condiciona conteúdo à permissão do usuário.",
+      "usage": "Use para visibilidade da interface; mantenha a autorização efetiva no backend.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "PermissionGate"
+      ]
+    },
+    "apps/web/src/components/Sidebar/Sidebar.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Navegação lateral da aplicação com grupos e estado de abertura.",
+      "usage": "Mantenha ligada à estrutura de rotas e tema existentes.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "Sidebar"
+      ]
+    },
+    "apps/web/src/components/Sidebar/SidebarButton.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Botão visual da navegação lateral.",
+      "usage": "Componente interno do Sidebar; não usar como botão genérico de formulário.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "SidebarButton"
+      ]
+    },
+    "apps/web/src/components/Sidebar/SidebarItem.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Item recursivo da navegação, com indicação da rota ativa.",
+      "usage": "Preserve recursão, navegação por React Router e comportamento recolhido.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "SidebarItem"
+      ]
+    },
+    "apps/web/src/components/Tag.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Marcador visual compacto.",
+      "usage": "Use para classificação de informação; inclua texto compreensível além da cor.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "Tag"
+      ]
+    },
+    "apps/web/src/components/ThemeProviderWrapper.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Provedor de tema Material UI integrado à aplicação.",
+      "usage": "Monte no bootstrap existente; não crie tema paralelo nas features.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ThemeProviderWrapper"
+      ]
+    },
+    "apps/web/src/components/ThemeSwitch.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Controle de alternância do tema.",
+      "usage": "Reuse o provedor e a persistência existentes.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ThemeSwitch"
+      ]
+    },
+    "apps/web/src/components/crud/GridForm.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Composição de CRUD com lista, formulário, ações e exportação.",
+      "usage": "Use nos cadastros com fetchAll/createItem/updateItem/deleteItem; implemente permissões no domínio. Consulte o guia específico.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "GridForm"
+      ]
+    },
+    "apps/web/src/components/crud/primitives.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "IconButton, ConfirmDialog e EmptyState usados no GridForm.",
+      "usage": "Reaproveite dentro de CRUDs; ConfirmDialog tem contrato próprio, diferente de ConfirmModal.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "IconButton",
+        "ConfirmDialog",
+        "EmptyState"
+      ]
+    },
+    "apps/web/src/components/inputs/CostCenterMultiSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Seleção múltipla de centros de custo.",
+      "usage": "O export público atual se chama ConstCenterMultiSelect; preserve a grafia ao importar.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ConstCenterMultiSelect"
+      ]
+    },
+    "apps/web/src/components/inputs/DateRange.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Intervalo controlado de datas com integração opcional à URL.",
+      "usage": "Use as strings de data do contrato; revise chaves de URL e evite mudanças involuntárias do filtro.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DateRange"
+      ]
+    },
+    "apps/web/src/components/inputs/DefaultButton.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Botão HTML com variantes visuais e slots de ícone.",
+      "usage": "Encaminha atributos nativos; especifique type em formulários e disabled durante operações pendentes.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DefaultButton"
+      ],
+      "examples": [
+        {
+          "label": "Ação explícita",
+          "code": "<DefaultButton type=\"button\" variant=\"primary\" onClick={salvar} disabled={salvando}>Salvar</DefaultButton>"
+        }
+      ]
+    },
+    "apps/web/src/components/inputs/DefaultCheckbox.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Checkbox com identidade visual compartilhada.",
+      "usage": "Controle checked/onChange no formulário e forneça nome acessível.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DefaultCheckbox"
+      ]
+    },
+    "apps/web/src/components/inputs/DefaultInput.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Input HTML com rótulo e slots laterais.",
+      "usage": "Encaminha atributos nativos. A exibição de label não garante associação htmlFor/id; confira o nome acessível na tela.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DefaultInput"
+      ]
+    },
+    "apps/web/src/components/inputs/DefaultSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Select HTML com estilo compartilhado.",
+      "usage": "Use para opções locais simples; mantenha value e onChange controlados.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DefaultSelect"
+      ]
+    },
+    "apps/web/src/components/inputs/DefaultTextarea.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Área de texto com estilo compartilhado.",
+      "usage": "Encaminhe atributos nativos, limite e validação do campo conforme o DTO.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "DefaultTextarea"
+      ]
+    },
+    "apps/web/src/components/inputs/MonthYear.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Filtro de competência mensal.",
+      "usage": "Preserve o contrato de valor e a sincronização de URL quando habilitada; não tratar competência como timestamp UTC.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "MonthYear"
+      ]
+    },
+    "apps/web/src/components/inputs/MultiSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Seleção múltipla com busca.",
+      "usage": "Use valores estáveis das opções e trate seleção vazia no consumidor.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "MultiSelect"
+      ]
+    },
+    "apps/web/src/components/inputs/SingleDate.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Filtro de data YYYY-MM-DD.",
+      "usage": "A sincronização com URL é habilitada por padrão. Precisa do Router; confira date e chaves legadas. A prop key sofre a semântica reservada do React; não depender dela como prop comum.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "SingleDate"
+      ]
+    },
+    "apps/web/src/components/inputs/StoreMultiSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Seleção de várias lojas no contexto autorizado.",
+      "usage": "Reutilize o carregamento e o escopo de lojas do componente; a API revalida o acesso.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "StoreMultiSelect"
+      ]
+    },
+    "apps/web/src/components/inputs/StoreSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Seleção de uma loja no contexto autorizado.",
+      "usage": "Mantenha a seleção coerente com os demais filtros da tela.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "StoreSelect"
+      ]
+    },
+    "apps/web/src/components/inputs/TimezoneSelect.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Seleção de fuso horário.",
+      "usage": "Use o identificador de fuso esperado pelo serviço e não substitua por deslocamento UTC fixo.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "TimezoneSelect"
+      ]
+    },
+    "apps/web/src/components/loading/ContentLoader.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Indicador de carregamento dentro do conteúdo.",
+      "usage": "Use em consultas locais à região da tela, preservando o contexto de navegação.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ContentLoader"
+      ]
+    },
+    "apps/web/src/components/loading/FullscreenLoader.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Indicador de carregamento que ocupa a tela.",
+      "usage": "Reserve para transições que impedem uso do conteúdo completo.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "FullscreenLoader"
+      ]
+    },
+    "apps/web/src/components/lookup/CodeDescriptionLookup.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Lookup por código e descrição com opções locais.",
+      "usage": "Use quando o conjunto já está carregado; valor selecionado e texto digitado não são a mesma coisa.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "CodeDescriptionLookup"
+      ]
+    },
+    "apps/web/src/components/lookup/LookupSearchModal.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Janela de busca e seleção usada pelos lookups.",
+      "usage": "Composição interna; forneça opções e confirme a seleção no componente dono do campo.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "LookupSearchModal"
+      ]
+    },
+    "apps/web/src/components/lookup/RemoteCodeDescriptionLookup.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Lookup por código e descrição com pesquisa assíncrona.",
+      "usage": "Passe searchOptions do cliente da feature; trate falhas/escopo no serviço e mantenha value/onChange controlados.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "RemoteCodeDescriptionLookup"
+      ]
+    },
+    "apps/web/src/components/modals/ChangePasswordModal.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Fluxo autenticado de alteração de senha.",
+      "usage": "Use o endpoint e tratamento de sessão existentes; nunca registrar conteúdo dos campos.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ChangePasswordModal"
+      ]
+    },
+    "apps/web/src/components/modals/ConfirmModal.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Confirmação reutilizável de ações.",
+      "usage": "O consumidor decide a ação, o estado pendente e a mensagem; não inicia operação apenas ao abrir.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ConfirmModal"
+      ]
+    },
+    "apps/web/src/components/modals/NotificationDetailsModal.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Detalhamento de uma notificação do usuário.",
+      "usage": "Preserve leitura, navegação e tratamento de conteúdo do domínio de notificações.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "NotificationDetailsModal"
+      ]
+    },
+    "apps/web/src/components/modals/ScreenPermissionsModal.tsx": {
+      "owner": "Web",
+      "scope": "application",
+      "summary": "Consulta/manutenção das permissões da tela.",
+      "usage": "Uso administrativo; a API continua validando quem pode consultar ou alterar concessões.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ScreenPermissionsModal"
+      ]
+    },
+    "apps/web/src/components/modals/WorkspaceDialog.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Dialog MUI para área de trabalho com título e conteúdo.",
+      "usage": "É aberto enquanto montado. busy e nestedDialog impedem fechamento; forneça onClose e preserve o fluxo de diálogo aninhado.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "WorkspaceDialog"
+      ],
+      "examples": [
+        {
+          "label": "Área de trabalho",
+          "code": "<WorkspaceDialog title=\"Exemplo\" busy={salvando} onClose={fechar}><p>Conteúdo de demonstração</p></WorkspaceDialog>"
+        }
+      ]
+    },
+    "apps/web/src/components/table/ColumnMultiSelectFilter.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Filtro de coluna por múltiplos valores.",
+      "usage": "Controle estado no dono da tabela e preserve a interpretação de seleção vazia.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ColumnMultiSelectFilter"
+      ]
+    },
+    "apps/web/src/components/table/ExportButtons.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Controles compartilhados de exportação.",
+      "usage": "Use handlers da exportação existente; não supor que a seleção virtual contém todas as linhas.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ExportButtons"
+      ]
+    },
+    "apps/web/src/components/table/PaginationBar.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Controles de paginação da listagem.",
+      "usage": "Informe contadores coerentes com a fonte e limite de página.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "PaginationBar"
+      ]
+    },
+    "apps/web/src/components/table/SimpleTable.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e virtualização.",
+      "usage": "Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "SimpleTable"
+      ],
+      "examples": [
+        {
+          "label": "Dados sintéticos locais",
+          "code": "<SimpleTable columns={[{ key: \"name\", header: \"Nome\", field: \"name\" }]} data={[{ id: 1, name: \"Exemplo\" }]} />"
+        }
+      ]
+    },
+    "apps/web/src/components/table/TableCard.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Contêiner visual compartilhado para tabelas.",
+      "usage": "Use com SimpleTable e toolbar da feature para manter espaçamento e bordas.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "TableCard"
+      ]
+    },
+    "apps/web/src/components/table/TableColumnFilterButton.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Acionador de filtro de cabeçalho de tabela.",
+      "usage": "Mantenha separado do alvo de ordenação e forneça rótulo compreensível.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "TableColumnFilterButton"
+      ]
+    },
+    "apps/web/src/components/table/exportTableToExcel/ExportToExcelButton.tsx": {
+      "owner": "Web",
+      "scope": "shared",
+      "summary": "Botão de exportação Excel do fluxo legado.",
+      "usage": "Preserve consumidores existentes; em novas tabelas avalie primeiro ExportButtons e as opções do SimpleTable.",
+      "states": [
+        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+      ],
+      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "exports": [
+        "ExportToExcelButton"
+      ]
+    }
+  }
+}

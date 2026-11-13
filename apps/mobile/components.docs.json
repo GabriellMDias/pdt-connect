@@ -1,0 +1,419 @@
+{
+  "components": {
+    "apps/mobile/src/components/ui/Badge.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Marcador semântico com tokens do tema.",
+      "usage": "Use texto e variante para estados, sem depender apenas da cor.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Badge"
+      ]
+    },
+    "apps/mobile/src/components/ui/Button.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Ação por toque com variantes, tamanhos, slots e loading.",
+      "usage": "Use loading para operação pendente e onPress do fluxo existente; segue PressableProps.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Button"
+      ],
+      "examples": [
+        {
+          "label": "Ação operacional",
+          "code": "<Button label=\"Confirmar\" loading={salvando} onPress={confirmar} />"
+        }
+      ]
+    },
+    "apps/mobile/src/components/ui/Card.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Contêiner visual de conteúdo com tokens do tema.",
+      "usage": "Reaproveite para agrupamentos; conteúdo e ações ficam com a tela.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Card"
+      ]
+    },
+    "apps/mobile/src/components/ui/Input.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "TextInput com ref, slots e mensagens de ajuda/erro.",
+      "usage": "Preserve teclado, ref e atributos nativos; label visual não substitui nome acessível.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Input"
+      ]
+    },
+    "apps/mobile/src/components/ui/Screen.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Contêiner de tela com layout e tema compartilhados.",
+      "usage": "Use para compor telas, respeitando tratamento de insets/rolagem já presente na feature.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Screen"
+      ]
+    },
+    "apps/mobile/src/components/ui/Select.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Seletor com modal, busca opcional e lista de opções.",
+      "usage": "Controlado por value/onChange; use hostVisible em diálogos e valores estáveis das opções.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Select"
+      ],
+      "examples": [
+        {
+          "label": "Seleção controlada",
+          "code": "<Select label=\"Loja\" options={[{ value: 1, label: \"Loja exemplo\" }]} value={loja} onChange={setLoja} />"
+        }
+      ]
+    },
+    "apps/mobile/src/features/shared/components/feature-screen-layout.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Composição compartilhada das telas operacionais.",
+      "usage": "Reuse cabeçalho, conteúdo e tratamento de teclado da implementação.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "FeatureScreenLayout"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/operational-entry-card-shell.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Estrutura de cartão de lançamento operacional.",
+      "usage": "O conteúdo e as regras do lançamento pertencem à rotina consumidora.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "OperationalEntryCardShell"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/operational-fab.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Ação flutuante de inclusão nas rotinas operacionais.",
+      "usage": "Mantenha posição, estado desabilitado e nome da ação consistentes no coletor.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "OperationalFab"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/operational-modal-shell.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Estrutura modal das operações do coletor.",
+      "usage": "Preserve cabeçalho, fechamento e acomodação do conteúdo/teclado.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "OperationalModalShell"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/operational-select-modal.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Modal de seleção com confirmação explícita.",
+      "usage": "Passe visible/value/options/onChange/onClose/onConfirm; a seleção intermediária não confirma a operação.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "OperationalSelectModal"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/swipe-delete-card.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Cartão com gesto de remoção de lançamento.",
+      "usage": "O consumidor confirma/aplica a remoção. Testar gesto no aparelho e alternativa acessível na tela.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "SwipeDeleteCard"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/transmission-header.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Cabeçalho de acompanhamento da transmissão operacional.",
+      "usage": "Use os contadores e ações do coordenador persistente; não derive sucesso apenas de conectividade.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "TransmissionHeader"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/transmission-status-badge.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Badge de estado de transmissão.",
+      "usage": "Mapeie o estado real do lançamento/job e preserve mensagens compreensíveis.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "TransmissionStatusBadge"
+      ]
+    },
+    "apps/mobile/src/features/shared/operational-entry/components/transmission-status-chip.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Chip compacto do estado de transmissão.",
+      "usage": "Reuse o estado persistido do domínio e mantenha distinção entre pendente, enviado e falha.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "TransmissionStatusChip"
+      ]
+    },
+    "apps/mobile/src/features/shared/products/components/product-barcode-scanner-screen.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Tela compartilhada de leitura de código de barras.",
+      "usage": "Preserve permissão de câmera, prevenção de leitura repetida e retorno ao fluxo chamador.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ProductBarcodeScannerScreen"
+      ]
+    },
+    "apps/mobile/src/features/shared/products/components/product-lookup-field.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Pesquisa e seleção operacional de produto.",
+      "usage": "Reuse catálogo/repositórios e contexto da loja; mantenha scanner e digitação no mesmo contrato.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ProductLookupField"
+      ]
+    },
+    "apps/mobile/src/features/shared/quantity-input/quantity-input.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Entrada de quantidade com regras operacionais compartilhadas.",
+      "usage": "Preserve escala decimal, conversão e callbacks; não trocar por TextInput sem revisar a rotina.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "QuantityInput"
+      ]
+    },
+    "apps/mobile/src/features/shared/stock-movement/components/movement-list-item.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Apresentação de um movimento de estoque.",
+      "usage": "Mostre os valores e ações do lançamento; regras de criação/estorno ficam no domínio.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "MovementListItem"
+      ]
+    },
+    "apps/mobile/src/features/shared/stock-movement/components/movement-metric-field.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Métrica compacta do movimento operacional.",
+      "usage": "Use rótulo e unidade do domínio, com tokens de tema.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "MovementMetricField"
+      ]
+    },
+    "apps/mobile/src/features/shared/stock-movement/components/movement-reason-modal.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Seleção do motivo do movimento.",
+      "usage": "Use motivos sincronizados da rotina, sem misturar quebra, perda, troca e consumo.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "MovementReasonModal"
+      ]
+    },
+    "apps/mobile/src/features/shared/stock-movement/components/movement-type-toggle.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "shared",
+      "summary": "Alternância de inclusão/remoção do movimento.",
+      "usage": "Preserve os valores do contrato e as permissões da rotina.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "MovementTypeToggle"
+      ]
+    },
+    "apps/mobile/components/external-link.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Link externo herdado do scaffold Expo.",
+      "usage": "Mantido por compatibilidade; abre navegador no nativo. Para novos fluxos use a navegação efetiva da feature.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ExternalLink"
+      ]
+    },
+    "apps/mobile/components/haptic-tab.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Tab com feedback tátil herdada do scaffold.",
+      "usage": "Uso do scaffold; não representa o padrão atual das telas operacionais.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "HapticTab"
+      ]
+    },
+    "apps/mobile/components/hello-wave.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Animação ilustrativa herdada do scaffold.",
+      "usage": "Não usar como componente de negócio; permanece enquanto houver consumidor.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "HelloWave"
+      ]
+    },
+    "apps/mobile/components/parallax-scroll-view.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Scroll ilustrativo com paralaxe herdado do scaffold.",
+      "usage": "Não é a estrutura canônica dos formulários operacionais.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ParallaxScrollView"
+      ]
+    },
+    "apps/mobile/components/themed-text.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Texto com tema herdado do scaffold.",
+      "usage": "Preferir tokens/provedor em src/theme para novas telas operacionais; não remover sem buscar consumidores.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ThemedText"
+      ]
+    },
+    "apps/mobile/components/themed-view.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "View com tema herdada do scaffold.",
+      "usage": "Mesma ressalva de ThemedText; coexistência não autoriza uma migração visual automática.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "ThemedView"
+      ]
+    },
+    "apps/mobile/components/ui/collapsible.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Grupo expansível herdado do scaffold.",
+      "usage": "Verifique consumidor, foco e indicação de expansão antes de reutilizar.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "Collapsible"
+      ]
+    },
+    "apps/mobile/components/ui/icon-symbol.ios.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Implementação iOS do ícone do scaffold.",
+      "usage": "Arquivo selecionado pela plataforma; manter paridade com o fallback quando houver consumidor.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "IconSymbol"
+      ]
+    },
+    "apps/mobile/components/ui/icon-symbol.tsx": {
+      "owner": "PDT Mobile",
+      "scope": "legacy-scaffold",
+      "summary": "Fallback de ícone do scaffold.",
+      "usage": "Não confundir com o sistema de ícones das rotinas operacionais.",
+      "states": [
+        "Revisar conteúdo vazio, teclado, toque e estado desabilitado/carregando quando oferecido pelo contrato."
+      ],
+      "accessibility": "Testar rótulos e foco com leitor de tela no aparelho. Controles base repassam atributos nativos; tamanhos e contraste seguem src/theme. Nenhuma certificação é inferida pela documentação.",
+      "exports": [
+        "IconSymbol"
+      ]
+    }
+  }
+}

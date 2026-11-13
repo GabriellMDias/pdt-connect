@@ -10,15 +10,15 @@
 | PDT Display | [`App.tsx`](../apps/pdt-display/App.tsx) usa Expo com React Native TV. A TV vincula-se por código, autentica-se como dispositivo e consome configuração, mídia, preços e atualizações pela API. [`src/`](../apps/pdt-display/src) mantém conexão, cache, player e atualização. O app tem configuração, lockfile e módulos nativos próprios. |
 | Infraestrutura | [`api.Dockerfile`](../infra/docker/api.Dockerfile) usa Node 20 e inclui o build Web na imagem da API. [`docker-compose.yml`](../infra/docker/docker-compose.yml) executa API e PostgreSQL 16, com persistência do banco e dos arquivos e montagem da chave de backup. A imagem aplica migrations e seed antes de iniciar a API. |
 
-Os clientes se integram pelos contratos HTTP da API. Para distribuição, Mobile e Display têm APKs próprias e seguem os [guias de release](../guides/README.md#operação-e-releases). A administração e a publicação de APKs usam a Web e a API.
+Os clientes se integram pelos contratos HTTP da API. Para distribuição, Mobile e Display têm APKs próprias e seguem os [guias de release](catalog.md#operação-e-releases). A administração e a publicação de APKs usam a Web e a API.
 
 ## Dados e integrações
 
 - O PostgreSQL do PDT Connect, acessado pelo Prisma via `DATABASE_URL`, guarda a configuração e os dados próprios da aplicação. Alterações físicas seguem [schema e migrations](../apps/api/prisma). Os [seeds](../apps/api/prisma/seed) também são parte do comportamento de inicialização da imagem.
-- O VRMaster é uma integração PostgreSQL externa. Os fluxos operacionais autorizados já gravam nele pelos serviços existentes. Confirme o destino e o escopo antes de editar esses fluxos. Reports, Dashboards e introspecção têm requisitos de leitura e limites documentados nos [guias de dados](../guides/README.md#dados-e-integrações).
-- Sankhya e IA-MNS entram pelos módulos de integração da API. Preserve os contratos e a separação entre as credenciais dos consumidores e as de usuário ou dispositivo. Consulte o [contrato de identidade](../guides/integration-identity.md).
+- O VRMaster é uma integração PostgreSQL externa. Os fluxos operacionais autorizados já gravam nele pelos serviços existentes. Confirme o destino e o escopo antes de editar esses fluxos. Reports, Dashboards e introspecção têm requisitos de leitura e limites documentados nos [guias de dados](catalog.md#dados-e-integrações).
+- Sankhya e IA-MNS entram pelos módulos de integração da API. Preserve os contratos e a separação entre as credenciais dos consumidores e as de usuário ou dispositivo. Consulte o [contrato de identidade](integrations/identity.md).
 - O SQLite do Mobile sustenta a operação offline, inclusive lançamentos pendentes. O armazenamento local do Display preserva a reprodução e a última configuração válida durante indisponibilidades. Considere clientes em versões diferentes, credenciais revogadas e reenvio após falhas ao evoluir os contratos.
-- O [Dicionário de Dados](../guides/data-dictionary.md) combina metadados de origem com curadoria persistida para uso no produto. O [guia de armazenamento](../guides/armazenamento-de-arquivos.md) e o [guia de backup](../guides/backup-e-restauracao.md) definem o tratamento dos arquivos e o alcance da recuperação.
+- O [Dicionário de Dados](database/data-dictionary.md) combina metadados de origem com curadoria persistida para uso no produto. O [guia de armazenamento](operations/storage.md) e o [guia de backup](operations/backup-restore.md) definem o tratamento dos arquivos e o alcance da recuperação.
 
 ## Princípios para mudanças
 

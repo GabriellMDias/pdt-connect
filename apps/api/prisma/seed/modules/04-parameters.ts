@@ -344,7 +344,7 @@ export default async function seedParameters() {
     "false",
   );
 
-  // Parametros IA-MNS (guides/integration-identity.md)
+  // Parametros IA-MNS (docs/integrations/identity.md)
   await defParameter(
     "IA_MNS_URL",
     "Endereço do IA-MNS (origem HTTPS, sem caminho nem barra final)",

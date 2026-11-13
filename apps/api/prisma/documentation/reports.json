@@ -1,0 +1,431 @@
+{
+  "tables": {
+    "public.Report": {
+      "owner": "API e Web de Relatórios",
+      "description": "Identidade estável do relatório, controle de acesso e ponteiros para versões rascunho/publicada.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "dataSource": {
+          "description": "Fonte de consulta selecionada para o relatório, dashboard ou componente.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "controlAccess": {
+          "description": "Habilita exigência de permissão específica para acessar a publicação.",
+          "classification": "INTERNAL"
+        },
+        "permissionCode": {
+          "description": "Código funcional exigido para acesso ao recurso.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "draftVersionId": {
+          "description": "Versão atualmente editável do relatório.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhuma versão rascunho associada ao relatório."
+        },
+        "publishedVersionId": {
+          "description": "Versão vigente disponibilizada para execução pelos consumidores.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Nenhuma versão publicada associada ao relatório."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportEmailDelivery": {
+      "owner": "API e Web de Relatórios",
+      "description": "Tentativa de entrega de relatório por e-mail, com chave de idempotência, destinatários resolvidos e resultado.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "scheduleId": {
+          "description": "Agenda de envio à qual pertence o destinatário ou entrega.",
+          "classification": "INTERNAL"
+        },
+        "codeJobRunId": {
+          "description": "Execução da ação de código que originou o processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "reportVersionId": {
+          "description": "Versão exata do relatório usada na execução ou entrega.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "reportExecutionId": {
+          "description": "Execução do relatório que produziu a saída da entrega.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "idempotencyKey": {
+          "description": "Chave que impede repetir a mesma entrega lógica em retries.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "errorCategory": {
+          "description": "Categoria da falha usada na decisão de retry e diagnóstico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "errorMessage": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "attemptCount": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        },
+        "resolvedParameters": {
+          "description": "Parâmetros efetivamente resolvidos para a execução agendada.",
+          "classification": "RESTRICTED"
+        },
+        "recipientUserIds": {
+          "description": "IDs dos usuários destinatários resolvidos no momento do envio.",
+          "classification": "PERSONAL"
+        },
+        "recipientEmails": {
+          "description": "Endereços de e-mail resolvidos no momento do envio; dados pessoais.",
+          "classification": "RESTRICTED"
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportEmailSchedule": {
+      "owner": "API e Web de Relatórios",
+      "description": "Agenda de envio de relatório vinculada ao CodeJob, parâmetros, formato e modelos de assunto/corpo.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "codeJobId": {
+          "description": "Ação/job ao qual pertence a configuração ou execução; consulte o tipo e a relação física.",
+          "classification": "INTERNAL"
+        },
+        "reportId": {
+          "description": "Identidade estável do relatório, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "format": {
+          "description": "Formato de apresentação ou exportação configurado.",
+          "classification": "INTERNAL"
+        },
+        "parameterValues": {
+          "description": "Valores configurados para os parâmetros do relatório agendado.",
+          "classification": "INTERNAL"
+        },
+        "subjectTemplate": {
+          "description": "Modelo do assunto da mensagem de e-mail.",
+          "classification": "INTERNAL"
+        },
+        "bodyTemplate": {
+          "description": "Modelo do corpo da mensagem de e-mail.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportEmailScheduleRecipient": {
+      "owner": "API e Web de Relatórios",
+      "description": "Usuário destinatário configurado para uma agenda de envio.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "INTERNAL",
+      "columns": {
+        "scheduleId": {
+          "description": "Agenda de envio à qual pertence o destinatário ou entrega.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportExecution": {
+      "owner": "API e Web de Relatórios",
+      "description": "Registro da execução de relatório, parâmetros resolvidos, resultado e erro; não guarda o arquivo exportado.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "reportId": {
+          "description": "Identidade estável do relatório, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "reportVersionId": {
+          "description": "Versão exata do relatório usada na execução ou entrega.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "source": {
+          "description": "Origem dos dados, da configuração ou do disparo; valores pertencem ao domínio da tabela.",
+          "classification": "INTERNAL"
+        },
+        "parameters": {
+          "description": "Contrato ou valores de parâmetros do recurso/execução; revisar dados sensíveis antes de compartilhar.",
+          "classification": "RESTRICTED"
+        },
+        "outputType": {
+          "description": "Tipo de saída solicitado na execução do relatório.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "startedAt": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finishedAt": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "durationMs": {
+          "description": "Duração do processamento em milissegundos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "rowCount": {
+          "description": "Quantidade de linhas retornadas ou processadas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "errorCode": {
+          "description": "Código estável da falha para tratamento e diagnóstico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "errorMessage": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportLauncher": {
+      "owner": "API e Web de Relatórios",
+      "description": "Atalho de menu para relatório, ordem, ícone e valores predefinidos de parâmetros.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "launcherKey": {
+          "description": "Chave estável do atalho de relatório no menu.",
+          "classification": "INTERNAL"
+        },
+        "reportId": {
+          "description": "Identidade estável do relatório, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "parentMenuKey": {
+          "description": "Chave da seção pai do atalho ou agrupamento do menu.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "iconKey": {
+          "description": "Identificador do ícone previsto pelo catálogo da interface.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sortOrder": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "parameterPreset": {
+          "description": "Valores predefinidos dos parâmetros usados ao abrir o atalho.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "keywords": {
+          "description": "Palavras auxiliares para localizar o atalho na busca.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ReportVersion": {
+      "owner": "API e Web de Relatórios",
+      "description": "Versão do relatório com SQL, parâmetros e layout declarativo; a publicação fixa o contrato executado.",
+      "lifecycle": "Mantido pelo Report Builder e pelos executores de relatório. Preservar versões publicadas, referências e trilhas das execuções; não há TTL geral de histórico definido.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "reportId": {
+          "description": "Identidade estável do relatório, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "version": {
+          "description": "Número da versão funcional do recurso.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "schemaVersion": {
+          "description": "Versão do formato do documento, evento ou layout serializado.",
+          "classification": "INTERNAL"
+        },
+        "revision": {
+          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "classification": "INTERNAL"
+        },
+        "sqlText": {
+          "description": "Consulta ou script SQL configurado; pode revelar estrutura de integração e exige acesso restrito.",
+          "classification": "RESTRICTED"
+        },
+        "pageConfig": {
+          "description": "Configuração declarativa de página e impressão do relatório.",
+          "classification": "INTERNAL"
+        },
+        "layout": {
+          "description": "Árvore declarativa de elementos e posições do relatório.",
+          "classification": "INTERNAL"
+        },
+        "parameters": {
+          "description": "Contrato ou valores de parâmetros do recurso/execução; revisar dados sensíveis antes de compartilhar.",
+          "classification": "RESTRICTED"
+        },
+        "fields": {
+          "description": "Definições de campos disponibilizados pelo componente ou relatório.",
+          "classification": "INTERNAL"
+        },
+        "variables": {
+          "description": "Definições de variáveis e agregações do relatório.",
+          "classification": "INTERNAL"
+        },
+        "groups": {
+          "description": "Definições de agrupamento e respectivas bandas do relatório.",
+          "classification": "INTERNAL"
+        },
+        "checksum": {
+          "description": "Resumo criptográfico usado para detectar alteração de conteúdo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "publishedAt": {
+          "description": "Instante de publicação do recurso ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    }
+  }
+}

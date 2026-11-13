@@ -1,0 +1,75 @@
+# Rotas e contratos declarados da API
+
+> Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
+
+Inventário estático: **63 controllers**, **362 rotas declaradas**, **196 classes DTO** em arquivos `*.dto.ts`. **69 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+
+A geração lê AST TypeScript e nunca importa AppModule, inicializa providers, abre portas ou conecta a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é um documento OpenAPI: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
+
+| Controller | Rotas |
+| --- | ---: |
+| [ConsumoController](ConsumoController.md) | 4 |
+| [ControleQuebrasController](ControleQuebrasController.md) | 1 |
+| [CostCenterComparativeController](CostCenterComparativeController.md) | 1 |
+| [CostCentersController](CostCentersController.md) | 13 |
+| [CurvaAbcController](CurvaAbcController.md) | 1 |
+| [DepartmentsController](DepartmentsController.md) | 6 |
+| [DailyResultConfigController](DailyResultConfigController.md) | 6 |
+| [DailyResultConsolidationController](DailyResultConsolidationController.md) | 2 |
+| [DailyResultEditValuesController](DailyResultEditValuesController.md) | 2 |
+| [DreController](DreController.md) | 14 |
+| [MonthlyResultConsolidationsController](MonthlyResultConsolidationsController.md) | 2 |
+| [ResultLinesController](ResultLinesController.md) | 2 |
+| [ExpensesController](ExpensesController.md) | 10 |
+| [OkrCompradoresController](OkrCompradoresController.md) | 10 |
+| [RupturaController](RupturaController.md) | 1 |
+| [VendaDiaDController](VendaDiaDController.md) | 1 |
+| [VendaDiariaCentroCustoController](VendaDiariaCentroCustoController.md) | 1 |
+| [AnalysisController](AnalysisController.md) | 9 |
+| [SpedAnalysisGroupsController](SpedAnalysisGroupsController.md) | 6 |
+| [SpedRulesController](SpedRulesController.md) | 20 |
+| [AppController](AppController.md) | 0 |
+| [AuthController](AuthController.md) | 2 |
+| [IntegrationController](IntegrationController.md) | 5 |
+| [CodeJobsController](CodeJobsController.md) | 16 |
+| [ReportEmailSchedulesController](ReportEmailSchedulesController.md) | 12 |
+| [DbScriptsController](DbScriptsController.md) | 9 |
+| [ParametersController](ParametersController.md) | 3 |
+| [PermissionsController](PermissionsController.md) | 3 |
+| [StoresController](StoresController.md) | 7 |
+| [AccountController](AccountController.md) | 2 |
+| [UsersController](UsersController.md) | 7 |
+| [DashboardController](DashboardController.md) | 19 |
+| [DashboardRuntimeController](DashboardRuntimeController.md) | 9 |
+| [DataDictionaryController](DataDictionaryController.md) | 14 |
+| [DisplayMediaController](DisplayMediaController.md) | 12 |
+| [DisplayProductListingController](DisplayProductListingController.md) | 12 |
+| [DisplayAdminController](DisplayAdminController.md) | 8 |
+| [DisplayContentController](DisplayContentController.md) | 3 |
+| [DisplayPlaylistController](DisplayPlaylistController.md) | 6 |
+| [DisplayProductListingAssignmentController](DisplayProductListingAssignmentController.md) | 6 |
+| [DisplayController](DisplayController.md) | 6 |
+| [EmailTestController](EmailTestController.md) | 1 |
+| [FinanceiroFluxoMensalController](FinanceiroFluxoMensalController.md) | 1 |
+| [TopController](TopController.md) | 10 |
+| [IaMnsController](IaMnsController.md) | 1 |
+| [LauncherMenuController](LauncherMenuController.md) | 4 |
+| [DeviceSyncController](DeviceSyncController.md) | 5 |
+| [MobileDeviceAdminController](MobileDeviceAdminController.md) | 7 |
+| [MobileDeviceController](MobileDeviceController.md) | 5 |
+| [MobileSyncAdminController](MobileSyncAdminController.md) | 2 |
+| [MobileSyncController](MobileSyncController.md) | 2 |
+| [DisplayUpdatesAdminController](DisplayUpdatesAdminController.md) | 5 |
+| [DisplayUpdatesPublicController](DisplayUpdatesPublicController.md) | 3 |
+| [MobileUpdatesAdminController](MobileUpdatesAdminController.md) | 4 |
+| [MobileUpdatesPublicController](MobileUpdatesPublicController.md) | 2 |
+| [NotificationsController](NotificationsController.md) | 5 |
+| [ReportBuilderController](ReportBuilderController.md) | 15 |
+| [ReportLauncherAdminController](ReportLauncherAdminController.md) | 4 |
+| [ReportLaunchersController](ReportLaunchersController.md) | 1 |
+| [ReportRuntimeController](ReportRuntimeController.md) | 4 |
+| [SnkApiController](SnkApiController.md) | 1 |
+| [StorageFilesController](StorageFilesController.md) | 6 |
+| [StorageController](StorageController.md) | 1 |
+
+[DTOs e validações declaradas](dtos.md) · [Uso, segurança e manutenção dos contratos](../../api/README.md)

@@ -23,11 +23,11 @@ Ao reutilizar um projeto Android gerado com a instalação anterior, arquive ou 
 
 A imagem usa o lockfile da raiz e instala as dependências da API e da Web antes do build. A inicialização continua aplicando migrations e seed antes de iniciar a API.
 
-O [Compose](../infra/docker/docker-compose.yml) usa o `.env` da raiz e conecta a API ao PostgreSQL do próprio Compose. Prepare o diretório persistente `storage/pdt-connect` e configure `BACKUP_KEY_HOST_PATH` com o caminho absoluto da chave fora do repositório. Em instalação existente, confira e migre os arquivos conforme os guias antes de trocar os mounts. [Armazenamento](../guides/armazenamento-de-arquivos.md) · [Backup e restauração](../guides/backup-e-restauracao.md)
+O [Compose](../infra/docker/docker-compose.yml) usa o `.env` da raiz e conecta a API ao PostgreSQL do próprio Compose. Prepare o diretório persistente `storage/pdt-connect` e configure `BACKUP_KEY_HOST_PATH` com o caminho absoluto da chave fora do repositório. Em instalação existente, confira e migre os arquivos conforme os guias antes de trocar os mounts. [Armazenamento](operations/storage.md) · [Backup e restauração](operations/backup-restore.md)
 
 Execute os scripts a partir da raiz. `pnpm run docker:up` sobe os serviços, `pnpm run docker:up:build` reconstrói a imagem ao subir e `pnpm run docker:down` para os serviços. O script `docker:down:volumes` também remove o volume de dados PostgreSQL do projeto Compose. Use-o somente para descartar uma instância de teste.
 
-As versões do monorepo e os builds Android seguem o [guia de versionamento](../guides/versionamento.md). A publicação usa os [procedimentos existentes](../guides/README.md#operação-e-releases).
+As versões do monorepo e os builds Android seguem o [guia de versionamento](operations/versioning.md). A publicação usa os [procedimentos existentes](catalog.md#operação-e-releases).
 
 ## Fluxo de mudança
 
@@ -49,3 +49,7 @@ Execute a partir da raiz e selecione os checks pelo impacto. Os manifestos dos a
 | Documentação | Revise o diff e confira links e âncoras, comandos documentados e correspondência com o código e os guias existentes. |
 
 Leia os pré-requisitos dos testes de integração antes de rodá-los. Use banco descartável para testes que escrevem dados ou aplicam migrations e revise a configuração das fontes externas. Validação de assinatura, upgrade e comportamento em aparelho segue o guia da release. Registre separadamente o que passou localmente e o que ainda depende de ambiente ou aparelho.
+
+## Documentação viva
+
+Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em schemas, componentes ou controllers, siga as [fontes e comandos de geração](living-documentation.md). A ferramenta usa Node 24, bancos em memória e não carrega `.env`. Rode `pnpm docs:generate`, `pnpm docs:check` e `pnpm docs:test`; revise saídas junto aos metadados. Isso não substitui os checks do domínio.

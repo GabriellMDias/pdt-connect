@@ -1,0 +1,241 @@
+{
+  "tables": {
+    "public.MobileAppRelease": {
+      "owner": "API de Configuração",
+      "description": "Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "platform": {
+          "description": "Plataforma à qual pertence o dispositivo ou artefato distribuído.",
+          "classification": "INTERNAL"
+        },
+        "versionName": {
+          "description": "Versão semântica do aplicativo no artefato Android.",
+          "classification": "INTERNAL"
+        },
+        "buildNumber": {
+          "description": "versionCode Android usado para comparar e ordenar atualizações.",
+          "classification": "INTERNAL"
+        },
+        "storagePath": {
+          "description": "Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo.",
+          "classification": "INTERNAL"
+        },
+        "downloadFilename": {
+          "description": "Nome sugerido ao cliente no download do artefato.",
+          "classification": "INTERNAL"
+        },
+        "originalFilename": {
+          "description": "Nome original do arquivo enviado à aplicação.",
+          "classification": "INTERNAL"
+        },
+        "mimeType": {
+          "description": "Tipo MIME do arquivo ou artefato.",
+          "classification": "INTERNAL"
+        },
+        "fileSizeBytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL"
+        },
+        "sha256": {
+          "description": "Hash SHA-256 do conteúdo usado na verificação de integridade.",
+          "classification": "INTERNAL"
+        },
+        "changelog": {
+          "description": "Descrição das alterações disponibilizadas na release.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "isPublished": {
+          "description": "Indica disponibilidade pública no fluxo autorizado de distribuição do aplicativo.",
+          "classification": "INTERNAL"
+        },
+        "isLatest": {
+          "description": "Marca a release corrente dentro do produto/plataforma.",
+          "classification": "INTERNAL"
+        },
+        "isRequired": {
+          "description": "Indica atualização obrigatória segundo o contrato de distribuição.",
+          "classification": "INTERNAL"
+        },
+        "publishedAt": {
+          "description": "Instante de publicação do recurso ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "product": {
+          "description": "Produto de destino do artefato: Mobile ou Display.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.Notification": {
+      "owner": "API de Configuração",
+      "description": "Notificação de negócio com título, mensagem e dados de navegação.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "title": {
+          "description": "Título apresentado no recurso, mensagem ou componente.",
+          "classification": "INTERNAL"
+        },
+        "message": {
+          "description": "Mensagem apresentada ao destinatário da notificação.",
+          "classification": "INTERNAL"
+        },
+        "data": {
+          "description": "Conteúdo estruturado do resultado ou contexto de navegação da notificação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.NotificationRecipient": {
+      "owner": "API de Configuração",
+      "description": "Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "notificationId": {
+          "description": "Notificação entregue ao destinatário.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "readAt": {
+          "description": "Instante da confirmação de leitura pelo destinatário.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Destinatário ainda não confirmou a leitura."
+        }
+      }
+    },
+    "public.ParameterDefinition": {
+      "owner": "API de Configuração",
+      "description": "Contrato de um parâmetro: código, tipo, escopo e grupo.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "scope": {
+          "description": "Escopo de configuração ou de sincronização no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "groupId": {
+          "description": "Grupo de parâmetros ou de análise ao qual pertence o registro; consulte a relação física.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ParameterGroup": {
+      "owner": "API de Configuração",
+      "description": "Agrupamento de parâmetros da aplicação.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.ParameterValue": {
+      "owner": "API de Configuração",
+      "description": "Valor configurado de um parâmetro no escopo global/tenant/loja. Pode conter credenciais; não publicar valores.",
+      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "definitionId": {
+          "description": "Definição do parâmetro cujo valor está configurado.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço."
+        },
+        "tenantKey": {
+          "description": "Chave do tenant quando o parâmetro usa esse escopo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem tenant específico para este valor de parâmetro."
+        },
+        "value": {
+          "description": "Valor JSON do parâmetro definido por definitionId; pode armazenar configuração de integração e segredos. Não publicar conteúdo.",
+          "classification": "RESTRICTED"
+        }
+      }
+    }
+  }
+}

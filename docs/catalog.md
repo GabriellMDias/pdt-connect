@@ -1,0 +1,49 @@
+# Guias do PDT Connect
+
+Use este índice para encontrar a orientação da área. O [índice de engenharia](README.md) reúne arquitetura, desenvolvimento e decisões. Os guias foram consolidados neste diretório; as referências de dados, UI e API são mantidas por geração.
+
+Consulte também [documentação viva](living-documentation.md), [referência dos bancos](references/database/README.md), [componentes](components/README.md) e [contratos da API](api/README.md).
+
+## Dados e integrações
+
+| Assunto | Área responsável | Referência |
+| --- | --- | --- |
+| Metadados, introspecção e sincronização Prisma | API e Web de Dados | [Dicionário de Dados](database/data-dictionary.md) |
+| Fontes, desenho, execução e publicação de relatórios | API e Web de Relatórios | [Report Builder](features/report-builder.md) |
+| Design e publicação de dashboards | API e Web de Dashboards | [Dashboard Builder](features/dashboard-builder.md) |
+| Configuração de vendas por centro de custo | API e Web de Dashboards | [Vendas detalhadas](features/sales-dashboard.md) |
+| Exceções de contas na DRE do VRMaster | API e Web de Resultado Diário | [Resultado Diário](features/daily-result.md) |
+| Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
+
+## Componentes e clientes
+
+| Assunto | Área responsável | Referência |
+| --- | --- | --- |
+| Componentes de CRUD baseados em GridForm | Web | [GridForm](components/grid-form.md) |
+| Identidade das tabelas | Web | [Padrão de tabelas](components/tables.md) |
+| Identidade visual do Mobile e paridade com a Web | PDT Mobile e Web | [Identidade Visual Mobile](components/mobile-visual-identity.md) |
+| Arquitetura offline, outbox e operação | PDT Mobile e API de sincronização | [Arquitetura Mobile](applications/mobile/architecture.md) |
+| Credenciais, autorização offline e execução em segundo plano | PDT Mobile e API de sincronização | [Autenticação do dispositivo](applications/mobile/device-authentication.md), [Transmissão persistente](applications/mobile/background-transmission.md) |
+| Execução local e arquitetura da TV | PDT Display | [README do Display](../apps/pdt-display/README.md) |
+
+## Operação e releases
+
+| Assunto | Área responsável | Referência |
+| --- | --- | --- |
+| Raiz de arquivos, migração e gerenciador | API de Armazenamento e Operação | [Armazenamento de arquivos](operations/storage.md) |
+| Backup criptografado, Google Drive e recuperação | API de Backup e Operação | [Backup e restauração](operations/backup-restore.md) |
+| Versão do monorepo e contadores de build | Mantenedor e responsáveis pelas releases | [Versionamento](operations/versioning.md) |
+| Build, assinatura, atualização e publicação do Mobile | PDT Mobile e Operação | [Build Android local](applications/mobile/android-build.md) |
+| Build, assinatura, atualização e publicação do Display | PDT Display e Operação | [Releases do PDT Display](operations/display-releases.md) |
+
+## Auditorias, diagnósticos e planos anteriores
+
+Use estes registros como evidência e contexto da revisão indicada. Confirme o estado vigente no código e nos guias da área antes de reutilizar comandos ou conclusões.
+
+| Área responsável | Registros |
+| --- | --- |
+| API e Web de Dashboards | [Auditoria do Dashboard Builder](history/dashboard-builder-audit.md) |
+| API e Web de Relatórios | [Plano de integração](history/report-builder-integration-plan.md), [auditoria de paridade](history/report-builder-poc-parity-audit.md), [auditoria de segurança e performance](history/report-builder-security-audit.md) |
+| PDT Mobile, Web e API de sincronização | [Auditoria de transmissão](history/mobile-data-transmission-audit.md), [análise de administração de dispositivos](history/mobile-device-web-administration-analysis.md), [diagnóstico de lock do Balanço](history/mobile-sync-balanco-orphan-lock-investigation.md), [proposta de Quebra](history/pdt-mobile-lancamento-quebra-plano.md) |
+| PDT Display, Web e API de Display | [Diagnóstico de playlists](history/display-playlists-diagnostico.md) |
+| API e Web de Compras | [Registro de integração do OKR de Compras](history/okr-integration.md) |
