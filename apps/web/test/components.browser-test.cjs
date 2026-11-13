@@ -1,0 +1,158 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const path = require('node:path');
+const fs = require('node:fs');
+const { build } = require('esbuild');
+const puppeteer = require('puppeteer');
+const { dashboardTestDocument } = require('../src/features/dashboard-builder/browser-test-support.cjs');
+
+async function click(page, name) {
+  const button = await page.waitForSelector(`::-p-aria([name="${name}"][role="button"])`);
+  await button.scrollIntoView();
+  await page.waitForFunction((element) => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x+rect.width/2, rect.y+rect.height/2);
+    return !element.disabled && (hit === element || element.contains(hit));
+  }, {}, button);
+  await button.click();
+  await button.dispose();
+}
+async function output(page, label, expected) {
+  await page.waitForFunction((label, expected) => document.querySelector(`output[aria-label="${label}"]`)?.textContent === expected, {}, label, expected);
+}
+
+test('living Web component examples use real React, MUI and PDT CSS without API or network', { timeout: 120000 }, async (t) => {
+  const bundle = await build({ entryPoints: [path.join(__dirname, 'components.fixture.tsx')], bundle: true, write: false,
+    platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'warning', loader: { '.gif': 'dataurl', '.svg': 'text' },
+    define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env': '{}' }, metafile: true });
+  // A new catalogued example must be registered deliberately in the test host, never eval'ed from metadata.
+  const metadata = JSON.parse(fs.readFileSync(path.join(__dirname, '../components.docs.json'), 'utf8'));
+  for (const entry of Object.values(metadata.components)) for (const example of entry.examples ?? []) {
+    if (example.source) assert(Object.keys(bundle.metafile.inputs).some((file) => path.resolve(file) === path.resolve(__dirname, '../../..', example.source)), `Example missing from browser host: ${example.source}`);
+  }
+  const document = await dashboardTestDocument('body{color:#171717}#root{height:auto;margin:0;padding:24px}');
+  const browser = await puppeteer.launch({ headless: true });
+  let page;
+  const errors = [], requests = [];
+  try {
+    t.beforeEach(async () => {
+      page = await browser.newPage();
+      await page.bringToFront();
+      await page.setViewport({ width: 1280, height: 1000 });
+      page.setDefaultTimeout(15000);
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setRequestInterception(true);
+      page.on('request', (request) => {
+        if (/^(data:|about:)/.test(request.url())) return request.continue();
+        requests.push(request.url()); return request.abort();
+      });
+      await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>${document}</body></html>`);
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      await page.waitForSelector('[data-pdt-component-examples]');
+    });
+    t.afterEach(async () => { await page?.close(); });
+
+    await t.test('button submits once per enabled activation and blocks repeat clicks while pending', async () => {
+      await click(page, 'Salvar exemplo'); await output(page, 'Envios confirmados', '1');
+      await page.focus('[data-example="button"] button[type="submit"]');
+      await page.keyboard.press('Enter'); await output(page, 'Envios confirmados', '2');
+      await click(page, 'Simular envio');
+      await page.waitForSelector('[data-example="button"] button[type="submit"]:disabled');
+      await page.click('[data-example="button"] button[type="submit"]');
+      await output(page, 'Envios confirmados', '2');
+      await click(page, 'Liberar ação'); await click(page, 'Salvar exemplo');
+      await output(page, 'Envios confirmados', '3');
+    });
+
+    await t.test('input exposes its supplied accessible name and preserves controlled text when disabled', async () => {
+      const input = await page.waitForSelector('::-p-aria([name="Descrição sintética"][role="textbox"])');
+      await output(page, 'Descrição recebida', 'Sem descrição');
+      await input.type('Descrição de exemplo'); await output(page, 'Descrição recebida', 'Descrição de exemplo');
+      await click(page, 'Alternar campo');
+      assert.equal(await input.evaluate((element) => element.disabled), true);
+      assert.equal(await input.evaluate((element) => element.value), 'Descrição de exemplo');
+      await click(page, 'Alternar campo'); await input.type(' revisada');
+      await output(page, 'Descrição recebida', 'Descrição de exemplo revisada');
+    });
+
+    await t.test('select emits numeric values and migrates URL keys without discarding unrelated parameters', async () => {
+      await output(page, 'Tipo e seleção', 'number:2');
+      const query = new URLSearchParams(await page.$eval('output[aria-label="Consulta local"]', (element) => element.textContent));
+      assert.equal(query.get('exampleStore'), '2'); assert.equal(query.get('preserve'), 'yes'); assert.equal(query.has('oldStore'), false);
+      const select = await page.waitForSelector('::-p-aria([name="Loja sintética"][role="combobox"])');
+      await select.select('1'); await output(page, 'Tipo e seleção', 'number:1');
+      await select.focus(); await page.keyboard.press('ArrowDown'); await output(page, 'Tipo e seleção', 'number:2');
+      await page.keyboard.press('ArrowDown'); await output(page, 'Tipo e seleção', 'number:2');
+      assert.equal(await page.$eval('select option[value="3"]', (option) => option.disabled), true);
+      assert.equal(new URLSearchParams(await page.$eval('output[aria-label="Consulta local"]', (element) => element.textContent)).get('preserve'), 'yes');
+    });
+
+    await t.test('dialog names itself, restores focus and respects busy/nested close restrictions', async () => {
+      await click(page, 'Abrir área de exemplo');
+      await page.waitForSelector('::-p-aria([name="Área sintética"][role="dialog"])');
+      // MUI initially focuses its modal container, which encloses the dialog paper.
+      await page.waitForFunction(() => document.querySelector('.MuiDialog-container')?.contains(document.activeElement));
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.contains(document.activeElement));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Abrir área de exemplo');
+      await click(page, 'Abrir área de exemplo'); await click(page, 'Iniciar envio');
+      assert.equal(await page.$eval('[aria-label="Fechar Área sintética"]', (button) => button.disabled), true);
+      await page.keyboard.press('Escape');
+      await page.click('.MuiDialog-container', { offset: { x: 3, y: 3 } });
+      assert(await page.$('[role="dialog"]'));
+      await click(page, 'Concluir envio'); await click(page, 'Simular contexto aninhado');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.$eval('[aria-label="Fechar Área sintética"]', (button) => button.disabled), true);
+      await click(page, 'Encerrar contexto aninhado'); await click(page, 'Fechar Área sintética');
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+      await click(page, 'Abrir área de exemplo');
+      await page.click('.MuiDialog-container', { offset: { x: 3, y: 3 } });
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    });
+
+    await t.test('loader mounts only during loading and exposes a polite status with decorative image', async () => {
+      assert.equal(await page.$('[data-example="loader"] [role="status"]'), null);
+      await click(page, 'Iniciar carga');
+      const status = await page.waitForSelector('[data-example="loader"] [role="status"]');
+      assert.equal(await status.evaluate((element) => element.getAttribute('aria-live')), 'polite');
+      assert.match(await status.evaluate((element) => element.textContent), /Consultando exemplo/);
+      assert.equal(await status.$eval('img', (image) => image.alt), '');
+      await click(page, 'Concluir carga');
+      await page.waitForFunction(() => !document.querySelector('[data-example="loader"] [role="status"]'));
+    });
+
+    await t.test('table preserves empty/loading/failure states, local sorting and row callback', async () => {
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody')?.textContent.includes('Nenhuma linha sintética'));
+      await click(page, 'Carregar tabela');
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody')?.textContent.includes('Carregando...'));
+      await click(page, 'Simular falha');
+      await page.waitForSelector('[data-example="table"] [role="alert"]');
+      await click(page, 'Mostrar linhas');
+      await page.waitForFunction(() => document.querySelectorAll('[data-example="table"] tbody tr').length === 2);
+      await page.click('[data-example="table"] th');
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody tr')?.textContent === 'Alfa');
+      await page.click('[data-example="table"] tbody tr'); await output(page, 'Linha escolhida', 'Alfa');
+      await click(page, 'Limpar linhas');
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody')?.textContent.includes('Nenhuma linha sintética'));
+    });
+
+    await t.test('actual theme utilities and dialog geometry remain usable in a narrow viewport', async () => {
+      const light = await page.$eval('[data-example="input"] input', (input) => getComputedStyle(input).backgroundColor);
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+      await page.waitForFunction((previous) => getComputedStyle(document.querySelector('[data-example="input"] input')).backgroundColor !== previous, {}, light);
+      const dark = await page.$eval('[data-example="input"] input', (input) => getComputedStyle(input).backgroundColor);
+      assert.notEqual(light, dark);
+      await page.setViewport({ width: 390, height: 844 });
+      await click(page, 'Abrir área de exemplo');
+      await page.waitForFunction(() => {
+        const rect = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
+        return rect && rect.width <= innerWidth-16 && rect.x >= 0 && rect.right <= innerWidth;
+      });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    });
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+  } finally { await browser.close(); }
+});

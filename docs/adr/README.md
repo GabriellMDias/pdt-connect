@@ -10,6 +10,7 @@
 | [0006](0006-documentacao-viva-e-catalogos.md) | Consolidar documentação e gerar catálogos verificáveis |
 | [0007](0007-contratos-http-e-testes-descartaveis.md) | Validar contratos HTTP em infraestrutura descartável |
 | [0008](0008-validacao-canonica-e-ci.md) | Executar validação canônica localmente e na CI |
+| [0009](0009-exemplos-ui-verificaveis.md) | Derivar exemplos UI de consumidores tipados e testados |
 
 Use um ADR quando a escolha tiver efeito duradouro em fronteiras, dados, contratos, segurança, dependências ou operação. Procure decisões relacionadas, use o próximo número e registre título, data, estado, contexto, decisão e consequências. Inclua alternativas quando ajudarem a explicar a escolha.
 

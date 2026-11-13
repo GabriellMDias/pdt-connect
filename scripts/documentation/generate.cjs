@@ -139,7 +139,7 @@ function componentPages(inventory) {
       const m = c.metadata;
       page += `## ${c.exports[0]}\n\n${m.summary}\n\n${link(file, c.file, 'Fonte')} · Exports: ${c.exports.map((s) => '`'+s+'`').join(', ')} · Responsável: **${m.owner}** · Escopo: **${m.scope}**.\n\n${m.usage}\n\nAcessibilidade: ${m.accessibility}\n\nEstados a verificar: ${m.states.join(' ')}\n\n`;
       if (c.contract.length || c.signatures.length) page += '### Tipos e assinatura da fonte\n\nTipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.\n\n```tsx\n'+[...c.contract, ...c.signatures].join('\n\n')+'\n```\n\n';
-      for (const example of m.examples ?? []) page += `### ${example.label}\n\nExemplo estático; callbacks e estado são fornecidos pelo consumidor.\n\n\`\`\`tsx\n${example.code}\n\`\`\`\n\n`;
+      for (const example of m.examples ?? []) page += `### ${example.label}\n\n${example.source ? link(file, example.source, 'Exemplo executável com estado e imports reais')+' · Export: `'+example.export+'`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.' : 'Exemplo estático; callbacks e estado são fornecidos pelo consumidor.'}\n\n\`\`\`tsx\n${example.code}\n\`\`\`\n\n`;
     }
     output[file] = page;
   }

@@ -631,9 +631,9 @@ Botão HTML com variantes visuais e slots de ícone.
 
 Encaminha atributos nativos; especifique type em formulários e disabled durante operações pendentes.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Mantém o comportamento nativo do button. Forneça texto ou aria-label e type explícito; o exemplo verifica teclado e disabled, sem certificar contraste ou leitor de tela.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: type=submit aciona o formulário; type=button não envia. disabled impede novos cliques e ativação por teclado durante envio.
 
 ### Tipos e assinatura da fonte
 
@@ -656,12 +656,38 @@ DefaultButton({
 }: DefaultButtonProps)
 ```
 
-### Ação explícita
+### Ação controlada e envio pendente
 
-Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/button.example.tsx) · Export: `ButtonExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
 
 ```tsx
-<DefaultButton type="button" variant="primary" onClick={salvar} disabled={salvando}>Salvar</DefaultButton>
+import { useState } from "react";
+import DefaultButton from "../../src/components/inputs/DefaultButton";
+
+export function ButtonExample() {
+  const [pending, setPending] = useState(false);
+  const [submissions, setSubmissions] = useState(0);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmissions((count) => count + 1);
+      }}
+    >
+      <DefaultButton type="submit" disabled={pending}>
+        Salvar exemplo
+      </DefaultButton>
+      <DefaultButton
+        type="button"
+        variant="secondary"
+        onClick={() => setPending((value) => !value)}
+      >
+        {pending ? "Liberar ação" : "Simular envio"}
+      </DefaultButton>
+      <output aria-label="Envios confirmados">{submissions}</output>
+    </form>
+  );
+}
 ```
 
 ## DefaultCheckbox
@@ -702,9 +728,9 @@ Input HTML com rótulo e slots laterais.
 
 Encaminha atributos nativos. A exibição de label não garante associação htmlFor/id; confira o nome acessível na tela.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: label é apenas visual na implementação atual. Forneça aria-label/aria-labelledby no input ou label externo associado por htmlFor/id; o exemplo verifica o nome acessível fornecido pelo consumidor.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Valor vazio e texto controlado pelo consumidor. disabled preserva o valor e impede edição até liberação.
 
 ### Tipos e assinatura da fonte
 
@@ -726,17 +752,49 @@ DefaultInput({
 }: DefaultInputProps)
 ```
 
+### Texto controlado com nome acessível
+
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/input.example.tsx) · Export: `InputExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
+
+```tsx
+import { useState } from "react";
+import DefaultInput from "../../src/components/inputs/DefaultInput";
+
+export function InputExample() {
+  const [value, setValue] = useState("");
+  const [disabled, setDisabled] = useState(false);
+  return (
+    <section>
+      {/* O label visual atual não associa htmlFor; o consumidor fornece o nome acessível. */}
+      <DefaultInput
+        label="Descrição sintética"
+        aria-label="Descrição sintética"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        disabled={disabled}
+      />
+      <button type="button" onClick={() => setDisabled((state) => !state)}>
+        Alternar campo
+      </button>
+      <output aria-label="Descrição recebida">
+        {value || "Sem descrição"}
+      </output>
+    </section>
+  );
+}
+```
+
 ## DefaultSelect
 
 Select HTML com estilo compartilhado.
 
 [Fonte](../../../apps/web/src/components/inputs/DefaultSelect.tsx) · Exports: `DefaultSelect` · Responsável: **Web** · Escopo: **shared**.
 
-Use para opções locais simples; mantenha value e onChange controlados.
+Monte dentro de React Router, inclusive com syncUrl=false. onChangeValue recebe o tipo da option (number ou string); onChange nativo permanece compatível. Com handler tipado, syncUrl é true por padrão: escolha paramKey/legacyKeys para não colidir com outros filtros.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: O select nativo mantém teclado e disabled; label visual não associa htmlFor/id. O consumidor fornece o nome acessível por aria-label/aria-labelledby ou label externo.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Seleção vazia, opção numérica e opção desabilitada. Inicialização por chave legada da URL, migração para paramKey e preservação dos demais parâmetros.
 
 ### Tipos e assinatura da fonte
 
@@ -795,6 +853,52 @@ DefaultSelect({
   onChange: nativeOnChange,
   ...rest
 }: BaseProps)
+```
+
+### Seleção numérica e URL local
+
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/select.example.tsx) · Export: `SelectExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
+
+```tsx
+import { useState } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import DefaultSelect from "../../src/components/inputs/DefaultSelect";
+
+function Selection() {
+  const [value, setValue] = useState<string | number>("");
+  const location = useLocation();
+  return (
+    <section>
+      <DefaultSelect
+        label="Loja sintética"
+        aria-label="Loja sintética"
+        value={value}
+        onChangeValue={setValue}
+        paramKey="exampleStore"
+        legacyKeys={["oldStore"]}
+        options={[
+          { value: "", label: "Selecione" },
+          { value: 1, label: "Loja exemplo 1" },
+          { value: 2, label: "Loja exemplo 2" },
+          { value: 3, label: "Loja indisponível", disabled: true },
+        ]}
+      />
+      <output aria-label="Tipo e seleção">
+        {typeof value}:{value}
+      </output>
+      <output aria-label="Consulta local">{location.search}</output>
+    </section>
+  );
+}
+
+export function SelectExample() {
+  // O select usa hooks de Router mesmo quando syncUrl=false; o exemplo fornece o contexto real.
+  return (
+    <MemoryRouter initialEntries={["/?oldStore=2&preserve=yes"]}>
+      <Selection />
+    </MemoryRouter>
+  );
+}
 ```
 
 ## DefaultTextarea
@@ -1252,9 +1356,9 @@ Indicador de carregamento dentro do conteúdo.
 
 Use em consultas locais à região da tela, preservando o contexto de navegação.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Renderiza role=status e aria-live=polite, com GIF decorativo de alt vazio. Não é modal nem gerencia foco; o consumidor controla interação durante a operação.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: open=false não monta status nem overlay. open=true cobre a área relativa do consumidor e apresenta a mensagem de carga.
 
 ### Tipos e assinatura da fonte
 
@@ -1267,6 +1371,30 @@ type Props = {
 };
 
 ContentLoader({ open, label = "Carregando..." }: Props)
+```
+
+### Carga em área delimitada
+
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/loader.example.tsx) · Export: `LoaderExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
+
+```tsx
+import { useState } from "react";
+import ContentLoader from "../../src/components/loading/ContentLoader";
+
+export function LoaderExample() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section>
+      <button type="button" onClick={() => setOpen((value) => !value)}>
+        {open ? "Concluir carga" : "Iniciar carga"}
+      </button>
+      <div className="relative h-32" aria-label="Área de conteúdo sintético">
+        <p>O estado da operação pertence ao consumidor.</p>
+        <ContentLoader open={open} label="Consultando exemplo..." />
+      </div>
+    </section>
+  );
+}
 ```
 
 ## FullscreenLoader
@@ -1611,9 +1739,9 @@ Dialog MUI para área de trabalho com título e conteúdo.
 
 É aberto enquanto montado. busy e nestedDialog impedem fechamento; forneça onClose e preserve o fluxo de diálogo aninhado.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Dialog MUI associa aria-labelledby ao título e gerencia foco. O botão fechar usa aria-label com o título. O exemplo verifica teclado, foco e política de fechamento; um diálogo filho real ainda precisa de teste no consumidor.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Fechado quando desmontado; quando montado, abre com título e conteúdo. busy ou nestedDialog bloqueiam Escape, backdrop e botão fechar. Ao liberar, o fechamento por Escape restaura foco no acionador; nestedDialog desativa enforceFocus para o diálogo filho.
 
 ### Tipos e assinatura da fonte
 
@@ -1637,12 +1765,44 @@ WorkspaceDialog({
 })
 ```
 
-### Área de trabalho
+### Área de trabalho com estados de fechamento
 
-Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/dialog.example.tsx) · Export: `DialogExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
 
 ```tsx
-<WorkspaceDialog title="Exemplo" busy={salvando} onClose={fechar}><p>Conteúdo de demonstração</p></WorkspaceDialog>
+import { useState } from "react";
+import WorkspaceDialog from "../../src/components/modals/WorkspaceDialog";
+
+export function DialogExample() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [nested, setNested] = useState(false);
+  return (
+    <section>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir área de exemplo
+      </button>
+      {open && (
+        <WorkspaceDialog
+          title="Área sintética"
+          onClose={() => setOpen(false)}
+          busy={busy}
+          nestedDialog={nested}
+        >
+          <p>Fechamento depende do estado do consumidor.</p>
+          <button type="button" onClick={() => setBusy((value) => !value)}>
+            {busy ? "Concluir envio" : "Iniciar envio"}
+          </button>
+          <button type="button" onClick={() => setNested((value) => !value)}>
+            {nested
+              ? "Encerrar contexto aninhado"
+              : "Simular contexto aninhado"}
+          </button>
+        </WorkspaceDialog>
+      )}
+    </section>
+  );
+}
 ```
 
 ## ColumnMultiSelectFilter
@@ -1798,9 +1958,9 @@ Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e 
 
 Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Cabeçalhos e células preservam semântica HTML. O exemplo verifica ordenação e seleção por clique; rowTabIndex/onRowKeyDown e a navegação de uma tabela interativa continuam responsabilidade do consumidor.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Sem linhas: emptyMessage; durante loading: mensagem de carga, sem exibir linhas antigas. Falha é estado do consumidor, representado por emptyMessage/alerta e dados coerentes. Linhas locais: ordenação estável e callback de seleção; virtualização remota/local tem cenários próprios.
 
 ### Tipos e assinatura da fonte
 
@@ -2005,12 +2165,64 @@ SimpleTable<T>({
 }: Props<T>)
 ```
 
-### Dados sintéticos locais
+### Tabela local com vazio, carga e falha
 
-Exemplo estático; callbacks e estado são fornecidos pelo consumidor.
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/table.example.tsx) · Export: `TableExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
 
 ```tsx
-<SimpleTable columns={[{ key: "name", header: "Nome", field: "name" }]} data={[{ id: 1, name: "Exemplo" }]} />
+import { useState } from "react";
+import SimpleTable, {
+  type Column,
+} from "../../src/components/table/SimpleTable";
+
+type Row = { id: number; name: string };
+const columns: Column<Row>[] = [
+  { key: "name", field: "name", header: "Nome sintético", sortable: true },
+];
+const rows: Row[] = [
+  { id: 1, name: "Beta" },
+  { id: 2, name: "Alfa" },
+];
+type State = "empty" | "loading" | "failure" | "ready";
+
+export function TableExample() {
+  const [state, setState] = useState<State>("empty");
+  const [selected, setSelected] = useState("");
+  return (
+    <section>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setState("loading")}>
+          Carregar tabela
+        </button>
+        <button type="button" onClick={() => setState("failure")}>
+          Simular falha
+        </button>
+        <button type="button" onClick={() => setState("ready")}>
+          Mostrar linhas
+        </button>
+        <button type="button" onClick={() => setState("empty")}>
+          Limpar linhas
+        </button>
+      </div>
+      {/* A busca e o erro são do consumidor; SimpleTable não consulta a API. */}
+      <SimpleTable
+        columns={columns}
+        data={state === "ready" ? rows : []}
+        loading={state === "loading"}
+        emptyMessage={
+          state === "failure" ? (
+            <span role="alert">Consulta sintética indisponível</span>
+          ) : (
+            "Nenhuma linha sintética"
+          )
+        }
+        getRowKey={(row) => row.id}
+        onRowClick={(row) => setSelected(row.name)}
+      />
+      <output aria-label="Linha escolhida">{selected}</output>
+    </section>
+  );
+}
 ```
 
 ## TableCard

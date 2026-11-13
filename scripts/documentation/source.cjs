@@ -96,6 +96,35 @@ function componentExports(source) {
   return [...new Set(names)];
 }
 
+function componentExample(component, example) {
+  const invalid = (reason) => { throw new Error(`Invalid component example for ${component}: ${reason}`); };
+  if (!example || typeof example !== 'object' || Array.isArray(example)) invalid('expected an example object');
+  if (typeof example.label !== 'string' || !example.label.trim()) invalid('missing label');
+  if (example.source === undefined) {
+    if (typeof example.code !== 'string' || !example.code.trim() || example.export !== undefined) invalid('provide inline code or a source/export pair');
+    return example;
+  }
+  if (example.code !== undefined) invalid('source and inline code cannot coexist');
+  const app = component.split('/')[1];
+  if (app !== 'web') invalid('executable examples are currently supported only for Web');
+  if (typeof example.source !== 'string' || !new RegExp(`^apps/${app}/test/components/[a-z0-9-]+\\.example\\.tsx$`).test(example.source)) invalid('source must be an owned test/components/*.example.tsx file');
+  const target = path.join(root, example.source);
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) invalid(`missing source ${example.source}`);
+  if (fs.realpathSync(target) !== path.join(fs.realpathSync(root), example.source)) invalid('symlinked example source');
+  const source = parse(example.source);
+  if (source.parseDiagnostics.length) invalid(`invalid TypeScript in ${example.source}`);
+  if (!componentExports(source).includes(example.export)) invalid(`missing component export ${example.export}`);
+  const importsOwner = source.statements.filter(ts.isImportDeclaration).some((node) => {
+    if (node.importClause?.isTypeOnly || !node.importClause || !ts.isStringLiteral(node.moduleSpecifier)) return false;
+    const imported = node.moduleSpecifier.text;
+    if (!imported.startsWith('.')) return false;
+    const resolved = path.resolve(path.dirname(target), imported);
+    return [resolved, resolved+'.tsx'].includes(path.resolve(root, component));
+  });
+  if (!importsOwner) invalid('source must directly import its documented component');
+  return { ...example, code: fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n').trimEnd() };
+}
+
 function collectComponents(metadata) {
   const inventory = [];
   const roots = ['apps/web/src', 'apps/mobile/src', 'apps/mobile/app', 'apps/mobile/components', 'apps/pdt-display/src'];
@@ -116,7 +145,7 @@ function collectComponents(metadata) {
       if (['owner', 'summary', 'usage', 'accessibility'].some((key) => typeof entry[key] !== 'string' || !entry[key].trim()) ||
           !['shared', 'application', 'legacy-scaffold', 'feature'].includes(entry.scope) ||
           !Array.isArray(entry.states) || !entry.states.length || entry.states.some((s) => typeof s !== 'string' || !s.trim()) ||
-          entry.examples?.some((e) => !e.label?.trim() || !e.code?.trim())) throw new Error(`Incomplete component metadata: ${file}`);
+          (entry.examples !== undefined && !Array.isArray(entry.examples))) throw new Error(`Incomplete component metadata: ${file}`);
     }
     const contract = source.statements.filter((n) => ts.isTypeAliasDeclaration(n) || ts.isInterfaceDeclaration(n))
       .map((n) => n.getText(source));
@@ -126,11 +155,11 @@ function collectComponents(metadata) {
         signatures.push(`${n.name.text}${n.typeParameters ? '<'+n.typeParameters.map((p) => p.getText(source)).join(', ')+'>' : ''}(${n.parameters.map((p) => p.getText(source)).join(', ')})`);
       }
     }
-    inventory.push({ file, exports, contract, signatures, metadata: metadata[file] ?? null,
+    inventory.push({ file, exports, contract, signatures, metadata: metadata[file] ? { ...metadata[file], examples: metadata[file].examples?.map((example) => componentExample(file, example)) } : null,
       disposition: selected.has(file) ? 'catalogued' : 'feature-owned' });
   }
   for (const key of selected) if (!inventory.some((entry) => entry.file === key)) throw new Error(`Stale component metadata: ${key}`);
   return inventory;
 }
 
-module.exports = { parse, collectApi, collectComponents, componentExports };
+module.exports = { parse, collectApi, collectComponents, componentExports, componentExample };

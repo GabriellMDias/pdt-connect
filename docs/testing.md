@@ -13,6 +13,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
 | `pnpm test:contracts` | Exportações OpenAPI determinísticas do Dicionário e da administração Mobile + requisições HTTP reais com respostas verificadas por schema |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
+| `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
 
@@ -46,6 +47,14 @@ Os oito cenários verificam escopo sobre todas as lojas, proteção de dispositi
 `test/support/authenticated-application.cjs` mantém a composição real de login/JWT, Prisma, guards e HTTP usada pelos dois domínios. `test/support/openapi-contract.cjs` verifica respostas com Ajv diretamente contra os schemas exportados, sem relaxar nulls ou substituir respostas. Objetos anuláveis usam composição explícita no OpenAPI 3.0; os testes aceitam null/objeto válido e rejeitam objetos incompletos e tipos errados. [Semântica OpenAPI](https://spec.openapis.org/oas/v3.0.3.html#schema-object)
 
 A prova não inclui registro/refresh de credencial do coletor, sync no ERP, aparelhos, UI completa ou todos os conflitos simultâneos de transações serializáveis. Os testes da Web e Mobile existentes continuam sendo comandos distintos. [Evidências](validation/2026-11-13-mobile-device-contracts.md)
+
+## Exemplos de componentes Web
+
+Os [exemplos verificáveis](components/README.md#exemplos-verificáveis) são consumidores reais dos componentes, com imports, estado local e props checados por TypeScript. Puppeteer usa React, MUI e o CSS PDT compilado pelo mesmo helper dos testes de dashboard; não substitui componentes, estilos nem callbacks por implementações paralelas. O carregamento de GIF/SVG é local/embutido. Requests de API ou destinos externos falham explicitamente.
+
+Cada cenário abre e fecha sua própria página, evitando que um modal deixado por uma falha contamine outros cenários. Cliques aguardam hit-testing, e nomes acessíveis de campos/dialog são consultados pela árvore de acessibilidade do Chromium. Estados de envio, input/select, política de fechamento do diálogo, loader, tabela, tema e viewport estreito são exercitados. A checagem de tipos pertence ao perfil Web; o navegador pertence à integração, onde a CI já seleciona Chrome. [Comandos](ci.md)
+
+A prova não usa banco e não substitui as jornadas HTTP/feature. Não é auditoria de acessibilidade completa nem teste de todas as tabelas ou diálogos do produto. [Evidência e limites](validation/2026-11-13-component-examples.md)
 
 ## Base e limites
 

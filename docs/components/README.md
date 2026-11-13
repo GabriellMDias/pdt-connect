@@ -19,4 +19,37 @@ O `components.docs.json` de cada cliente guarda exports públicos esperados, don
 
 Preserve vazio, loading, falha, desabilitado, foco e tema quando aplicáveis. Campos visuais com `label` nem sempre fazem associação acessível automaticamente: verifique o nome acessível no consumidor. `PermissionGate` apenas controla visibilidade. `SimpleTable` não concede acesso aos dados nem assume a busca dos blocos remotos. Os guias e o código documentam esses limites sem introduzir mudanças de funcionalidade nesta rodada.
 
-Exemplos do catálogo são trechos estáticos com dados sintéticos e callbacks fornecidos pelo consumidor. Tipos auxiliares reproduzidos junto ao componente não são necessariamente props públicas. Para interfaces importadas ou contratos do framework, siga o link da fonte. Rode `pnpm docs:generate` e `pnpm docs:check` ao atualizar fontes/metadados.
+Tipos auxiliares reproduzidos junto ao componente não são necessariamente props públicas. Para interfaces importadas ou contratos do framework, siga o link da fonte. Rode `pnpm docs:generate` e `pnpm docs:check` ao atualizar fontes/metadados.
+
+## Exemplos verificáveis
+
+Seis componentes Web possuem exemplos sintéticos em [`apps/web/test/components/`](../../apps/web/test/components). A referência Markdown inclui o arquivo TSX real, com imports, estado e callbacks completos. `tsconfig.examples.json` verifica os tipos sem emitir arquivos; o host de teste monta os mesmos exemplos com React, MUI e CSS PDT reais. Nenhuma rota de produto foi acrescentada.
+
+Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use o Router já existente; não monte um segundo Router dentro da rota ao adaptar o exemplo de select.
+
+| Componente | Comportamento exercitado |
+| --- | --- |
+| DefaultButton | Submit por clique/teclado e bloqueio durante envio |
+| DefaultInput | Nome acessível fornecido pelo consumidor, valor controlado e disabled |
+| DefaultSelect | Contexto Router real, valores numéricos, chaves legadas/atuais da URL e opção desabilitada |
+| WorkspaceDialog | Nome acessível, foco/teclado, Escape, backdrop, busy e sinalização de contexto aninhado |
+| ContentLoader | Montagem condicional, status polite, imagem decorativa e área relativa |
+| SimpleTable | Vazio, loading, falha pertencente ao consumidor, ordenação e seleção local |
+
+Na entrada do componente em `components.docs.json`, use uma referência à fonte em vez de copiar o trecho:
+
+```json
+{
+  "label": "Ação controlada e envio pendente",
+  "source": "apps/web/test/components/button.example.tsx",
+  "export": "ButtonExample"
+}
+```
+
+O formato `source`/`export` está habilitado para Web. O gerador aceita somente `test/components/*.example.tsx` do mesmo app, sem traversal ou symlink, com o export indicado e import direto do componente documentado. Ele lê a AST e o texto; não importa nem executa exemplos. `code` continua aceito para trechos estáticos legados, mas não pode coexistir com `source` e não implica checagem de tipos. Ampliar para clientes nativos exige primeiro seus checks e ambientes de execução.
+
+1. Edite a fonte TSX e mantenha o exemplo sem API, identidade real ou operação externa. Registre-o explicitamente em `apps/web/test/components.fixture.tsx`; metadados não viram código executável automaticamente.
+2. Rode `pnpm test:components` na raiz. O comando verifica tipos e os sete cenários de navegador; cada cenário recebe uma página nova. Rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
+3. Gere e valide a documentação. `validate:web` inclui os tipos; `validate:integration` inclui o navegador, usando os mesmos comandos na CI preparada. [Validação](../ci.md)
+
+Os exemplos não certificam acessibilidade completa, contraste, leitor de tela, fluxos remotos, exportação/virtualização completa da tabela ou um diálogo filho real. O sinal `nestedDialog` é exercitado sem montar outra janela. Os exemplos Mobile/Display e as composições de feature continuam com suas validações próprias. O Markdown permanece estático; portal e distribuição interna seguem o [plano](../implementation-plan.md). [Decisão](../adr/0009-exemplos-ui-verificaveis.md)

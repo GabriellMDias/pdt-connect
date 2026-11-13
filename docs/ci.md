@@ -11,10 +11,10 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 | `pnpm validate` | Todos os perfis abaixo, exceto a compatibilidade separada com Node 20; falha no primeiro check que falhar |
 | `pnpm validate:foundation` | Freshness de documentação, verificadores e política da CI |
 | `pnpm validate:api` | Build, lint sem `--fix`, 880 testes unitários e generator Prisma |
-| `pnpm validate:web` | Lint, build e testes locais de dados, dispositivos, Display, relatórios e dashboards |
+| `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, dispositivos, Display, relatórios e dashboards |
 | `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
 | `pnpm validate:display` | Typecheck, 106 testes e testes dos scripts de release |
-| `pnpm validate:integration` | OpenAPI/HTTP, paridade PostgreSQL, jornada do Dicionário e regressões de navegador de armazenamento, backup e relatórios |
+| `pnpm validate:integration` | OpenAPI/HTTP, paridade PostgreSQL, jornada do Dicionário, exemplos UI e regressões de navegador de armazenamento, backup e relatórios |
 | `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
 
 Os totais são a base verificada nesta revisão; crescem com os cenários. Permanecem 21 skips herdados na suíte API e avisos de lint descritos na [evidência](validation/2026-11-13-ci.md). Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.

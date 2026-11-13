@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test:components:types": "tsc -p tsconfig.examples.json",
+    "test:components:browser": "node test/components.browser-test.cjs",
+    "test:components": "pnpm run test:components:types && pnpm run test:components:browser",
     "test:integration-identity": "node src/pages/IntegrationAuthorizePage.browser-test.cjs",
     "test:backup": "node src/pages/configuracoes/acoes-agendadas/backup-google-drive/BackupGoogleDrivePage.browser-test.cjs",
     "test:storage": "node src/pages/configuracoes/arquivos/StorageFilesPage.browser-test.cjs",
@@ -60,6 +63,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "postcss": "^8.5.6",
+    "puppeteer": "24.0.0",
     "tailwindcss": "^4.1.11",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.35.1",

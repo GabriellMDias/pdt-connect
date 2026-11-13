@@ -190,16 +190,18 @@
       "summary": "Botão HTML com variantes visuais e slots de ícone.",
       "usage": "Encaminha atributos nativos; especifique type em formulários e disabled durante operações pendentes.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "type=submit aciona o formulário; type=button não envia.",
+        "disabled impede novos cliques e ativação por teclado durante envio."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Mantém o comportamento nativo do button. Forneça texto ou aria-label e type explícito; o exemplo verifica teclado e disabled, sem certificar contraste ou leitor de tela.",
       "exports": [
         "DefaultButton"
       ],
       "examples": [
         {
-          "label": "Ação explícita",
-          "code": "<DefaultButton type=\"button\" variant=\"primary\" onClick={salvar} disabled={salvando}>Salvar</DefaultButton>"
+          "label": "Ação controlada e envio pendente",
+          "source": "apps/web/test/components/button.example.tsx",
+          "export": "ButtonExample"
         }
       ]
     },
@@ -222,24 +224,40 @@
       "summary": "Input HTML com rótulo e slots laterais.",
       "usage": "Encaminha atributos nativos. A exibição de label não garante associação htmlFor/id; confira o nome acessível na tela.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Valor vazio e texto controlado pelo consumidor.",
+        "disabled preserva o valor e impede edição até liberação."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "label é apenas visual na implementação atual. Forneça aria-label/aria-labelledby no input ou label externo associado por htmlFor/id; o exemplo verifica o nome acessível fornecido pelo consumidor.",
       "exports": [
         "DefaultInput"
+      ],
+      "examples": [
+        {
+          "label": "Texto controlado com nome acessível",
+          "source": "apps/web/test/components/input.example.tsx",
+          "export": "InputExample"
+        }
       ]
     },
     "apps/web/src/components/inputs/DefaultSelect.tsx": {
       "owner": "Web",
       "scope": "shared",
       "summary": "Select HTML com estilo compartilhado.",
-      "usage": "Use para opções locais simples; mantenha value e onChange controlados.",
+      "usage": "Monte dentro de React Router, inclusive com syncUrl=false. onChangeValue recebe o tipo da option (number ou string); onChange nativo permanece compatível. Com handler tipado, syncUrl é true por padrão: escolha paramKey/legacyKeys para não colidir com outros filtros.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Seleção vazia, opção numérica e opção desabilitada.",
+        "Inicialização por chave legada da URL, migração para paramKey e preservação dos demais parâmetros."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "O select nativo mantém teclado e disabled; label visual não associa htmlFor/id. O consumidor fornece o nome acessível por aria-label/aria-labelledby ou label externo.",
       "exports": [
         "DefaultSelect"
+      ],
+      "examples": [
+        {
+          "label": "Seleção numérica e URL local",
+          "source": "apps/web/test/components/select.example.tsx",
+          "export": "SelectExample"
+        }
       ]
     },
     "apps/web/src/components/inputs/DefaultTextarea.tsx": {
@@ -339,11 +357,19 @@
       "summary": "Indicador de carregamento dentro do conteúdo.",
       "usage": "Use em consultas locais à região da tela, preservando o contexto de navegação.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "open=false não monta status nem overlay.",
+        "open=true cobre a área relativa do consumidor e apresenta a mensagem de carga."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Renderiza role=status e aria-live=polite, com GIF decorativo de alt vazio. Não é modal nem gerencia foco; o consumidor controla interação durante a operação.",
       "exports": [
         "ContentLoader"
+      ],
+      "examples": [
+        {
+          "label": "Carga em área delimitada",
+          "source": "apps/web/test/components/loader.example.tsx",
+          "export": "LoaderExample"
+        }
       ]
     },
     "apps/web/src/components/loading/FullscreenLoader.tsx": {
@@ -456,16 +482,19 @@
       "summary": "Dialog MUI para área de trabalho com título e conteúdo.",
       "usage": "É aberto enquanto montado. busy e nestedDialog impedem fechamento; forneça onClose e preserve o fluxo de diálogo aninhado.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Fechado quando desmontado; quando montado, abre com título e conteúdo.",
+        "busy ou nestedDialog bloqueiam Escape, backdrop e botão fechar.",
+        "Ao liberar, o fechamento por Escape restaura foco no acionador; nestedDialog desativa enforceFocus para o diálogo filho."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Dialog MUI associa aria-labelledby ao título e gerencia foco. O botão fechar usa aria-label com o título. O exemplo verifica teclado, foco e política de fechamento; um diálogo filho real ainda precisa de teste no consumidor.",
       "exports": [
         "WorkspaceDialog"
       ],
       "examples": [
         {
-          "label": "Área de trabalho",
-          "code": "<WorkspaceDialog title=\"Exemplo\" busy={salvando} onClose={fechar}><p>Conteúdo de demonstração</p></WorkspaceDialog>"
+          "label": "Área de trabalho com estados de fechamento",
+          "source": "apps/web/test/components/dialog.example.tsx",
+          "export": "DialogExample"
         }
       ]
     },
@@ -514,16 +543,19 @@
       "summary": "Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e virtualização.",
       "usage": "Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Sem linhas: emptyMessage; durante loading: mensagem de carga, sem exibir linhas antigas.",
+        "Falha é estado do consumidor, representado por emptyMessage/alerta e dados coerentes.",
+        "Linhas locais: ordenação estável e callback de seleção; virtualização remota/local tem cenários próprios."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Cabeçalhos e células preservam semântica HTML. O exemplo verifica ordenação e seleção por clique; rowTabIndex/onRowKeyDown e a navegação de uma tabela interativa continuam responsabilidade do consumidor.",
       "exports": [
         "SimpleTable"
       ],
       "examples": [
         {
-          "label": "Dados sintéticos locais",
-          "code": "<SimpleTable columns={[{ key: \"name\", header: \"Nome\", field: \"name\" }]} data={[{ id: 1, name: \"Exemplo\" }]} />"
+          "label": "Tabela local com vazio, carga e falha",
+          "source": "apps/web/test/components/table.example.tsx",
+          "export": "TableExample"
         }
       ]
     },
