@@ -9,3 +9,5 @@ A API usa módulos NestJS em `src/`, Prisma para o PostgreSQL próprio e adapter
 - Use `pnpm run build:api` e `pnpm run test:api --runInBand` na raiz. Acrescente um filtro Jest para o domínio afetado. Para testes PostgreSQL, confira as variáveis e o banco descartável exigidos pelo teste. O script `lint` aplica correções, então use a [invocação sem escrita](../../docs/development.md#validação) para revisar.
 
 - Ao mudar contratos ou persistência, atualize a [documentação viva](../../docs/living-documentation.md) e rode `pnpm docs:generate` e `pnpm docs:check` na raiz com Node 24. Toda tabela/coluna requer metadados em `prisma/documentation/`; preserve a curadoria do dicionário do produto.
+
+- Para contratos HTTP, use DTOs/decorators Swagger e os testes reais do domínio. `pnpm test:contracts` na raiz valida o primeiro domínio com PostgreSQL descartável; mantenha seu OpenAPI gerado. Reuse `src/http/configure-http.ts` no bootstrap/testes e nunca inicialize AppModule com `.env` para um smoke genérico. [Estratégia](../../docs/testing.md)

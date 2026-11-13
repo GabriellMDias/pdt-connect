@@ -4,6 +4,12 @@ A API NestJS atende sob `/api`. O Swagger interativo existente fica em `/api-doc
 
 O [inventário gerado](../references/api/README.md) liga cada rota declarada ao controller, método, parâmetros, decorators de autorização e metadados Swagger. O [catálogo de DTOs](../references/api/dtos.md) apresenta tipos e validadores declarados em `*.dto.ts`. As referências são extraídas estaticamente e podem ser geradas sem banco ou servidor. Não são uma especificação OpenAPI completa nem um teste de autorização.
 
+## Contrato verificável do Dicionário
+
+O [OpenAPI do Dicionário](../references/api/data-dictionary.openapi.json) cobre as 14 operações do domínio, com parâmetros, DTOs de entrada, respostas e erros. É gerado pelo Swagger Nest sem iniciar AppModule ou serviços de negócio. Os testes usam controllers, serviços, JWT, guards e Prisma reais e validam as respostas contra os schemas exportados. Os POSTs mantêm o status 201 existente.
+
+Use `pnpm test:contracts` para os contratos e `pnpm test:journey:dictionary` para os componentes Web ligados à API real, ambos com fixtures descartáveis. Consulte [isolamento e limites da evidência](../testing.md). Os demais domínios continuam representados pelo inventário estático.
+
 ## Evoluir um contrato
 
 - Preserve rotas, payloads, códigos de erro e compatibilidade com Web e versões instaladas dos dois clientes Android. Consulte a feature proprietária antes de mudar tipos ou obrigatoriedade de campos.

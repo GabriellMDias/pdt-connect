@@ -3229,12 +3229,350 @@ class UpdateDashboardLauncherDto extends PartialType(
 }
 ```
 
+## DictionaryErrorResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryErrorResponse  {
+@ApiProperty()
+statusCode: number;
+@ApiProperty({
+    oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+  })
+message: string | string[];
+@ApiPropertyOptional()
+error?: string;
+}
+```
+
+## DictionaryFieldCount
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryFieldCount  {
+@ApiProperty()
+fields: number;
+}
+```
+
+## DictionaryEntitySummaryResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryEntitySummaryResponse  {
+@ApiProperty()
+id: number;
+@ApiProperty({ enum: DataDictionarySource })
+source: DataDictionarySource;
+@ApiProperty()
+schemaName: string;
+@ApiProperty()
+objectName: string;
+@ApiProperty({ enum: DataDictionaryObjectType })
+objectType: DataDictionaryObjectType;
+@ApiProperty()
+label: string;
+@ApiProperty({ nullable: true, type: String })
+description: string | null;
+@ApiProperty()
+active: boolean;
+@ApiProperty()
+isPresent: boolean;
+@ApiProperty({ nullable: true, type: String })
+prismaModel: string | null;
+@ApiProperty(schemaMetadataProperty)
+schemaMetadata: DictionarySchemaMetadata | null;
+@ApiProperty({ format: "date-time", type: String })
+createdAt: string;
+@ApiProperty({ format: "date-time", type: String })
+updatedAt: string;
+@ApiPropertyOptional({ type: DictionaryFieldCount })
+_count?: DictionaryFieldCount;
+}
+```
+
+## DictionaryFieldResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryFieldResponse  {
+@ApiProperty()
+id: number;
+@ApiProperty()
+entityId: number;
+@ApiProperty()
+columnName: string;
+@ApiProperty()
+label: string;
+@ApiProperty({ nullable: true, type: String })
+description: string | null;
+@ApiProperty()
+databaseType: string;
+@ApiProperty({ enum: DataDictionaryLogicalType })
+logicalType: DataDictionaryLogicalType;
+@ApiProperty()
+nullable: boolean;
+@ApiProperty()
+primaryKey: boolean;
+@ApiProperty()
+isPresent: boolean;
+@ApiProperty()
+sensitive: boolean;
+@ApiProperty({ nullable: true, type: String })
+prismaField: string | null;
+@ApiProperty(schemaMetadataProperty)
+schemaMetadata: DictionarySchemaMetadata | null;
+@ApiProperty()
+visible: boolean;
+@ApiProperty()
+searchable: boolean;
+@ApiProperty()
+filterable: boolean;
+@ApiProperty()
+sortable: boolean;
+@ApiProperty({ nullable: true, type: String })
+defaultFormat: string | null;
+@ApiProperty()
+displayOrder: number;
+@ApiProperty({ format: "date-time", type: String })
+createdAt: string;
+@ApiProperty({ format: "date-time", type: String })
+updatedAt: string;
+}
+```
+
+## DictionaryEntityReference
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryEntityReference  {
+@ApiProperty()
+id: number;
+@ApiProperty()
+label: string;
+@ApiProperty({ enum: DataDictionarySource })
+source: DataDictionarySource;
+}
+```
+
+## DictionaryFieldReference
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryFieldReference  {
+@ApiProperty()
+id: number;
+@ApiProperty()
+columnName: string;
+@ApiProperty()
+label: string;
+}
+```
+
+## DictionaryFieldPair
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryFieldPair  {
+@ApiProperty()
+sourceColumnName: string;
+@ApiProperty()
+targetColumnName: string;
+}
+```
+
+## DictionaryRelationResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryRelationResponse  {
+@ApiProperty()
+id: number;
+@ApiProperty()
+name: string;
+@ApiProperty()
+sourceEntityId: number;
+@ApiProperty()
+sourceFieldId: number;
+@ApiProperty()
+targetEntityId: number;
+@ApiProperty()
+targetFieldId: number;
+@ApiProperty({ enum: DataDictionaryRelationType })
+relationType: DataDictionaryRelationType;
+@ApiProperty()
+active: boolean;
+@ApiProperty()
+isPresent: boolean;
+@ApiProperty({
+    description:
+      "Origem da relação; valores conhecidos: MANUAL, POSTGRES, PRISMA.",
+  })
+origin: string;
+@ApiProperty({ nullable: true, type: String })
+physicalKey: string | null;
+@ApiProperty({ nullable: true, type: [DictionaryFieldPair] })
+fieldPairs: | DictionaryFieldPair[]
+    | null;
+@ApiProperty({ type: DictionaryEntityReference })
+sourceEntity: DictionaryEntityReference;
+@ApiProperty({ type: DictionaryFieldReference })
+sourceField: DictionaryFieldReference;
+@ApiProperty({ type: DictionaryEntityReference })
+targetEntity: DictionaryEntityReference;
+@ApiProperty({ type: DictionaryFieldReference })
+targetField: DictionaryFieldReference;
+}
+```
+
+## DictionaryEntityDetailResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryEntityDetailResponse extends DictionaryEntitySummaryResponse {
+@ApiProperty({ type: [DictionaryFieldResponse] })
+fields: DictionaryFieldResponse[];
+@ApiProperty({ type: [DictionaryRelationResponse] })
+sourceRelations: DictionaryRelationResponse[];
+@ApiProperty({ type: [DictionaryRelationResponse] })
+targetRelations: DictionaryRelationResponse[];
+}
+```
+
+## DictionarySyncResultResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionarySyncResultResponse  {
+@ApiProperty()
+entities: number;
+@ApiProperty()
+fields: number;
+@ApiProperty()
+relations: number;
+@ApiProperty()
+unavailableModels: number;
+}
+```
+
+## DictionarySyncStatusResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionarySyncStatusResponse  {
+@ApiProperty({ enum: ["idle", "running", "success", "error"] })
+state: string;
+@ApiProperty({ nullable: true, format: "date-time", type: String })
+lastStartedAt: string | null;
+@ApiProperty({ nullable: true, format: "date-time", type: String })
+lastFinishedAt: string | null;
+@ApiPropertyOptional({ type: DictionarySyncResultResponse })
+result?: DictionarySyncResultResponse;
+@ApiPropertyOptional()
+error?: string;
+}
+```
+
+## DictionaryObjectResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryObjectResponse  {
+@ApiProperty()
+schemaName: string;
+@ApiProperty()
+objectName: string;
+@ApiProperty({ enum: DataDictionaryObjectType })
+objectType: DataDictionaryObjectType;
+}
+```
+
+## DictionaryPreviewFieldResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryPreviewFieldResponse  {
+@ApiProperty()
+columnName: string;
+@ApiProperty()
+databaseType: string;
+@ApiProperty({ enum: DataDictionaryLogicalType })
+logicalType: DataDictionaryLogicalType;
+@ApiProperty()
+nullable: boolean;
+@ApiProperty()
+primaryKey: boolean;
+@ApiProperty()
+displayOrder: number;
+@ApiProperty()
+suggestedLabel: string;
+}
+```
+
+## DictionaryPreviewRelationResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryPreviewRelationResponse  {
+@ApiProperty()
+name: string;
+@ApiProperty()
+sourceSchemaName: string;
+@ApiProperty()
+sourceObjectName: string;
+@ApiProperty()
+targetSchemaName: string;
+@ApiProperty()
+targetObjectName: string;
+@ApiProperty({ type: [DictionaryFieldPair] })
+fieldPairs: DictionaryFieldPair[];
+@ApiProperty({ enum: DataDictionaryRelationType })
+relationType: DataDictionaryRelationType;
+}
+```
+
+## DictionaryPreviewResponse
+
+[Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts)
+
+```ts
+class DictionaryPreviewResponse extends DictionaryObjectResponse {
+@ApiProperty({ enum: DataDictionarySource })
+source: DataDictionarySource;
+@ApiProperty()
+suggestedLabel: string;
+@ApiProperty({ type: [DictionaryPreviewFieldResponse] })
+fields: DictionaryPreviewFieldResponse[];
+@ApiPropertyOptional({ type: [DictionaryPreviewRelationResponse] })
+relations?: DictionaryPreviewRelationResponse[];
+}
+```
+
 ## SourceQueryDto
 
 [Fonte](../../../apps/api/src/data-dictionary/dto/data-dictionary.dto.ts)
 
 ```ts
 class SourceQueryDto  {
+@ApiProperty({
+    description:
+      "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+    enum: DataDictionarySource,
+  })
 @IsEnum(DataDictionarySource)
 source: DataDictionarySource;
 }
@@ -3246,6 +3584,11 @@ source: DataDictionarySource;
 
 ```ts
 class ObjectsQueryDto extends SourceQueryDto {
+@ApiProperty({
+    description: "Schema permitido pela configuração da fonte.",
+    type: String,
+    pattern: IDENTIFIER_PATTERN.source,
+  })
 @IsString()
 @Matches(IDENTIFIER_PATTERN)
 schemaName: string;
@@ -3258,6 +3601,11 @@ schemaName: string;
 
 ```ts
 class IntrospectionPreviewDto extends ObjectsQueryDto {
+@ApiProperty({
+    description: "Nome físico da tabela ou view na fonte.",
+    type: String,
+    pattern: IDENTIFIER_PATTERN.source,
+  })
 @IsString()
 @Matches(IDENTIFIER_PATTERN)
 objectName: string;
@@ -3270,37 +3618,88 @@ objectName: string;
 
 ```ts
 class ImportFieldOverrideDto  {
+@ApiProperty({
+    description: "Nome físico de uma coluna detectada na fonte.",
+    type: String,
+    pattern: IDENTIFIER_PATTERN.source,
+  })
 @IsString()
 @Matches(IDENTIFIER_PATTERN)
 columnName: string;
+@ApiPropertyOptional({
+    description: "Nome amigável apresentado na interface.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsOptional()
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 label?: string;
+@ApiPropertyOptional({
+    description:
+      "Descrição semântica opcional; null remove a descrição customizada.",
+    type: String,
+    nullable: true,
+    maxLength: 2000,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(2000)
 description?: string | null;
+@ApiPropertyOptional({
+    description: "Tipo semântico usado pelos consumidores do catálogo.",
+    enum: DataDictionaryLogicalType,
+  })
 @IsOptional()
 @IsEnum(DataDictionaryLogicalType)
 logicalType?: DataDictionaryLogicalType;
+@ApiPropertyOptional({
+    description:
+      "Disponibilidade para apresentação; não libera campos sensíveis.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 visible?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita uso em pesquisa quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 searchable?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita uso em filtros quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 filterable?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita ordenação quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 sortable?: boolean;
+@ApiPropertyOptional({
+    description:
+      "Formato customizado sugerido ao consumidor; null remove o formato.",
+    type: String,
+    nullable: true,
+    maxLength: 100,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(100)
 defaultFormat?: string | null;
+@ApiPropertyOptional({
+    description: "Ordem de apresentação do campo, a partir de zero.",
+    type: "integer",
+    minimum: 0,
+  })
 @IsOptional()
 @IsInt()
 @Min(0)
@@ -3314,17 +3713,39 @@ displayOrder?: number;
 
 ```ts
 class ImportDataDictionaryEntityDto extends IntrospectionPreviewDto {
+@ApiProperty({
+    description: "Nome amigável apresentado na interface.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 label: string;
+@ApiPropertyOptional({
+    description:
+      "Descrição semântica opcional; null remove a descrição customizada.",
+    type: String,
+    nullable: true,
+    maxLength: 4000,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(4000)
 description?: string | null;
+@ApiPropertyOptional({
+    description: "Ativação administrativa; não altera a existência física.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 active?: boolean;
+@ApiPropertyOptional({
+    description:
+      "Ajustes dos campos detectados. A confirmação reconsulta a estrutura da fonte.",
+    type: () => [ImportFieldOverrideDto],
+  })
 @IsOptional()
 @IsArray()
 @ValidateNested({ each: true })
@@ -3339,18 +3760,32 @@ fields?: ImportFieldOverrideDto[];
 
 ```ts
 class ListDataDictionaryEntitiesDto  {
+@ApiPropertyOptional({
+    description:
+      "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+    enum: DataDictionarySource,
+  })
 @IsOptional()
 @IsEnum(DataDictionarySource)
 source?: DataDictionarySource;
+@ApiPropertyOptional({
+    description: "Busca por rótulo, schema ou nome físico.",
+    type: String,
+    maxLength: 200,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(200)
 search?: string;
+@ApiPropertyOptional({
+    description: "Ativação administrativa; não altera a existência física.",
+    type: Boolean,
+  })
 @IsOptional()
 @Transform(({ value }) => {
-    if (value === undefined || value === '') return undefined;
-    if (value === true || value === 'true') return true;
-    if (value === false || value === 'false') return false;
+    if (value === undefined || value === "") return undefined;
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
     return value;
   })
 @IsBoolean()
@@ -3364,15 +3799,32 @@ active?: boolean;
 
 ```ts
 class UpdateDataDictionaryEntityDto  {
+@ApiPropertyOptional({
+    description: "Nome amigável apresentado na interface.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsOptional()
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 label?: string;
+@ApiPropertyOptional({
+    description:
+      "Descrição semântica opcional; null remove a descrição customizada.",
+    type: String,
+    nullable: true,
+    maxLength: 4000,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(4000)
 description?: string | null;
+@ApiPropertyOptional({
+    description: "Ativação administrativa; não altera a existência física.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 active?: boolean;
@@ -3385,34 +3837,80 @@ active?: boolean;
 
 ```ts
 class UpdateDataDictionaryFieldDto  {
+@ApiPropertyOptional({
+    description: "Nome amigável apresentado na interface.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsOptional()
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 label?: string;
+@ApiPropertyOptional({
+    description:
+      "Descrição semântica opcional; null remove a descrição customizada.",
+    type: String,
+    nullable: true,
+    maxLength: 2000,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(2000)
 description?: string | null;
+@ApiPropertyOptional({
+    description: "Tipo semântico usado pelos consumidores do catálogo.",
+    enum: DataDictionaryLogicalType,
+  })
 @IsOptional()
 @IsEnum(DataDictionaryLogicalType)
 logicalType?: DataDictionaryLogicalType;
+@ApiPropertyOptional({
+    description:
+      "Disponibilidade para apresentação; não libera campos sensíveis.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 visible?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita uso em pesquisa quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 searchable?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita uso em filtros quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 filterable?: boolean;
+@ApiPropertyOptional({
+    description: "Habilita ordenação quando permitido pelo domínio.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 sortable?: boolean;
+@ApiPropertyOptional({
+    description:
+      "Formato customizado sugerido ao consumidor; null remove o formato.",
+    type: String,
+    nullable: true,
+    maxLength: 100,
+  })
 @IsOptional()
 @IsString()
 @MaxLength(100)
 defaultFormat?: string | null;
+@ApiPropertyOptional({
+    description: "Ordem de apresentação do campo, a partir de zero.",
+    type: "integer",
+    minimum: 0,
+  })
 @IsOptional()
 @IsInt()
 @Min(0)
@@ -3426,6 +3924,11 @@ displayOrder?: number;
 
 ```ts
 class ListDataDictionaryRelationsDto  {
+@ApiPropertyOptional({
+    description: "Entidade cujas relações serão listadas.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
@@ -3440,24 +3943,58 @@ entityId?: number;
 
 ```ts
 class CreateDataDictionaryRelationDto  {
+@ApiProperty({
+    description: "Nome da relação, único por entidade de origem.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 name: string;
+@ApiProperty({
+    description: "Entidade de origem da relação.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsInt()
 @Min(1)
 sourceEntityId: number;
+@ApiProperty({
+    description: "Campo da entidade de origem.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsInt()
 @Min(1)
 sourceFieldId: number;
+@ApiProperty({
+    description: "Entidade de destino da relação.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsInt()
 @Min(1)
 targetEntityId: number;
+@ApiProperty({
+    description: "Campo da entidade de destino.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsInt()
 @Min(1)
 targetFieldId: number;
+@ApiProperty({
+    description: "Cardinalidade lógica da relação.",
+    enum: DataDictionaryRelationType,
+  })
 @IsEnum(DataDictionaryRelationType)
 relationType: DataDictionaryRelationType;
+@ApiPropertyOptional({
+    description: "Ativação administrativa; não altera a existência física.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 active?: boolean;
@@ -3470,30 +4007,64 @@ active?: boolean;
 
 ```ts
 class UpdateDataDictionaryRelationDto  {
+@ApiPropertyOptional({
+    description: "Nome da relação, único por entidade de origem.",
+    type: String,
+    maxLength: 200,
+    minLength: 1,
+  })
 @IsOptional()
 @IsString()
 @IsNotEmpty()
 @MaxLength(200)
 name?: string;
+@ApiPropertyOptional({
+    description: "Entidade de origem da relação.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsOptional()
 @IsInt()
 @Min(1)
 sourceEntityId?: number;
+@ApiPropertyOptional({
+    description: "Campo da entidade de origem.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsOptional()
 @IsInt()
 @Min(1)
 sourceFieldId?: number;
+@ApiPropertyOptional({
+    description: "Entidade de destino da relação.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsOptional()
 @IsInt()
 @Min(1)
 targetEntityId?: number;
+@ApiPropertyOptional({
+    description: "Campo da entidade de destino.",
+    type: "integer",
+    minimum: 1,
+  })
 @IsOptional()
 @IsInt()
 @Min(1)
 targetFieldId?: number;
+@ApiPropertyOptional({
+    description: "Cardinalidade lógica da relação.",
+    enum: DataDictionaryRelationType,
+  })
 @IsOptional()
 @IsEnum(DataDictionaryRelationType)
 relationType?: DataDictionaryRelationType;
+@ApiPropertyOptional({
+    description: "Ativação administrativa; não altera a existência física.",
+    type: Boolean,
+  })
 @IsOptional()
 @IsBoolean()
 active?: boolean;

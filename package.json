@@ -53,7 +53,9 @@
     "docs:generate": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs --write",
     "docs:check": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs && node scripts/documentation/links.cjs",
     "docs:test": "node --test scripts/documentation/*.test.cjs",
-    "docs:postgres16": "node scripts/documentation/postgres16.cjs"
+    "docs:postgres16": "node scripts/documentation/postgres16.cjs",
+    "test:contracts": "pnpm --filter ./apps/api run test:openapi && pnpm --filter ./apps/api run test:e2e",
+    "test:journey:dictionary": "node scripts/testing/dictionary-journey.cjs"
   },
   "packageManager": "pnpm@10.34.9"
 }

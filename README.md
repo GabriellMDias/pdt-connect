@@ -31,6 +31,7 @@ O [Docker Compose](infra/docker/docker-compose.yml) executa API e PostgreSQL. A 
 
 ## Documentação
 
+- Para validar contratos e uma jornada Web/API/PostgreSQL com banco descartável, consulte a [validação reproduzível](docs/testing.md).
 - Para contribuir, consulte as [instruções do repositório](AGENTS.md), o [fluxo de desenvolvimento](docs/development.md) e as instruções do app afetado.
 - Para entender o sistema, comece pela [arquitetura](docs/architecture.md) e pelas [decisões arquiteturais](docs/adr/README.md).
 - Para trabalhar com dados, componentes, operação ou releases, use o [índice de documentação](docs/README.md) e os [guias existentes](docs/catalog.md).

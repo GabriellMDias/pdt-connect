@@ -4609,15 +4609,21 @@
           "method": "GET",
           "path": "/api/data-dictionary/sync/status",
           "handler": "syncStatus",
-          "summary": "",
-          "line": 43,
+          "summary": "Consultar o estado da sincronização Prisma nesta instância",
+          "line": 86,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('sync/status')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"sync/status\")",
+            "@ApiOperation({\n    summary: \"Consultar o estado da sincronização Prisma nesta instância\",\n  })",
+            "@ApiOkResponse({ type: DictionarySyncStatusResponse })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")"
           ],
           "parameters": [],
           "returnType": null
@@ -4626,15 +4632,22 @@
           "method": "POST",
           "path": "/api/data-dictionary/sync/pdt-connect",
           "handler": "synchronize",
-          "summary": "",
-          "line": 47,
+          "summary": "Reconciliar o catálogo com o manifesto Prisma instalado",
+          "line": 96,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Post('sync/pdt-connect')",
-            "@Permissions('data-dictionary:manter')"
+            "@Controller(\"data-dictionary\")",
+            "@Post(\"sync/pdt-connect\")",
+            "@ApiOperation({\n    summary: \"Reconciliar o catálogo com o manifesto Prisma instalado\",\n  })",
+            "@ApiCreatedResponse({\n    type: DictionarySyncStatusResponse,\n    description:\n      \"Sincronização concluída. Mantido o status 201 já usado pelo endpoint POST.\",\n  })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")"
           ],
           "parameters": [],
           "returnType": null
@@ -4643,18 +4656,27 @@
           "method": "POST",
           "path": "/api/data-dictionary/entities/:id/refresh",
           "handler": "refresh",
-          "summary": "",
-          "line": 51,
+          "summary": "Atualizar a estrutura de uma entidade preservando curadoria e IDs",
+          "line": 111,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Post('entities/:id/refresh')",
-            "@Permissions('data-dictionary:manter')"
+            "@Controller(\"data-dictionary\")",
+            "@Post(\"entities/:id/refresh\")",
+            "@ApiParam({\n    name: \"id\",\n    type: \"integer\",\n    description: \"Identificador da entidade; convertido por ParseIntPipe.\",\n  })",
+            "@ApiOperation({\n    summary:\n      \"Atualizar a estrutura de uma entidade preservando curadoria e IDs\",\n  })",
+            "@ApiCreatedResponse({ type: DictionaryEntityDetailResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")"
           ],
           "parameters": [
-            "@Param('id', ParseIntPipe) id: number"
+            "@Param(\"id\", ParseIntPipe) id: number"
           ],
           "returnType": null
         },
@@ -4663,15 +4685,21 @@
           "path": "/api/data-dictionary/introspection/schemas",
           "handler": "listSchemas",
           "summary": "Listar schemas permitidos de uma fonte",
-          "line": 62,
+          "line": 134,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('introspection/schemas')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Listar schemas permitidos de uma fonte' })"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"introspection/schemas\")",
+            "@ApiOkResponse({ type: [String] })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Listar schemas permitidos de uma fonte\" })"
           ],
           "parameters": [
             "@Query() query: SourceQueryDto"
@@ -4683,15 +4711,21 @@
           "path": "/api/data-dictionary/introspection/objects",
           "handler": "listObjects",
           "summary": "Listar tabelas e views permitidas de um schema",
-          "line": 69,
+          "line": 143,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('introspection/objects')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Listar tabelas e views permitidas de um schema' })"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"introspection/objects\")",
+            "@ApiOkResponse({ type: [DictionaryObjectResponse] })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Listar tabelas e views permitidas de um schema\" })"
           ],
           "parameters": [
             "@Query() query: ObjectsQueryDto"
@@ -4703,15 +4737,22 @@
           "path": "/api/data-dictionary/introspection/preview",
           "handler": "preview",
           "summary": "Visualizar metadados detectados sem persisti-los",
-          "line": 76,
+          "line": 152,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Post('introspection/preview')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Visualizar metadados detectados sem persisti-los' })"
+            "@Controller(\"data-dictionary\")",
+            "@Post(\"introspection/preview\")",
+            "@ApiCreatedResponse({\n    type: DictionaryPreviewResponse,\n    description: \"Prévia sem persistência; mantido o status 201 existente.\",\n  })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Visualizar metadados detectados sem persisti-los\" })"
           ],
           "parameters": [
             "@Body() dto: IntrospectionPreviewDto"
@@ -4723,15 +4764,20 @@
           "path": "/api/data-dictionary/entities",
           "handler": "listEntities",
           "summary": "Listar entidades do Dicionário de Dados",
-          "line": 87,
+          "line": 169,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('entities')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Listar entidades do Dicionário de Dados' })"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"entities\")",
+            "@ApiOkResponse({ type: [DictionaryEntitySummaryResponse] })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Listar entidades do Dicionário de Dados\" })"
           ],
           "parameters": [
             "@Query() query: ListDataDictionaryEntitiesDto"
@@ -4743,15 +4789,23 @@
           "path": "/api/data-dictionary/entities/import",
           "handler": "importEntity",
           "summary": "Confirmar importação de uma tabela ou view",
-          "line": 94,
+          "line": 177,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Post('entities/import')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Confirmar importação de uma tabela ou view' })"
+            "@Controller(\"data-dictionary\")",
+            "@Post(\"entities/import\")",
+            "@ApiCreatedResponse({ type: DictionaryEntityDetailResponse })",
+            "@ApiConflictResponse({ type: DictionaryErrorResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@ApiServiceUnavailableResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Confirmar importação de uma tabela ou view\" })"
           ],
           "parameters": [
             "@Body() dto: ImportDataDictionaryEntityDto"
@@ -4763,18 +4817,25 @@
           "path": "/api/data-dictionary/entities/:id",
           "handler": "getEntity",
           "summary": "Consultar entidade, campos e relações",
-          "line": 101,
+          "line": 188,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('entities/:id')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Consultar entidade, campos e relações' })"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"entities/:id\")",
+            "@ApiParam({\n    name: \"id\",\n    type: \"integer\",\n    description: \"Identificador da entidade; convertido por ParseIntPipe.\",\n  })",
+            "@ApiOkResponse({ type: DictionaryEntityDetailResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Consultar entidade, campos e relações\" })"
           ],
           "parameters": [
-            "@Param('id', ParseIntPipe) id: number"
+            "@Param(\"id\", ParseIntPipe) id: number"
           ],
           "returnType": null
         },
@@ -4783,18 +4844,25 @@
           "path": "/api/data-dictionary/entities/:id",
           "handler": "updateEntity",
           "summary": "Editar metadados de uma entidade",
-          "line": 108,
+          "line": 202,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Patch('entities/:id')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Editar metadados de uma entidade' })"
+            "@Controller(\"data-dictionary\")",
+            "@Patch(\"entities/:id\")",
+            "@ApiParam({\n    name: \"id\",\n    type: \"integer\",\n    description: \"Identificador da entidade; convertido por ParseIntPipe.\",\n  })",
+            "@ApiOkResponse({ type: DictionaryEntityDetailResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Editar metadados de uma entidade\" })"
           ],
           "parameters": [
-            "@Param('id', ParseIntPipe) id: number",
+            "@Param(\"id\", ParseIntPipe) id: number",
             "@Body() dto: UpdateDataDictionaryEntityDto"
           ],
           "returnType": null
@@ -4804,18 +4872,25 @@
           "path": "/api/data-dictionary/fields/:id",
           "handler": "updateField",
           "summary": "Editar metadados de um campo",
-          "line": 118,
+          "line": 219,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Patch('fields/:id')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Editar metadados de um campo' })"
+            "@Controller(\"data-dictionary\")",
+            "@Patch(\"fields/:id\")",
+            "@ApiParam({\n    name: \"id\",\n    type: \"integer\",\n    description: \"Identificador do campo; convertido por ParseIntPipe.\",\n  })",
+            "@ApiOkResponse({ type: DictionaryEntityDetailResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Editar metadados de um campo\" })"
           ],
           "parameters": [
-            "@Param('id', ParseIntPipe) id: number",
+            "@Param(\"id\", ParseIntPipe) id: number",
             "@Body() dto: UpdateDataDictionaryFieldDto"
           ],
           "returnType": null
@@ -4825,15 +4900,20 @@
           "path": "/api/data-dictionary/relations",
           "handler": "listRelations",
           "summary": "Listar relações do Dicionário de Dados",
-          "line": 128,
+          "line": 236,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Get('relations')",
-            "@PermissionsAny('data-dictionary:consultar', 'data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Listar relações do Dicionário de Dados' })"
+            "@Controller(\"data-dictionary\")",
+            "@Get(\"relations\")",
+            "@ApiOkResponse({ type: [DictionaryRelationResponse] })",
+            "@PermissionsAny(\"data-dictionary:consultar\", \"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Listar relações do Dicionário de Dados\" })"
           ],
           "parameters": [
             "@Query() query: ListDataDictionaryRelationsDto"
@@ -4845,15 +4925,22 @@
           "path": "/api/data-dictionary/relations",
           "handler": "createRelation",
           "summary": "Criar uma relação entre entidades e campos",
-          "line": 135,
+          "line": 244,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Post('relations')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Criar uma relação entre entidades e campos' })"
+            "@Controller(\"data-dictionary\")",
+            "@Post(\"relations\")",
+            "@ApiCreatedResponse({ type: DictionaryRelationResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@ApiConflictResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Criar uma relação entre entidades e campos\" })"
           ],
           "parameters": [
             "@Body() dto: CreateDataDictionaryRelationDto"
@@ -4865,18 +4952,26 @@
           "path": "/api/data-dictionary/relations/:id",
           "handler": "updateRelation",
           "summary": "Editar ou ativar/desativar uma relação",
-          "line": 142,
+          "line": 254,
           "policy": [
-            "@ApiTags('data-dictionary')",
+            "@ApiTags(\"data-dictionary\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({\n  type: DictionaryErrorResponse,\n  description: \"Sessão ausente, inválida ou usuário sem acesso ativo.\",\n})",
+            "@ApiForbiddenResponse({\n  type: DictionaryErrorResponse,\n  description: \"Permissão de consulta ou manutenção ausente.\",\n})",
+            "@ApiBadRequestResponse({\n  type: DictionaryErrorResponse,\n  description:\n    \"Entrada inválida ou operação incompatível com os metadados protegidos.\",\n})",
+            "@ApiInternalServerErrorResponse({\n  type: DictionaryErrorResponse,\n  description: \"Falha inesperada no processamento.\",\n})",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
-            "@Controller('data-dictionary')",
-            "@Patch('relations/:id')",
-            "@Permissions('data-dictionary:manter')",
-            "@ApiOperation({ summary: 'Editar ou ativar/desativar uma relação' })"
+            "@Controller(\"data-dictionary\")",
+            "@Patch(\"relations/:id\")",
+            "@ApiParam({\n    name: \"id\",\n    type: \"integer\",\n    description: \"Identificador da relação; convertido por ParseIntPipe.\",\n  })",
+            "@ApiOkResponse({ type: DictionaryRelationResponse })",
+            "@ApiNotFoundResponse({ type: DictionaryErrorResponse })",
+            "@ApiConflictResponse({ type: DictionaryErrorResponse })",
+            "@Permissions(\"data-dictionary:manter\")",
+            "@ApiOperation({ summary: \"Editar ou ativar/desativar uma relação\" })"
           ],
           "parameters": [
-            "@Param('id', ParseIntPipe) id: number",
+            "@Param(\"id\", ParseIntPipe) id: number",
             "@Body() dto: UpdateDataDictionaryRelationDto"
           ],
           "returnType": null
@@ -13019,6 +13114,883 @@
       "fields": []
     },
     {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryErrorResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "statusCode",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "message",
+          "type": "string | string[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({\n    oneOf: [{ type: \"string\" }, { type: \"array\", items: { type: \"string\" } }],\n  })"
+          ]
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryFieldCount",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "fields",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryEntitySummaryResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "DataDictionarySource",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionarySource })"
+          ]
+        },
+        {
+          "name": "schemaName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "objectName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "objectType",
+          "type": "DataDictionaryObjectType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryObjectType })"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "isPresent",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "prismaModel",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "schemaMetadata",
+          "type": "DictionarySchemaMetadata | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty(schemaMetadataProperty)"
+          ]
+        },
+        {
+          "name": "createdAt",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date-time\", type: String })"
+          ]
+        },
+        {
+          "name": "updatedAt",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date-time\", type: String })"
+          ]
+        },
+        {
+          "name": "_count",
+          "type": "DictionaryFieldCount",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: DictionaryFieldCount })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryFieldResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "entityId",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "columnName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "description",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "databaseType",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "logicalType",
+          "type": "DataDictionaryLogicalType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryLogicalType })"
+          ]
+        },
+        {
+          "name": "nullable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "primaryKey",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "isPresent",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sensitive",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "prismaField",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "schemaMetadata",
+          "type": "DictionarySchemaMetadata | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty(schemaMetadataProperty)"
+          ]
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "searchable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "filterable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sortable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "defaultFormat",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "displayOrder",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "createdAt",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date-time\", type: String })"
+          ]
+        },
+        {
+          "name": "updatedAt",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date-time\", type: String })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryEntityReference",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "DataDictionarySource",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionarySource })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryFieldReference",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "columnName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryFieldPair",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "sourceColumnName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "targetColumnName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryRelationResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sourceEntityId",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sourceFieldId",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "targetEntityId",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "targetFieldId",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "relationType",
+          "type": "DataDictionaryRelationType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryRelationType })"
+          ]
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "isPresent",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "origin",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({\n    description:\n      \"Origem da relação; valores conhecidos: MANUAL, POSTGRES, PRISMA.\",\n  })"
+          ]
+        },
+        {
+          "name": "physicalKey",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: String })"
+          ]
+        },
+        {
+          "name": "fieldPairs",
+          "type": "| DictionaryFieldPair[]\n    | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, type: [DictionaryFieldPair] })"
+          ]
+        },
+        {
+          "name": "sourceEntity",
+          "type": "DictionaryEntityReference",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: DictionaryEntityReference })"
+          ]
+        },
+        {
+          "name": "sourceField",
+          "type": "DictionaryFieldReference",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: DictionaryFieldReference })"
+          ]
+        },
+        {
+          "name": "targetEntity",
+          "type": "DictionaryEntityReference",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: DictionaryEntityReference })"
+          ]
+        },
+        {
+          "name": "targetField",
+          "type": "DictionaryFieldReference",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: DictionaryFieldReference })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryEntityDetailResponse",
+      "heritage": [
+        "extends DictionaryEntitySummaryResponse"
+      ],
+      "fields": [
+        {
+          "name": "fields",
+          "type": "DictionaryFieldResponse[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: [DictionaryFieldResponse] })"
+          ]
+        },
+        {
+          "name": "sourceRelations",
+          "type": "DictionaryRelationResponse[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: [DictionaryRelationResponse] })"
+          ]
+        },
+        {
+          "name": "targetRelations",
+          "type": "DictionaryRelationResponse[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: [DictionaryRelationResponse] })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionarySyncResultResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "entities",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "fields",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "relations",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "unavailableModels",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionarySyncStatusResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "state",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: [\"idle\", \"running\", \"success\", \"error\"] })"
+          ]
+        },
+        {
+          "name": "lastStartedAt",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, format: \"date-time\", type: String })"
+          ]
+        },
+        {
+          "name": "lastFinishedAt",
+          "type": "string | null",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ nullable: true, format: \"date-time\", type: String })"
+          ]
+        },
+        {
+          "name": "result",
+          "type": "DictionarySyncResultResponse",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: DictionarySyncResultResponse })"
+          ]
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryObjectResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "schemaName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "objectName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "objectType",
+          "type": "DataDictionaryObjectType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryObjectType })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryPreviewFieldResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "columnName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "databaseType",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "logicalType",
+          "type": "DataDictionaryLogicalType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryLogicalType })"
+          ]
+        },
+        {
+          "name": "nullable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "primaryKey",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "displayOrder",
+          "type": "number",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "suggestedLabel",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryPreviewRelationResponse",
+      "heritage": [],
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sourceSchemaName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "sourceObjectName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "targetSchemaName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "targetObjectName",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "fieldPairs",
+          "type": "DictionaryFieldPair[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: [DictionaryFieldPair] })"
+          ]
+        },
+        {
+          "name": "relationType",
+          "type": "DataDictionaryRelationType",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionaryRelationType })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/data-dictionary/dto/data-dictionary-response.dto.ts",
+      "name": "DictionaryPreviewResponse",
+      "heritage": [
+        "extends DictionaryObjectResponse"
+      ],
+      "fields": [
+        {
+          "name": "source",
+          "type": "DataDictionarySource",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ enum: DataDictionarySource })"
+          ]
+        },
+        {
+          "name": "suggestedLabel",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty()"
+          ]
+        },
+        {
+          "name": "fields",
+          "type": "DictionaryPreviewFieldResponse[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ type: [DictionaryPreviewFieldResponse] })"
+          ]
+        },
+        {
+          "name": "relations",
+          "type": "DictionaryPreviewRelationResponse[]",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: [DictionaryPreviewRelationResponse] })"
+          ]
+        }
+      ]
+    },
+    {
       "file": "apps/api/src/data-dictionary/dto/data-dictionary.dto.ts",
       "name": "SourceQueryDto",
       "heritage": [],
@@ -13028,6 +14000,7 @@
           "type": "DataDictionarySource",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description:\n      \"Fonte de dados autorizada para introspecção ou consulta do catálogo.\",\n    enum: DataDictionarySource,\n  })",
             "@IsEnum(DataDictionarySource)"
           ]
         }
@@ -13045,6 +14018,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Schema permitido pela configuração da fonte.\",\n    type: String,\n    pattern: IDENTIFIER_PATTERN.source,\n  })",
             "@IsString()",
             "@Matches(IDENTIFIER_PATTERN)"
           ]
@@ -13063,6 +14037,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Nome físico da tabela ou view na fonte.\",\n    type: String,\n    pattern: IDENTIFIER_PATTERN.source,\n  })",
             "@IsString()",
             "@Matches(IDENTIFIER_PATTERN)"
           ]
@@ -13079,6 +14054,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Nome físico de uma coluna detectada na fonte.\",\n    type: String,\n    pattern: IDENTIFIER_PATTERN.source,\n  })",
             "@IsString()",
             "@Matches(IDENTIFIER_PATTERN)"
           ]
@@ -13088,6 +14064,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Nome amigável apresentado na interface.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@IsNotEmpty()",
@@ -13099,6 +14076,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Descrição semântica opcional; null remove a descrição customizada.\",\n    type: String,\n    nullable: true,\n    maxLength: 2000,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(2000)"
@@ -13109,6 +14087,7 @@
           "type": "DataDictionaryLogicalType",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Tipo semântico usado pelos consumidores do catálogo.\",\n    enum: DataDictionaryLogicalType,\n  })",
             "@IsOptional()",
             "@IsEnum(DataDictionaryLogicalType)"
           ]
@@ -13118,6 +14097,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Disponibilidade para apresentação; não libera campos sensíveis.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13127,6 +14107,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita uso em pesquisa quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13136,6 +14117,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita uso em filtros quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13145,6 +14127,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita ordenação quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13154,6 +14137,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Formato customizado sugerido ao consumidor; null remove o formato.\",\n    type: String,\n    nullable: true,\n    maxLength: 100,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(100)"
@@ -13164,6 +14148,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ordem de apresentação do campo, a partir de zero.\",\n    type: \"integer\",\n    minimum: 0,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(0)"
@@ -13183,6 +14168,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Nome amigável apresentado na interface.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsString()",
             "@IsNotEmpty()",
             "@MaxLength(200)"
@@ -13193,6 +14179,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Descrição semântica opcional; null remove a descrição customizada.\",\n    type: String,\n    nullable: true,\n    maxLength: 4000,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(4000)"
@@ -13203,6 +14190,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ativação administrativa; não altera a existência física.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13212,6 +14200,7 @@
           "type": "ImportFieldOverrideDto[]",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Ajustes dos campos detectados. A confirmação reconsulta a estrutura da fonte.\",\n    type: () => [ImportFieldOverrideDto],\n  })",
             "@IsOptional()",
             "@IsArray()",
             "@ValidateNested({ each: true })",
@@ -13230,6 +14219,7 @@
           "type": "DataDictionarySource",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Fonte de dados autorizada para introspecção ou consulta do catálogo.\",\n    enum: DataDictionarySource,\n  })",
             "@IsOptional()",
             "@IsEnum(DataDictionarySource)"
           ]
@@ -13239,6 +14229,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Busca por rótulo, schema ou nome físico.\",\n    type: String,\n    maxLength: 200,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(200)"
@@ -13249,8 +14240,9 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ativação administrativa; não altera a existência física.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
-            "@Transform(({ value }) => {\n    if (value === undefined || value === '') return undefined;\n    if (value === true || value === 'true') return true;\n    if (value === false || value === 'false') return false;\n    return value;\n  })",
+            "@Transform(({ value }) => {\n    if (value === undefined || value === \"\") return undefined;\n    if (value === true || value === \"true\") return true;\n    if (value === false || value === \"false\") return false;\n    return value;\n  })",
             "@IsBoolean()"
           ]
         }
@@ -13266,6 +14258,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Nome amigável apresentado na interface.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@IsNotEmpty()",
@@ -13277,6 +14270,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Descrição semântica opcional; null remove a descrição customizada.\",\n    type: String,\n    nullable: true,\n    maxLength: 4000,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(4000)"
@@ -13287,6 +14281,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ativação administrativa; não altera a existência física.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13303,6 +14298,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Nome amigável apresentado na interface.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@IsNotEmpty()",
@@ -13314,6 +14310,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Descrição semântica opcional; null remove a descrição customizada.\",\n    type: String,\n    nullable: true,\n    maxLength: 2000,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(2000)"
@@ -13324,6 +14321,7 @@
           "type": "DataDictionaryLogicalType",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Tipo semântico usado pelos consumidores do catálogo.\",\n    enum: DataDictionaryLogicalType,\n  })",
             "@IsOptional()",
             "@IsEnum(DataDictionaryLogicalType)"
           ]
@@ -13333,6 +14331,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Disponibilidade para apresentação; não libera campos sensíveis.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13342,6 +14341,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita uso em pesquisa quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13351,6 +14351,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita uso em filtros quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13360,6 +14361,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Habilita ordenação quando permitido pelo domínio.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13369,6 +14371,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description:\n      \"Formato customizado sugerido ao consumidor; null remove o formato.\",\n    type: String,\n    nullable: true,\n    maxLength: 100,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(100)"
@@ -13379,6 +14382,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ordem de apresentação do campo, a partir de zero.\",\n    type: \"integer\",\n    minimum: 0,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(0)"
@@ -13396,6 +14400,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Entidade cujas relações serão listadas.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -13414,6 +14419,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Nome da relação, único por entidade de origem.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsString()",
             "@IsNotEmpty()",
             "@MaxLength(200)"
@@ -13424,6 +14430,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Entidade de origem da relação.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsInt()",
             "@Min(1)"
           ]
@@ -13433,6 +14440,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Campo da entidade de origem.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsInt()",
             "@Min(1)"
           ]
@@ -13442,6 +14450,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Entidade de destino da relação.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsInt()",
             "@Min(1)"
           ]
@@ -13451,6 +14460,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Campo da entidade de destino.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsInt()",
             "@Min(1)"
           ]
@@ -13460,6 +14470,7 @@
           "type": "DataDictionaryRelationType",
           "optional": false,
           "decorators": [
+            "@ApiProperty({\n    description: \"Cardinalidade lógica da relação.\",\n    enum: DataDictionaryRelationType,\n  })",
             "@IsEnum(DataDictionaryRelationType)"
           ]
         },
@@ -13468,6 +14479,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ativação administrativa; não altera a existência física.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]
@@ -13484,6 +14496,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Nome da relação, único por entidade de origem.\",\n    type: String,\n    maxLength: 200,\n    minLength: 1,\n  })",
             "@IsOptional()",
             "@IsString()",
             "@IsNotEmpty()",
@@ -13495,6 +14508,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Entidade de origem da relação.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(1)"
@@ -13505,6 +14519,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Campo da entidade de origem.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(1)"
@@ -13515,6 +14530,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Entidade de destino da relação.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(1)"
@@ -13525,6 +14541,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Campo da entidade de destino.\",\n    type: \"integer\",\n    minimum: 1,\n  })",
             "@IsOptional()",
             "@IsInt()",
             "@Min(1)"
@@ -13535,6 +14552,7 @@
           "type": "DataDictionaryRelationType",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Cardinalidade lógica da relação.\",\n    enum: DataDictionaryRelationType,\n  })",
             "@IsOptional()",
             "@IsEnum(DataDictionaryRelationType)"
           ]
@@ -13544,6 +14562,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    description: \"Ativação administrativa; não altera a existência física.\",\n    type: Boolean,\n  })",
             "@IsOptional()",
             "@IsBoolean()"
           ]

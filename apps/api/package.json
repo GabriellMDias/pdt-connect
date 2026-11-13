@@ -36,7 +36,8 @@
     "test:storage:permissions": "node --test test/storage-permissions.migration.test.cjs",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "node --test test/*.http.cjs",
+    "test:openapi": "node --test test/data-dictionary-openapi.test.cjs"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.1",
@@ -93,6 +94,8 @@
     "@types/tar-stream": "^3.1.5",
     "@typescript-eslint/eslint-plugin": "^8.36.0",
     "@typescript-eslint/parser": "^8.36.0",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
     "copyfiles": "^2.4.1",
     "dotenv": "^16.6.1",
     "eslint": "^9.30.1",

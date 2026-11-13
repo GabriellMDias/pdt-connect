@@ -1,0 +1,2366 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/data-dictionary/sync/status": {
+      "get": {
+        "operationId": "DataDictionaryController_syncStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionarySyncStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o estado da sincronização Prisma nesta instância",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/sync/pdt-connect": {
+      "post": {
+        "operationId": "DataDictionaryController_synchronize",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Sincronização concluída. Mantido o status 201 já usado pelo endpoint POST.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionarySyncStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reconciliar o catálogo com o manifesto Prisma instalado",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/entities/{id}/refresh": {
+      "post": {
+        "operationId": "DataDictionaryController_refresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador da entidade; convertido por ParseIntPipe.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryEntityDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar a estrutura de uma entidade preservando curadoria e IDs",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/introspection/schemas": {
+      "get": {
+        "operationId": "DataDictionaryController_listSchemas",
+        "parameters": [
+          {
+            "name": "source",
+            "required": true,
+            "in": "query",
+            "description": "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VRMASTER",
+                "PDT_CONNECT"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar schemas permitidos de uma fonte",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/introspection/objects": {
+      "get": {
+        "operationId": "DataDictionaryController_listObjects",
+        "parameters": [
+          {
+            "name": "source",
+            "required": true,
+            "in": "query",
+            "description": "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VRMASTER",
+                "PDT_CONNECT"
+              ]
+            }
+          },
+          {
+            "name": "schemaName",
+            "required": true,
+            "in": "query",
+            "description": "Schema permitido pela configuração da fonte.",
+            "schema": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DictionaryObjectResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar tabelas e views permitidas de um schema",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/introspection/preview": {
+      "post": {
+        "operationId": "DataDictionaryController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntrospectionPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Prévia sem persistência; mantido o status 201 existente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Visualizar metadados detectados sem persisti-los",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/entities": {
+      "get": {
+        "operationId": "DataDictionaryController_listEntities",
+        "parameters": [
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VRMASTER",
+                "PDT_CONNECT"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por rótulo, schema ou nome físico.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "Ativação administrativa; não altera a existência física.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DictionaryEntitySummaryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar entidades do Dicionário de Dados",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/entities/import": {
+      "post": {
+        "operationId": "DataDictionaryController_importEntity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportDataDictionaryEntityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryEntityDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirmar importação de uma tabela ou view",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/entities/{id}": {
+      "get": {
+        "operationId": "DataDictionaryController_getEntity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador da entidade; convertido por ParseIntPipe.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryEntityDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar entidade, campos e relações",
+        "tags": [
+          "data-dictionary"
+        ]
+      },
+      "patch": {
+        "operationId": "DataDictionaryController_updateEntity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador da entidade; convertido por ParseIntPipe.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataDictionaryEntityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryEntityDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar metadados de uma entidade",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/fields/{id}": {
+      "patch": {
+        "operationId": "DataDictionaryController_updateField",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador do campo; convertido por ParseIntPipe.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataDictionaryFieldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryEntityDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar metadados de um campo",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/relations": {
+      "get": {
+        "operationId": "DataDictionaryController_listRelations",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "description": "Entidade cujas relações serão listadas.",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DictionaryRelationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar relações do Dicionário de Dados",
+        "tags": [
+          "data-dictionary"
+        ]
+      },
+      "post": {
+        "operationId": "DataDictionaryController_createRelation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataDictionaryRelationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryRelationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar uma relação entre entidades e campos",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    },
+    "/api/data-dictionary/relations/{id}": {
+      "patch": {
+        "operationId": "DataDictionaryController_updateRelation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador da relação; convertido por ParseIntPipe.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataDictionaryRelationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryRelationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida ou operação incompatível com os metadados protegidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário sem acesso ativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão de consulta ou manutenção ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar ou ativar/desativar uma relação",
+        "tags": [
+          "data-dictionary"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Dicionário de Dados.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DictionaryErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "DictionarySyncResultResponse": {
+        "type": "object",
+        "properties": {
+          "entities": {
+            "type": "number"
+          },
+          "fields": {
+            "type": "number"
+          },
+          "relations": {
+            "type": "number"
+          },
+          "unavailableModels": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "entities",
+          "fields",
+          "relations",
+          "unavailableModels"
+        ]
+      },
+      "DictionarySyncStatusResponse": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running",
+              "success",
+              "error"
+            ]
+          },
+          "lastStartedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastFinishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/DictionarySyncResultResponse"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "lastStartedAt",
+          "lastFinishedAt"
+        ]
+      },
+      "DictionaryFieldCount": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fields"
+        ]
+      },
+      "DictionaryFieldResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "entityId": {
+            "type": "number"
+          },
+          "columnName": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "databaseType": {
+            "type": "string"
+          },
+          "logicalType": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "INTEGER",
+              "DECIMAL",
+              "BOOLEAN",
+              "DATE",
+              "DATETIME",
+              "TIME",
+              "UUID",
+              "MONEY",
+              "PERCENT",
+              "JSON"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "primaryKey": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "prismaField": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemaMetadata": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "searchable": {
+            "type": "boolean"
+          },
+          "filterable": {
+            "type": "boolean"
+          },
+          "sortable": {
+            "type": "boolean"
+          },
+          "defaultFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayOrder": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "entityId",
+          "columnName",
+          "label",
+          "description",
+          "databaseType",
+          "logicalType",
+          "nullable",
+          "primaryKey",
+          "isPresent",
+          "sensitive",
+          "prismaField",
+          "schemaMetadata",
+          "visible",
+          "searchable",
+          "filterable",
+          "sortable",
+          "defaultFormat",
+          "displayOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DictionaryFieldPair": {
+        "type": "object",
+        "properties": {
+          "sourceColumnName": {
+            "type": "string"
+          },
+          "targetColumnName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceColumnName",
+          "targetColumnName"
+        ]
+      },
+      "DictionaryEntityReference": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "source"
+        ]
+      },
+      "DictionaryFieldReference": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "columnName": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "columnName",
+          "label"
+        ]
+      },
+      "DictionaryRelationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sourceEntityId": {
+            "type": "number"
+          },
+          "sourceFieldId": {
+            "type": "number"
+          },
+          "targetEntityId": {
+            "type": "number"
+          },
+          "targetFieldId": {
+            "type": "number"
+          },
+          "relationType": {
+            "type": "string",
+            "enum": [
+              "ONE_TO_ONE",
+              "ONE_TO_MANY",
+              "MANY_TO_ONE",
+              "MANY_TO_MANY"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "origin": {
+            "type": "string",
+            "description": "Origem da relação; valores conhecidos: MANUAL, POSTGRES, PRISMA."
+          },
+          "physicalKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "fieldPairs": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryFieldPair"
+            }
+          },
+          "sourceEntity": {
+            "$ref": "#/components/schemas/DictionaryEntityReference"
+          },
+          "sourceField": {
+            "$ref": "#/components/schemas/DictionaryFieldReference"
+          },
+          "targetEntity": {
+            "$ref": "#/components/schemas/DictionaryEntityReference"
+          },
+          "targetField": {
+            "$ref": "#/components/schemas/DictionaryFieldReference"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sourceEntityId",
+          "sourceFieldId",
+          "targetEntityId",
+          "targetFieldId",
+          "relationType",
+          "active",
+          "isPresent",
+          "origin",
+          "physicalKey",
+          "fieldPairs",
+          "sourceEntity",
+          "sourceField",
+          "targetEntity",
+          "targetField"
+        ]
+      },
+      "DictionaryEntityDetailResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          },
+          "schemaName": {
+            "type": "string"
+          },
+          "objectName": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "VIEW"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "prismaModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemaMetadata": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_count": {
+            "$ref": "#/components/schemas/DictionaryFieldCount"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryFieldResponse"
+            }
+          },
+          "sourceRelations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryRelationResponse"
+            }
+          },
+          "targetRelations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryRelationResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "schemaName",
+          "objectName",
+          "objectType",
+          "label",
+          "description",
+          "active",
+          "isPresent",
+          "prismaModel",
+          "schemaMetadata",
+          "createdAt",
+          "updatedAt",
+          "fields",
+          "sourceRelations",
+          "targetRelations"
+        ]
+      },
+      "DictionaryObjectResponse": {
+        "type": "object",
+        "properties": {
+          "schemaName": {
+            "type": "string"
+          },
+          "objectName": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "VIEW"
+            ]
+          }
+        },
+        "required": [
+          "schemaName",
+          "objectName",
+          "objectType"
+        ]
+      },
+      "IntrospectionPreviewDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          },
+          "schemaName": {
+            "type": "string",
+            "description": "Schema permitido pela configuração da fonte.",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+          },
+          "objectName": {
+            "type": "string",
+            "description": "Nome físico da tabela ou view na fonte.",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+          }
+        },
+        "required": [
+          "source",
+          "schemaName",
+          "objectName"
+        ]
+      },
+      "DictionaryPreviewFieldResponse": {
+        "type": "object",
+        "properties": {
+          "columnName": {
+            "type": "string"
+          },
+          "databaseType": {
+            "type": "string"
+          },
+          "logicalType": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "INTEGER",
+              "DECIMAL",
+              "BOOLEAN",
+              "DATE",
+              "DATETIME",
+              "TIME",
+              "UUID",
+              "MONEY",
+              "PERCENT",
+              "JSON"
+            ]
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "primaryKey": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "number"
+          },
+          "suggestedLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "columnName",
+          "databaseType",
+          "logicalType",
+          "nullable",
+          "primaryKey",
+          "displayOrder",
+          "suggestedLabel"
+        ]
+      },
+      "DictionaryPreviewRelationResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sourceSchemaName": {
+            "type": "string"
+          },
+          "sourceObjectName": {
+            "type": "string"
+          },
+          "targetSchemaName": {
+            "type": "string"
+          },
+          "targetObjectName": {
+            "type": "string"
+          },
+          "fieldPairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryFieldPair"
+            }
+          },
+          "relationType": {
+            "type": "string",
+            "enum": [
+              "ONE_TO_ONE",
+              "ONE_TO_MANY",
+              "MANY_TO_ONE",
+              "MANY_TO_MANY"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "sourceSchemaName",
+          "sourceObjectName",
+          "targetSchemaName",
+          "targetObjectName",
+          "fieldPairs",
+          "relationType"
+        ]
+      },
+      "DictionaryPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "schemaName": {
+            "type": "string"
+          },
+          "objectName": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "VIEW"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          },
+          "suggestedLabel": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryPreviewFieldResponse"
+            }
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryPreviewRelationResponse"
+            }
+          }
+        },
+        "required": [
+          "schemaName",
+          "objectName",
+          "objectType",
+          "source",
+          "suggestedLabel",
+          "fields"
+        ]
+      },
+      "DictionaryEntitySummaryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          },
+          "schemaName": {
+            "type": "string"
+          },
+          "objectName": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "VIEW"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "prismaModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemaMetadata": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_count": {
+            "$ref": "#/components/schemas/DictionaryFieldCount"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "schemaName",
+          "objectName",
+          "objectType",
+          "label",
+          "description",
+          "active",
+          "isPresent",
+          "prismaModel",
+          "schemaMetadata",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ImportFieldOverrideDto": {
+        "type": "object",
+        "properties": {
+          "columnName": {
+            "type": "string",
+            "description": "Nome físico de uma coluna detectada na fonte.",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome amigável apresentado na interface.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição semântica opcional; null remove a descrição customizada.",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "logicalType": {
+            "type": "string",
+            "description": "Tipo semântico usado pelos consumidores do catálogo.",
+            "enum": [
+              "TEXT",
+              "INTEGER",
+              "DECIMAL",
+              "BOOLEAN",
+              "DATE",
+              "DATETIME",
+              "TIME",
+              "UUID",
+              "MONEY",
+              "PERCENT",
+              "JSON"
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Disponibilidade para apresentação; não libera campos sensíveis."
+          },
+          "searchable": {
+            "type": "boolean",
+            "description": "Habilita uso em pesquisa quando permitido pelo domínio."
+          },
+          "filterable": {
+            "type": "boolean",
+            "description": "Habilita uso em filtros quando permitido pelo domínio."
+          },
+          "sortable": {
+            "type": "boolean",
+            "description": "Habilita ordenação quando permitido pelo domínio."
+          },
+          "defaultFormat": {
+            "type": "string",
+            "description": "Formato customizado sugerido ao consumidor; null remove o formato.",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "displayOrder": {
+            "type": "integer",
+            "description": "Ordem de apresentação do campo, a partir de zero.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "columnName"
+        ]
+      },
+      "ImportDataDictionaryEntityDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Fonte de dados autorizada para introspecção ou consulta do catálogo.",
+            "enum": [
+              "VRMASTER",
+              "PDT_CONNECT"
+            ]
+          },
+          "schemaName": {
+            "type": "string",
+            "description": "Schema permitido pela configuração da fonte.",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+          },
+          "objectName": {
+            "type": "string",
+            "description": "Nome físico da tabela ou view na fonte.",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome amigável apresentado na interface.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição semântica opcional; null remove a descrição customizada.",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Ativação administrativa; não altera a existência física."
+          },
+          "fields": {
+            "description": "Ajustes dos campos detectados. A confirmação reconsulta a estrutura da fonte.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFieldOverrideDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "schemaName",
+          "objectName",
+          "label"
+        ]
+      },
+      "UpdateDataDictionaryEntityDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Nome amigável apresentado na interface.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição semântica opcional; null remove a descrição customizada.",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Ativação administrativa; não altera a existência física."
+          }
+        }
+      },
+      "UpdateDataDictionaryFieldDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Nome amigável apresentado na interface.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição semântica opcional; null remove a descrição customizada.",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "logicalType": {
+            "type": "string",
+            "description": "Tipo semântico usado pelos consumidores do catálogo.",
+            "enum": [
+              "TEXT",
+              "INTEGER",
+              "DECIMAL",
+              "BOOLEAN",
+              "DATE",
+              "DATETIME",
+              "TIME",
+              "UUID",
+              "MONEY",
+              "PERCENT",
+              "JSON"
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Disponibilidade para apresentação; não libera campos sensíveis."
+          },
+          "searchable": {
+            "type": "boolean",
+            "description": "Habilita uso em pesquisa quando permitido pelo domínio."
+          },
+          "filterable": {
+            "type": "boolean",
+            "description": "Habilita uso em filtros quando permitido pelo domínio."
+          },
+          "sortable": {
+            "type": "boolean",
+            "description": "Habilita ordenação quando permitido pelo domínio."
+          },
+          "defaultFormat": {
+            "type": "string",
+            "description": "Formato customizado sugerido ao consumidor; null remove o formato.",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "displayOrder": {
+            "type": "integer",
+            "description": "Ordem de apresentação do campo, a partir de zero.",
+            "minimum": 0
+          }
+        }
+      },
+      "CreateDataDictionaryRelationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome da relação, único por entidade de origem.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "sourceEntityId": {
+            "type": "integer",
+            "description": "Entidade de origem da relação.",
+            "minimum": 1
+          },
+          "sourceFieldId": {
+            "type": "integer",
+            "description": "Campo da entidade de origem.",
+            "minimum": 1
+          },
+          "targetEntityId": {
+            "type": "integer",
+            "description": "Entidade de destino da relação.",
+            "minimum": 1
+          },
+          "targetFieldId": {
+            "type": "integer",
+            "description": "Campo da entidade de destino.",
+            "minimum": 1
+          },
+          "relationType": {
+            "type": "string",
+            "description": "Cardinalidade lógica da relação.",
+            "enum": [
+              "ONE_TO_ONE",
+              "ONE_TO_MANY",
+              "MANY_TO_ONE",
+              "MANY_TO_MANY"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Ativação administrativa; não altera a existência física."
+          }
+        },
+        "required": [
+          "name",
+          "sourceEntityId",
+          "sourceFieldId",
+          "targetEntityId",
+          "targetFieldId",
+          "relationType"
+        ]
+      },
+      "UpdateDataDictionaryRelationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome da relação, único por entidade de origem.",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "sourceEntityId": {
+            "type": "integer",
+            "description": "Entidade de origem da relação.",
+            "minimum": 1
+          },
+          "sourceFieldId": {
+            "type": "integer",
+            "description": "Campo da entidade de origem.",
+            "minimum": 1
+          },
+          "targetEntityId": {
+            "type": "integer",
+            "description": "Entidade de destino da relação.",
+            "minimum": 1
+          },
+          "targetFieldId": {
+            "type": "integer",
+            "description": "Campo da entidade de destino.",
+            "minimum": 1
+          },
+          "relationType": {
+            "type": "string",
+            "description": "Cardinalidade lógica da relação.",
+            "enum": [
+              "ONE_TO_ONE",
+              "ONE_TO_MANY",
+              "MANY_TO_ONE",
+              "MANY_TO_MANY"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Ativação administrativa; não altera a existência física."
+          }
+        }
+      }
+    }
+  }
+}

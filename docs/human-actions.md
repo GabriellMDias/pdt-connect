@@ -4,6 +4,8 @@ Registre aqui decisões do mantenedor, configurações com acesso externo e vali
 
 A documentação viva pode ser gerada e validada localmente sem ação humana ou credenciais. As ações abaixo continuam condicionais às próximas fases; não bloqueiam a consolidação dos guias e dos catálogos. Não há pedido de acesso a produção nesta rodada.
 
+Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias, sem acesso externo. H-03 continua aplicável à homologação com aparelhos e integrações representativas, não aos testes locais descartáveis.
+
 ## H-01
 
 - [ ] **Política de checks no GitHub.** Pendente · administrador do repositório.

@@ -2,9 +2,11 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **362 rotas declaradas**, **196 classes DTO** em arquivos `*.dto.ts`. **69 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **362 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **72 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
-A geração lê AST TypeScript e nunca importa AppModule, inicializa providers, abre portas ou conecta a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é um documento OpenAPI: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
+O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
+
+[Contrato OpenAPI do Dicionário de Dados](data-dictionary.openapi.json) — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.
 
 | Controller | Rotas |
 | --- | ---: |

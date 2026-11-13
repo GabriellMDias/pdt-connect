@@ -155,7 +155,8 @@ function apiPages(catalog) {
   const output = {};
   let text = '# Rotas e contratos declarados da API\n\n'+GENERATED;
   text += `Inventário estático: **${catalog.controllers.length} controllers**, **${routes.length} rotas declaradas**, **${catalog.dtos.length} classes DTO** em arquivos \`*.dto.ts\`. **${routes.filter((r) => r.summary).length} rotas** têm resumo \`ApiOperation\`. O prefixo \`/api\` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.\n\n`;
-  text += 'A geração lê AST TypeScript e nunca importa AppModule, inicializa providers, abre portas ou conecta a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é um documento OpenAPI: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.\n\n';
+  text += 'O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.\n\n';
+  text += link(index, 'docs/references/api/data-dictionary.openapi.json', 'Contrato OpenAPI do Dicionário de Dados')+' — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -182,6 +183,8 @@ async function generate() {
   const components = Object.assign({}, ...['web', 'mobile', 'pdt-display'].map((app) => read(`apps/${app}/components.docs.json`).components));
   const inventory = collectComponents(components);
   const outputs = { ...databasePages(catalog, semantics), ...componentPages(inventory), ...apiPages(collectApi()) };
+  const { dictionaryOpenApi } = require('../../apps/api/scripts/data-dictionary-openapi.cjs');
+  outputs['docs/references/api/data-dictionary.openapi.json'] = json(await dictionaryOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

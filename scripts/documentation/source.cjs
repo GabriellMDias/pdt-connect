@@ -20,6 +20,10 @@ function literal(node) {
 const isExported = (n) => n.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
 function collectApi() {
+  const http = parse('apps/api/src/http/configure-http.ts');
+  const prefix = http.statements.filter(ts.isVariableStatement).flatMap((s) => s.declarationList.declarations).find((d) => d.name.getText(http) === 'API_PREFIX');
+  if (!prefix) throw new Error('Missing canonical API_PREFIX');
+  const globalPrefix = literal(prefix.initializer);
   const controllers = [];
   const dtos = [];
   for (const file of files('apps/api/src', (n) => n.endsWith('.controller.ts') || n.endsWith('.dto.ts'))) {
@@ -52,7 +56,7 @@ function collectApi() {
         }
         for (const base of Array.isArray(prefix) ? prefix : [prefix]) {
           for (const suffix of Array.isArray(suffixes) ? suffixes : [suffixes]) routes.push({
-            method: method.toUpperCase(), path: '/'+['api', base, suffix].filter(Boolean).join('/'),
+            method: method.toUpperCase(), path: '/'+[globalPrefix, base, suffix].filter(Boolean).join('/'),
             handler: member.name.getText(source), summary,
             line: source.getLineAndCharacterOfPosition(member.getStart(source)).line + 1,
             policy: [...decorators(node), ...decorators(member)].map((d) => d.getText(source)),

@@ -63,7 +63,7 @@
     },
     {
       "file": "docs/references/api/DataDictionaryController.md",
-      "sha256": "fdfa71dd19d5ec9f312307c66abf160102a21204a390009142066a527735ffcd"
+      "sha256": "1e6dd8e835dd66e12d77e4aaaa23cfe42cf960bea67d2f2f21ae686004efb726"
     },
     {
       "file": "docs/references/api/DbScriptsController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "3f413fb67d400f9c2e4ad4b9c97491980989ce8e005ec33a78e3585868e0fffa"
+      "sha256": "88c1942bd634b988909081512438e9f6805244d854cc371ad8eb25d90077de88"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -258,12 +258,16 @@
       "sha256": "cfa3f3b22519c66b01b3b465d6ed24e203fffa2246082ed5d25cb099d00c4a11"
     },
     {
+      "file": "docs/references/api/data-dictionary.openapi.json",
+      "sha256": "2509d0a517742b85ee14acc94a4b6dbab908c9b5c6ecd17e760b883c720b6450"
+    },
+    {
       "file": "docs/references/api/dtos.md",
-      "sha256": "859f10fbf24295151aa2ed19c3aa27b5b5c8f922618faf4e865ebba680a7c341"
+      "sha256": "ebdc277c7355a65180b68471907d8b4315a5c0158257c8bfcdd3faa32ae9079b"
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "db98a8d24dd1c92f4eb85efc11dc22a88c2f6740d5f1da323359c0e1953db5bb"
+      "sha256": "414bc2e8002c66901666e2fac6d50aa1c51f365fdf909ea0637764b1d63afce2"
     },
     {
       "file": "docs/references/components/README.md",
