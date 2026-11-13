@@ -24,6 +24,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Identidade visual do Mobile e paridade com a Web | PDT Mobile e Web | [Identidade Visual Mobile](components/mobile-visual-identity.md) |
 | Arquitetura offline, outbox e operação | PDT Mobile e API de sincronização | [Arquitetura Mobile](applications/mobile/architecture.md) |
 | Credenciais, autorização offline e execução em segundo plano | PDT Mobile e API de sincronização | [Autenticação do dispositivo](applications/mobile/device-authentication.md), [Transmissão persistente](applications/mobile/background-transmission.md) |
+| Administração de dispositivos, revisão de autorização e auditoria | API de Dispositivos e Web de Configurações | [Contrato e fluxo administrativo](api/mobile-device-administration.md) |
 | Execução local e arquitetura da TV | PDT Display | [README do Display](../apps/pdt-display/README.md) |
 
 ## Operação e releases

@@ -56,7 +56,7 @@ Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em sche
 
 ## Contratos e jornada descartável
 
-Execute `pnpm test:contracts` e `pnpm test:journey:dictionary` com Node 24 e Docker para validar o Dicionário pelo HTTP e por seus componentes Web. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.
+Execute `pnpm test:contracts` com Node 24 e Docker para validar Dicionário e administração Mobile pelo HTTP; `pnpm test:journey:dictionary` valida os componentes Web do Dicionário. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.
 
 ## Validação canônica e CI
 

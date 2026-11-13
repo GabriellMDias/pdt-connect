@@ -3,16 +3,7 @@ const { test } = require('node:test');
 const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
 const { dictionaryOpenApi } = require('../scripts/data-dictionary-openapi.cjs');
-
-async function withoutConnections(action) {
-  const pg = require('pg');
-  const { Server } = require('node:net');
-  const originals = [pg.Pool.prototype.connect, pg.Client.prototype.connect, Server.prototype.listen];
-  const forbidden = () => { throw new Error('OpenAPI export attempted to connect or listen'); };
-  pg.Pool.prototype.connect = pg.Client.prototype.connect = Server.prototype.listen = forbidden;
-  try { return await action(); }
-  finally { [pg.Pool.prototype.connect, pg.Client.prototype.connect, Server.prototype.listen] = originals; }
-}
+const { withoutConnections } = require('./support/openapi-contract.cjs');
 
 test('all dictionary operations describe request/response contracts and generate deterministically without connections', async () => {
   const [first, second] = await withoutConnections(async () => [await dictionaryOpenApi(), await dictionaryOpenApi()]);

@@ -8,7 +8,11 @@ O [inventário gerado](../references/api/README.md) liga cada rota declarada ao 
 
 O [OpenAPI do Dicionário](../references/api/data-dictionary.openapi.json) cobre as 14 operações do domínio, com parâmetros, DTOs de entrada, respostas e erros. É gerado pelo Swagger Nest sem iniciar AppModule ou serviços de negócio. Os testes usam controllers, serviços, JWT, guards e Prisma reais e validam as respostas contra os schemas exportados. Os POSTs mantêm o status 201 existente.
 
-Use `pnpm test:contracts` para os contratos e `pnpm test:journey:dictionary` para os componentes Web ligados à API real, ambos com fixtures descartáveis. Consulte [isolamento e limites da evidência](../testing.md). Os demais domínios continuam representados pelo inventário estático.
+## Contrato verificável da administração Mobile
+
+O [guia de administração de dispositivos](mobile-device-administration.md) liga as sete operações existentes ao [OpenAPI gerado](../references/api/mobile-device-admin.openapi.json), às permissões por loja, revisões, efeitos de credenciais e auditoria. Testes HTTP reais verificam os schemas, rollback, repetição e sanitização sem mudar os serviços de negócio. Os POSTs desse domínio preservam status 200.
+
+Use `pnpm test:contracts` para os dois contratos e `pnpm test:journey:dictionary` para os componentes Web do Dicionário ligados à API real, ambos com fixtures descartáveis. Consulte [isolamento e limites da evidência](../testing.md). Os demais domínios continuam representados pelo inventário estático.
 
 ## Evoluir um contrato
 
@@ -22,6 +26,7 @@ Use `pnpm test:contracts` para os contratos e `pnpm test:journey:dictionary` par
 | --- | --- |
 | Identidade e integrações internas | [Identidade](../integrations/identity.md) |
 | Login offline, dispositivo e sync Mobile | [Autenticação](../applications/mobile/device-authentication.md), [transmissão](../applications/mobile/background-transmission.md), [arquitetura Mobile](../applications/mobile/architecture.md) |
+| Administração de dispositivos Mobile pela Web | [Contrato, escopo, revisão e auditoria](mobile-device-administration.md) |
 | Relatórios e dashboards | [Report Builder](../features/report-builder.md), [Dashboard Builder](../features/dashboard-builder.md) |
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |

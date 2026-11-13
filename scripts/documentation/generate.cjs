@@ -157,6 +157,7 @@ function apiPages(catalog) {
   text += `Inventário estático: **${catalog.controllers.length} controllers**, **${routes.length} rotas declaradas**, **${catalog.dtos.length} classes DTO** em arquivos \`*.dto.ts\`. **${routes.filter((r) => r.summary).length} rotas** têm resumo \`ApiOperation\`. O prefixo \`/api\` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.\n\n`;
   text += 'O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.\n\n';
   text += link(index, 'docs/references/api/data-dictionary.openapi.json', 'Contrato OpenAPI do Dicionário de Dados')+' — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.\n\n';
+  text += link(index, 'docs/references/api/mobile-device-admin.openapi.json', 'Contrato OpenAPI da administração de dispositivos Mobile')+' — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -185,6 +186,8 @@ async function generate() {
   const outputs = { ...databasePages(catalog, semantics), ...componentPages(inventory), ...apiPages(collectApi()) };
   const { dictionaryOpenApi } = require('../../apps/api/scripts/data-dictionary-openapi.cjs');
   outputs['docs/references/api/data-dictionary.openapi.json'] = json(await dictionaryOpenApi());
+  const { mobileDeviceAdminOpenApi } = require('../../apps/api/scripts/mobile-device-admin-openapi.cjs');
+  outputs['docs/references/api/mobile-device-admin.openapi.json'] = json(await mobileDeviceAdminOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

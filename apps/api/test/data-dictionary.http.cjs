@@ -4,8 +4,7 @@ const { createPostgresFixture, withEnvironment } = require('../../../scripts/tes
 const { createDictionaryApplication, fixtureEnvironment, seedCatalog } = require('./support/dictionary-application.cjs');
 const { dictionaryOpenApi } = require('../scripts/data-dictionary-openapi.cjs');
 const request = require('supertest');
-const Ajv = require('ajv');
-const addFormats = require('ajv-formats');
+const { responseContract } = require('./support/openapi-contract.cjs');
 
 test('dictionary HTTP contract, real JWT/permissions, Prisma transactions and read-only catalog on disposable PostgreSQL 16', { timeout: 180000 }, async (t) => {
   const fixture = await createPostgresFixture();
@@ -17,21 +16,13 @@ test('dictionary HTTP contract, real JWT/permissions, Prisma transactions and re
       try {
         const http = request(system.app.getHttpServer());
         const specification = await dictionaryOpenApi();
-        const ajv = new Ajv({ strict: false, allErrors: true });
-        addFormats(ajv);
-        ajv.addSchema({ ...specification, $id: 'pdt-dictionary' });
-        const validateResponse = (method, route, response) => {
-          const schema = specification.paths['/api/data-dictionary'+route][method].responses[response.status]?.content?.['application/json']?.schema;
-          assert(schema, `Undocumented ${response.status} response for ${method} ${route}`);
-          const validate = ajv.compile({ ...schema, components: specification.components });
-          assert(validate(response.body), JSON.stringify(validate.errors));
-        };
+        const validateResponse = responseContract(specification);
         const checked = async (method, route, actual, status, token, body) => {
           let operation = http[method]('/api/data-dictionary'+actual);
           if (token) operation = operation.auth(token, { type: 'bearer' });
           if (body !== undefined) operation = operation.send(body);
           const response = await operation.expect(status);
-          validateResponse(method, route, response);
+          validateResponse(method, '/api/data-dictionary'+route, response);
           return response.body;
         };
         const tokens = {};

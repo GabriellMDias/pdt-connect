@@ -1,5 +1,7 @@
 # Autenticação offline, identidade do dispositivo e sincronização
 
+Para consultar, revogar, autorizar e administrar lojas pela Web, veja o [contrato administrativo](../../api/mobile-device-administration.md). Ele mantém as permissões, revisões e efeitos de credenciais separados do fluxo de sincronização descrito aqui.
+
 ## Identidades independentes
 
 O PDT Connect mantém duas identidades separadas:

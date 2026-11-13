@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Exportação OpenAPI determinística do Dicionário + requisições HTTP reais com respostas verificadas por JSON Schema |
+| `pnpm test:contracts` | Exportações OpenAPI determinísticas do Dicionário e da administração Mobile + requisições HTTP reais com respostas verificadas por schema |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm docs:check` e `pnpm docs:test` | Referências atualizadas, completude, exports, contratos declarados e navegação |
 | `pnpm docs:postgres16` | Comparação do catálogo físico com PostgreSQL 16 descartável |
@@ -36,6 +36,16 @@ Os cenários não ficam silenciosamente ignorados quando Docker ou Chromium falt
 A jornada encaminha as requisições do Chromium por Node para seu servidor HTTP de loopback e este para a API real. Isso permite execução em Windows gerenciado onde o Chromium não alcança loopback diretamente. Os corpos das respostas vêm do servidor e do banco, sem respostas simuladas. A origem é restrita à fixture. A conexão TCP direta do Chromium não é objeto desta prova. Interações usam cliques reais e aguardam o alvo ficar desobstruído, inclusive durante transições e notificações.
 
 Em falha de navegador, a captura fica em `.temp/dictionary-journey.png`, ignorada pelo Git e contendo apenas a fixture sintética. Não reaproveite esse harness com credenciais ou dados reais.
+
+## Administração de dispositivos Mobile
+
+O segundo domínio cobre [sete operações administrativas](api/mobile-device-administration.md), com JWT de usuário e concessões independentes de consulta, administração, sessões, auditoria e provisionamento legado. A fixture monta apenas o controller e o serviço reais dessa área, reutilizando a autenticação e o bootstrap do Dicionário sem executar seus hooks de sincronização de catálogo.
+
+Os oito cenários verificam escopo sobre todas as lojas, proteção de dispositivos ocultos e sem loja, filtros/DTOs, revisão obsoleta, normalização e descarte de campos extras, revogação legada sem body, repetição, recuperação de bloqueio, encerramento de credenciais e auditoria sanitizada. Uma falha SQL após a mutação e antes da auditoria comprova rollback; o retry posterior usa a mesma revisão. A role de runtime não recebe DDL: somente a conexão administradora da fixture instala e remove a restrição temporária.
+
+`test/support/authenticated-application.cjs` mantém a composição real de login/JWT, Prisma, guards e HTTP usada pelos dois domínios. `test/support/openapi-contract.cjs` verifica respostas com Ajv diretamente contra os schemas exportados, sem relaxar nulls ou substituir respostas. Objetos anuláveis usam composição explícita no OpenAPI 3.0; os testes aceitam null/objeto válido e rejeitam objetos incompletos e tipos errados. [Semântica OpenAPI](https://spec.openapis.org/oas/v3.0.3.html#schema-object)
+
+A prova não inclui registro/refresh de credencial do coletor, sync no ERP, aparelhos, UI completa ou todos os conflitos simultâneos de transações serializáveis. Os testes da Web e Mobile existentes continuam sendo comandos distintos. [Evidências](validation/2026-11-13-mobile-device-contracts.md)
 
 ## Base e limites
 
