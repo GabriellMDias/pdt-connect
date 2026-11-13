@@ -55,7 +55,15 @@
     "docs:test": "node --test scripts/documentation/*.test.cjs",
     "docs:postgres16": "node scripts/documentation/postgres16.cjs",
     "test:contracts": "pnpm --filter ./apps/api run test:openapi && pnpm --filter ./apps/api run test:e2e",
-    "test:journey:dictionary": "node scripts/testing/dictionary-journey.cjs"
+    "test:journey:dictionary": "node scripts/testing/dictionary-journey.cjs",
+    "validate": "node scripts/validation/run.cjs",
+    "validate:foundation": "node scripts/validation/run.cjs foundation",
+    "validate:api": "node scripts/validation/run.cjs api",
+    "validate:web": "node scripts/validation/run.cjs web",
+    "validate:mobile": "node scripts/validation/run.cjs mobile",
+    "validate:display": "node scripts/validation/run.cjs display",
+    "validate:integration": "node scripts/validation/run.cjs integration",
+    "validate:node20-build": "node scripts/validation/run.cjs node20-build"
   },
   "packageManager": "pnpm@10.34.9"
 }

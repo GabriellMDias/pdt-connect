@@ -10,6 +10,7 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 - [ ] **Política de checks no GitHub.** Pendente · administrador do repositório.
 - Quando a [etapa 5](implementation-plan.md) tiver checks estáveis em PR, definir quais serão obrigatórios em `main` e se uma automação de dependências poderá abrir PRs. Encerrar com a decisão e a verificação das regras efetivas do GitHub.
+- Preparação em 2026-11-13: workflows e `PDT required gate` implementados localmente, com validação por perfis. Falta publicar o commit e observar os resultados remotos. Só então decidir a proteção e, se o recurso estiver disponível, ativar `DEPENDENCY_REVIEW_ENABLED=true`. Não foram alteradas regras de branch ou configurada automação de PRs. [Escopo](ci.md)
 
 ## H-02
 

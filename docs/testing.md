@@ -2,6 +2,8 @@
 
 Teste a fronteira que pode revelar o defeito: regras puras nos testes locais, integridade/transações no PostgreSQL real, rotas/validação/permissões no HTTP e interação nos componentes reais do navegador. A estratégia adapta os princípios de teste do Orion aos runners existentes do PDT: Jest, Node Test Runner e Puppeteer.
 
+A entrada geral agora é `pnpm validate`, com [perfis de CI reproduzíveis](ci.md). Os comandos especializados abaixo continuam disponíveis.
+
 ## Comandos na raiz
 
 Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. Docker deve estar disponível para contratos HTTP e jornada. Chromium é o binário administrado pelo Puppeteer já usado nos testes Web; se ausente, a jornada falha com o pré-requisito correspondente.
@@ -41,4 +43,4 @@ A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeD
 
 A suíte remanescente possui **880 testes aprovados e 21 já ignorados**, sem novas exclusões ou skips nesta rodada. Os novos testes de contrato/HTTP e navegador são comandos separados. Ver [evidências da rodada](validation/2026-11-12-http-contracts.md).
 
-Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. CI, portal e homologação em aparelhos continuam no [plano](implementation-plan.md).
+Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. A CI está preparada localmente, com execução remota pendente; portal e homologação em aparelhos continuam no [plano](implementation-plan.md).

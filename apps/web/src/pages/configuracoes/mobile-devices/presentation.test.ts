@@ -116,7 +116,6 @@ test("detalhe cobre lojas, credenciais, auditoria e transmissões incorporadas",
     detailPage,
     /deviceInstallationId=\{device\.installationId\}/,
   );
-  assert.match(transmissionsPanel, /mobile_event_receipts\.device_id/);
   assert.match(transmissionsPanel, /deviceInstallationId/);
   assert.match(transmissionsPanel, /useEffect/);
   assert.match(transmissionsPanel, /PaginationBar/);

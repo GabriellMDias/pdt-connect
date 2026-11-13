@@ -29,6 +29,8 @@ Use Node.js compatível e a versão de pnpm fixada no `package.json` da raiz. A 
 
 O [Docker Compose](infra/docker/docker-compose.yml) executa API e PostgreSQL. A imagem inclui o build Web, servido pela própria API. Prepare os volumes e a chave de backup conforme a [configuração do Compose](docs/development.md#docker-compose) antes de subir os serviços.
 
+Use `pnpm validate` para os [checks canônicos dos quatro apps e da CI](docs/ci.md). Docker e Chromium são necessários para o perfil de integração; o runtime de produção permanece Node 20.
+
 ## Documentação
 
 - Para validar contratos e uma jornada Web/API/PostgreSQL com banco descartável, consulte a [validação reproduzível](docs/testing.md).

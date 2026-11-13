@@ -11,7 +11,7 @@ import GlobalMenuSearch from './MenuSearch/GlobalMenuSearch';
 import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import { hasPermission, type PermissionBag } from '../services/permission';
-import { useScreenMetadata } from '../context/ScreenMetadataContext';
+import { useScreenMetadata } from '../context/use-screen-metadata';
 import type { NotificationRecipient } from '../services/notifications';
 import ScreenPermissionsModal from './modals/ScreenPermissionsModal';
 

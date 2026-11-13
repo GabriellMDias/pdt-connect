@@ -18,7 +18,7 @@
     "lint": "expo lint",
     "check:texts": "node scripts/review-visible-texts.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/**/*.test.ts"
+    "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

@@ -57,3 +57,7 @@ Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em sche
 ## Contratos e jornada descartável
 
 Execute `pnpm test:contracts` e `pnpm test:journey:dictionary` com Node 24 e Docker para validar o Dicionário pelo HTTP e por seus componentes Web. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.
+
+## Validação canônica e CI
+
+Use `pnpm validate` com o Node de `.node-version`. Para repetir uma capacidade, use `validate:foundation`, `validate:api`, `validate:web`, `validate:mobile`, `validate:display` ou `validate:integration`. O perfil `validate:node20-build` roda separadamente sob Node 20, preservando a compatibilidade de implantação. Consulte [pré-requisitos e política](ci.md).

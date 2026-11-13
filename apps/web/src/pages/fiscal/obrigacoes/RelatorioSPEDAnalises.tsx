@@ -18,7 +18,7 @@ interface Summary {
   notasComErro: number;
 }
 
-type ErrorRow = Record<string, any>;
+type ErrorRow = Record<string, unknown>;
 
 interface AnalysisData {
   errors: ErrorRow[];
@@ -77,7 +77,7 @@ export default function RelatorioSPEDAnalises() {
   }, [id, token]);
 
   // Helper: formatação de células conforme FieldDef.dataType
-  function formatCell(value: any, field?: FieldDef) {
+  function formatCell(value: unknown, field?: FieldDef) {
     const t = field?.dataType?.toString().toLowerCase() as DataType | undefined;
     if (value == null) return "";
 
@@ -91,11 +91,11 @@ export default function RelatorioSPEDAnalises() {
         return String(value);
       }
       case "date": {
-        const d = new Date(value);
+        const d = new Date(value as string | number);
         return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("pt-BR");
       }
       case "datetime": {
-        const d = new Date(value);
+        const d = new Date(value as string | number);
         return isNaN(d.getTime()) ? String(value) : d.toLocaleString("pt-BR");
       }
       case "boolean":

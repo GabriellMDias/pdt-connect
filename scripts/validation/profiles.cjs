@@ -1,0 +1,44 @@
+// CI and local validation use these same repository-owned commands.
+const app = (name, script, ...args) => ['--filter', `./apps/${name}`, 'run', script, ...args];
+const webUnit = ['data-dictionary', 'mobile-devices', 'display-product-listings', 'display-themes', 'report-builder', 'dashboards'];
+module.exports = {
+  foundation: [
+    ['Documentation freshness', ['run', 'docs:check']],
+    ['Documentation validators', ['run', 'docs:test']],
+    ['Validation policy', ['exec', 'node', '--test', 'scripts/validation/policy.test.cjs']],
+  ],
+  api: [
+    ['API build', ['run', 'build:api']],
+    ['API lint (read-only)', ['--filter', './apps/api', 'exec', 'eslint', '{src,apps,libs,test}/**/*.ts']],
+    ['API unit tests', ['run', 'test:api', '--runInBand']],
+    ['Prisma dictionary generator', ['--filter', './apps/api', 'exec', 'node', '--test', 'prisma/data-dictionary-generator.test.cjs']],
+  ],
+  web: [
+    ['Web lint', ['run', 'lint:web']],
+    ['Web build', ['run', 'build:web']],
+    ...webUnit.map((name) => [`Web ${name}`, app('web', `test:${name}`)]),
+  ],
+  mobile: [
+    ['Mobile typecheck', app('mobile', 'typecheck')],
+    ['Mobile lint', app('mobile', 'lint')],
+    ['Mobile tests', app('mobile', 'test')],
+    ['Android build scripts', app('mobile', 'test:android-build')],
+  ],
+  display: [
+    ['Display typecheck', app('pdt-display', 'typecheck')],
+    ['Display tests', app('pdt-display', 'test')],
+    ['Display release scripts', app('pdt-display', 'test:android-release')],
+  ],
+  integration: [
+    ['HTTP/OpenAPI contracts', ['run', 'test:contracts']],
+    ['PostgreSQL 16 schema parity', ['run', 'docs:postgres16']],
+    ['Dictionary browser/API journey', ['run', 'test:journey:dictionary']],
+    ['Storage browser regression', app('web', 'test:storage')],
+    ['Backup browser regression', app('web', 'test:backup')],
+    ['Report Builder browser regression', app('web', 'test:report-builder:browser')],
+  ],
+  'node20-build': [
+    ['API on deployment runtime', ['run', 'build:api']],
+    ['Web on deployment runtime', ['run', 'build:web']],
+  ],
+};

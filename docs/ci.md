@@ -1,0 +1,46 @@
+# Validação local e CI
+
+`pnpm validate` é a entrada de validação do repositório. Os perfis de [scripts/validation/profiles.cjs](../scripts/validation/profiles.cjs) reusam os checks existentes. A [CI](../.github/workflows/ci.yml) apenas instala o workspace e executa esses perfis. Comandos e fixtures são os mesmos no desenvolvimento e no runner.
+
+Após `pnpm install --frozen-lockfile`, use a versão de ferramenta fixada em `.node-version` (24.13.0 nesta revisão). Isso não altera o Node 20 da imagem de produção. O pnpm continua fixado pelo `packageManager` da raiz.
+
+O runner usa limite de heap de 4 GiB nos processos de validação, igual ao build já configurado no Dockerfile. Um limite explícito em `NODE_OPTIONS` é preservado. A prova Linux com Node 20 reproduziu falta de heap no limite padrão de aproximadamente 2 GiB; o orçamento comum evita que CI e build de produção validem sob limites diferentes. Não é uma alteração do heap do processo de produção.
+
+| Comando | Cobertura |
+| --- | --- |
+| `pnpm validate` | Todos os perfis abaixo, exceto a compatibilidade separada com Node 20; falha no primeiro check que falhar |
+| `pnpm validate:foundation` | Freshness de documentação, verificadores e política da CI |
+| `pnpm validate:api` | Build, lint sem `--fix`, 880 testes unitários e generator Prisma |
+| `pnpm validate:web` | Lint, build e testes locais de dados, dispositivos, Display, relatórios e dashboards |
+| `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
+| `pnpm validate:display` | Typecheck, 106 testes e testes dos scripts de release |
+| `pnpm validate:integration` | OpenAPI/HTTP, paridade PostgreSQL, jornada do Dicionário e regressões de navegador de armazenamento, backup e relatórios |
+| `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
+
+Os totais são a base verificada nesta revisão; crescem com os cenários. Permanecem 21 skips herdados na suíte API e avisos de lint descritos na [evidência](validation/2026-11-13-ci.md). Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.
+
+## GitHub Actions
+
+A CI dispara em PRs para `main`, pushes em `main`, execução manual e merge queue. Os cinco perfis sem infraestrutura são uma matriz de jobs independentes; integração e compatibilidade Node 20 têm jobs próprios. `fail-fast: false` permite coletar resultados dos outros perfis em caso de falha. O gate final exige sucesso de todas as capacidades primárias e rejeita falha, cancelamento, ausência ou skip nesses jobs.
+
+As Actions externas usam SHAs completos verificados nos repositórios oficiais. O token tem somente `contents: read`; checkout não persiste credenciais. A instalação usa lockfile congelado e o cache guarda o store pnpm, sem cache de `node_modules`. PRs executam sem segredos de produção e não usam `pull_request_target`. Os workflows não têm publicação, assinatura, deploy, merge ou acesso a ambientes existentes.
+
+A integração usa Docker e as [fixtures descartáveis](testing.md). No Ubuntu 24.04, usa o Chrome já instalado no runner, selecionado por `PUPPETEER_EXECUTABLE_PATH`, mantendo seu sandbox. O download automático de outro Chromium é desabilitado na instalação. Isso evita a restrição de namespaces que o AppArmor pode aplicar ao Chrome for Testing baixado pelo Puppeteer. [Puppeteer: AppArmor](https://pptr.dev/troubleshooting#issues-with-apparmor-on-ubuntu)
+
+A seleção do browser é preparação do ambiente, não uma implementação paralela de testes no YAML. Os testes continuam usando Puppeteer e os componentes existentes. Não foi introduzido outro framework. O teste de Mobile mantém o glob entre aspas para o runner descobrir todos os níveis em Windows e Linux, sem expansão parcial pelo shell.
+
+## Revisão de dependências e política do mantenedor
+
+O job `dependency-review` é opt-in: em PRs, só executa quando a variável de repositório `DEPENDENCY_REVIEW_ENABLED` for `true`. Quando habilitado, vulnerabilidades novas de severidade alta/crítica bloqueiam o gate; uma falha ou skip inesperado também bloqueia. Quando desabilitado, o skip explícito é permitido. A disponibilidade do recurso e o resultado no GitHub precisam ser verificados antes da ativação. Não foi configurada automação para abrir PRs de atualização.
+
+`PDT required gate` é um nome estável preparado para proteção da branch. Os arquivos locais não configuram regras obrigatórias nem comprovam uma execução remota. A [H-01](human-actions.md#h-01) continua aberta até publicar o commit, observar a execução no GitHub e decidir a política efetiva. [Dependency review](https://github.com/actions/dependency-review-action)
+
+## Limites e manutenção
+
+- Os perfis não usam `.env` para escolher bancos de teste; testes persistentes criam suas próprias instâncias. Aplicar migrations manualmente ou publicar releases segue os procedimentos operacionais próprios.
+- Builds de APK, assinatura, instalação sobre versões existentes, aparelhos e deploy não são cobertos por um typecheck ou pelos testes dos scripts Android. Continuam etapas de homologação.
+- A prova Linux/Node 20 e os comandos locais não substituem uma execução dos workflows no GitHub. A evidência distingue essas camadas.
+- Ao acrescentar um check, altere o perfil canônico e valide o comando local. A política compara a matriz aos perfis e verifica Actions imutáveis, credenciais efêmeras e comportamento do gate. Rode também actionlint ao editar workflows.
+- Não relaxe regras de lint ou exclua testes para obter uma CI verde. Revise falhas de base e registre a correção e os cenários preservados.
+
+Referências de configuração: [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node), [pnpm/action-setup](https://github.com/pnpm/action-setup). A estratégia adapta o [ADR 0011 do Orion](https://github.com/GabriellMDias/Orion/blob/6fe8aa850d9fc3d8e78584c6f4af27d524e3ac75/docs/adr/0011-establish-continuous-integration-dependency-automation-and-supply-chain-security-strategy.md) aos quatro apps existentes.

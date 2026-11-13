@@ -41,8 +41,8 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
           setUnreadCount(data.unreadCount);
         }
         return data;
-      } catch (err: any) {
-        setError(String(err?.message ?? err));
+      } catch (err: unknown) {
+        setError(String((err as { message?: unknown } | null | undefined)?.message ?? err));
         throw err;
       }
     },
@@ -71,8 +71,8 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
         const data = await fetchMyNotifications(token, { page: 1, limit: LATEST_PAGE_SIZE });
         setItems(data.items);
         setUnreadCount(data.unreadCount ?? 0);
-      } catch (err: any) {
-        setError(String(err?.message ?? err));
+      } catch (err: unknown) {
+        setError(String((err as { message?: unknown } | null | undefined)?.message ?? err));
       } finally {
         loadingRef.current = false;
         if (!opts?.silent) {
@@ -120,8 +120,8 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
       try {
         await markNotificationRead(token, notificationId, read);
         await reloadLatest({ silent: true });
-      } catch (err: any) {
-        setError(String(err?.message ?? err));
+      } catch (err: unknown) {
+        setError(String((err as { message?: unknown } | null | undefined)?.message ?? err));
       }
     },
     [token, reloadLatest]
@@ -132,8 +132,8 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
     try {
       await markAllNotificationsRead(token);
       await reloadLatest({ silent: true });
-    } catch (err: any) {
-      setError(String(err?.message ?? err));
+    } catch (err: unknown) {
+      setError(String((err as { message?: unknown } | null | undefined)?.message ?? err));
     }
   }, [token, reloadLatest]);
 
@@ -143,8 +143,8 @@ export function NotificationsProvider({ children }: NotificationsProviderProps) 
       try {
         await deleteNotification(token, notificationId);
         await reloadLatest({ silent: true });
-      } catch (err: any) {
-        setError(String(err?.message ?? err));
+      } catch (err: unknown) {
+        setError(String((err as { message?: unknown } | null | undefined)?.message ?? err));
       }
     },
     [token, reloadLatest]

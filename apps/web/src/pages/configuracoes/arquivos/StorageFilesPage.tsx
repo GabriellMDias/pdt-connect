@@ -12,9 +12,8 @@ import {
   hasPermission,
   type PermissionBag,
 } from "../../../services/permission";
-import StorageUsagePanel, {
-  storageBytes,
-} from "../acoes-agendadas/backup-google-drive/StorageUsagePanel";
+import StorageUsagePanel from "../acoes-agendadas/backup-google-drive/StorageUsagePanel";
+import { storageBytes } from "../acoes-agendadas/backup-google-drive/storage-bytes";
 import {
   fileAreas,
   previewType,
