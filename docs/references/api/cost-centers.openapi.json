@@ -340,6 +340,194 @@
         ]
       }
     },
+    "/api/cost-centers/get-cost-center-vr": {
+      "post": {
+        "description": "A rota aceita chamadas sem JWT na API atual e grava no banco próprio.",
+        "operationId": "CostCentersController_getCostCenterFromVR",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterVrEntity"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Importar centros de custo de nível 3 do VRMaster para o PDT",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/get-cost-center-snk": {
+      "post": {
+        "description": "Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.",
+        "operationId": "CostCentersController_getCostCenterFromSnk",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterSnkEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de integração ausentes ou consulta recusada pelo Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT recusado pela API ou login recusado pelo Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Parâmetro ausente ou tipo local ausente na associação final.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de unicidade na associação do código Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importar novos centros do Sankhya como tipos de rateio",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/get-cost-center-type-vr": {
+      "post": {
+        "description": "Requer cost-center-types:editar. Retorna tipos agrupados pelo ID externo, com seus itens.",
+        "operationId": "CostCentersController_getCostCenterTypeFromVR",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterTypeVrGroupedEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importar tipos de rateio e itens do VRMaster para o PDT",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
     "/api/cost-centers/create-cost-center-type": {
       "post": {
         "operationId": "CostCentersController_createCostCenterType",
@@ -728,7 +916,7 @@
   },
   "info": {
     "title": "PdT",
-    "description": "Pilar da Terra API — contrato parcial: Cadastros de centros de custo e tipos de rateio.",
+    "description": "Pilar da Terra API — contrato parcial: Cadastros de centros de custo, tipos de rateio e importações do VRMaster e do Sankhya.",
     "version": "0.1",
     "contact": {}
   },
@@ -824,6 +1012,87 @@
             "nullable": true
           }
         }
+      },
+      "CostCenterVrEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "activeStatus"
+        ]
+      },
+      "CostCenterSnkEntity": {
+        "type": "object",
+        "properties": {
+          "CODCENCUS": {
+            "type": "integer"
+          },
+          "DESCRCENCUS": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "CODCENCUS",
+          "DESCRCENCUS"
+        ]
+      },
+      "CostCenterTypeVrItemEntity": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "integer"
+          },
+          "storeId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "percentage": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "costCenterId",
+          "storeId",
+          "percentage"
+        ]
+      },
+      "CostCenterTypeVrGroupedEntity": {
+        "type": "object",
+        "properties": {
+          "id_costcentertype_vr": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostCenterTypeVrItemEntity"
+            }
+          }
+        },
+        "required": [
+          "id_costcentertype_vr",
+          "description",
+          "activeStatus",
+          "items"
+        ]
       },
       "CostCenterTypeItemDto": {
         "type": "object",

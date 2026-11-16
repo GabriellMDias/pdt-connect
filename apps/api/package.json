@@ -37,7 +37,7 @@
     "test:storage:permissions": "node --test test/storage-permissions.migration.test.cjs",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
-    "test:e2e": "node --test test/*.http.cjs",
+    "test:e2e": "node --test --test-concurrency=4 test/*.http.cjs",
     "test:openapi": "node --test \"test/*-openapi.test.cjs\""
   },
   "dependencies": {

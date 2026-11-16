@@ -110,10 +110,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   const weather = await page.waitForSelector('[id="' + weatherId + '"][open]');
   assert.match(await weather.evaluate(element => element.textContent), /504/);
   assert.match(await weather.evaluate(element => element.textContent), /DisplayWeatherResponseEntity/);
-  await page.goto(base + '/docs/references/api/cost-centers.openapi.json');
+  const importId = 'operacao-post/api/cost-centers/get-cost-center-type-vr';
+  await page.goto(base + '/docs/references/api/cost-centers.openapi.json#' + encodeURIComponent(importId));
   await heading('Centros de custo');
-  await page.waitForSelector('.docs-reference summary');
-  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 10);
+  const imported = await page.waitForSelector('[id="' + importId + '"][open]');
+  assert.match(await imported.evaluate(element => element.textContent), /CostCenterTypeVrGroupedEntity/);
+  assert.match(await imported.evaluate(element => element.textContent), /cost-center-types:editar/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 13);
   const uploadId = 'operacao-post/api/display-updates/android/releases';
   await page.goto(base + '/docs/references/api/display-release.openapi.json#' + encodeURIComponent(uploadId));
   await heading('Releases do PDT Display');
@@ -295,7 +298,7 @@ test('the explicit documentation mode serves only catalogued references and prev
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
   assert.equal(index.filter(entry => entry.kind === 'openapi').length, 7);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 61);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 64);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

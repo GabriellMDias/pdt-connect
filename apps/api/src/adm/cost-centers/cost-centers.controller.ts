@@ -21,7 +21,7 @@ import { CostCenterVrEntity } from './entities/cost-center-vr.entity';
 import { CostCenterTypeEntity, CostCenterTypeRecordEntity } from './entities/cost-center-type.entity';
 import { CreateCostCenterTypeDto } from './dto/create-cost-center-type.dto';
 import { UpdateCostCenterTypeDto } from './dto/update-cost-center-type.dto';
-import { CostCenterTypeVrEntity } from './entities/cost-center-type-vr.entity';
+import { CostCenterTypeVrGroupedEntity } from './entities/cost-center-type-vr.entity';
 import { CostCenterSnkEntity } from './entities/cost-center-snk.entity';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import { Permissions } from 'src/auth/decorators/permissions.decorator';
@@ -81,25 +81,47 @@ export class CostCentersController {
   }
 
   @Post('get-cost-center-vr')
-  @ApiOkResponse({type: CostCenterVrEntity, isArray: true})
+  @ApiOperation({
+    summary: 'Importar centros de custo de nível 3 do VRMaster para o PDT',
+    description: 'A rota aceita chamadas sem JWT na API atual e grava no banco próprio.',
+  })
+  @ApiCreatedResponse({ type: CostCenterVrEntity, isArray: true })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   async getCostCenterFromVR() {
     return this.costCentersService.getCostCenterFromVR()
   }
 
   @Post('get-cost-center-snk')
+  @ApiOperation({
+    summary: 'Importar novos centros do Sankhya como tipos de rateio',
+    description: 'Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.',
+  })
+  @ApiCreatedResponse({ type: CostCenterSnkEntity, isArray: true })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity, description: 'Parâmetros de integração ausentes ou consulta recusada pelo Sankhya.' })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity, description: 'JWT recusado pela API ou login recusado pelo Sankhya.' })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity, description: 'Parâmetro ausente ou tipo local ausente na associação final.' })
+  @ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Conflito de unicidade na associação do código Sankhya.' })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:editar')
-  @ApiOkResponse({type: CostCenterSnkEntity, isArray: true})
   async getCostCenterFromSnk() {
     return this.costCentersService.getCostCenterFromSankhya()
   }
 
   @Post('get-cost-center-type-vr')
+  @ApiOperation({
+    summary: 'Importar tipos de rateio e itens do VRMaster para o PDT',
+    description: 'Requer cost-center-types:editar. Retorna tipos agrupados pelo ID externo, com seus itens.',
+  })
+  @ApiCreatedResponse({ type: CostCenterTypeVrGroupedEntity, isArray: true })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:editar')
-  @ApiOkResponse({type: CostCenterTypeVrEntity, isArray: true})
   async getCostCenterTypeFromVR() {
     return this.costCentersService.getCostCenterTypeFromVR()
   }

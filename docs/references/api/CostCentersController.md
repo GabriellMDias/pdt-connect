@@ -87,7 +87,7 @@ removeCostCenter(@Param('id', ParseIntPipe) id: number)
 
 ## POST /api/cost-centers/get-cost-center-vr
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Importar centros de custo de nível 3 do VRMaster para o PDT
 
 Handler: `getCostCenterFromVR` (linha 83).
 
@@ -95,41 +95,63 @@ Handler: `getCostCenterFromVR` (linha 83).
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Post('get-cost-center-vr')
-@ApiOkResponse({type: CostCenterVrEntity, isArray: true})
+@ApiOperation({
+    summary: 'Importar centros de custo de nível 3 do VRMaster para o PDT',
+    description: 'A rota aceita chamadas sem JWT na API atual e grava no banco próprio.',
+  })
+@ApiCreatedResponse({ type: CostCenterVrEntity, isArray: true })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 getCostCenterFromVR()
 ```
 
 ## POST /api/cost-centers/get-cost-center-snk
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Importar novos centros do Sankhya como tipos de rateio
 
-Handler: `getCostCenterFromSnk` (linha 89).
+Handler: `getCostCenterFromSnk` (linha 94).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Post('get-cost-center-snk')
+@ApiOperation({
+    summary: 'Importar novos centros do Sankhya como tipos de rateio',
+    description: 'Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.',
+  })
+@ApiCreatedResponse({ type: CostCenterSnkEntity, isArray: true })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity, description: 'Parâmetros de integração ausentes ou consulta recusada pelo Sankhya.' })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity, description: 'JWT recusado pela API ou login recusado pelo Sankhya.' })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity, description: 'Parâmetro ausente ou tipo local ausente na associação final.' })
+@ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Conflito de unicidade na associação do código Sankhya.' })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:editar')
-@ApiOkResponse({type: CostCenterSnkEntity, isArray: true})
 getCostCenterFromSnk()
 ```
 
 ## POST /api/cost-centers/get-cost-center-type-vr
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Importar tipos de rateio e itens do VRMaster para o PDT
 
-Handler: `getCostCenterTypeFromVR` (linha 98).
+Handler: `getCostCenterTypeFromVR` (linha 113).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Post('get-cost-center-type-vr')
+@ApiOperation({
+    summary: 'Importar tipos de rateio e itens do VRMaster para o PDT',
+    description: 'Requer cost-center-types:editar. Retorna tipos agrupados pelo ID externo, com seus itens.',
+  })
+@ApiCreatedResponse({ type: CostCenterTypeVrGroupedEntity, isArray: true })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:editar')
-@ApiOkResponse({type: CostCenterTypeVrEntity, isArray: true})
 getCostCenterTypeFromVR()
 ```
 
@@ -137,7 +159,7 @@ getCostCenterTypeFromVR()
 
 Criar tipo de rateio e sincronizar os itens com o ERP
 
-Handler: `createCostCenterType` (linha 107).
+Handler: `createCostCenterType` (linha 129).
 
 ```ts
 @Controller('cost-centers')
@@ -160,7 +182,7 @@ createCostCenterType(@Body() createCostCenterTypeDto: CreateCostCenterTypeDto)
 
 Editar tipo de rateio e sincronizar os campos enviados com o ERP
 
-Handler: `updateCostCenterType` (linha 122).
+Handler: `updateCostCenterType` (linha 144).
 
 ```ts
 @Controller('cost-centers')
@@ -184,7 +206,7 @@ updateCostCenterType(@Param('id', ParseIntPipe) id: number, @Body() updateCostCe
 
 Excluir o tipo de rateio no banco próprio
 
-Handler: `removeCostCenterType` (linha 138).
+Handler: `removeCostCenterType` (linha 160).
 
 ```ts
 @Controller('cost-centers')
@@ -206,7 +228,7 @@ removeCostCenterType(@Param('id', ParseIntPipe) id: number)
 
 Listar os tipos de rateio com os itens do banco próprio
 
-Handler: `findAllCostCenterTypes` (linha 152).
+Handler: `findAllCostCenterTypes` (linha 174).
 
 ```ts
 @Controller('cost-centers')
@@ -226,7 +248,7 @@ findAllCostCenterTypes()
 
 Consultar os campos de um tipo de rateio pelo ID
 
-Handler: `findOneCostCenterType` (linha 164).
+Handler: `findOneCostCenterType` (linha 186).
 
 ```ts
 @Controller('cost-centers')
@@ -247,7 +269,7 @@ findOneCostCenterType(@Param('id', ParseIntPipe) id: number)
 
 Consultar um centro de custo pelo ID
 
-Handler: `findOneCostCenter` (linha 177).
+Handler: `findOneCostCenter` (linha 199).
 
 ```ts
 @Controller('cost-centers')

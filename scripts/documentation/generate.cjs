@@ -169,7 +169,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — oito operações de pareamento, heartbeat, configuração, conteúdo e clima. Respostas JSON, arquivos e autorização verificados com clientes reais e infraestrutura descartável.\n\n';
   text += link(index, 'docs/references/api/display-admin.openapi.json', 'Contrato OpenAPI da administração do Display')+' — cadastro, configuração, pareamento, exclusão e diagnóstico com permissões de operador.\n\n';
   text += link(index, 'docs/references/api/display-release.openapi.json', 'Contrato OpenAPI de releases do PDT Display')+' — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.\n\n';
-  text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo e tipos de rateio')+' — dez operações com JWT, permissões, nulls legados, integridade referencial e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
+  text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;

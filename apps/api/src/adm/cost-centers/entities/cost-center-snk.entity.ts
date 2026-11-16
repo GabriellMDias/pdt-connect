@@ -6,9 +6,9 @@ export interface CostCenterSnk {
 }
 
 export class CostCenterSnkEntity implements CostCenterSnk {
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     CODCENCUS: number
 
     @ApiProperty()
     DESCRCENCUS: string
-} 
+}

@@ -30,6 +30,8 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 
 Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL; os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente. As [sondas HTTP de saúde](operations/api-health.md) entram no mesmo perfil.
 
+O runner HTTP limita a quatro arquivos concorrentes porque cada arquivo provisiona seu PostgreSQL e aplica as migrations. O limite evita que a expansão da suíte aumente o pico de inicializações simultâneas no Docker.
+
 Os cenários não ficam silenciosamente ignorados quando Docker ou Chromium falta. Eles falham, preservando a distinção entre teste executado e pré-requisito ausente. Não usar o antigo padrão de carregar `.env` e iniciar AppModule para um teste genérico: seus hooks podem registrar jobs e acessar integrações reais.
 
 Quando a fronteira exige dois bancos, `createDatabase(purpose)` cria apenas um nome derivado da identidade aleatória da própria fixture; não aceita URLs ou nomes de ambientes existentes. O helper verifica a identidade e fecha os clientes dos bancos adicionais antes de remover seu contêiner. A finalidade tem formato restrito e não admite traversal.
@@ -118,6 +120,8 @@ O cliente da TV usa a API de loopback com vínculo e credencial reais. Seu parse
 ## Tipos de rateio e efeitos entre bancos
 
 Os [tipos de rateio](api/cost-center-types.md) têm nove cenários HTTP no mesmo comando de contratos. A fixture cria um segundo banco ERP com as três tabelas mínimas usadas pelo SQL real de `CostCentersService`. JWT, concessões, Prisma, `PgService` e notificações internas são reais; e-mail e Sankhya externos são bloqueados. O ensaio verifica percentual/participação, conversões existentes, nulls legados, retorno vazio na consulta ausente, exclusão recusada por FK e permissões independentes.
+
+As importações ampliam essa estrutura ERP e exercitam o adapter real do Sankhya contra um servidor sintético em loopback. Os testes verificam acesso, agrupamento, itens nulos, sessão do provedor, cópia do tipo de referência, repetição e gravações parciais nos dois bancos. [Contrato](api/cost-center-imports.md) · [Evidência](validation/2026-11-16-cost-center-imports.md)
 
 Uma FK inválida demonstra o rollback da edição local. Um CHECK temporário no ERP causa falha depois do commit PDT e de um primeiro item externo: a prova confere o estado parcial, conflito no POST repetido e convergência por PATCH depois de corrigir a causa. Outro cenário registra o item local cujo centro não tem correspondência ERP. O teste preserva essas fronteiras; coordenação distribuída e a homologação do ERP completo requerem trabalho próprio. [Evidência](validation/2026-11-16-cost-center-types.md)
 

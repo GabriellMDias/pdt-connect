@@ -26,7 +26,7 @@ As oito operações cobrem listagem, diagnóstico, cadastro, configuração, par
 
 ## Contrato verificável do cadastro de centros de custo
 
-O [guia do CRUD](cost-centers.md) descreve cinco operações, incluindo alcance global do JWT, estado anulável, conflitos, conversão do ID e integridade referencial. O [guia de tipos de rateio](cost-center-types.md) acrescenta cinco operações com permissões próprias, regras percentuais/participação e efeitos entre PDT e ERP. O mesmo [OpenAPI parcial](../references/api/cost-centers.openapi.json) reúne as dez operações, verificadas no HTTP com PostgreSQL descartável e schemas gerados.
+O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro local, manutenção de rateio e importações VRMaster/Sankhya, incluindo acesso, integridade referencial e efeitos parciais. [OpenAPI](../references/api/cost-centers.openapi.json) · [Cadastro](cost-centers.md) · [Tipos de rateio](cost-center-types.md) · [Importações ERP](cost-center-imports.md)
 
 ## Contrato verificável de releases do PDT Display
 
@@ -56,7 +56,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
-| Cadastro e tipos de rateio de centros de custo | [CRUD](cost-centers.md), [rateio e sincronização ERP](cost-center-types.md) |
+| Centros de custo, tipos de rateio e importações ERP | [Cadastro](cost-centers.md), [tipos de rateio](cost-center-types.md), [importações ERP](cost-center-imports.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |

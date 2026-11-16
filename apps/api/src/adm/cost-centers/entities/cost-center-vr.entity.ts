@@ -7,7 +7,7 @@ export interface CostCenterVr {
 }
 
 export class CostCenterVrEntity implements CostCenterVr  {
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     id: number;
 
     @ApiProperty()

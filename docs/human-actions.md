@@ -39,4 +39,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - Se a [etapa 7](implementation-plan.md) propuser enviar telemetria a outro sistema, decidir destino, responsáveis, permissões de acesso e retenção. Encerrar com a decisão e evidência de que o sinal recebido exclui segredos e dados pessoais desnecessários.
 - Ao configurar um consumidor para as [sondas HTTP da API](operations/api-health.md), definir frequência e reação no ambiente alvo. Considere a conectividade que `ready` mede e a recusa de rotas de produto durante a manutenção do backup.
 
+## H-05
+
+- [ ] **Política de acesso da importação legada de centros VRMaster.** Pendente · mantenedor e operação.
+- A rota `POST /api/cost-centers/get-cost-center-vr` grava no PDT sem exigir JWT na API. Identificar os consumidores e os controles de acesso do ambiente, decidir a autenticação exigida e coordenar a transição dos clientes existentes. Encerrar com a decisão e a verificação de acesso pelos consumidores autorizados. [Contrato observado](api/cost-center-imports.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

@@ -1,6 +1,6 @@
 # Tipos de rateio de centros de custo
 
-O [OpenAPI parcial de centros de custo](../references/api/cost-centers.openapi.json) inclui as cinco operações de tipos de rateio. O [controller](../../apps/api/src/adm/cost-centers/cost-centers.controller.ts), os [DTOs](../../apps/api/src/adm/cost-centers/dto/create-cost-center-type.dto.ts) e o [serviço](../../apps/api/src/adm/cost-centers/cost-centers.service.ts) são as fontes do contrato. A Web usa o [cliente da feature](../../apps/web/src/pages/configuracoes/cadastro/cost-center-types/hooks/useCostCenterTypesCrud.ts). As importações VRMaster/Sankhya continuam no inventário geral e têm efeitos próprios.
+O [OpenAPI de centros de custo](../references/api/cost-centers.openapi.json) inclui as cinco operações de manutenção de tipos de rateio. O [controller](../../apps/api/src/adm/cost-centers/cost-centers.controller.ts), os [DTOs](../../apps/api/src/adm/cost-centers/dto/create-cost-center-type.dto.ts) e o [serviço](../../apps/api/src/adm/cost-centers/cost-centers.service.ts) são as fontes do contrato. A Web usa o [cliente da feature](../../apps/web/src/pages/configuracoes/cadastro/cost-center-types/hooks/useCostCenterTypesCrud.ts). As rotas de sincronização ficam no [guia de importações ERP](cost-center-imports.md).
 
 ## Autorização e respostas
 
