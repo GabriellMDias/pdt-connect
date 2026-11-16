@@ -9,6 +9,8 @@ para assinatura, publicação e atualização nas TVs.
 
 O fluxo de preparação, ativação e retomada do cache tem um guia próprio e uma suíte local. [Continuidade de conteúdo](../../docs/applications/display/content-continuity.md)
 
+O [guia de pareamento](../../docs/api/display-pairing.md) descreve identidade física/lógica, entrega e revogação da credencial, testes HTTP e roteiro de homologação em TV.
+
 ## Requisitos locais
 
 - Node.js compatível com o lockfile (mínimo de 20.19.4 na linha 20)

@@ -3,6 +3,7 @@
 O PDT Display é um app Expo independente para Android TV. Preserve o alias `react-native-tvos` e sua resolução no workspace. Consulte o [README do app](README.md) para executar e validar.
 
 - Preserve pareamento, credencial do dispositivo, heartbeat e compatibilidade com a API. Mantenha a última configuração válida em falhas transitórias e siga o tratamento de revogação da integração afetada.
+- Ao alterar pareamento ou autenticação, rode `pnpm test:contracts` na raiz. Preserve a distinção entre TV física e Display lógico e o alias legado das respostas pendentes. [Contrato e roteiro em TV](../../docs/api/display-pairing.md)
 - Reuse os serviços de cache, conteúdo, player e atualização. Confira a continuidade do player durante falha de rede ou troca de revisão. Para mudanças de interface, verifique foco e navegação por controle remoto em TV ou emulador.
 - Para mudanças de cache, ativação ou limpeza, rode `pnpm test:display:continuity` na raiz com Node 24. A suíte usa arquivos e SQLite descartáveis e exercita a decisão do player. Registre separadamente a homologação de reprodução em TV. [Continuidade de conteúdo](../../docs/applications/display/content-continuity.md)
 - Ao evoluir o SQLite de produtos, atualize `src/content/database.documentation.json` junto ao inicializador/migration e regenere a referência. Documente todas as tabelas e colunas, incluindo estados de staging/ativação do cache.

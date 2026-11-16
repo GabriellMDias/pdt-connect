@@ -16,11 +16,15 @@ O [guia de administração de dispositivos](mobile-device-administration.md) lig
 
 O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco operações do controller ao [OpenAPI gerado](../references/api/mobile-device-credential.openapi.json). Os testes cobrem o escopo de provisionamento, registro público, reemissão, rotação, reuso e metadados do próprio dispositivo. Os POSTs desse controller retornam `201`.
 
-Use `pnpm test:contracts` para os três contratos e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de pareamento do Display
+
+O [guia de pareamento](display-pairing.md) descreve a separação entre TV física e Display lógico, código, entrega da credencial e revogação. O [OpenAPI parcial](../references/api/display-pairing.openapi.json) cobre início, consulta de pareamento e heartbeat. Os testes usam o cliente HTTP da TV, os serviços e o PostgreSQL reais e conferem também permissões, vínculo concorrente e unlink. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
+
+Use `pnpm test:contracts` para os quatro contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
-A [transmissão Mobile](../applications/mobile/background-transmission.md#recibos-e-efeitos-na-api) também possui provas de serviço/SQL para recibos, concorrência e rollback, executadas por `pnpm test:mobile-sync:postgres`. Isso amplia a confiabilidade da implementação existente; não acrescenta um terceiro OpenAPI completo ou cobertura HTTP desses endpoints.
+A [transmissão Mobile](../applications/mobile/background-transmission.md#recibos-e-efeitos-na-api) possui provas de serviço/SQL para recibos, concorrência e rollback, executadas por `pnpm test:mobile-sync:postgres`. O reenvio de Balanço também atravessa o HTTP real. Esses endpoints de sincronização seguem fora das exportações OpenAPI parciais.
 
 ## Evoluir um contrato
 
@@ -40,4 +44,5 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
-| Mídia, pareamento e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |
+| Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
+| Mídia e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |

@@ -4533,59 +4533,119 @@ name: string;
 
 ```ts
 class DisplayHeartbeatDto  {
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(DeviceTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => DeviceTelemetryDto)
-@ApiPropertyOptional({ type: DeviceTelemetryDto })
 device?: DeviceTelemetryDto;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(ApplicationTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => ApplicationTelemetryDto)
-@ApiPropertyOptional({ type: ApplicationTelemetryDto })
 application?: ApplicationTelemetryDto;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(ScreenTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => ScreenTelemetryDto)
-@ApiPropertyOptional({ type: ScreenTelemetryDto })
 screen?: ScreenTelemetryDto;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(StorageTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => StorageTelemetryDto)
-@ApiPropertyOptional({ type: StorageTelemetryDto })
 storage?: StorageTelemetryDto;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(MemoryTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => MemoryTelemetryDto)
-@ApiPropertyOptional({ type: MemoryTelemetryDto })
 memory?: MemoryTelemetryDto;
+@ApiPropertyOptional({ type: String, nullable: true, format: "date-time" })
 @IsOptional()
 @IsDateString()
-@ApiPropertyOptional({ nullable: true })
 lastConfigurationSyncAt?: string | null;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(DisplayErrorTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => DisplayErrorTelemetryDto)
-@ApiPropertyOptional({ type: DisplayErrorTelemetryDto, nullable: true })
 lastError?: DisplayErrorTelemetryDto | null;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(ContentTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => ContentTelemetryDto)
-@ApiPropertyOptional({ type: ContentTelemetryDto })
 content?: ContentTelemetryDto;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(PlayerTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => PlayerTelemetryDto)
-@ApiPropertyOptional({ type: PlayerTelemetryDto, nullable: true })
 player?: PlayerTelemetryDto | null;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(WeatherTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => WeatherTelemetryDto)
-@ApiPropertyOptional({ type: WeatherTelemetryDto, nullable: true })
 weather?: WeatherTelemetryDto | null;
+@ApiPropertyOptional({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(UpdaterTelemetryDto) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
 @IsOptional()
 @ValidateNested()
 @Type(() => UpdaterTelemetryDto)
-@ApiPropertyOptional({ type: UpdaterTelemetryDto, nullable: true })
 updater?: UpdaterTelemetryDto | null;
 }
 ```

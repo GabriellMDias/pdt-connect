@@ -9,7 +9,21 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiHeader,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  getSchemaPath,
+} from "@nestjs/swagger";
 import { DisplayAuthGuard } from "./display-auth.guard";
 import { DisplayPrincipal } from "./display-auth.types";
 import { DisplayPairingRateLimitGuard } from "./display-pairing-rate-limit.guard";
@@ -19,6 +33,13 @@ import { DisplayHeartbeatDto } from "./dto/display-heartbeat.dto";
 import { InitiateDisplayPairingDto } from "./dto/initiate-display-pairing.dto";
 import { DisplayWeatherService } from "src/display-weather/display-weather.service";
 import { MobileUpdatesService } from "src/mobile-updates/mobile-updates.service";
+import {
+  DisplayHeartbeatResultEntity,
+  DisplayPairingErrorEntity,
+  InitiatedDisplayPairingEntity,
+  LinkedDisplayPairingEntity,
+  PendingDisplayPairingEntity,
+} from "./entities/display-pairing.entity";
 
 @ApiTags("displays")
 @Controller("displays")
@@ -33,7 +54,13 @@ export class DisplayController {
   @UseGuards(DisplayAuthGuard)
   @ApiBearerAuth()
   async getAppRelease(
-    @Req() req: { display: DisplayPrincipal; protocol?: string; headers: any; get?: any },
+    @Req()
+    req: {
+      display: DisplayPrincipal;
+      protocol?: string;
+      headers: any;
+      get?: any;
+    },
   ) {
     const release =
       await this.mobileUpdatesService.getLatestDisplayAndroidReleaseMetadata(
@@ -58,11 +85,32 @@ export class DisplayController {
 
   @Post("pairing-requests")
   @UseGuards(DisplayPairingRateLimitGuard)
+  @ApiOperation({ summary: "Iniciar ou renovar a sessão de pareamento da TV" })
+  @ApiCreatedResponse({ type: InitiatedDisplayPairingEntity })
+  @ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+  @ApiConflictResponse({ type: DisplayPairingErrorEntity })
+  @ApiResponse({ status: 429, type: DisplayPairingErrorEntity })
+  @ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity })
   initiatePairing(@Body() dto: InitiateDisplayPairingDto) {
     return this.displayService.initiatePairing(dto);
   }
 
   @Get("pairing-status")
+  @ApiOperation({
+    summary:
+      "Consultar pareamento e receber a credencial usando o segredo da sessão",
+  })
+  @ApiExtraModels(PendingDisplayPairingEntity, LinkedDisplayPairingEntity)
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(PendingDisplayPairingEntity) },
+        { $ref: getSchemaPath(LinkedDisplayPairingEntity) },
+      ],
+    },
+  })
+  @ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
   @ApiHeader({
     name: "X-Display-Pairing-Token",
     required: true,
@@ -82,6 +130,10 @@ export class DisplayController {
   @HttpCode(200)
   @UseGuards(DisplayAuthGuard)
   @ApiBearerAuth()
+  @ApiOperation({ summary: "Registrar heartbeat e telemetria da TV vinculada" })
+  @ApiOkResponse({ type: DisplayHeartbeatResultEntity })
+  @ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
   heartbeat(
     @Req() req: { display: DisplayPrincipal },
     @Body() dto: DisplayHeartbeatDto,

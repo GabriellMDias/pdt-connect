@@ -159,6 +159,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/data-dictionary.openapi.json', 'Contrato OpenAPI do Dicionário de Dados')+' — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.\n\n';
   text += link(index, 'docs/references/api/mobile-device-admin.openapi.json', 'Contrato OpenAPI da administração de dispositivos Mobile')+' — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/mobile-device-credential.openapi.json', 'Contrato OpenAPI das credenciais de dispositivo Mobile')+' — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/display-pairing.openapi.json', 'Contrato OpenAPI do pareamento do Display')+' — três operações do dispositivo para pareamento e heartbeat, verificadas com a API e PostgreSQL descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -191,6 +192,8 @@ async function generate() {
   outputs['docs/references/api/mobile-device-admin.openapi.json'] = json(await mobileDeviceAdminOpenApi());
   const { mobileDeviceCredentialOpenApi } = require('../../apps/api/scripts/mobile-device-credential-openapi.cjs');
   outputs['docs/references/api/mobile-device-credential.openapi.json'] = json(await mobileDeviceCredentialOpenApi());
+  const { displayPairingOpenApi } = require('../../apps/api/scripts/display-pairing-openapi.cjs');
+  outputs['docs/references/api/display-pairing.openapi.json'] = json(await displayPairingOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

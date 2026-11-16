@@ -1,0 +1,1252 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/displays/pairing-requests": {
+      "post": {
+        "operationId": "DisplayController_initiatePairing",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitiateDisplayPairingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitiatedDisplayPairingEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Iniciar ou renovar a sessão de pareamento da TV",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/api/displays/pairing-status": {
+      "get": {
+        "operationId": "DisplayController_pairingStatus",
+        "parameters": [
+          {
+            "name": "deviceIdentifier",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-display-pairing-token",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Display-Pairing-Token",
+            "in": "header",
+            "description": "Segredo longo retornado ao Display ao iniciar o vinculo.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PendingDisplayPairingEntity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LinkedDisplayPairingEntity"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Consultar pareamento e receber a credencial usando o segredo da sessão",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/api/displays/heartbeat": {
+      "post": {
+        "operationId": "DisplayController_heartbeat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayHeartbeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayHeartbeatResultEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar heartbeat e telemetria da TV vinculada",
+        "tags": [
+          "displays"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Pareamento e heartbeat do dispositivo Display.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "InitiateDisplayPairingDto": {
+        "type": "object",
+        "properties": {
+          "deviceIdentifier": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador persistente e unico da instalacao do Display."
+          }
+        },
+        "required": [
+          "deviceIdentifier"
+        ]
+      },
+      "InitiatedDisplayPairingEntity": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Alias legado do deviceId enquanto o pareamento está pendente."
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING"
+            ]
+          },
+          "pairingCode": {
+            "type": "string",
+            "pattern": "^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$"
+          },
+          "pairingToken": {
+            "type": "string",
+            "description": "Segredo da sessão de pareamento entregue à TV."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "deviceId",
+          "displayId",
+          "deviceIdentifier",
+          "status",
+          "pairingCode",
+          "pairingToken",
+          "expiresAt",
+          "serverTime"
+        ]
+      },
+      "DisplayPairingErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "PendingDisplayPairingEntity": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Alias legado do deviceId."
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "EXPIRED"
+            ]
+          },
+          "linked": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "deviceId",
+          "displayId",
+          "deviceIdentifier",
+          "status",
+          "linked",
+          "expiresAt",
+          "serverTime"
+        ]
+      },
+      "LinkedDisplayPairingEntity": {
+        "type": "object",
+        "properties": {
+          "displayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID do Display lógico vinculado."
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "LINKED"
+            ]
+          },
+          "linked": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "deviceToken": {
+            "type": "string",
+            "description": "Credencial secreta de dispositivo entregue dentro da janela de pareamento."
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "displayId",
+          "deviceId",
+          "deviceIdentifier",
+          "name",
+          "status",
+          "linked",
+          "linkedAt",
+          "deviceToken",
+          "serverTime"
+        ]
+      },
+      "DeviceTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "androidVersion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          }
+        }
+      },
+      "ApplicationTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "build": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          }
+        }
+      },
+      "ScreenTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "widthPixels": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          },
+          "heightPixels": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "orientation": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "LANDSCAPE",
+                  "PORTRAIT",
+                  "SQUARE",
+                  "UNKNOWN"
+                ]
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "StorageTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "totalBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "availableBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "usedBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "appBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "imagesBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "videosBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "temporaryBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "MemoryTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "totalBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "availableBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lowMemory": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "DisplayErrorTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "occurredAt"
+        ]
+      },
+      "ProductContentTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "configuredRevision": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64,
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "activeRevision": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64,
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "storedListingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "productCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "imageCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "imageBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pendingImageDownloads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "pendingImageBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lastSuccessfulSyncAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastError": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisplayErrorTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "storedListingCount",
+          "productCount",
+          "imageCount",
+          "imageBytes",
+          "pendingImageDownloads",
+          "pendingImageBytes"
+        ]
+      },
+      "ContentTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "configuredRevision": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "activeRevision": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "lastSuccessfulSyncAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "associatedPlaylistCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "localPlaylistCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "activePlaylistIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 200,
+            "nullable": true
+          },
+          "nextScheduleChangeAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "observedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "serverClockOffsetMs": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": -2147483647,
+            "maximum": 2147483647
+          },
+          "pendingDownloadCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "pendingDownloadBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "insufficientStorage": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "storageError": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "lastDownloadError": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisplayErrorTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "localImageCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "localVideoCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "localMediaBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "products": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProductContentTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "PlayerItemTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "playlistId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playlistTitle": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mediaName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "playlistId",
+          "playlistTitle",
+          "mediaId",
+          "mediaName",
+          "mediaType",
+          "occurredAt"
+        ]
+      },
+      "PlayerErrorTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "playlistId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "mediaId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "occurredAt"
+        ]
+      },
+      "ProductPageTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingDescription": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "highlightedProductId": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "listingId",
+          "listingDescription",
+          "page",
+          "totalPages",
+          "productIds",
+          "occurredAt"
+        ]
+      },
+      "PlayerTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "STARTING",
+              "PLAYING",
+              "IDLE_NO_SCHEDULE",
+              "IDLE_NO_VALID_MEDIA"
+            ]
+          },
+          "current": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerItemTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "products": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProductPageTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "lastSuccessfulItem": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerItemTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "lastError": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerErrorTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "WeatherTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "UPDATED",
+              "CACHED",
+              "STALE_HIDDEN",
+              "UNAVAILABLE"
+            ]
+          },
+          "lastSuccessfulAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "ageSeconds": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 180
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "UpdaterTelemetryDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "availableVersion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          },
+          "availableBuild": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "IDLE",
+              "AVAILABLE",
+              "DOWNLOADING",
+              "READY",
+              "ERROR"
+            ]
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "available",
+          "state"
+        ]
+      },
+      "DisplayHeartbeatDto": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DeviceTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "application": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "screen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScreenTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "storage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StorageTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "memory": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemoryTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "lastConfigurationSyncAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastError": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisplayErrorTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ContentTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "player": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "weather": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WeatherTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "updater": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UpdaterTelemetryDto"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "DisplayHeartbeatResultEntity": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastHeartbeatAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "lastSeenAt",
+          "lastHeartbeatAt",
+          "serverTime"
+        ]
+      }
+    }
+  }
+}

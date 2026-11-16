@@ -6027,7 +6027,7 @@
           "path": "/api/displays/app-release",
           "handler": "getAppRelease",
           "summary": "",
-          "line": 32,
+          "line": 53,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6036,7 +6036,7 @@
             "@ApiBearerAuth()"
           ],
           "parameters": [
-            "@Req() req: { display: DisplayPrincipal; protocol?: string; headers: any; get?: any }"
+            "@Req()\n    req: {\n      display: DisplayPrincipal;\n      protocol?: string;\n      headers: any;\n      get?: any;\n    }"
           ],
           "returnType": null
         },
@@ -6045,7 +6045,7 @@
           "path": "/api/displays/weather",
           "handler": "getWeather",
           "summary": "",
-          "line": 45,
+          "line": 72,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6063,7 +6063,7 @@
           "path": "/api/displays/configuration",
           "handler": "getConfiguration",
           "summary": "",
-          "line": 52,
+          "line": 79,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6080,13 +6080,19 @@
           "method": "POST",
           "path": "/api/displays/pairing-requests",
           "handler": "initiatePairing",
-          "summary": "",
-          "line": 59,
+          "summary": "Iniciar ou renovar a sessão de pareamento da TV",
+          "line": 86,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Post(\"pairing-requests\")",
-            "@UseGuards(DisplayPairingRateLimitGuard)"
+            "@UseGuards(DisplayPairingRateLimitGuard)",
+            "@ApiOperation({ summary: \"Iniciar ou renovar a sessão de pareamento da TV\" })",
+            "@ApiCreatedResponse({ type: InitiatedDisplayPairingEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiResponse({ status: 429, type: DisplayPairingErrorEntity })",
+            "@ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Body() dto: InitiateDisplayPairingDto"
@@ -6097,12 +6103,17 @@
           "method": "GET",
           "path": "/api/displays/pairing-status",
           "handler": "pairingStatus",
-          "summary": "",
-          "line": 65,
+          "summary": "Consultar pareamento e receber a credencial usando o segredo da sessão",
+          "line": 98,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Get(\"pairing-status\")",
+            "@ApiOperation({\n    summary:\n      \"Consultar pareamento e receber a credencial usando o segredo da sessão\",\n  })",
+            "@ApiExtraModels(PendingDisplayPairingEntity, LinkedDisplayPairingEntity)",
+            "@ApiOkResponse({\n    schema: {\n      oneOf: [\n        { $ref: getSchemaPath(PendingDisplayPairingEntity) },\n        { $ref: getSchemaPath(LinkedDisplayPairingEntity) },\n      ],\n    },\n  })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
             "@ApiHeader({\n    name: \"X-Display-Pairing-Token\",\n    required: true,\n    description: \"Segredo longo retornado ao Display ao iniciar o vinculo.\",\n  })"
           ],
           "parameters": [
@@ -6115,15 +6126,19 @@
           "method": "POST",
           "path": "/api/displays/heartbeat",
           "handler": "heartbeat",
-          "summary": "",
-          "line": 81,
+          "summary": "Registrar heartbeat e telemetria da TV vinculada",
+          "line": 129,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Post(\"heartbeat\")",
             "@HttpCode(200)",
             "@UseGuards(DisplayAuthGuard)",
-            "@ApiBearerAuth()"
+            "@ApiBearerAuth()",
+            "@ApiOperation({ summary: \"Registrar heartbeat e telemetria da TV vinculada\" })",
+            "@ApiOkResponse({ type: DisplayHeartbeatResultEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Req() req: { display: DisplayPrincipal }",
@@ -15369,10 +15384,10 @@
           "type": "DeviceTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(DeviceTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => DeviceTelemetryDto)",
-            "@ApiPropertyOptional({ type: DeviceTelemetryDto })"
+            "@Type(() => DeviceTelemetryDto)"
           ]
         },
         {
@@ -15380,10 +15395,10 @@
           "type": "ApplicationTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(ApplicationTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => ApplicationTelemetryDto)",
-            "@ApiPropertyOptional({ type: ApplicationTelemetryDto })"
+            "@Type(() => ApplicationTelemetryDto)"
           ]
         },
         {
@@ -15391,10 +15406,10 @@
           "type": "ScreenTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(ScreenTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => ScreenTelemetryDto)",
-            "@ApiPropertyOptional({ type: ScreenTelemetryDto })"
+            "@Type(() => ScreenTelemetryDto)"
           ]
         },
         {
@@ -15402,10 +15417,10 @@
           "type": "StorageTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(StorageTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => StorageTelemetryDto)",
-            "@ApiPropertyOptional({ type: StorageTelemetryDto })"
+            "@Type(() => StorageTelemetryDto)"
           ]
         },
         {
@@ -15413,10 +15428,10 @@
           "type": "MemoryTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(MemoryTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => MemoryTelemetryDto)",
-            "@ApiPropertyOptional({ type: MemoryTelemetryDto })"
+            "@Type(() => MemoryTelemetryDto)"
           ]
         },
         {
@@ -15424,9 +15439,9 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, format: \"date-time\" })",
             "@IsOptional()",
-            "@IsDateString()",
-            "@ApiPropertyOptional({ nullable: true })"
+            "@IsDateString()"
           ]
         },
         {
@@ -15434,10 +15449,10 @@
           "type": "DisplayErrorTelemetryDto | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(DisplayErrorTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => DisplayErrorTelemetryDto)",
-            "@ApiPropertyOptional({ type: DisplayErrorTelemetryDto, nullable: true })"
+            "@Type(() => DisplayErrorTelemetryDto)"
           ]
         },
         {
@@ -15445,10 +15460,10 @@
           "type": "ContentTelemetryDto",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(ContentTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => ContentTelemetryDto)",
-            "@ApiPropertyOptional({ type: ContentTelemetryDto })"
+            "@Type(() => ContentTelemetryDto)"
           ]
         },
         {
@@ -15456,10 +15471,10 @@
           "type": "PlayerTelemetryDto | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(PlayerTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => PlayerTelemetryDto)",
-            "@ApiPropertyOptional({ type: PlayerTelemetryDto, nullable: true })"
+            "@Type(() => PlayerTelemetryDto)"
           ]
         },
         {
@@ -15467,10 +15482,10 @@
           "type": "WeatherTelemetryDto | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(WeatherTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => WeatherTelemetryDto)",
-            "@ApiPropertyOptional({ type: WeatherTelemetryDto, nullable: true })"
+            "@Type(() => WeatherTelemetryDto)"
           ]
         },
         {
@@ -15478,10 +15493,10 @@
           "type": "UpdaterTelemetryDto | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({\n    type: Object,\n    oneOf: [\n      { $ref: getSchemaPath(UpdaterTelemetryDto) },\n      { type: \"object\", nullable: true, enum: [null] },\n    ],\n  })",
             "@IsOptional()",
             "@ValidateNested()",
-            "@Type(() => UpdaterTelemetryDto)",
-            "@ApiPropertyOptional({ type: UpdaterTelemetryDto, nullable: true })"
+            "@Type(() => UpdaterTelemetryDto)"
           ]
         }
       ]

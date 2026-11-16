@@ -8,7 +8,7 @@
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getAppRelease` (linha 32).
+Handler: `getAppRelease` (linha 53).
 
 ```ts
 @ApiTags("displays")
@@ -16,14 +16,20 @@ Handler: `getAppRelease` (linha 32).
 @Get("app-release")
 @UseGuards(DisplayAuthGuard)
 @ApiBearerAuth()
-getAppRelease(@Req() req: { display: DisplayPrincipal; protocol?: string; headers: any; get?: any })
+getAppRelease(@Req()
+    req: {
+      display: DisplayPrincipal;
+      protocol?: string;
+      headers: any;
+      get?: any;
+    })
 ```
 
 ## GET /api/displays/weather
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getWeather` (linha 45).
+Handler: `getWeather` (linha 72).
 
 ```ts
 @ApiTags("displays")
@@ -38,7 +44,7 @@ getWeather(@Req() req: { display: DisplayPrincipal })
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getConfiguration` (linha 52).
+Handler: `getConfiguration` (linha 79).
 
 ```ts
 @ApiTags("displays")
@@ -51,28 +57,49 @@ getConfiguration(@Req() req: { display: DisplayPrincipal })
 
 ## POST /api/displays/pairing-requests
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Iniciar ou renovar a sessão de pareamento da TV
 
-Handler: `initiatePairing` (linha 59).
+Handler: `initiatePairing` (linha 86).
 
 ```ts
 @ApiTags("displays")
 @Controller("displays")
 @Post("pairing-requests")
 @UseGuards(DisplayPairingRateLimitGuard)
+@ApiOperation({ summary: "Iniciar ou renovar a sessão de pareamento da TV" })
+@ApiCreatedResponse({ type: InitiatedDisplayPairingEntity })
+@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+@ApiConflictResponse({ type: DisplayPairingErrorEntity })
+@ApiResponse({ status: 429, type: DisplayPairingErrorEntity })
+@ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity })
 initiatePairing(@Body() dto: InitiateDisplayPairingDto)
 ```
 
 ## GET /api/displays/pairing-status
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar pareamento e receber a credencial usando o segredo da sessão
 
-Handler: `pairingStatus` (linha 65).
+Handler: `pairingStatus` (linha 98).
 
 ```ts
 @ApiTags("displays")
 @Controller("displays")
 @Get("pairing-status")
+@ApiOperation({
+    summary:
+      "Consultar pareamento e receber a credencial usando o segredo da sessão",
+  })
+@ApiExtraModels(PendingDisplayPairingEntity, LinkedDisplayPairingEntity)
+@ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(PendingDisplayPairingEntity) },
+        { $ref: getSchemaPath(LinkedDisplayPairingEntity) },
+      ],
+    },
+  })
+@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
 @ApiHeader({
     name: "X-Display-Pairing-Token",
     required: true,
@@ -83,9 +110,9 @@ pairingStatus(@Query() query: DisplayPairingStatusQueryDto, @Headers("x-display-
 
 ## POST /api/displays/heartbeat
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Registrar heartbeat e telemetria da TV vinculada
 
-Handler: `heartbeat` (linha 81).
+Handler: `heartbeat` (linha 129).
 
 ```ts
 @ApiTags("displays")
@@ -94,5 +121,9 @@ Handler: `heartbeat` (linha 81).
 @HttpCode(200)
 @UseGuards(DisplayAuthGuard)
 @ApiBearerAuth()
+@ApiOperation({ summary: "Registrar heartbeat e telemetria da TV vinculada" })
+@ApiOkResponse({ type: DisplayHeartbeatResultEntity })
+@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
 heartbeat(@Req() req: { display: DisplayPrincipal }, @Body() dto: DisplayHeartbeatDto)
 ```
