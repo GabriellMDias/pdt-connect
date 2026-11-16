@@ -15,6 +15,8 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
+| `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
+| `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
 | `pnpm --filter ./apps/api run test:backup:integration` | Coordenação entre instâncias e restauração do banco migrado e dos arquivos de um pacote criptografado |
 | `pnpm test:display:continuity` | Quatro cenários de ativação, falhas e retomada no cache do Display com arquivos e SQLite descartáveis |

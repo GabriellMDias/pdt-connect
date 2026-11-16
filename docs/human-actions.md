@@ -12,6 +12,8 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - Quando a [etapa 5](implementation-plan.md) tiver checks estáveis em PR, definir quais serão obrigatórios em `main` e se uma automação de dependências poderá abrir PRs. Encerrar com a decisão e a verificação das regras efetivas do GitHub.
 - Preparação em 2026-11-13: workflows e `PDT required gate` implementados localmente, com validação por perfis. Falta publicar o commit e observar os resultados remotos. Só então decidir a proteção e, se o recurso estiver disponível, ativar `DEPENDENCY_REVIEW_ENABLED=true`. Não foram alteradas regras de branch ou configurada automação de PRs. [Escopo](ci.md)
 
+- A [consolidação local de 2026-11-16](validation/2026-11-16-foundation-consolidation.md) aprovou os seis perfis, incluindo o portal e o isolamento do build de produto. A confirmação da execução no GitHub e a decisão sobre checks obrigatórios continuam nesta ação.
+
 ## H-02
 
 - [ ] **Público e acesso do portal.** Pendente · mantenedor do PDT Connect.

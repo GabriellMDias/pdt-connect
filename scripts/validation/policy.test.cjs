@@ -72,3 +72,10 @@ test('workflow actions are immutable, credentials are ephemeral and checks canno
   assert.match(setup, /pnpm install --frozen-lockfile/);
   assert.match(workflow, /if: \$\{\{ always\(\) \}\}/);
 });
+
+test('the default validation includes portal journeys and production artifact isolation', () => {
+  const checks = selectedProfiles([]).flatMap(profile => profiles[profile]);
+  for (const script of ['test:documentation', 'test:documentation:build']) {
+    assert.ok(checks.some(([, command]) => command.includes('./apps/web') && command.includes(script)), script);
+  }
+});

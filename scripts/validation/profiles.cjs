@@ -39,6 +39,8 @@ module.exports = {
     ['PostgreSQL 16 schema parity', ['run', 'docs:postgres16']],
     ['Dictionary browser/API journey', ['run', 'test:journey:dictionary']],
     ['Shared Web component examples', app('web', 'test:components:browser')],
+    ['Documentation portal browser journeys', app('web', 'test:documentation')],
+    ['Documentation product build isolation', app('web', 'test:documentation:build')],
     ['Storage browser regression', app('web', 'test:storage')],
     ['Backup browser regression', app('web', 'test:backup')],
     ['Report Builder browser regression', app('web', 'test:report-builder:browser')],

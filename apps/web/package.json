@@ -9,6 +9,7 @@
     "test:components:types": "tsc -p tsconfig.examples.json",
     "test:components:browser": "node test/components.browser-test.cjs",
     "test:components": "pnpm run test:components:types && pnpm run test:components:browser",
+    "test:documentation:build": "node --test test/documentation.build-test.cjs",
     "test:documentation": "node --test test/documentation.browser-test.cjs",
     "test:integration-identity": "node src/pages/IntegrationAuthorizePage.browser-test.cjs",
     "test:backup": "node src/pages/configuracoes/acoes-agendadas/backup-google-drive/BackupGoogleDrivePage.browser-test.cjs",
