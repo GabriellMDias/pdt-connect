@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Seis OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Sete OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 11 cenários de navegador dos sete exemplos Web da documentação viva, sem API/banco |
@@ -104,6 +104,8 @@ O [contrato de conteúdo](api/display-content.md) acrescenta oito cenários para
 `apps/pdt-display/test/support/content-fixture.cjs` mantém o servidor sintético dos testes de continuidade e aceita opcionalmente a API real em `http://127.0.0.1:<porta>/api`. Rejeita destinos remotos e credenciais na URL; usar a API real impede configurar respostas sintéticas no mesmo ensaio. Os arquivos e o SQLite são temporários e removidos após fechar as conexões.
 
 A consulta de clima usa um segundo servidor HTTP de loopback para simular o provedor. A fixture mantém Axios, serviço de parâmetros, vínculo e cliente da TV reais. Os cenários cobrem isolamento de localização, chave global mascarada na leitura administrativa, cache compartilhado, TTL e contingência nos limites exatos, erros normalizados e timeout de transporte. A função de cache da TV recebe a observação real da API para provar o descarte por cidade e idade. [Contrato](api/display-weather.md) · [Evidência](validation/2026-11-16-display-weather.md)
+
+O diagnóstico administrativo percorre o heartbeat pelo cliente da TV, a persistência do snapshot e as consultas reais do cliente Web. Verifica `displays:consultar`, IDs físicos e lógicos, estados sem observação e após desvínculo, limites de armazenamento, precisão dos bytes e ausência de segredos nas duas respostas. [Contrato](api/display-admin.md) · [Evidência](validation/2026-11-16-display-admin.md)
 
 ## Releases do PDT Display
 

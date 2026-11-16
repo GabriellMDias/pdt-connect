@@ -11,7 +11,18 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiExtraModels,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
 import { Permissions } from "src/auth/decorators/permissions.decorator";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { PermissionsGuard } from "src/auth/guards/permissions.guard";
@@ -21,6 +32,9 @@ import { LinkDisplayDto } from "./dto/link-display.dto";
 import { LookupDisplayPairingDto } from "./dto/lookup-display-pairing.dto";
 import { UnlinkDisplayDto } from "./dto/unlink-display.dto";
 import { UpdateDisplayConfigurationDto } from "./dto/update-display-configuration.dto";
+import { displayAdminDetailSchema, displayAdminListSchema } from "./entities/display-admin.schema";
+import { DisplayConfigurationEntity, DisplayConfigurationStoreEntity } from "./entities/display-configuration.entity";
+import { DisplayPairingErrorEntity } from "./entities/display-pairing.entity";
 
 @ApiTags("display-admin")
 @ApiBearerAuth()
@@ -30,6 +44,11 @@ export class DisplayAdminController {
   constructor(private readonly displayService: DisplayService) {}
 
   @Get()
+  @ApiOperation({ summary: "Listar Displays com resumo de conexão e diagnóstico", description: "Requer displays:consultar." })
+  @ApiExtraModels(DisplayConfigurationStoreEntity)
+  @ApiOkResponse({ schema: displayAdminListSchema })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+  @ApiForbiddenResponse({ type: DisplayPairingErrorEntity })
   @Permissions("displays:consultar")
   listDisplays() {
     return this.displayService.listDisplays();
@@ -42,6 +61,14 @@ export class DisplayAdminController {
   }
 
   @Get(":id")
+  @ApiOperation({ summary: "Consultar a configuração e o diagnóstico de um Display", description: "Requer displays:consultar." })
+  @ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)
+  @ApiParam({ name: "id", type: String, format: "uuid", description: "ID lógico do cadastro Display." })
+  @ApiOkResponse({ schema: displayAdminDetailSchema })
+  @ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+  @ApiForbiddenResponse({ type: DisplayPairingErrorEntity })
+  @ApiNotFoundResponse({ type: DisplayPairingErrorEntity })
   @Permissions("displays:consultar")
   getDisplay(@Param("id", new ParseUUIDPipe()) displayId: string) {
     return this.displayService.getDisplay(displayId);

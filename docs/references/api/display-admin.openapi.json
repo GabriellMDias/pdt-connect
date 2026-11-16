@@ -1,0 +1,1374 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/displays": {
+      "get": {
+        "description": "Requer displays:consultar.",
+        "operationId": "DisplayAdminController_listDisplays",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "LINKED",
+                          "UNLINKED"
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "linkedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                      },
+                      "lastSeenAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                      },
+                      "store": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/DisplayConfigurationStoreEntity"
+                          },
+                          {
+                            "type": "object",
+                            "nullable": true,
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "device": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "identifier": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "identifierMasked": {
+                            "type": "string"
+                          },
+                          "credentialVersion": {
+                            "type": "integer"
+                          },
+                          "linkedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "identifier",
+                          "identifierMasked",
+                          "credentialVersion",
+                          "linkedAt",
+                          "lastSeenAt"
+                        ],
+                        "additionalProperties": false,
+                        "nullable": true
+                      },
+                      "diagnostics": {
+                        "type": "object",
+                        "properties": {
+                          "connectionStatus": {
+                            "type": "string",
+                            "enum": [
+                              "ONLINE",
+                              "OFFLINE",
+                              "NOT_LINKED"
+                            ]
+                          },
+                          "online": {
+                            "type": "boolean"
+                          },
+                          "appVersion": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "appBuild": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "storageFreePercentage": {
+                            "type": "number",
+                            "nullable": true,
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "storageHealth": {
+                            "type": "string",
+                            "enum": [
+                              "HEALTHY",
+                              "ATTENTION",
+                              "CRITICAL",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "telemetryReceivedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "lastHeartbeatAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "connectionStatus",
+                          "online",
+                          "appVersion",
+                          "appBuild",
+                          "storageFreePercentage",
+                          "storageHealth",
+                          "telemetryReceivedAt",
+                          "lastHeartbeatAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "status",
+                      "createdAt",
+                      "linkedAt",
+                      "lastSeenAt",
+                      "store",
+                      "device",
+                      "diagnostics"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar Displays com resumo de conexão e diagnóstico",
+        "tags": [
+          "display-admin"
+        ]
+      }
+    },
+    "/api/displays/{id}": {
+      "get": {
+        "description": "Requer displays:consultar.",
+        "operationId": "DisplayAdminController_getDisplay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID lógico do cadastro Display.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "LINKED",
+                        "UNLINKED"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "linkedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "lastSeenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "store": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/DisplayConfigurationStoreEntity"
+                        },
+                        {
+                          "type": "object",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "device": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "identifier": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "identifierMasked": {
+                          "type": "string"
+                        },
+                        "credentialVersion": {
+                          "type": "integer"
+                        },
+                        "linkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastSeenAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "identifier",
+                        "identifierMasked",
+                        "credentialVersion",
+                        "linkedAt",
+                        "lastSeenAt"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "credentialVersion": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "configurationRevision": {
+                      "type": "integer"
+                    },
+                    "contentRevision": {
+                      "type": "integer"
+                    },
+                    "configuration": {
+                      "$ref": "#/components/schemas/DisplayConfigurationEntity"
+                    },
+                    "diagnostics": {
+                      "type": "object",
+                      "properties": {
+                        "connectionStatus": {
+                          "type": "string",
+                          "enum": [
+                            "ONLINE",
+                            "OFFLINE",
+                            "NOT_LINKED"
+                          ]
+                        },
+                        "online": {
+                          "type": "boolean"
+                        },
+                        "appVersion": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "appBuild": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "storageFreePercentage": {
+                          "type": "number",
+                          "nullable": true,
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "storageHealth": {
+                          "type": "string",
+                          "enum": [
+                            "HEALTHY",
+                            "ATTENTION",
+                            "CRITICAL",
+                            "UNKNOWN"
+                          ]
+                        },
+                        "telemetryReceivedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastHeartbeatAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "device": {
+                          "type": "object",
+                          "properties": {
+                            "manufacturer": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "model": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "androidVersion": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "manufacturer",
+                            "model",
+                            "androidVersion"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "application": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "build": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "updater": {
+                              "type": "object",
+                              "properties": {
+                                "updateAvailable": {
+                                  "type": "boolean"
+                                },
+                                "availableVersion": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "availableBuild": {
+                                  "type": "integer",
+                                  "nullable": true
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "IDLE",
+                                    "AVAILABLE",
+                                    "DOWNLOADING",
+                                    "READY",
+                                    "ERROR"
+                                  ]
+                                },
+                                "lastError": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "updateAvailable",
+                                "availableVersion",
+                                "availableBuild",
+                                "state",
+                                "lastError"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "build",
+                            "updater"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "storage": {
+                          "type": "object",
+                          "properties": {
+                            "totalBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "availableBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "usedBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "appBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "imagesBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "videosBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "temporaryBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "freePercentage": {
+                              "type": "number",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "usedPercentage": {
+                              "type": "number",
+                              "nullable": true,
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "health": {
+                              "type": "string",
+                              "enum": [
+                                "HEALTHY",
+                                "ATTENTION",
+                                "CRITICAL",
+                                "UNKNOWN"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "totalBytes",
+                            "availableBytes",
+                            "usedBytes",
+                            "appBytes",
+                            "imagesBytes",
+                            "videosBytes",
+                            "temporaryBytes",
+                            "freePercentage",
+                            "usedPercentage",
+                            "health"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "memory": {
+                          "type": "object",
+                          "properties": {
+                            "totalBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "availableBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "lowMemory": {
+                              "type": "boolean",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "totalBytes",
+                            "availableBytes",
+                            "lowMemory"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "screen": {
+                          "type": "object",
+                          "properties": {
+                            "widthPixels": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "heightPixels": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "resolution": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "orientation": {
+                              "type": "string",
+                              "enum": [
+                                "LANDSCAPE",
+                                "PORTRAIT",
+                                "SQUARE",
+                                "UNKNOWN"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "widthPixels",
+                            "heightPixels",
+                            "resolution",
+                            "orientation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "synchronization": {
+                          "type": "object",
+                          "properties": {
+                            "lastHeartbeatAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "lastConfigurationSyncAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "telemetryReceivedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "lastHeartbeatAt",
+                            "lastConfigurationSyncAt",
+                            "telemetryReceivedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "content": {
+                          "type": "object",
+                          "properties": {
+                            "configuredRevision": {
+                              "type": "integer"
+                            },
+                            "reportedConfiguredRevision": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "activeRevision": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "SYNCHRONIZED",
+                                "PENDING"
+                              ]
+                            },
+                            "associatedPlaylistCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "localPlaylistCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "activePlaylistIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "nextScheduleChangeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "lastSuccessfulSyncAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "configuredRevision",
+                            "reportedConfiguredRevision",
+                            "activeRevision",
+                            "status",
+                            "associatedPlaylistCount",
+                            "localPlaylistCount",
+                            "activePlaylistIds",
+                            "nextScheduleChangeAt",
+                            "lastSuccessfulSyncAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "products": {
+                          "type": "object",
+                          "properties": {
+                            "configuredRevision": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "activeRevision": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "SYNCHRONIZED",
+                                "PENDING",
+                                "ERROR"
+                              ]
+                            },
+                            "storedListingCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "productCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "imageCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "imageBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "pendingImageDownloads": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "pendingImageBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "lastSuccessfulSyncAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "lastError": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "occurredAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message",
+                                "occurredAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "configuredRevision",
+                            "activeRevision",
+                            "status",
+                            "storedListingCount",
+                            "productCount",
+                            "imageCount",
+                            "imageBytes",
+                            "pendingImageDownloads",
+                            "pendingImageBytes",
+                            "lastSuccessfulSyncAt",
+                            "lastError"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "downloads": {
+                          "type": "object",
+                          "properties": {
+                            "pendingCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "pendingBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            },
+                            "insufficientStorage": {
+                              "type": "boolean"
+                            },
+                            "storageError": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "lastError": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "occurredAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "message",
+                                "occurredAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "pendingCount",
+                            "pendingBytes",
+                            "insufficientStorage",
+                            "storageError",
+                            "lastError"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "clock": {
+                          "type": "object",
+                          "properties": {
+                            "timeZone": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "observedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "serverOffsetMs": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "significantDifference": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "timeZone",
+                            "observedAt",
+                            "serverOffsetMs",
+                            "significantDifference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "localMedia": {
+                          "type": "object",
+                          "properties": {
+                            "imageCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "videoCount": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "totalBytes": {
+                              "type": "string",
+                              "nullable": true,
+                              "pattern": "^-?[0-9]+$",
+                              "description": "Quantidade em bytes como string decimal para preservar a precisão."
+                            }
+                          },
+                          "required": [
+                            "imageCount",
+                            "videoCount",
+                            "totalBytes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "player": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "STARTING",
+                                "PLAYING",
+                                "IDLE_NO_SCHEDULE",
+                                "IDLE_NO_VALID_MEDIA",
+                                null
+                              ],
+                              "nullable": true
+                            },
+                            "current": {
+                              "type": "object",
+                              "properties": {
+                                "playlistId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "playlistTitle": {
+                                  "type": "string"
+                                },
+                                "mediaId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "mediaName": {
+                                  "type": "string"
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "IMAGE",
+                                    "VIDEO"
+                                  ]
+                                },
+                                "startedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "playlistId",
+                                "playlistTitle",
+                                "mediaId",
+                                "mediaName",
+                                "mediaType",
+                                "startedAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "products": {
+                              "type": "object",
+                              "properties": {
+                                "listingId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "listingDescription": {
+                                  "type": "string"
+                                },
+                                "page": {
+                                  "type": "integer"
+                                },
+                                "totalPages": {
+                                  "type": "integer"
+                                },
+                                "productIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "highlightedProductId": {
+                                  "type": "integer",
+                                  "nullable": true
+                                },
+                                "startedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "listingId",
+                                "listingDescription",
+                                "page",
+                                "totalPages",
+                                "productIds",
+                                "highlightedProductId",
+                                "startedAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "lastSuccessfulItem": {
+                              "type": "object",
+                              "properties": {
+                                "playlistId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "playlistTitle": {
+                                  "type": "string"
+                                },
+                                "mediaId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "mediaName": {
+                                  "type": "string"
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "IMAGE",
+                                    "VIDEO"
+                                  ]
+                                },
+                                "finishedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "playlistId",
+                                "playlistTitle",
+                                "mediaId",
+                                "mediaName",
+                                "mediaType",
+                                "finishedAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "lastError": {
+                              "type": "object",
+                              "properties": {
+                                "playlistId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "nullable": true
+                                },
+                                "mediaId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "nullable": true
+                                },
+                                "code": {
+                                  "type": "string"
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "occurredAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "playlistId",
+                                "mediaId",
+                                "code",
+                                "message",
+                                "occurredAt"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "current",
+                            "products",
+                            "lastSuccessfulItem",
+                            "lastError"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "weather": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "UPDATED",
+                                "CACHED",
+                                "STALE_HIDDEN",
+                                "UNAVAILABLE"
+                              ]
+                            },
+                            "lastSuccessfulAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "ageSeconds": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "location": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "lastSuccessfulAt",
+                            "ageSeconds",
+                            "location"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "lastError": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "occurredAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message",
+                            "occurredAt"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "connectionStatus",
+                        "online",
+                        "appVersion",
+                        "appBuild",
+                        "storageFreePercentage",
+                        "storageHealth",
+                        "telemetryReceivedAt",
+                        "lastHeartbeatAt",
+                        "device",
+                        "application",
+                        "storage",
+                        "memory",
+                        "screen",
+                        "synchronization",
+                        "content",
+                        "products",
+                        "downloads",
+                        "clock",
+                        "localMedia",
+                        "player",
+                        "weather",
+                        "lastError"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "status",
+                    "createdAt",
+                    "linkedAt",
+                    "lastSeenAt",
+                    "store",
+                    "device",
+                    "updatedAt",
+                    "credentialVersion",
+                    "configurationRevision",
+                    "contentRevision",
+                    "configuration",
+                    "diagnostics"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar a configuração e o diagnóstico de um Display",
+        "tags": [
+          "display-admin"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Consulta administrativa de conexão e diagnóstico do PDT Display.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DisplayConfigurationEntity": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "store": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisplayConfigurationStoreEntity"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "locationState": {
+            "type": "string",
+            "nullable": true
+          },
+          "locationCityCode": {
+            "type": "integer",
+            "nullable": true
+          },
+          "locationCityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fuso IANA resolvido pela API a partir da localização."
+          },
+          "listTransitionSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "promoTransitionSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "DEFAULT",
+              "BAKERY",
+              "ROTISSERIE",
+              "PRODUCE",
+              "BUTCHERY"
+            ]
+          },
+          "footerText": {
+            "type": "string",
+            "nullable": true
+          },
+          "verticalLayout": {
+            "type": "boolean"
+          },
+          "showLogo": {
+            "type": "boolean"
+          },
+          "promotionalOnly": {
+            "type": "boolean"
+          },
+          "showNews": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "storeId",
+          "store",
+          "locationState",
+          "locationCityCode",
+          "locationCityName",
+          "timeZone",
+          "listTransitionSeconds",
+          "promoTransitionSeconds",
+          "theme",
+          "footerText",
+          "verticalLayout",
+          "showLogo",
+          "promotionalOnly",
+          "showNews"
+        ]
+      },
+      "DisplayConfigurationStoreEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DisplayPairingErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  }
+}

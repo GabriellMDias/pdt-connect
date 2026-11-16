@@ -6,9 +6,9 @@
 
 ## GET /api/displays
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Listar Displays com resumo de conexão e diagnóstico
 
-Handler: `listDisplays` (linha 32).
+Handler: `listDisplays` (linha 46).
 
 ```ts
 @ApiTags("display-admin")
@@ -16,6 +16,11 @@ Handler: `listDisplays` (linha 32).
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller("displays")
 @Get()
+@ApiOperation({ summary: "Listar Displays com resumo de conexão e diagnóstico", description: "Requer displays:consultar." })
+@ApiExtraModels(DisplayConfigurationStoreEntity)
+@ApiOkResponse({ schema: displayAdminListSchema })
+@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })
 @Permissions("displays:consultar")
 listDisplays()
 ```
@@ -24,7 +29,7 @@ listDisplays()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `createDisplay` (linha 38).
+Handler: `createDisplay` (linha 57).
 
 ```ts
 @ApiTags("display-admin")
@@ -38,9 +43,9 @@ createDisplay(@Body() dto: CreateDisplayDto)
 
 ## GET /api/displays/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar a configuração e o diagnóstico de um Display
 
-Handler: `getDisplay` (linha 44).
+Handler: `getDisplay` (linha 63).
 
 ```ts
 @ApiTags("display-admin")
@@ -48,6 +53,14 @@ Handler: `getDisplay` (linha 44).
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller("displays")
 @Get(":id")
+@ApiOperation({ summary: "Consultar a configuração e o diagnóstico de um Display", description: "Requer displays:consultar." })
+@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)
+@ApiParam({ name: "id", type: String, format: "uuid", description: "ID lógico do cadastro Display." })
+@ApiOkResponse({ schema: displayAdminDetailSchema })
+@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })
+@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })
+@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })
 @Permissions("displays:consultar")
 getDisplay(@Param("id", new ParseUUIDPipe()) displayId: string)
 ```
@@ -56,7 +69,7 @@ getDisplay(@Param("id", new ParseUUIDPipe()) displayId: string)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `updateDisplay` (linha 50).
+Handler: `updateDisplay` (linha 77).
 
 ```ts
 @ApiTags("display-admin")
@@ -72,7 +85,7 @@ updateDisplay(@Param("id", new ParseUUIDPipe()) displayId: string, @Body() dto: 
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `unlinkDisplay` (linha 59).
+Handler: `unlinkDisplay` (linha 86).
 
 ```ts
 @ApiTags("display-admin")
@@ -89,7 +102,7 @@ unlinkDisplay(@Req() req: any, @Param("id", new ParseUUIDPipe()) displayId: stri
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `linkDisplay` (linha 74).
+Handler: `linkDisplay` (linha 101).
 
 ```ts
 @ApiTags("display-admin")
@@ -106,7 +119,7 @@ linkDisplay(@Req() req: any, @Param("id", new ParseUUIDPipe()) displayId: string
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `deleteDisplay` (linha 89).
+Handler: `deleteDisplay` (linha 116).
 
 ```ts
 @ApiTags("display-admin")
@@ -123,7 +136,7 @@ deleteDisplay(@Param("id", new ParseUUIDPipe()) displayId: string)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `lookupPairing` (linha 96).
+Handler: `lookupPairing` (linha 123).
 
 ```ts
 @ApiTags("display-admin")

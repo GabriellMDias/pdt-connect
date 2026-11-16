@@ -183,6 +183,7 @@ function readCatalog(repository: string) {
       'mobile-device-admin.openapi.json': 'Administração Mobile',
       'mobile-device-credential.openapi.json': 'Credenciais Mobile',
       'display-device.openapi.json': 'Dispositivo Display',
+      'display-admin.openapi.json': 'Diagnóstico administrativo do Display',
       'display-release.openapi.json': 'Releases do PDT Display',
       'cost-centers.openapi.json': 'Centros de custo',
     }

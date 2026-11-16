@@ -18,7 +18,11 @@ O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco o
 
 ## Contrato verificável do dispositivo Display
 
-O OpenAPI parcial cobre oito operações do dispositivo. Os testes usam cliente, serviços e PostgreSQL reais e conferem permissões, concorrência, revogação e ativação do cache. A consulta de clima cobre localização da TV, contingência e tradução de falhas do provedor. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação. [OpenAPI](../references/api/display-device.openapi.json) · [Pareamento](display-pairing.md) · [Configuração](display-configuration.md) · [Conteúdo](display-content.md) · [Clima](display-weather.md)
+O OpenAPI parcial cobre oito operações do dispositivo. Os testes usam cliente, serviços e PostgreSQL reais e conferem permissões, concorrência, revogação e ativação do cache. A consulta de clima cobre localização da TV, contingência e tradução de falhas do provedor. [OpenAPI](../references/api/display-device.openapi.json) · [Pareamento](display-pairing.md) · [Configuração](display-configuration.md) · [Conteúdo](display-content.md) · [Clima](display-weather.md)
+
+## Diagnóstico administrativo do Display
+
+As leituras de listagem e detalhe têm um OpenAPI próprio. Os testes exercitam JWT de operador, permissão de consulta e a projeção da telemetria recebida da TV no cliente HTTP Web. [Contrato](display-admin.md) · [OpenAPI](../references/api/display-admin.openapi.json)
 
 ## Contrato verificável do cadastro de centros de custo
 
@@ -28,7 +32,7 @@ O [guia do CRUD](cost-centers.md) descreve cinco operações, incluindo alcance 
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)
 
-Use `pnpm test:contracts` para os seis contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+Use `pnpm test:contracts` para os sete contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -55,6 +59,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Cadastro e tipos de rateio de centros de custo | [CRUD](cost-centers.md), [rateio e sincronização ERP](cost-center-types.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
+| Lista de Displays e diagnóstico administrativo | [Diagnóstico administrativo](display-admin.md) |
 | Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |
 | Localização, observação e contingência do clima da TV | [Clima no PDT Display](display-weather.md) |
 | Publicação e atualização da TV | [Contrato HTTP](display-releases.md), [operação de releases](../operations/display-releases.md) |
