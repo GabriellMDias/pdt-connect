@@ -1,0 +1,245 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { basename, join, posix, resolve } from 'node:path'
+import MarkdownIt from 'markdown-it'
+import type { Plugin } from 'vite'
+import type { DocumentationEntry, DocumentationPage } from '../src/documentation/types'
+import { openApiMethods } from '../src/documentation/types'
+
+const docsRoute = '/docs'
+const dataRoute = '/docs/_data'
+const gitHubRoot = 'https://github.com/GabriellMDias/pdt-connect'
+const require = createRequire(import.meta.url)
+
+function repositoryFiles(directory: string, prefix = ''): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const name = prefix + entry.name
+    if (entry.name.startsWith('.')) return []
+    if (entry.isDirectory()) return repositoryFiles(join(directory, entry.name), name + '/')
+    return entry.isFile() ? [name] : []
+  }).sort()
+}
+
+function routeFor(file: string) {
+  if (file === 'README.md') return docsRoute
+  const relative = file.replace(/\/README\.md$|\.md$/g, '')
+  return docsRoute + '/' + relative.split('/').map(encodeURIComponent).join('/')
+}
+
+function groupFor(file: string) {
+  const [first, second] = file.split('/')
+  if (first === 'references') {
+    return {
+      api: 'API',
+      database: 'Bancos de dados',
+      components: 'Componentes',
+    }[second] ?? 'Engenharia'
+  }
+  return ({
+    api: 'API', database: 'Bancos de dados', components: 'Componentes',
+    applications: 'Aplicações', operations: 'Operação', features: 'Funcionalidades',
+    integrations: 'Integrações', adr: 'Decisões', history: 'Histórico',
+    validation: 'Validações',
+  } as Record<string, string>)[first] ?? 'Engenharia'
+}
+
+function attachment(file: string) {
+  return dataRoute + '/file?path=' + encodeURIComponent(file)
+}
+
+function readCatalog(repository: string) {
+  const docs = join(repository, 'docs')
+  const files = repositoryFiles(docs)
+  const markdown = new Map(files.filter(file => file.endsWith('.md')).map(file => [
+    file, readFileSync(join(docs, file), 'utf8'),
+  ]))
+  const json = new Map(files.filter(file => file.startsWith('references/') && file.endsWith('.json')).map(file => [
+    file, readFileSync(join(docs, file), 'utf8'),
+  ]))
+  const routes = new Map([...markdown.keys()].map(file => [file, routeFor(file)]))
+  const { slug } = require(join(repository, 'scripts/documentation/links.cjs')) as { slug: (text: string) => string }
+  const md = new MarkdownIt({ html: false, linkify: false })
+  const renderLink = md.renderer.rules.link_open ?? ((tokens, index, options, _env, renderer) =>
+    renderer.renderToken(tokens, index, options))
+
+  md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
+    const token = tokens[index]
+    const href = String(token.attrGet('href') ?? '')
+    if (/^(https?:\/\/|mailto:)/i.test(href)) return renderLink(tokens, index, options, env, renderer)
+    const linkSlot = token.attrIndex('href')
+    if (linkSlot >= 0) token.attrs?.splice(linkSlot, 1)
+    if (href.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      return renderLink(tokens, index, options, env, renderer)
+    }
+    const [pathname, fragment] = href.split('#', 2)
+    const hash = fragment ? '#' + fragment : ''
+    if (!pathname) {
+      token.attrSet('href', hash)
+      return renderLink(tokens, index, options, env, renderer)
+    }
+    let decoded: string
+    try { decoded = decodeURIComponent(pathname) } catch { return renderLink(tokens, index, options, env, renderer) }
+    if (decoded.startsWith('/') || /[\\:]/.test(decoded) || [...decoded].some(char => char.charCodeAt(0) < 32)) {
+      return renderLink(tokens, index, options, env, renderer)
+    }
+    const from = 'docs/' + env?.file
+    const target = posix.normalize(posix.join(posix.dirname(from), decoded))
+    const relative = target.slice('docs/'.length)
+    if (target.startsWith('docs/') && routes.has(relative)) {
+      token.attrSet('href', routes.get(relative)! + hash)
+    } else if (target.startsWith('docs/') && json.has(relative)) {
+      const reference = relative.endsWith('.openapi.json') ? routeFor(relative) : attachment(relative)
+      token.attrSet('href', reference)
+    } else if (target !== '..' && !target.startsWith('../')) {
+      const isDirectory = statSync(join(repository, target), { throwIfNoEntry: false })?.isDirectory()
+      const kind = isDirectory ? 'tree' : 'blob'
+      token.attrSet('href', gitHubRoot + '/' + kind + '/main/' + target.split('/').map(encodeURIComponent).join('/') + hash)
+    }
+    return renderLink(tokens, index, options, env, renderer)
+  }
+
+  // Keep repo Markdown inert, including raw HTML and embedded remote images.
+  md.renderer.rules.image = (tokens, index) => md.utils.escapeHtml(tokens[index].content)
+
+  const pages = new Map<string, DocumentationPage>()
+  const entries: DocumentationEntry[] = []
+  for (const [file, text] of markdown) {
+    const headings: DocumentationPage['headings'] = []
+    const counts = new Map<string, number>()
+    const env = { file }
+    const tokens = md.parse(text, env)
+    for (let index = 0; index < tokens.length - 1; index++) {
+      const token = tokens[index]
+      if (token.type !== 'heading_open') continue
+      const inline = tokens[index + 1]
+      const base = slug(inline.content)
+      const count = counts.get(base) ?? 0
+      counts.set(base, count + 1)
+      const id = base + (count ? '-' + count : '')
+      const title = inline.children?.map(child => child.content).join('') || inline.content
+      token.attrSet('id', id)
+      headings.push({ id, title, level: Number(token.tag.slice(1)) })
+    }
+    const entry: DocumentationEntry = {
+      to: routes.get(file)!,
+      file: 'docs/' + file,
+      title: headings.find(heading => heading.level === 1)?.title ?? basename(file, '.md'),
+      group: groupFor(file),
+      kind: 'markdown',
+    }
+    if (pages.has(entry.to)) throw new Error('Rotas de documentação duplicadas em ' + entry.to)
+    entries.push(entry)
+    pages.set(entry.to, { entry, headings, html: md.renderer.render(tokens, md.options, env) })
+  }
+  const references = new Map<string, string>()
+  for (const [file, source] of json) {
+    if (!file.endsWith('.openapi.json')) continue
+    const openApi = JSON.parse(source) as { paths: Record<string, Record<string, unknown>> }
+    const labels: Record<string, string> = {
+      'data-dictionary.openapi.json': 'Dicionário de Dados',
+      'mobile-device-admin.openapi.json': 'Administração Mobile',
+      'mobile-device-credential.openapi.json': 'Credenciais Mobile',
+      'display-device.openapi.json': 'Dispositivo Display',
+    }
+    const entry: DocumentationEntry = {
+      to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',
+      title: labels[basename(file)] ?? basename(file, '.openapi.json'),
+      operations: Object.values(openApi.paths).flatMap(item => openApiMethods.filter(method => method in item)).length,
+    }
+    entries.push(entry)
+    references.set(entry.to, file)
+    pages.set(entry.to, { entry, headings: [], download: attachment(file) })
+  }
+  return { entries, pages, references, json }
+}
+
+const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico">
+  <title>Documentação | PDT Connect</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/documentation/main.tsx"></script>
+</body>
+</html>`
+
+export function localDocumentation(repository: string, enabled: boolean): Plugin {
+  return {
+    name: 'pdt-local-documentation',
+    generateBundle() {
+      const repo = repository.replaceAll('\\', '/')
+      for (const moduleId of this.getModuleIds()) {
+        const id = moduleId.replaceAll('\\', '/').split('?')[0]
+        if (id.startsWith(repo + '/docs/') || id.startsWith(repo + '/apps/web/src/documentation/')) {
+          this.error('Documentação interna importada no build do produto: ' + id)
+        }
+      }
+    },
+    configureServer(server) {
+      if (!enabled) return
+      let catalog: ReturnType<typeof readCatalog> | undefined
+      const docs = resolve(repository, 'docs')
+      server.watcher.add(docs)
+      server.watcher.on('all', (event, file) => {
+        const absolute = resolve(file)
+        if (!absolute.replaceAll('\\', '/').startsWith(docs.replaceAll('\\', '/') + '/')) return
+        if (!['add', 'change', 'unlink'].includes(event)) return
+        catalog = undefined
+        server.ws.send({ type: 'full-reload', path: '*' })
+      })
+      server.middlewares.use((request, response, next) => {
+        const address = request.url ?? '/'
+        if (!address.startsWith('/') || address.startsWith('//')) return next()
+        const url = new URL(address, 'http://localhost')
+        const route = url.pathname.replace(/\/$/, '')
+        if (route !== '' && route !== docsRoute && !route.startsWith(docsRoute + '/')) return next()
+        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
+          response.writeHead(403).end()
+          return
+        }
+        if (request.method !== 'GET') {
+          response.writeHead(405, { Allow: 'GET' }).end()
+          return
+        }
+        response.setHeader('Cache-Control', 'no-store')
+        response.setHeader('X-Content-Type-Options', 'nosniff')
+        if (route === '') {
+          response.writeHead(302, { Location: docsRoute }).end()
+          return
+        }
+        if (!route.startsWith(dataRoute + '/')) {
+          void server.transformIndexHtml(url.pathname, html).then(result => {
+            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(result)
+          }).catch(next)
+          return
+        }
+        try {
+          catalog ??= readCatalog(repository)
+          const requested = url.searchParams.get('path') ?? ''
+          const page = catalog.pages.get(requested)
+          let value: string | undefined
+          if (route === dataRoute + '/index') value = JSON.stringify(catalog.entries)
+          if (route === dataRoute + '/page' && page) value = JSON.stringify(page)
+          if (route === dataRoute + '/reference' && catalog.references.has(requested)) {
+            value = catalog.json.get(catalog.references.get(requested)!)
+          }
+          if (route === dataRoute + '/file' && catalog.json.has(requested)) {
+            value = catalog.json.get(requested)
+            response.setHeader('Content-Disposition', `attachment; filename="${basename(requested)}"`)
+          }
+          if (value === undefined) {
+            response.writeHead(404).end()
+            return
+          }
+          response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(value)
+        } catch (error) {
+          next(error)
+        }
+      })
+    },
+  }
+}

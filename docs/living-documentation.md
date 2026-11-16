@@ -35,4 +35,12 @@ O manifesto em `references/manifest.json` registra arquivos e hashes. Saídas n�
 - Os schemas JSON passam por validação Ajv. Para arquivos do Display, os testes verificam os MIME declarados, bytes, headers, intervalo e ETag; não tratam o binário como JSON. A ponte com o cache usa o cliente, arquivos e SQLite do app, com adapters para as interfaces nativas.
 - O catálogo UI inclui fontes, exports, tipos locais, responsabilidades e orientações. Seis [exemplos Web](components/README.md#exemplos-verificáveis) vêm de fontes TSX, verificadas por tipos e navegador com dados sintéticos e sem API/rede externa. A geração apenas apresenta o código em Markdown, sem executá-lo. Os trechos legados com `code` continuam estáticos. Isso não certifica acessibilidade completa, aparelhos ou o contexto de todo consumidor.
 
-O portal navegável continua em etapa posterior. A [CI localmente preparada](ci.md) executa as verificações destas fontes; sua execução no GitHub ainda precisa de evidência. As referências e a navegação Markdown não acrescentam rotas de produto. O [ADR 0006](adr/0006-documentacao-viva-e-catalogos.md) registra a adaptação dos princípios Orion à estrutura atual.
+A [CI localmente preparada](ci.md) executa as verificações das fontes. O [ADR 0006](adr/0006-documentacao-viva-e-catalogos.md) registra a adaptação dos princípios Orion à estrutura atual.
+
+## Portal local
+
+Após instalar as dependências com Node 24, rode `pnpm docs:serve` na raiz e abra [127.0.0.1:5173/docs](http://127.0.0.1:5173/docs). O Vite usa uma porta fixa de loopback em modo dedicado e lê os guias Markdown e as referências geradas diretamente do checkout. Para atualizar uma referência, altere sua fonte e regenere o artefato com `pnpm docs:generate`.
+
+Use a busca por título, caminho ou coleção. Os quatro OpenAPI parciais permitem consultar operações, parâmetros, respostas e schemas e baixar os JSONs originais. Links para código abrem a `main` no GitHub, que pode ter outra revisão. Exemplos de UI aparecem como código. A consulta funciona com o portal como único serviço em execução.
+
+Rode `pnpm --filter ./apps/web run test:documentation` para verificar navegação no Chromium, busca, OpenAPI e limites dos endpoints locais. O build padrão da Web verifica a exclusão do portal e do conteúdo interno. A distribuição interna e a execução de chamadas à API seguem a [H-02](human-actions.md#h-02). [ADR 0011](adr/0011-portal-local-de-documentacao.md)

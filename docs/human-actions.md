@@ -15,7 +15,7 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 ## H-02
 
 - [ ] **Público e acesso do portal.** Pendente · mantenedor do PDT Connect.
-- Antes de ampliar o piloto local da [etapa 6](implementation-plan.md), decidir quem pode acessar o portal, se haverá hospedagem interna e se o escopo inclui chamadas à API. Encerrar com o escopo registrado e a verificação de acesso e isolamento do build.
+- O piloto em loopback já permite avaliar os guias e contratos. Antes de ampliar o acesso, decidir o público, a hospedagem interna e se o escopo inclui chamadas à API. Encerrar com o escopo registrado e a verificação de acesso e isolamento do build. [Portal local](living-documentation.md#portal-local)
 
 ## H-03
 

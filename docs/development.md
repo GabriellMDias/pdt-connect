@@ -54,6 +54,8 @@ Leia os pré-requisitos dos testes de integração antes de rodá-los. Use banco
 
 Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em schemas, componentes ou controllers, siga as [fontes e comandos de geração](living-documentation.md). A ferramenta usa Node 24, bancos em memória e não carrega `.env`. Rode `pnpm docs:generate`, `pnpm docs:check` e `pnpm docs:test`; revise saídas junto aos metadados. Isso não substitui os checks do domínio.
 
+Use `pnpm docs:serve` para abrir o [portal local](living-documentation.md#portal-local) com os guias e as referências do checkout.
+
 ## Contratos e jornada descartável
 
 Execute `pnpm test:contracts` com Node 24 e Docker para validar Dicionário, administração e credenciais Mobile e dispositivo Display pelo HTTP; `pnpm test:journey:dictionary` valida os componentes Web do Dicionário. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.

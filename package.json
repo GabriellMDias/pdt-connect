@@ -53,6 +53,7 @@
     "docs:generate": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs --write",
     "docs:check": "pnpm --filter ./apps/api exec prisma generate --generator dataDictionary --config prisma.documentation.config.ts && node scripts/documentation/generate.cjs && node scripts/documentation/links.cjs",
     "docs:test": "node --test scripts/documentation/*.test.cjs",
+    "docs:serve": "pnpm --filter ./apps/web exec vite --mode documentation --host 127.0.0.1 --port 5173 --strictPort",
     "docs:postgres16": "node scripts/documentation/postgres16.cjs",
     "test:contracts": "pnpm --filter ./apps/api run test:openapi && pnpm --filter ./apps/api run test:e2e",
     "test:mobile-sync:postgres": "pnpm --filter ./apps/api run test:mobile-sync:postgres",

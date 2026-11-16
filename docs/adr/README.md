@@ -12,6 +12,7 @@
 | [0008](0008-validacao-canonica-e-ci.md) | Executar validação canônica localmente e na CI |
 | [0009](0009-exemplos-ui-verificaveis.md) | Derivar exemplos UI de consumidores tipados e testados |
 | [0010](0010-sondas-de-saude-da-api.md) | Separar resposta do processo e acesso ao PostgreSQL principal |
+| [0011](0011-portal-local-de-documentacao.md) | Isolar o portal de documentação local do build do produto |
 
 Use um ADR quando a escolha tiver efeito duradouro em fronteiras, dados, contratos, segurança, dependências ou operação. Procure decisões relacionadas, use o próximo número e registre título, data, estado, contexto, decisão e consequências. Inclua alternativas quando ajudarem a explicar a escolha.
 
