@@ -310,7 +310,8 @@ class UpdateCostCenterTypeDto extends PartialType(CreateCostCenterTypeDto) {
 
 ```ts
 class UpdateCostCenterDto extends PartialType(CreateCostCenterDto) {
-
+@ApiPropertyOptional({ type: Boolean, nullable: true })
+activeStatus?: boolean;
 }
 ```
 

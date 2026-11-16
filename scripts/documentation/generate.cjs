@@ -167,6 +167,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/mobile-device-admin.openapi.json', 'Contrato OpenAPI da administração de dispositivos Mobile')+' — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/mobile-device-credential.openapi.json', 'Contrato OpenAPI das credenciais de dispositivo Mobile')+' — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — sete operações de pareamento, heartbeat, configuração e conteúdo. Respostas JSON, arquivos, autorização e consumo pelo cache da TV verificados com infraestrutura descartável.\n\n';
+  text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI do cadastro de centros de custo')+' — cinco operações locais com JWT, validação, nulls legados, conflitos e integridade referencial verificados no PostgreSQL descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -201,6 +202,8 @@ async function generate() {
   outputs['docs/references/api/mobile-device-credential.openapi.json'] = json(await mobileDeviceCredentialOpenApi());
   const { displayDeviceOpenApi } = require('../../apps/api/scripts/display-device-openapi.cjs');
   outputs['docs/references/api/display-device.openapi.json'] = json(await displayDeviceOpenApi());
+  const { costCentersOpenApi } = require('../../apps/api/scripts/cost-centers-openapi.cjs');
+  outputs['docs/references/api/cost-centers.openapi.json'] = json(await costCentersOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

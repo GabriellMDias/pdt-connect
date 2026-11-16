@@ -2,8 +2,19 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, NotFou
 import { CostCentersService } from './cost-centers.service';
 import { CreateCostCenterDto } from './dto/create-cost-center.dto';
 import { UpdateCostCenterDto } from './dto/update-cost-center.dto';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { CostCenterEntity } from './entities/cost-center.entity';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { CostCenterEntity, CostCenterErrorEntity } from './entities/cost-center.entity';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { CostCenterVrEntity } from './entities/cost-center-vr.entity';
 import { CostCenterTypeEntity, CostCenterTypeItemEntity } from './entities/cost-center-type.entity';
@@ -20,6 +31,11 @@ export class CostCentersController {
   constructor(private readonly costCentersService: CostCentersService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Cadastrar um centro de custo no banco próprio' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiConflictResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiCreatedResponse({type: CostCenterEntity})
@@ -28,6 +44,8 @@ export class CostCentersController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'Listar os centros de custo cadastrados no banco próprio' })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOkResponse({type: CostCenterEntity, isArray: true})
@@ -36,14 +54,24 @@ export class CostCentersController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Atualizar campos de um centro de custo pelo ID atual' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
+  @ApiConflictResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  @ApiCreatedResponse({type: CostCenterEntity})
+  @ApiOkResponse({type: CostCenterEntity})
   updateCostCenter(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenterDto: UpdateCostCenterDto) {
     return this.costCentersService.updateCostCenter(id, updateCostCenterDto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Excluir um centro de custo e retornar o registro removido' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOkResponse({type: CostCenterEntity})
@@ -121,6 +149,10 @@ export class CostCentersController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Consultar um centro de custo pelo ID' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOkResponse({type: CostCenterEntity})

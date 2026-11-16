@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Quatro OpenAPI parciais: Dicionário, administração e credenciais Mobile e dispositivo Display; respostas HTTP verificadas por schema e sondas de saúde |
+| `pnpm test:contracts` | Cinco OpenAPI parciais: Dicionário, administração e credenciais Mobile, dispositivo Display e CRUD de centros de custo; respostas HTTP verificadas por schema e sondas de saúde |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |

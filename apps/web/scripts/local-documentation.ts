@@ -183,6 +183,7 @@ function readCatalog(repository: string) {
       'mobile-device-admin.openapi.json': 'Administração Mobile',
       'mobile-device-credential.openapi.json': 'Credenciais Mobile',
       'display-device.openapi.json': 'Dispositivo Display',
+      'cost-centers.openapi.json': 'Centros de custo',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

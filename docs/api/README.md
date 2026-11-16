@@ -20,7 +20,11 @@ O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco o
 
 Os guias de [pareamento](display-pairing.md), [configuração](display-configuration.md) e [entrega de conteúdo](display-content.md) descrevem identidade, revisões, programação e arquivos. O [OpenAPI parcial](../references/api/display-device.openapi.json) cobre sete operações do dispositivo. Os testes usam cliente, serviços, PostgreSQL e armazenamento reais e conferem também permissões, concorrência, revogação e ativação do cache da TV. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
 
-Use `pnpm test:contracts` para os quatro contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável do cadastro de centros de custo
+
+O [guia do CRUD](cost-centers.md) descreve as cinco operações do [OpenAPI parcial](../references/api/cost-centers.openapi.json), incluindo alcance global do JWT, estado anulável, conflitos, conversão do ID e integridade referencial. As respostas são verificadas com PostgreSQL descartável e schemas gerados.
+
+Use `pnpm test:contracts` para os cinco contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 

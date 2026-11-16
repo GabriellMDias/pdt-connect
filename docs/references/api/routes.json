@@ -165,12 +165,17 @@
           "method": "POST",
           "path": "/api/cost-centers",
           "handler": "createCostCenter",
-          "summary": "",
-          "line": 22,
+          "summary": "Cadastrar um centro de custo no banco próprio",
+          "line": 33,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Post()",
+            "@ApiOperation({ summary: 'Cadastrar um centro de custo no banco próprio' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard)",
             "@ApiCreatedResponse({type: CostCenterEntity})"
@@ -184,12 +189,14 @@
           "method": "GET",
           "path": "/api/cost-centers",
           "handler": "findAllCostCenters",
-          "summary": "",
-          "line": 30,
+          "summary": "Listar os centros de custo cadastrados no banco próprio",
+          "line": 46,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Get()",
+            "@ApiOperation({ summary: 'Listar os centros de custo cadastrados no banco próprio' })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard)",
             "@ApiOkResponse({type: CostCenterEntity, isArray: true})"
@@ -201,15 +208,21 @@
           "method": "PATCH",
           "path": "/api/cost-centers/:id",
           "handler": "updateCostCenter",
-          "summary": "",
-          "line": 38,
+          "summary": "Atualizar campos de um centro de custo pelo ID atual",
+          "line": 56,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Patch(':id')",
+            "@ApiOperation({ summary: 'Atualizar campos de um centro de custo pelo ID atual' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard)",
-            "@ApiCreatedResponse({type: CostCenterEntity})"
+            "@ApiOkResponse({type: CostCenterEntity})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number",
@@ -221,12 +234,16 @@
           "method": "DELETE",
           "path": "/api/cost-centers/:id",
           "handler": "removeCostCenter",
-          "summary": "",
-          "line": 46,
+          "summary": "Excluir um centro de custo e retornar o registro removido",
+          "line": 70,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Delete(':id')",
+            "@ApiOperation({ summary: 'Excluir um centro de custo e retornar o registro removido' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard)",
             "@ApiOkResponse({type: CostCenterEntity})"
@@ -241,7 +258,7 @@
           "path": "/api/cost-centers/get-cost-center-vr",
           "handler": "getCostCenterFromVR",
           "summary": "",
-          "line": 54,
+          "line": 82,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -256,7 +273,7 @@
           "path": "/api/cost-centers/get-cost-center-snk",
           "handler": "getCostCenterFromSnk",
           "summary": "",
-          "line": 60,
+          "line": 88,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -274,7 +291,7 @@
           "path": "/api/cost-centers/get-cost-center-type-vr",
           "handler": "getCostCenterTypeFromVR",
           "summary": "",
-          "line": 69,
+          "line": 97,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -292,7 +309,7 @@
           "path": "/api/cost-centers/create-cost-center-type",
           "handler": "createCostCenterType",
           "summary": "",
-          "line": 78,
+          "line": 106,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -312,7 +329,7 @@
           "path": "/api/cost-centers/update-cost-center-type/:id",
           "handler": "updateCostCenterType",
           "summary": "",
-          "line": 87,
+          "line": 115,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -333,7 +350,7 @@
           "path": "/api/cost-centers/delete-cost-center-type/:id",
           "handler": "removeCostCenterType",
           "summary": "",
-          "line": 96,
+          "line": 124,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -353,7 +370,7 @@
           "path": "/api/cost-centers/find-all-cost-center-types",
           "handler": "findAllCostCenterTypes",
           "summary": "",
-          "line": 105,
+          "line": 133,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -371,7 +388,7 @@
           "path": "/api/cost-centers/find-one-cost-center-type/:id",
           "handler": "findOneCostCenterType",
           "summary": "",
-          "line": 114,
+          "line": 142,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -390,12 +407,16 @@
           "method": "GET",
           "path": "/api/cost-centers/:id",
           "handler": "findOneCostCenter",
-          "summary": "",
-          "line": 123,
+          "summary": "Consultar um centro de custo pelo ID",
+          "line": 151,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Get(':id')",
+            "@ApiOperation({ summary: 'Consultar um centro de custo pelo ID' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard)",
             "@ApiOkResponse({type: CostCenterEntity})"
@@ -8651,7 +8672,16 @@
       "heritage": [
         "extends PartialType(CreateCostCenterDto)"
       ],
-      "fields": []
+      "fields": [
+        {
+          "name": "activeStatus",
+          "type": "boolean",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })"
+          ]
+        }
+      ]
     },
     {
       "file": "apps/api/src/adm/curva-abc/dto/curva-abc.query.dto.ts",

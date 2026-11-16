@@ -6,14 +6,19 @@
 
 ## POST /api/cost-centers
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Cadastrar um centro de custo no banco próprio
 
-Handler: `createCostCenter` (linha 22).
+Handler: `createCostCenter` (linha 33).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Post()
+@ApiOperation({ summary: 'Cadastrar um centro de custo no banco próprio' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiConflictResponse({ type: CostCenterErrorEntity })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @ApiCreatedResponse({type: CostCenterEntity})
@@ -22,14 +27,16 @@ createCostCenter(@Body() createCostCenterDto: CreateCostCenterDto)
 
 ## GET /api/cost-centers
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Listar os centros de custo cadastrados no banco próprio
 
-Handler: `findAllCostCenters` (linha 30).
+Handler: `findAllCostCenters` (linha 46).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Get()
+@ApiOperation({ summary: 'Listar os centros de custo cadastrados no banco próprio' })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @ApiOkResponse({type: CostCenterEntity, isArray: true})
@@ -38,30 +45,40 @@ findAllCostCenters()
 
 ## PATCH /api/cost-centers/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Atualizar campos de um centro de custo pelo ID atual
 
-Handler: `updateCostCenter` (linha 38).
+Handler: `updateCostCenter` (linha 56).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Patch(':id')
+@ApiOperation({ summary: 'Atualizar campos de um centro de custo pelo ID atual' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity })
+@ApiConflictResponse({ type: CostCenterErrorEntity })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@ApiCreatedResponse({type: CostCenterEntity})
+@ApiOkResponse({type: CostCenterEntity})
 updateCostCenter(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenterDto: UpdateCostCenterDto)
 ```
 
 ## DELETE /api/cost-centers/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Excluir um centro de custo e retornar o registro removido
 
-Handler: `removeCostCenter` (linha 46).
+Handler: `removeCostCenter` (linha 70).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Delete(':id')
+@ApiOperation({ summary: 'Excluir um centro de custo e retornar o registro removido' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @ApiOkResponse({type: CostCenterEntity})
@@ -72,7 +89,7 @@ removeCostCenter(@Param('id', ParseIntPipe) id: number)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterFromVR` (linha 54).
+Handler: `getCostCenterFromVR` (linha 82).
 
 ```ts
 @Controller('cost-centers')
@@ -86,7 +103,7 @@ getCostCenterFromVR()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterFromSnk` (linha 60).
+Handler: `getCostCenterFromSnk` (linha 88).
 
 ```ts
 @Controller('cost-centers')
@@ -103,7 +120,7 @@ getCostCenterFromSnk()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterTypeFromVR` (linha 69).
+Handler: `getCostCenterTypeFromVR` (linha 97).
 
 ```ts
 @Controller('cost-centers')
@@ -120,7 +137,7 @@ getCostCenterTypeFromVR()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `createCostCenterType` (linha 78).
+Handler: `createCostCenterType` (linha 106).
 
 ```ts
 @Controller('cost-centers')
@@ -137,7 +154,7 @@ createCostCenterType(@Body() createCostCenterTypeDto: CreateCostCenterTypeDto)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `updateCostCenterType` (linha 87).
+Handler: `updateCostCenterType` (linha 115).
 
 ```ts
 @Controller('cost-centers')
@@ -154,7 +171,7 @@ updateCostCenterType(@Param('id', ParseIntPipe) id: number, @Body() updateCostCe
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `removeCostCenterType` (linha 96).
+Handler: `removeCostCenterType` (linha 124).
 
 ```ts
 @Controller('cost-centers')
@@ -171,7 +188,7 @@ removeCostCenterType(@Param('id', ParseIntPipe) id: number)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `findAllCostCenterTypes` (linha 105).
+Handler: `findAllCostCenterTypes` (linha 133).
 
 ```ts
 @Controller('cost-centers')
@@ -188,7 +205,7 @@ findAllCostCenterTypes()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `findOneCostCenterType` (linha 114).
+Handler: `findOneCostCenterType` (linha 142).
 
 ```ts
 @Controller('cost-centers')
@@ -203,14 +220,18 @@ findOneCostCenterType(@Param('id', ParseIntPipe) id: number)
 
 ## GET /api/cost-centers/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar um centro de custo pelo ID
 
-Handler: `findOneCostCenter` (linha 123).
+Handler: `findOneCostCenter` (linha 151).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Get(':id')
+@ApiOperation({ summary: 'Consultar um centro de custo pelo ID' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @ApiOkResponse({type: CostCenterEntity})
