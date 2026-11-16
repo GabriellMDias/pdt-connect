@@ -18,7 +18,7 @@ O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco o
 
 ## Contrato verificável do dispositivo Display
 
-O [guia de pareamento](display-pairing.md) descreve a separação entre TV física e Display lógico, código, entrega da credencial e revogação. O [guia de configuração](display-configuration.md) cobre revisões, edição administrativa e leitura pela TV. O [OpenAPI parcial](../references/api/display-device.openapi.json) cobre início, consulta de pareamento, heartbeat e consulta de configuração. Os testes usam o cliente HTTP da TV, os serviços e o PostgreSQL reais e conferem também permissões, concorrência e revogação. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
+Os guias de [pareamento](display-pairing.md), [configuração](display-configuration.md) e [entrega de conteúdo](display-content.md) descrevem identidade, revisões, programação e arquivos. O [OpenAPI parcial](../references/api/display-device.openapi.json) cobre sete operações do dispositivo. Os testes usam cliente, serviços, PostgreSQL e armazenamento reais e conferem também permissões, concorrência, revogação e ativação do cache da TV. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
 
 Use `pnpm test:contracts` para os quatro contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
@@ -46,4 +46,5 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
+| Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |
 | Mídia e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |

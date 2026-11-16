@@ -65,7 +65,15 @@ function fileSystem(root, origin) {
   return { File, Directory, Paths: capacity };
 }
 
-async function createContentFixture(t) {
+async function createContentFixture(t, { apiUrl } = {}) {
+  if (apiUrl !== undefined) {
+    const url = new URL(apiUrl);
+    assert.equal(url.protocol, 'http:');
+    assert.equal(url.hostname, '127.0.0.1');
+    assert.ok(url.port);
+    assert.equal(url.pathname, '/api');
+    assert.equal(url.username + url.password + url.search + url.hash, '');
+  }
   const temporaryRoot = fs.realpathSync(tmpdir());
   const root = fs.mkdtempSync(path.join(temporaryRoot, 'pdt-display-content-'));
   const requests = [];
@@ -87,37 +95,39 @@ async function createContentFixture(t) {
     assert.deepEqual(unexpected, [], 'Only the synthetic Display HTTP routes may be used');
   });
 
-  server = createServer((request, response) => {
-    const url = new URL(request.url, 'http://127.0.0.1');
-    requests.push(url);
-    if (request.method !== 'GET' || request.headers.authorization !== authorization) {
-      unexpected.push('Unexpected method or credential');
-      response.writeHead(403).end();
-      return;
-    }
-    if (url.pathname === '/api/displays/content/manifest') {
-      response.setHeader('Content-Type', 'application/json');
-      if (!manifest) {
-        response.writeHead(503).end(JSON.stringify({ code: 'fixture_unavailable', message: 'Fixture indisponível' }));
+  if (apiUrl === undefined) {
+    server = createServer((request, response) => {
+      const url = new URL(request.url, 'http://127.0.0.1');
+      requests.push(url);
+      if (request.method !== 'GET' || request.headers.authorization !== authorization) {
+        unexpected.push('Unexpected method or credential');
+        response.writeHead(403).end();
         return;
       }
-      response.end(JSON.stringify(manifest));
-      return;
-    }
-    if (downloads.has(url.pathname)) {
-      const bytes = downloads.get(url.pathname);
-      if (bytes === null) response.writeHead(503).end();
-      else response.end(bytes);
-      return;
-    }
-    unexpected.push(url.pathname);
-    response.writeHead(404).end();
-  });
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const origin = `http://127.0.0.1:${server.address().port}`;
+      if (url.pathname === '/api/displays/content/manifest') {
+        response.setHeader('Content-Type', 'application/json');
+        if (!manifest) {
+          response.writeHead(503).end(JSON.stringify({ code: 'fixture_unavailable', message: 'Fixture indisponível' }));
+          return;
+        }
+        response.end(JSON.stringify(manifest));
+        return;
+      }
+      if (downloads.has(url.pathname)) {
+        const bytes = downloads.get(url.pathname);
+        if (bytes === null) response.writeHead(503).end();
+        else response.end(bytes);
+        return;
+      }
+      unexpected.push(url.pathname);
+      response.writeHead(404).end();
+    });
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    });
+  }
+  const origin = apiUrl ? new URL(apiUrl).origin : `http://127.0.0.1:${server.address().port}`;
   const nativeFiles = fileSystem(root, origin);
   const databaseFile = path.join(root, 'pdt-display-products.db');
 
@@ -154,8 +164,8 @@ async function createContentFixture(t) {
 
   return {
     requests,
-    setManifest(value) { manifest = value; },
-    setDownload(url, bytes) { downloads.set(`/api${url}`, bytes); },
+    setManifest(value) { assert(server, 'Real API fixtures do not accept synthetic responses'); manifest = value; },
+    setDownload(url, bytes) { assert(server, 'Real API fixtures do not accept synthetic downloads'); downloads.set(`/api${url}`, bytes); },
     get db() { return db; },
     openApp() {
       db?.close();

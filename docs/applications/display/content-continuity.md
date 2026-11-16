@@ -2,6 +2,8 @@
 
 O PDT Display mantém a programação e a listagem de produtos no armazenamento do dispositivo. O manifesto identifica a programação por um número de revisão e os produtos por um identificador próprio. A revisão solicitada pode aparecer nos diagnósticos antes de ficar disponível para exibição. [Sincronização](../../../apps/pdt-display/src/content/content-sync.ts) · [Dicionário do cache](../../references/database/display-cache.md)
 
+O [contrato de entrega da API](../../api/display-content.md) define autenticação, revisões, autorização dos arquivos e cache HTTP. Seu ensaio com PostgreSQL e ERP sintético também alimenta a sincronização deste app e reabre os arquivos e o SQLite, preservando os produtos ACTIVE quando a consulta ao ERP falha.
+
 | Situação | Comportamento |
 | --- | --- |
 | A API está indisponível ou envia manifesto inválido | A sincronização termina com erro e a seleção continua a partir da programação ACTIVE gravada. |

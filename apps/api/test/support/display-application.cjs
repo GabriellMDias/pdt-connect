@@ -15,13 +15,13 @@ async function seedDisplayOperators(prisma) {
   return seeded;
 }
 
-function createDisplayApplication({ seed = seedDisplayOperators } = {}) {
+function createDisplayApplication({ seed = seedDisplayOperators, controllers = [], providers = [] } = {}) {
   return createAuthenticatedApplication({
     // Keep the module order: static TV routes must precede the admin :id route.
-    controllers: [DisplayController, DisplayAdminController],
+    controllers: [DisplayController, DisplayAdminController, ...controllers],
     providers: [DisplayService, DisplayPairingRateLimitGuard,
       { provide: DisplayWeatherService, useValue: {} },
-      { provide: MobileUpdatesService, useValue: {} }],
+      { provide: MobileUpdatesService, useValue: {} }, ...providers],
     seed,
   });
 }

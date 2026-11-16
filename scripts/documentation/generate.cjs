@@ -159,7 +159,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/data-dictionary.openapi.json', 'Contrato OpenAPI do Dicionário de Dados')+' — as 14 operações deste domínio possuem entradas, respostas e erros declarados. Exportado pelo Swagger Nest em contexto isolado, sem hooks ou serviços reais; respostas reais são verificadas nos testes HTTP.\n\n';
   text += link(index, 'docs/references/api/mobile-device-admin.openapi.json', 'Contrato OpenAPI da administração de dispositivos Mobile')+' — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/mobile-device-credential.openapi.json', 'Contrato OpenAPI das credenciais de dispositivo Mobile')+' — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.\n\n';
-  text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — quatro operações para pareamento, heartbeat e configuração, verificadas com o cliente da TV, a API e PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — sete operações de pareamento, heartbeat, configuração e conteúdo. Respostas JSON, arquivos, autorização e consumo pelo cache da TV verificados com infraestrutura descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;

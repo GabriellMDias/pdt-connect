@@ -242,11 +242,406 @@
           "displays"
         ]
       }
+    },
+    "/api/displays/content/manifest": {
+      "get": {
+        "operationId": "DisplayContentController_manifest",
+        "parameters": [
+          {
+            "name": "revision",
+            "required": false,
+            "in": "query",
+            "description": "Revisão local de programação; valor inválido solicita o manifesto completo.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productsRevision",
+            "required": false,
+            "in": "query",
+            "description": "Revisão local dos produtos. Omissão preserva o atalho de clientes legados.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DisplayCurrentContentEntity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DisplayContentManifestEntity"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar programação e produtos autorizados para a TV",
+        "tags": [
+          "display-content"
+        ]
+      }
+    },
+    "/api/displays/content/media/{mediaId}": {
+      "get": {
+        "operationId": "DisplayContentController_media",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "description": "Intervalo de bytes processado pelo sendFile existente.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/webm": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "X-Content-SHA256": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "206": {
+            "description": "Intervalo de bytes da mídia autorizada.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/webm": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Intervalo solicitado fora do arquivo."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Baixar mídia associada à programação da TV",
+        "tags": [
+          "display-content"
+        ]
+      }
+    },
+    "/api/displays/content/product-images/{listingId}/{productId}/{imageHash}": {
+      "get": {
+        "operationId": "DisplayContentController_productImage",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "imageHash",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag exato da versão em cache.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "304": {
+            "description": "ETag corresponde à versão autorizada; resposta sem corpo."
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Baixar uma versão de imagem de produto autorizada para a TV",
+        "tags": [
+          "display-content"
+        ]
+      }
     }
   },
   "info": {
     "title": "PdT",
-    "description": "Pilar da Terra API — contrato parcial: Pareamento, heartbeat e configuração do dispositivo Display.",
+    "description": "Pilar da Terra API — contrato parcial: Pareamento, heartbeat, configuração e conteúdo do dispositivo Display.",
     "version": "0.1",
     "contact": {}
   },
@@ -1428,6 +1823,461 @@
           "lastSeenAt",
           "lastHeartbeatAt",
           "serverTime"
+        ]
+      },
+      "DisplayContentStoreEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "storeName"
+        ]
+      },
+      "DisplayContentProductEntity": {
+        "type": "object",
+        "properties": {
+          "idProduto": {
+            "type": "integer"
+          },
+          "descricaoLojaVirtual": {
+            "type": "string",
+            "nullable": true
+          },
+          "descricaoCompleta": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "codigoBarras": {
+            "type": "string"
+          },
+          "precoNormal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Preço decimal em texto, conforme a consulta do ERP."
+          },
+          "precoOferta": {
+            "type": "string",
+            "nullable": true
+          },
+          "precoConnect": {
+            "type": "string",
+            "nullable": true
+          },
+          "emOferta": {
+            "type": "boolean"
+          },
+          "destaque": {
+            "type": "boolean"
+          },
+          "possuiImagem": {
+            "type": "boolean"
+          },
+          "imghash": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageDownloadUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageSizeBytes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "imageMimeType": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "idProduto",
+          "descricaoLojaVirtual",
+          "descricaoCompleta",
+          "descricao",
+          "codigoBarras",
+          "precoNormal",
+          "precoOferta",
+          "precoConnect",
+          "emOferta",
+          "destaque",
+          "possuiImagem",
+          "imghash",
+          "imageDownloadUrl",
+          "imageSizeBytes",
+          "imageMimeType"
+        ]
+      },
+      "DisplayContentProductListingEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "store": {
+            "$ref": "#/components/schemas/DisplayContentStoreEntity"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayContentProductEntity"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "assignmentId",
+          "description",
+          "store",
+          "status",
+          "order",
+          "active",
+          "revision",
+          "generatedAt",
+          "products"
+        ]
+      },
+      "DisplayContentScheduleEntity": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "SPECIFIC_PERIOD",
+              "WEEKLY",
+              "WEEKLY_WITH_DATE_RANGE"
+            ]
+          },
+          "specificStartLocal": {
+            "type": "string",
+            "nullable": true
+          },
+          "specificEndLocal": {
+            "type": "string",
+            "nullable": true
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          },
+          "dailyStartTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "dailyEndTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "validFromLocalDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "validUntilLocalDate": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "specificStartLocal",
+          "specificEndLocal",
+          "weekdays",
+          "dailyStartTime",
+          "dailyEndTime",
+          "validFromLocalDate",
+          "validUntilLocalDate"
+        ]
+      },
+      "DisplayContentMediaEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "widthPixels": {
+            "type": "integer",
+            "nullable": true
+          },
+          "heightPixels": {
+            "type": "integer",
+            "nullable": true
+          },
+          "durationSeconds": {
+            "type": "number",
+            "nullable": true
+          },
+          "downloadUrl": {
+            "type": "string",
+            "description": "Caminho relativo à base /api; exige a credencial da TV."
+          }
+        },
+        "required": [
+          "id",
+          "originalName",
+          "type",
+          "mimeType",
+          "sizeBytes",
+          "sha256",
+          "widthPixels",
+          "heightPixels",
+          "durationSeconds",
+          "downloadUrl"
+        ]
+      },
+      "DisplayContentItemEntity": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "media": {
+            "$ref": "#/components/schemas/DisplayContentMediaEntity"
+          }
+        },
+        "required": [
+          "itemId",
+          "order",
+          "media"
+        ]
+      },
+      "DisplayContentPlaylistEntity": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playlistId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "defaultDisplaySeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/DisplayContentScheduleEntity"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayContentItemEntity"
+            }
+          }
+        },
+        "required": [
+          "assignmentId",
+          "playlistId",
+          "title",
+          "order",
+          "active",
+          "defaultDisplaySeconds",
+          "schedule",
+          "items"
+        ]
+      },
+      "DisplayContentManifestEntity": {
+        "type": "object",
+        "properties": {
+          "displayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productsRevision": {
+            "type": "string",
+            "nullable": true
+          },
+          "productsAvailable": {
+            "type": "boolean"
+          },
+          "upToDate": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            ]
+          },
+          "productsGeneratedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "productListings": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayContentProductListingEntity"
+            }
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayContentPlaylistEntity"
+            }
+          }
+        },
+        "required": [
+          "displayId",
+          "revision",
+          "timeZone",
+          "serverTime",
+          "productsRevision",
+          "productsAvailable",
+          "upToDate",
+          "productsGeneratedAt",
+          "productListings",
+          "playlists"
+        ]
+      },
+      "DisplayCurrentContentEntity": {
+        "type": "object",
+        "properties": {
+          "displayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productsRevision": {
+            "type": "string",
+            "nullable": true
+          },
+          "productsAvailable": {
+            "type": "boolean"
+          },
+          "upToDate": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "displayId",
+          "revision",
+          "timeZone",
+          "serverTime",
+          "productsRevision",
+          "productsAvailable",
+          "upToDate"
         ]
       }
     }

@@ -8,13 +8,20 @@ const { withoutConnections } = require('./support/openapi-contract.cjs');
 test('Display device contracts export without connections and distinguish pending from linked delivery', async () => {
   const [first, second] = await withoutConnections(async () => [await displayDeviceOpenApi(), await displayDeviceOpenApi()]);
   assert.deepEqual(first, second);
-  assert.equal(Object.keys(first.paths).length, 4);
+  assert.equal(Object.keys(first.paths).length, 7);
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
   const compile = (schema) => ajv.compile({ ...schema, components: first.components });
   for (const operation of Object.values(first.paths).flatMap(Object.values)) {
     assert.ok(operation.summary);
-    for (const response of Object.values(operation.responses)) compile(response.content['application/json'].schema);
+    for (const [status, response] of Object.entries(operation.responses)) {
+      const contents = Object.entries(response.content ?? {});
+      if (!contents.length) assert.ok(['304', '416'].includes(status));
+      for (const [mime, content] of contents) {
+        if (mime === 'application/json') compile(content.schema);
+        else assert.deepEqual(content.schema, { type: 'string', format: 'binary' });
+      }
+    }
     if (operation.requestBody) compile(operation.requestBody.content['application/json'].schema);
   }
   const initiation = first.paths['/api/displays/pairing-requests'].post;
@@ -44,6 +51,28 @@ test('Display device contracts export without connections and distinguish pendin
   assert.equal(validateConfiguration({ ...snapshot, configurationRevision: 0 }), false);
   assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, showLogo: 'true' } }), false);
   assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, theme: 'INVALID' } }), false);
+
+  const manifest = first.paths['/api/displays/content/manifest'].get;
+  assert.ok(manifest.security.some((security) => security.bearer));
+  assert.deepEqual(manifest.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name).sort(), ['productsRevision', 'revision']);
+  const validateManifest = compile(manifest.responses['200'].content['application/json'].schema);
+  const full = { displayId: snapshot.displayId, revision: 1, timeZone: 'America/Sao_Paulo', serverTime: snapshot.serverTime,
+    upToDate: false, productsRevision: null, productsAvailable: false, productsGeneratedAt: null, productListings: null, playlists: [] };
+  assert.equal(validateManifest(full), true);
+  assert.equal(validateManifest({ displayId: full.displayId, revision: 1, timeZone: full.timeZone, serverTime: full.serverTime,
+    upToDate: true, productsRevision: null, productsAvailable: false }), true);
+  assert.equal(validateManifest({ ...full, upToDate: 'true' }), false);
+  const incomplete = { ...full };
+  delete incomplete.playlists;
+  assert.equal(validateManifest(incomplete), false);
+  assert.equal(validateManifest({ ...full, productListings: [{}] }), false);
+  const media = first.paths['/api/displays/content/media/{mediaId}'].get;
+  assert.equal(media.responses['200'].headers['X-Content-SHA256'].schema.pattern, '^[a-f0-9]{64}$');
+  assert.ok(media.responses['206'].content['image/png']);
+  const image = first.paths['/api/displays/content/product-images/{listingId}/{productId}/{imageHash}'].get;
+  assert.ok(image.parameters.some((parameter) => parameter.name === 'If-None-Match' && parameter.in === 'header'));
+  assert.ok(image.responses['304']);
+  assert.ok(!image.responses['304'].content);
 
   const validateHeartbeat = compile(heartbeat.requestBody.content['application/json'].schema);
   assert.equal(validateHeartbeat({}), true);
