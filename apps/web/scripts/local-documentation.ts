@@ -5,10 +5,14 @@ import MarkdownIt, { type Token } from 'markdown-it'
 import type { Plugin } from 'vite'
 import { openApiOperations, searchScope } from '../src/documentation/types'
 import type { DocumentationEntry, DocumentationPage, OpenApi } from '../src/documentation/types'
+import { previewResponse, readPreviews } from './local-documentation-previews'
 import { indexDocumentation, searchDocumentation } from './local-documentation-search'
 
 const docsRoute = '/docs'
 const dataRoute = '/docs/_data'
+const previewRoute = '/docs/_preview/'
+const previewsPage = '/docs/components/previews'
+const previewMetadata = 'apps/web/components.docs.json'
 const gitHubRoot = 'https://github.com/GabriellMDias/pdt-connect'
 const require = createRequire(import.meta.url)
 
@@ -54,6 +58,8 @@ function inlineText(token: Token) {
 
 function readCatalog(repository: string) {
   const docs = join(repository, 'docs')
+  const previews = readPreviews(join(repository, previewMetadata), gitHubRoot)
+  const previewSources = new Map([...previews.values()].map(preview => [preview.sourceFile, preview.id]))
   const files = repositoryFiles(docs)
   const markdown = new Map(files.filter(file => file.endsWith('.md')).map(file => [
     file, readFileSync(join(docs, file), 'utf8'),
@@ -90,7 +96,10 @@ function readCatalog(repository: string) {
     const from = 'docs/' + env?.file
     const target = posix.normalize(posix.join(posix.dirname(from), decoded))
     const relative = target.slice('docs/'.length)
-    if (target.startsWith('docs/') && routes.has(relative)) {
+    const example = env?.file === 'references/components/web.md' ? previewSources.get(target) : undefined
+    if (example) {
+      token.attrSet('href', previewsPage + '?exemplo=' + encodeURIComponent(example))
+    } else if (target.startsWith('docs/') && routes.has(relative)) {
       token.attrSet('href', routes.get(relative)! + hash)
     } else if (target.startsWith('docs/') && json.has(relative)) {
       const reference = relative.endsWith('.openapi.json') ? routeFor(relative) : attachment(relative)
@@ -144,7 +153,10 @@ function readCatalog(repository: string) {
     }
     if (pages.has(entry.to)) throw new Error('Rotas de documentação duplicadas em ' + entry.to)
     entries.push(entry)
-    pages.set(entry.to, { entry, headings, html: md.renderer.render(tokens, md.options, env) })
+    pages.set(entry.to, {
+      entry, headings, html: md.renderer.render(tokens, md.options, env),
+      ...(entry.to === previewsPage ? { previews: [...previews.values()] } : {}),
+    })
     for (const { heading, lines } of sections) {
       searchIndex.push(indexDocumentation(entry, lines.join(' '), heading))
     }
@@ -175,7 +187,7 @@ function readCatalog(repository: string) {
       }))
     }
   }
-  return { entries, pages, references, json, searchIndex }
+  return { entries, pages, references, json, searchIndex, previews }
 }
 
 const html = `<!doctype html>
@@ -199,7 +211,8 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
       const repo = repository.replaceAll('\\', '/')
       for (const moduleId of this.getModuleIds()) {
         const id = moduleId.replaceAll('\\', '/').split('?')[0]
-        if (id.startsWith(repo + '/docs/') || id.startsWith(repo + '/apps/web/src/documentation/')) {
+        if (id.startsWith(repo + '/docs/') || id.startsWith(repo + '/apps/web/src/documentation/') ||
+            id.startsWith(repo + '/apps/web/test/components/') || id === repo + '/apps/web/test/components.fixture.tsx') {
           this.error('Documentação interna importada no build do produto: ' + id)
         }
       }
@@ -208,10 +221,11 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
       if (!enabled) return
       let catalog: ReturnType<typeof readCatalog> | undefined
       const docs = resolve(repository, 'docs')
+      const metadata = resolve(repository, previewMetadata)
       server.watcher.add(docs)
       server.watcher.on('all', (event, file) => {
         const absolute = resolve(file)
-        if (!absolute.replaceAll('\\', '/').startsWith(docs.replaceAll('\\', '/') + '/')) return
+        if (absolute !== metadata && !absolute.replaceAll('\\', '/').startsWith(docs.replaceAll('\\', '/') + '/')) return
         if (!['add', 'change', 'unlink'].includes(event)) return
         catalog = undefined
         server.ws.send({ type: 'full-reload', path: '*' })
@@ -236,7 +250,7 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
           response.writeHead(302, { Location: docsRoute }).end()
           return
         }
-        if (!route.startsWith(dataRoute + '/')) {
+        if (!route.startsWith(dataRoute + '/') && !route.startsWith(previewRoute)) {
           void server.transformIndexHtml(url.pathname, html).then(result => {
             response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(result)
           }).catch(next)
@@ -244,6 +258,21 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
         }
         try {
           catalog ??= readCatalog(repository)
+          if (route.startsWith(previewRoute)) {
+            const preview = catalog.previews.get(route.slice(previewRoute.length))
+            if (!preview) {
+              response.writeHead(404).end()
+              return
+            }
+            void previewResponse(repository, preview).then(({ html, csp }) => {
+              response.writeHead(200, {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Security-Policy': csp,
+                'Referrer-Policy': 'no-referrer',
+              }).end(html)
+            }).catch(next)
+            return
+          }
           const requested = url.searchParams.get('path') ?? ''
           const page = catalog.pages.get(requested)
           let value: string | undefined

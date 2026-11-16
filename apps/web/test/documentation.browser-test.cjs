@@ -109,7 +109,44 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.deepEqual(unexpected, []);
 });
 
-test('the explicit documentation mode serves only catalogued references through its data endpoints', { timeout: 30000 }, async (t) => {
+test('registered Web examples run in isolated previews from the component catalog', { timeout: 120000 }, async (t) => {
+  const base = await viteServer(t, 'documentation');
+  const browser = await puppeteer.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.goto(base + '/docs/references/components/web#defaultbutton');
+  const link = await page.waitForSelector('article a[href="/docs/components/previews?exemplo=ButtonExample"]');
+  await Promise.all([page.waitForNavigation(), link.click()]);
+  const buttonFrame = await (await page.waitForSelector('iframe[title="Demonstração de DefaultButton"]')).contentFrame();
+  const submit = await buttonFrame.waitForSelector('button[type="submit"]');
+  await submit.click();
+  await buttonFrame.waitForFunction(() => document.querySelector('output[aria-label="Envios confirmados"]')?.textContent === '1');
+  assert.deepEqual(await buttonFrame.evaluate(async url => {
+    let parentBlocked = false;
+    try { void parent.document.body; } catch (error) { parentBlocked = error.name === 'SecurityError'; }
+    const networkBlocked = await fetch(url).then(() => false, () => true);
+    return { origin: self.origin, parentBlocked, networkBlocked };
+  }, base + '/docs/_data/index?preview-probe=1'), {
+    origin: 'null', parentBlocked: true, networkBlocked: true,
+  });
+  assert.equal(requests.some(url => url.includes('preview-probe=1')), false);
+
+  const metadata = JSON.parse(await readFile(resolve(web, 'components.docs.json'), 'utf8'));
+  const ids = Object.values(metadata.components).flatMap(component =>
+    (component.examples ?? []).filter(example => example.source).map(example => example.export));
+  assert.equal(await page.$$eval('nav[aria-label="Demonstrações de componentes"] a', links => links.length), ids.length);
+  for (const id of ids.filter(id => id !== 'ButtonExample')) {
+    const target = 'nav[aria-label="Demonstrações de componentes"] a[href="?exemplo=' + id + '"]';
+    await Promise.all([page.waitForNavigation(), page.click(target)]);
+    const frame = await (await page.waitForSelector('iframe[src="/docs/_preview/' + id + '"]')).contentFrame();
+    await frame.waitForSelector('[data-pdt-component-examples] [data-example]');
+    assert.equal(await frame.$$eval('[data-example]', examples => examples.length), 1);
+  }
+});
+
+test('the explicit documentation mode serves only catalogued references and previews', { timeout: 30000 }, async (t) => {
   const base = await viteServer(t, 'documentation');
   const home = await fetch(base, { redirect: 'manual' });
   assert.equal(home.status, 302);
@@ -131,6 +168,7 @@ test('the explicit documentation mode serves only catalogued references through 
   assert.equal((await fetch(base + '/docs/_data/file?path=../../.env')).status, 404);
   assert.equal((await fetch(base + '/docs/_data/file?path=README.md')).status, 404);
   assert.equal((await fetch(base + '/docs/_data/index', { method: 'POST' })).status, 405);
+  assert.equal((await fetch(base + '/docs/_preview/UnknownExample')).status, 404);
   const absolute = resolve(web, '../../docs', specPath).replaceAll('\\', '/');
   assert.equal((await fetch(base + '/@fs/' + absolute)).status, 403);
 });
@@ -145,4 +183,6 @@ test('standard Web development keeps the documentation endpoints disabled', { ti
   assert.equal(index.status, 404);
   const search = await fetch(base + '/docs/_data/search?busca=Display', { headers: { Accept: 'application/json' } });
   assert.equal(search.status, 404);
+  const preview = await fetch(base + '/docs/_preview/ButtonExample', { headers: { Accept: 'application/json' } });
+  assert.equal(preview.status, 404);
 });

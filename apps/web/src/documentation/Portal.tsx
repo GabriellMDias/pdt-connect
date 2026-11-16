@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { DocumentationEntry, DocumentationPage, DocumentationSearchResult, OpenApi } from './types'
+import type { ComponentPreview, DocumentationEntry, DocumentationPage, DocumentationSearchResult, OpenApi } from './types'
 import { openApiOperations, searchScope, searchScopes } from './types'
 
 const path = window.location.pathname.replace(/\/$/, '')
@@ -73,6 +73,23 @@ function SearchResults({ result }: { result: DocumentationSearchResult }) {
         <p>{hit.group} <span aria-hidden="true">·</span> <code>{hit.file}</code></p>
       </li>)}
     </ul> : <p>Tente outro termo ou amplie o filtro para todas as coleções.</p>}
+  </>
+}
+
+function ComponentPreviews({ previews }: { previews: ComponentPreview[] }) {
+  const selected = previews.find(preview => preview.id === params.get('exemplo'))
+  return <>
+    <nav className="docs-search-scopes" aria-label="Demonstrações de componentes">
+      {previews.map(preview => <a key={preview.id} href={'?exemplo=' + encodeURIComponent(preview.id)}
+        aria-current={preview === selected ? 'page' : undefined}>{preview.component}</a>)}
+    </nav>
+    {selected ? <section className="docs-preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">{selected.component}</h2>
+      <p>{selected.label}. <a href={selected.source}>Ver fonte TSX</a></p>
+      <iframe className="docs-preview-frame" title={'Demonstração de ' + selected.component}
+        src={'/docs/_preview/' + encodeURIComponent(selected.id)}
+        sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" />
+    </section> : <p>Selecione um componente para abrir a demonstração.</p>}
   </>
 }
 
@@ -200,6 +217,7 @@ export function Portal() {
             {page.entry.kind === 'openapi' ? <Reference page={page} />
               : <article className={home ? 'docs-markdown docs-index' : 'docs-markdown'}
                   dangerouslySetInnerHTML={{ __html: page.html ?? '' }} />}
+            {page.previews && <ComponentPreviews previews={page.previews} />}
             <footer className="docs-source"><code>{page.entry.file}</code></footer>
           </>}
       </main>

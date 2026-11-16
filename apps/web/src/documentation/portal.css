@@ -95,6 +95,8 @@ code, pre { font-family: Consolas, "Liberation Mono", monospace; }
 .docs-search-scopes a { padding: .35rem .65rem; border: 1px solid var(--docs-line); border-radius: .35rem; text-decoration: none; }
 .docs-search-scopes a:hover { text-decoration: underline; }
 .docs-search-scopes a[aria-current="page"] { background: #dceee3; border-color: #82ad99; font-weight: 650; }
+.docs-preview { margin-top: 1.5rem; }
+.docs-preview-frame { width: 100%; height: clamp(22rem, 60vh, 34rem); border: 1px solid var(--docs-line); border-radius: .45rem; background: white; }
 .docs-results li { border-bottom: 1px solid var(--docs-line); padding: .8rem 0; }
 .docs-results li a { font-weight: 650; }
 .docs-results p { margin: .25rem 0; font-size: .88rem; }

@@ -50,6 +50,14 @@ export type DocumentationPage = {
   headings: { id: string; title: string; level: number }[]
   html?: string
   download?: string
+  previews?: ComponentPreview[]
+}
+
+export type ComponentPreview = {
+  id: string
+  component: string
+  label: string
+  source: string
 }
 
 export type DocumentationSearchHit = Pick<DocumentationEntry, 'to' | 'title' | 'file' | 'group'> & {

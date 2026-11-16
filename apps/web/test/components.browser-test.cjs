@@ -2,9 +2,8 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const path = require('node:path');
 const fs = require('node:fs');
-const { build } = require('esbuild');
 const puppeteer = require('puppeteer');
-const { dashboardTestDocument } = require('../src/features/dashboard-builder/browser-test-support.cjs');
+const { bundleComponentExamples, componentExampleDocument } = require('./components/browser-host.cjs');
 
 async function click(page, name) {
   const button = await page.waitForSelector(`::-p-aria([name="${name}"][role="button"])`);
@@ -22,15 +21,13 @@ async function output(page, label, expected) {
 }
 
 test('living Web component examples use real React, MUI and PDT CSS without API or network', { timeout: 120000 }, async (t) => {
-  const bundle = await build({ entryPoints: [path.join(__dirname, 'components.fixture.tsx')], bundle: true, write: false,
-    platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'warning', loader: { '.gif': 'dataurl', '.svg': 'text' },
-    define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env': '{}' }, metafile: true });
+  const bundle = await bundleComponentExamples();
   // A new catalogued example must be registered deliberately in the test host, never eval'ed from metadata.
   const metadata = JSON.parse(fs.readFileSync(path.join(__dirname, '../components.docs.json'), 'utf8'));
   for (const entry of Object.values(metadata.components)) for (const example of entry.examples ?? []) {
     if (example.source) assert(Object.keys(bundle.metafile.inputs).some((file) => path.resolve(file) === path.resolve(__dirname, '../../..', example.source)), `Example missing from browser host: ${example.source}`);
   }
-  const document = await dashboardTestDocument('body{color:#171717}#root{height:auto;margin:0;padding:24px}');
+  const document = await componentExampleDocument();
   const browser = await puppeteer.launch({ headless: true });
   let page;
   const errors = [], requests = [];

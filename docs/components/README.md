@@ -23,7 +23,7 @@ Tipos auxiliares reproduzidos junto ao componente não são necessariamente prop
 
 ## Exemplos verificáveis
 
-Seis componentes Web possuem exemplos sintéticos em [`apps/web/test/components/`](../../apps/web/test/components). A referência Markdown inclui o arquivo TSX real, com imports, estado e callbacks completos. `tsconfig.examples.json` verifica os tipos sem emitir arquivos; o host de teste monta os mesmos exemplos com React, MUI e CSS PDT reais. Nenhuma rota de produto foi acrescentada.
+Seis componentes Web possuem exemplos sintéticos em [`apps/web/test/components/`](../../apps/web/test/components). O Markdown inclui a fonte TSX com imports, estado e callbacks. `tsconfig.examples.json` verifica os tipos sem emitir arquivos. A mesma montagem de teste serve as [demonstrações do portal local](previews.md) com React, MUI e CSS PDT.
 
 Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use o Router já existente; não monte um segundo Router dentro da rota ao adaptar o exemplo de select.
 
@@ -52,4 +52,4 @@ O formato `source`/`export` está habilitado para Web. O gerador aceita somente 
 2. Rode `pnpm test:components` na raiz. O comando verifica tipos e os sete cenários de navegador; cada cenário recebe uma página nova. Rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
 3. Gere e valide a documentação. `validate:web` inclui os tipos; `validate:integration` inclui o navegador, usando os mesmos comandos na CI preparada. [Validação](../ci.md)
 
-Os exemplos não certificam acessibilidade completa, contraste, leitor de tela, fluxos remotos, exportação/virtualização completa da tabela ou um diálogo filho real. O sinal `nestedDialog` é exercitado sem montar outra janela. Os exemplos Mobile/Display e as composições de feature continuam com suas validações próprias. O Markdown permanece estático; portal e distribuição interna seguem o [plano](../implementation-plan.md). [Decisão](../adr/0009-exemplos-ui-verificaveis.md)
+Os exemplos cobrem os estados descritos acima. Avalie contraste, leitor de tela, fluxos remotos e exportação e virtualização da tabela no contexto consumidor. O exemplo de diálogo testa o sinal `nestedDialog` com estado sintético. Os exemplos Mobile e Display e as composições de feature usam suas validações próprias. [Decisão](../adr/0009-exemplos-ui-verificaveis.md)
