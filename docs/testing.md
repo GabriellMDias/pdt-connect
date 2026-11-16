@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Quatro OpenAPI parciais: Dicionário, administração e credenciais Mobile e pareamento Display; respostas HTTP verificadas por schema e sondas de saúde |
+| `pnpm test:contracts` | Quatro OpenAPI parciais: Dicionário, administração e credenciais Mobile e dispositivo Display; respostas HTTP verificadas por schema e sondas de saúde |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
@@ -83,13 +83,17 @@ A suíte inclui um cenário com a engine Mobile, SQLite em disco e o endpoint au
 
 O perfil Display executa a sincronização existente com um servidor HTTP sintético em loopback. Arquivos e SQLite permanecem no mesmo diretório durante a reabertura da fixture, o que permite verificar o estado que o player recebe após uma falha e um retry. O teste compartilha o adaptador SQLite com a geração do dicionário e exercita o DDL e as transações do próprio aplicativo. [Cenários e limites](applications/display/content-continuity.md)
 
-## Pareamento e credencial do PDT Display
+## Contratos do dispositivo PDT Display
 
 `pnpm test:contracts` executa oito cenários do [ciclo de pareamento](api/display-pairing.md), com login de operador, permissões, DTOs, guards e `DisplayService` reais. A fixture aplica migrations em PostgreSQL 16 descartável. Os controllers conservam a ordem do módulo para que as rotas estáticas da TV precedam a rota administrativa `:id`.
 
 O teste verifica renovação e expiração, segredo de sessão, consumo único do código, permissões distintas, entrega repetida da mesma credencial e heartbeat. O unlink com versão obsoleta preserva o estado; o unlink válido recusa a credencial anterior e mantém o Display lógico e a associação de playlist. Duas requisições de vínculo só são liberadas depois de ambas chegarem ao lock observado no PostgreSQL; uma vence e outra recebe conflito. O rate limit recusa a segunda instalação antes de gravá-la, e o estado persistido consultado contém hashes em lugar dos segredos emitidos.
 
 O cliente `apps/pdt-display/src/display/display-api.ts` faz pareamento, consulta e heartbeat contra o servidor de loopback. Apenas sua URL de configuração é substituída. As respostas das três operações da TV são confrontadas com o OpenAPI parcial; os efeitos das operações administrativas são conferidos por assertions HTTP e SQL. O teste da exportação verifica também os schemas de entrada, objetos de telemetria preenchidos, enums e nulls. SecureStore, hook React, reprodução e controle remoto seguem a homologação de aparelho. [Evidência](validation/2026-11-16-display-pairing.md)
+
+A [consulta de configuração](api/display-configuration.md) acrescenta sete cenários HTTP com o cliente real da TV. O ensaio confere o Display autorizado pela credencial, edição administrativa, validação sem escrita parcial, versões concorrentes, limpeza de localização com playlists e alteração do nome da loja na mesma revisão. Uma revogação é injetada por transação na fixture entre o guard e a atualização condicional do serviço; a consulta aguarda a escrita e recebe `401`. As duas edições concorrentes também são observadas bloqueadas na linha antes da liberação. As tarefas e transações são encerradas em `finally`. [Evidência e limites](validation/2026-11-16-display-configuration.md)
+
+`test/support/display-application.cjs` compartilha a composição dos controllers, o serviço e operadores sintéticos nas duas suítes Display. Clima e publicação de APK usam providers vazios porque seus endpoints estão fora desses ensaios. O HTTP mantém validação, autenticação e persistência reais.
 
 ## Recuperação de backup
 

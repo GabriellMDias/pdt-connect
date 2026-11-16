@@ -16,9 +16,9 @@ O [guia de administração de dispositivos](mobile-device-administration.md) lig
 
 O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco operações do controller ao [OpenAPI gerado](../references/api/mobile-device-credential.openapi.json). Os testes cobrem o escopo de provisionamento, registro público, reemissão, rotação, reuso e metadados do próprio dispositivo. Os POSTs desse controller retornam `201`.
 
-## Contrato verificável de pareamento do Display
+## Contrato verificável do dispositivo Display
 
-O [guia de pareamento](display-pairing.md) descreve a separação entre TV física e Display lógico, código, entrega da credencial e revogação. O [OpenAPI parcial](../references/api/display-pairing.openapi.json) cobre início, consulta de pareamento e heartbeat. Os testes usam o cliente HTTP da TV, os serviços e o PostgreSQL reais e conferem também permissões, vínculo concorrente e unlink. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
+O [guia de pareamento](display-pairing.md) descreve a separação entre TV física e Display lógico, código, entrega da credencial e revogação. O [guia de configuração](display-configuration.md) cobre revisões, edição administrativa e leitura pela TV. O [OpenAPI parcial](../references/api/display-device.openapi.json) cobre início, consulta de pareamento, heartbeat e consulta de configuração. Os testes usam o cliente HTTP da TV, os serviços e o PostgreSQL reais e conferem também permissões, concorrência e revogação. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
 
 Use `pnpm test:contracts` para os quatro contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
@@ -45,4 +45,5 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
+| Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Mídia e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |

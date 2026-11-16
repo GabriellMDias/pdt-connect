@@ -29,6 +29,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Registro, provisionamento e rotação de credenciais Mobile | API de Dispositivos e PDT Mobile | [Contrato de credenciais](api/mobile-device-credentials.md) |
 | Execução local e arquitetura da TV | PDT Display | [README do Display](../apps/pdt-display/README.md) |
 | Pareamento, credencial e revogação da TV | API de Display e PDT Display | [Contrato e homologação do pareamento](api/display-pairing.md) |
+| Configuração, revisões e leitura autenticada da tela | API de Display, Web de Configurações e PDT Display | [Configuração enviada à TV](api/display-configuration.md) |
 | Programação offline, cache de produtos e recuperação de downloads | PDT Display | [Continuidade de conteúdo](applications/display/content-continuity.md) |
 
 ## Operação e releases

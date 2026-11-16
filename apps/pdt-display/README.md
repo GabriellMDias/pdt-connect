@@ -11,6 +11,8 @@ O fluxo de preparação, ativação e retomada do cache tem um guia próprio e u
 
 O [guia de pareamento](../../docs/api/display-pairing.md) descreve identidade física/lógica, entrega e revogação da credencial, testes HTTP e roteiro de homologação em TV.
 
+O [contrato de configuração](../../docs/api/display-configuration.md) descreve edição pela Web, revisões, leitura autenticada e compatibilidade com snapshots anteriores.
+
 ## Requisitos locais
 
 - Node.js compatível com o lockfile (mínimo de 20.19.4 na linha 20)

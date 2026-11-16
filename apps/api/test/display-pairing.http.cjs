@@ -5,29 +5,10 @@ const { test } = require('node:test');
 const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { loadSource } = require('../../../scripts/documentation/runtime.cjs');
-const { createAuthenticatedApplication, fixtureEnvironment, seedUsers } = require('./support/authenticated-application.cjs');
+const { fixtureEnvironment } = require('./support/authenticated-application.cjs');
+const { createDisplayApplication } = require('./support/display-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
-const { displayPairingOpenApi } = require('../scripts/display-pairing-openapi.cjs');
-const { DisplayController } = require('../src/display/display.controller');
-const { DisplayAdminController } = require('../src/display/display-admin.controller');
-const { DisplayService } = require('../src/display/display.service');
-const { DisplayPairingRateLimitGuard } = require('../src/display/display-pairing-rate-limit.guard');
-const { DisplayWeatherService } = require('../src/display-weather/display-weather.service');
-const { MobileUpdatesService } = require('../src/mobile-updates/mobile-updates.service');
-
-const controllers = [DisplayController, DisplayAdminController];
-const providers = [DisplayService, DisplayPairingRateLimitGuard,
-  { provide: DisplayWeatherService, useValue: {} },
-  { provide: MobileUpdatesService, useValue: {} }];
-
-async function seed(prisma) {
-  const seeded = await seedUsers(prisma, ['editor', 'linker', 'denied']);
-  for (const [role, code] of [['editor', 'displays:editar'], ['linker', 'displays:vincular']]) {
-    const permission = await prisma.permission.findUniqueOrThrow({ where: { code } });
-    await prisma.userPermission.create({ data: { userId: seeded.users[role].id, permissionId: permission.id } });
-  }
-  return seeded;
-}
+const { displayDeviceOpenApi } = require('../scripts/display-device-openapi.cjs');
 
 test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQL', { timeout: 180000 }, async (t) => {
   const fixture = await createPostgresFixture();
@@ -36,7 +17,7 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
     await withEnvironment({ ...fixtureEnvironment(fixture), DISPLAY_AUTH_SECRET: 'synthetic-display-secret-only',
       DISPLAY_PAIRING_CODE_TTL_SECONDS: '600', DISPLAY_PAIRING_DELIVERY_TTL_SECONDS: '86400',
       DISPLAY_PAIRING_RATE_LIMIT: '1000', DISPLAY_PAIRING_RATE_WINDOW_SECONDS: '900' }, async () => {
-      const system = await createAuthenticatedApplication({ controllers, providers, seed });
+      const system = await createDisplayApplication();
       const { prisma, users } = system;
       try {
         await system.app.listen(0, '127.0.0.1');
@@ -45,7 +26,7 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
           mocks: { '../config/env': { ENV: { API_URL: apiUrl } } },
         });
         const http = request(system.app.getHttpServer());
-        const specification = await displayPairingOpenApi();
+        const specification = await displayDeviceOpenApi();
         const validate = responseContract(specification);
         const operatorTokens = {};
         const secretValues = new Set();
@@ -247,7 +228,7 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
 
         await t.test('the public rate limit rejects a second installation before writing it', async () => {
           await withEnvironment({ DISPLAY_PAIRING_RATE_LIMIT: '1' }, async () => {
-            const limited = await createAuthenticatedApplication({ controllers, providers, seed: async () => ({}) });
+            const limited = await createDisplayApplication({ seed: async () => ({}) });
             try {
               const transport = request(limited.app.getHttpServer());
               await checked('post', '/pairing-requests', 201, { deviceIdentifier: randomUUID() }, { transport });

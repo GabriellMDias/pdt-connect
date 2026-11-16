@@ -6,16 +6,16 @@ const { DisplayPairingRateLimitGuard } = require('../src/display/display-pairing
 const { DisplayWeatherService } = require('../src/display-weather/display-weather.service');
 const { MobileUpdatesService } = require('../src/mobile-updates/mobile-updates.service');
 
-async function displayPairingOpenApi() {
+async function displayDeviceOpenApi() {
   const document = await controllerOpenApi({
     controllers: [DisplayController],
     providers: [DisplayService, DisplayWeatherService, MobileUpdatesService],
     guards: [DisplayAuthGuard, DisplayPairingRateLimitGuard],
-    description: 'Pareamento e heartbeat do dispositivo Display',
+    description: 'Pareamento, heartbeat e configuração do dispositivo Display',
   });
   // The other routes in this controller have independent content/release contracts.
-  const paths = ['/api/displays/pairing-requests', '/api/displays/pairing-status', '/api/displays/heartbeat'];
+  const paths = ['/api/displays/pairing-requests', '/api/displays/pairing-status', '/api/displays/heartbeat', '/api/displays/configuration'];
   document.paths = Object.fromEntries(paths.map((path) => [path, document.paths[path]]));
   return document;
 }
-module.exports = { displayPairingOpenApi };
+module.exports = { displayDeviceOpenApi };

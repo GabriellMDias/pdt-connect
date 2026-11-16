@@ -2,13 +2,13 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
-const { displayPairingOpenApi } = require('../scripts/display-pairing-openapi.cjs');
+const { displayDeviceOpenApi } = require('../scripts/display-device-openapi.cjs');
 const { withoutConnections } = require('./support/openapi-contract.cjs');
 
 test('Display device contracts export without connections and distinguish pending from linked delivery', async () => {
-  const [first, second] = await withoutConnections(async () => [await displayPairingOpenApi(), await displayPairingOpenApi()]);
+  const [first, second] = await withoutConnections(async () => [await displayDeviceOpenApi(), await displayDeviceOpenApi()]);
   assert.deepEqual(first, second);
-  assert.equal(Object.keys(first.paths).length, 3);
+  assert.equal(Object.keys(first.paths).length, 4);
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
   const compile = (schema) => ajv.compile({ ...schema, components: first.components });
@@ -26,6 +26,24 @@ test('Display device contracts export without connections and distinguish pendin
   assert.ok(heartbeat.responses['200']);
   assert.ok(!heartbeat.responses['201']);
   assert.ok(heartbeat.security.some((security) => security.bearer));
+  const configuration = first.paths['/api/displays/configuration'].get;
+  assert.ok(configuration.security.some((security) => security.bearer));
+  assert.ok(configuration.responses['200']);
+  assert.ok(configuration.responses['401']);
+  const validateConfiguration = compile(configuration.responses['200'].content['application/json'].schema);
+  const snapshot = { displayId: '40000000-0000-4000-8000-000000000001', name: 'Synthetic TV',
+    configurationRevision: 1, contentRevision: 1, serverTime: '2026-11-16T12:00:00.000Z', updatedAt: '2026-11-16T12:00:00.000Z',
+    configuration: { storeId: null, store: null, locationState: null, locationCityCode: null, locationCityName: null,
+      timeZone: null, listTransitionSeconds: 15, promoTransitionSeconds: 10, theme: 'DEFAULT', footerText: null,
+      verticalLayout: false, showLogo: true, promotionalOnly: false, showNews: false } };
+  assert.equal(validateConfiguration(snapshot), true);
+  const configured = { ...snapshot, configuration: { ...snapshot.configuration, storeId: 901, store: { id: 901, name: 'Synthetic store' } } };
+  assert.equal(validateConfiguration(configured), true);
+  assert.equal(validateConfiguration({ ...configured, configuration: { ...configured.configuration, store: { id: 901 } } }), false);
+  assert.equal(validateConfiguration({ ...snapshot, configuration: null }), false);
+  assert.equal(validateConfiguration({ ...snapshot, configurationRevision: 0 }), false);
+  assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, showLogo: 'true' } }), false);
+  assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, theme: 'INVALID' } }), false);
 
   const validateHeartbeat = compile(heartbeat.requestBody.content['application/json'].schema);
   assert.equal(validateHeartbeat({}), true);

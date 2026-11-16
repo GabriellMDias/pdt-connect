@@ -6027,7 +6027,7 @@
           "path": "/api/displays/app-release",
           "handler": "getAppRelease",
           "summary": "",
-          "line": 53,
+          "line": 54,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6045,7 +6045,7 @@
           "path": "/api/displays/weather",
           "handler": "getWeather",
           "summary": "",
-          "line": 72,
+          "line": 73,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6062,14 +6062,17 @@
           "method": "GET",
           "path": "/api/displays/configuration",
           "handler": "getConfiguration",
-          "summary": "",
-          "line": 79,
+          "summary": "Consultar a configuração do Display lógico vinculado à TV",
+          "line": 80,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Get(\"configuration\")",
             "@UseGuards(DisplayAuthGuard)",
-            "@ApiBearerAuth()"
+            "@ApiBearerAuth()",
+            "@ApiOperation({\n    summary: \"Consultar a configuração do Display lógico vinculado à TV\",\n  })",
+            "@ApiOkResponse({ type: DisplayConfigurationResponseEntity })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Req() req: { display: DisplayPrincipal }"
@@ -6081,7 +6084,7 @@
           "path": "/api/displays/pairing-requests",
           "handler": "initiatePairing",
           "summary": "Iniciar ou renovar a sessão de pareamento da TV",
-          "line": 86,
+          "line": 92,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6104,7 +6107,7 @@
           "path": "/api/displays/pairing-status",
           "handler": "pairingStatus",
           "summary": "Consultar pareamento e receber a credencial usando o segredo da sessão",
-          "line": 98,
+          "line": 104,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6127,7 +6130,7 @@
           "path": "/api/displays/heartbeat",
           "handler": "heartbeat",
           "summary": "Registrar heartbeat e telemetria da TV vinculada",
-          "line": 129,
+          "line": 135,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",

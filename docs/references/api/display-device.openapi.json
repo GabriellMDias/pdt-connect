@@ -205,11 +205,48 @@
           "displays"
         ]
       }
+    },
+    "/api/displays/configuration": {
+      "get": {
+        "operationId": "DisplayController_getConfiguration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayConfigurationResponseEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar a configuração do Display lógico vinculado à TV",
+        "tags": [
+          "displays"
+        ]
+      }
     }
   },
   "info": {
     "title": "PdT",
-    "description": "Pilar da Terra API — contrato parcial: Pareamento e heartbeat do dispositivo Display.",
+    "description": "Pilar da Terra API — contrato parcial: Pareamento, heartbeat e configuração do dispositivo Display.",
     "version": "0.1",
     "contact": {}
   },
@@ -224,6 +261,182 @@
       }
     },
     "schemas": {
+      "DisplayConfigurationStoreEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DisplayConfigurationEntity": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "store": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisplayConfigurationStoreEntity"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "locationState": {
+            "type": "string",
+            "nullable": true
+          },
+          "locationCityCode": {
+            "type": "integer",
+            "nullable": true
+          },
+          "locationCityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fuso IANA resolvido pela API a partir da localização."
+          },
+          "listTransitionSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "promoTransitionSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "DEFAULT",
+              "BAKERY",
+              "ROTISSERIE",
+              "PRODUCE",
+              "BUTCHERY"
+            ]
+          },
+          "footerText": {
+            "type": "string",
+            "nullable": true
+          },
+          "verticalLayout": {
+            "type": "boolean"
+          },
+          "showLogo": {
+            "type": "boolean"
+          },
+          "promotionalOnly": {
+            "type": "boolean"
+          },
+          "showNews": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "storeId",
+          "store",
+          "locationState",
+          "locationCityCode",
+          "locationCityName",
+          "timeZone",
+          "listTransitionSeconds",
+          "promoTransitionSeconds",
+          "theme",
+          "footerText",
+          "verticalLayout",
+          "showLogo",
+          "promotionalOnly",
+          "showNews"
+        ]
+      },
+      "DisplayConfigurationResponseEntity": {
+        "type": "object",
+        "properties": {
+          "displayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID do cadastro lógico autorizado pela credencial da TV."
+          },
+          "name": {
+            "type": "string"
+          },
+          "configurationRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "contentRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/DisplayConfigurationEntity"
+          }
+        },
+        "required": [
+          "displayId",
+          "name",
+          "configurationRevision",
+          "contentRevision",
+          "serverTime",
+          "updatedAt",
+          "configuration"
+        ]
+      },
+      "DisplayPairingErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
       "InitiateDisplayPairingDto": {
         "type": "object",
         "properties": {
@@ -285,36 +498,6 @@
           "pairingToken",
           "expiresAt",
           "serverTime"
-        ]
-      },
-      "DisplayPairingErrorEntity": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ]
-          },
-          "statusCode": {
-            "type": "integer"
-          },
-          "error": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
         ]
       },
       "PendingDisplayPairingEntity": {

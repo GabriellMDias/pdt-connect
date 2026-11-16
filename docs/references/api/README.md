@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **89 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **90 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -12,7 +12,7 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 
 [Contrato OpenAPI das credenciais de dispositivo Mobile](mobile-device-credential.openapi.json) — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.
 
-[Contrato OpenAPI do pareamento do Display](display-pairing.openapi.json) — três operações do dispositivo para pareamento e heartbeat, verificadas com a API e PostgreSQL descartável.
+[Contrato OpenAPI do dispositivo Display](display-device.openapi.json) — quatro operações para pareamento, heartbeat e configuração, verificadas com o cliente da TV, a API e PostgreSQL descartável.
 
 | Controller | Rotas |
 | --- | ---: |

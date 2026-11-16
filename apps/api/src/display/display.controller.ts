@@ -40,6 +40,7 @@ import {
   LinkedDisplayPairingEntity,
   PendingDisplayPairingEntity,
 } from "./entities/display-pairing.entity";
+import { DisplayConfigurationResponseEntity } from "./entities/display-configuration.entity";
 
 @ApiTags("displays")
 @Controller("displays")
@@ -79,6 +80,11 @@ export class DisplayController {
   @Get("configuration")
   @UseGuards(DisplayAuthGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Consultar a configuração do Display lógico vinculado à TV",
+  })
+  @ApiOkResponse({ type: DisplayConfigurationResponseEntity })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
   getConfiguration(@Req() req: { display: DisplayPrincipal }) {
     return this.displayService.getDeviceConfiguration(req.display);
   }
