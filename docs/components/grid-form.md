@@ -1,83 +1,52 @@
 # GridForm: CRUDs da Web
 
-Guia curto para o componente reutilizavel [GridForm.tsx](../../apps/web/src/components/crud/GridForm.tsx), usado nos CRUDs do `apps/web`.
+Use o [GridForm existente](../../apps/web/src/components/crud/GridForm.tsx) nos cadastros com lista, seleção e formulário de criação/edição na mesma tela. Ele compõe busca, ordenação, paginação local, exportação, navegação entre registros e confirmação de exclusão. A feature fornece os callbacks, o formulário e as permissões. Preserve a autorização efetiva na API.
 
-## Quando usar
+O [contrato gerado](../references/components/web.md#gridform) apresenta os tipos reais e inclui o [exemplo TSX verificável](../../apps/web/test/components/grid-form.example.tsx). Na página de [demonstrações locais](previews.md), selecione GridForm para usar o mesmo exemplo, com dados em memória e controles para concluir ou recusar a consulta e as gravações. Na aplicação, esses callbacks continuam usando o cliente HTTP do domínio.
 
-Use `GridForm` quando a pagina tiver:
+## Dados, busca e identidade
 
-- listagem com selecao de linha
-- formulario de criacao ou edicao na mesma tela
-- busca local por texto
-- acoes padrao de criar, editar e excluir
-- acoes extras por linha via `actionsForRow`, quando necessario
+| Prop | Responsabilidade do consumidor |
+| --- | --- |
+| `idOf(row)` | Retornar a chave estável do registro, como string ou número. |
+| `columns` | Definir chave, título, largura, renderização e ordenação. `sortable` habilita o ciclo ascendente, descendente e sem ordenação; `sortAccessor`/`sortCompare` refinam a comparação. |
+| `fetchAll({ search })` | Retornar `Promise<T[]>`; aplicar filtros do domínio quando necessário. Manter referência estável, por exemplo com `useCallback`. |
+| `createItem(data)` | Retornar uma Promise que conclui após a criação, ou rejeita em caso de falha. |
+| `updateItem(id, data)` | Atualizar pela chave recebida, preservando o contrato do domínio. |
+| `deleteItem(id)` | Excluir pela chave recebida e rejeitar quando a API recusar. |
 
-## Exemplo basico
+A carga inicial e as mudanças de busca acionam `fetchAll` após debounce de 250 ms; o reload depois de gravar é direto. O componente também filtra os registros recebidos com `JSON.stringify(row).toLowerCase().includes(search.toLowerCase())`, além de ordenar e paginar localmente. Assim, `fetchAll` não é o único filtro; até campos não exibidos podem participar dessa busca textual. Não apresentar esse fluxo como paginação remota nem como garantia de pesquisa por colunas específicas.
 
-```tsx
-<GridForm<User, CreateUserDto, UpdateUserDto>
-  title="Usuarios"
-  idOf={(row) => row.id}
-  columns={[
-    { key: "name", header: "Nome" },
-    { key: "email", header: "E-mail" },
-  ]}
-  fetchAll={fetchUsers}
-  createItem={createUser}
-  updateItem={updateUser}
-  deleteItem={deleteUser}
-  renderForm={({ initial, onCancel, onSubmit, submitting, isEdit, maySubmit }) => (
-    <UserForm
-      initial={initial}
-      isEdit={isEdit}
-      maySubmit={maySubmit}
-      submitting={submitting}
-      onCancel={onCancel}
-      onSubmit={onSubmit}
-    />
-  )}
-  searchPlaceholder="Buscar usuario"
-/>
-```
+Callbacks declarados novamente a cada render podem reiniciar o efeito de carga. Use funções estáveis e mantenha os dados/caches da feature fora da composição visual. O exemplo usa referências estáveis e dados sintéticos; não define um armazenamento para o produto.
 
-O [contrato gerado](../references/components/web.md#gridform) deriva os tipos reais. Este exemplo presume os DTOs, callbacks e `UserForm` da feature; não é uma implementação isolada.
+Clique seleciona uma linha e duplo clique abre a edição quando permitida. A navegação Anterior/Próximo segue a lista filtrada e ordenada. A exportação recebe essa lista inteira, incluindo páginas não exibidas. `exportFileName` e `exportTitle` controlam os nomes; confira os formatadores da feature antes de exportar dados reais.
 
-## Props principais
+## Formulário e permissões
 
-- `title`: titulo da pagina.
-- `idOf(row)`: retorna o ID unico do registro.
-- `columns`: colunas da grade (`key`, `header`, `width?`, `render?`).
-- `fetchAll({ search })`: carrega os registros.
-- `createItem(data)`: cria um registro.
-- `updateItem(id, data)`: atualiza um registro.
-- `deleteItem(id)`: exclui um registro.
-- `renderForm(args)`: renderiza o formulario customizado.
-- `initialMode`: inicia em `grid` ou `form`.
-- `canCreate`, `canEdit`, `canDelete`: gates de permissao globais ou por linha.
-- `actionsForRow`: acoes extras exibidas no botao `Acoes`.
+`renderForm` recebe `initial`, `onCancel`, `onSubmit`, `submitting`, `isEdit` e `maySubmit`. O formulário é responsável por associar rótulos aos campos, validar sua entrada e aplicar os estados de bloqueio. Passe `initial.id` (ou a chave equivalente do domínio) como segundo argumento de `onSubmit` na edição: o `GridForm` escolhe criar ou atualizar pela presença desse argumento.
 
-## `renderForm(args)`
+| Estado | Comportamento atual |
+| --- | --- |
+| Carga inicial pendente | Loader com status; a tabela e a toolbar ainda não aparecem. |
+| Primeira consulta rejeitada | Mensagem da falha e botão **Tentar novamente**. |
+| Lista carregada sem resultados | `EmptyState`; a ação Novo depende de `canCreate`. |
+| Criação/edição pendente | `submitting=true`; o formulário consumidor desabilita os controles pertinentes. |
+| Callback de gravação rejeitado | Erro é exibido e o formulário mantém os valores; o consumidor permite corrigir ou repetir. |
+| Gravação concluída | Recarrega os dados e volta à grade. |
+| Cancelamento do formulário | Descarta a seleção e volta à grade, sem chamar os callbacks de gravação. |
 
-O `renderForm` recebe:
+`canCreate` é booleano. `canEdit` e `canDelete` aceitam booleano ou função por linha, inclusive com linha indefinida. Gates omitidos permitem a ação na interface. `maySubmit` expõe a decisão vigente ao formulário. O componente confere os gates antes de criar/atualizar e ao abrir a confirmação de exclusão; o callback de confirmação já aberto não revalida `canDelete`. Essas verificações não substituem permissões nem escopo de loja no backend.
 
-- `initial`: valores iniciais da linha selecionada, ou `undefined` para criacao.
-- `onCancel()`: volta para a grade.
-- `onSubmit(payload, id?)`: salva ou atualiza.
-- `submitting`: indica envio em andamento.
-- `isEdit`: `true` quando ha linha selecionada para edicao.
-- `maySubmit`: indica se a acao atual esta permitida pelos gates do componente.
+`initialMode` escolhe grade ou formulário. `actionsForRow` fornece ações extras com rótulo, estado desabilitado e callback. Se usar `allowWithoutSelection`, trate a linha ausente no callback, embora sua assinatura atual declare `T`. O guia não transforma esses callbacks em autorização de negócio.
 
-## Comportamento util
+## Exclusão e acessibilidade
 
-- Busca repassa `search` para `fetchAll` com debounce; a responsabilidade por aplicar o filtro pertence à implementação desse callback.
-- Selecao de linha com clique e edicao com duplo clique.
-- Toolbar padrao para incluir, excluir e navegar entre registros.
-- Dropdown de `Acoes` opcional para fluxos complementares.
+A exclusão abre o `ConfirmDialog` de [primitives.tsx](../../apps/web/src/components/crud/primitives.tsx). Cancelar mantém a linha sem chamar `deleteItem`; confirmar chama o callback e recarrega a lista. Em falha do callback, o diálogo fecha e a mensagem aparece. O teste sintético verifica a preservação da linha quando o callback recusa a exclusão antes de gravar; um efeito já confirmado pela API precisa de análise própria em caso de erro posterior. Esse componente é diferente do `WorkspaceDialog` e de outros modais do catálogo.
 
-## Estados e autorização
+A toolbar usa botões com nome acessível e a busca tem `aria-label="Buscar"`. O formulário da feature deve fornecer os nomes dos campos. As linhas atuais usam clique/duplo clique, sem seleção por teclado equivalente. O `ConfirmDialog` próprio não declara papel de diálogo, não gerencia o foco e não apresenta bloqueio de confirmação pendente. Esses limites exigem uma mudança de interface avaliada separadamente; a demonstração preserva o comportamento atual.
 
-Verifique carregamento inicial, lista vazia, seleção, envio pendente, erro do callback e gates por linha. `maySubmit` e `canCreate/canEdit/canDelete` controlam a interface; a API valida a autorização de cada ação. Preserve foco e navegação por teclado no formulário da feature.
+## Verificação
 
-## Regra pratica
+`pnpm test:components` verifica tipos e quatro cenários específicos do GridForm com React, CSS PDT e cliques reais: carga/falha/retry/vazio; criação e edição com envio pendente; exclusão cancelada, recusada e concluída; busca, ordenação, gates por linha e envio do formulário por teclado. O host também serve o exemplo no portal isolado. [Evidência local](../validation/2026-11-16-grid-form.md)
 
-Se a pagina e um CRUD padrao com grade + formulario, prefira `GridForm` antes de criar um fluxo novo do zero.
+Os callbacks do exemplo são sintéticos. A prova não exercita a API, o shell do produto, exportações, todos os tamanhos de página, ações extras, concorrência de consultas nem certifica leitor de tela, contraste ou gestão de foco da confirmação. Esses fluxos devem ser verificados nos consumidores e no [plano](../implementation-plan.md#próximos-incrementos-de-documentação).

@@ -5,6 +5,7 @@ import { SelectExample } from "./components/select.example";
 import { DialogExample } from "./components/dialog.example";
 import { LoaderExample } from "./components/loader.example";
 import { TableExample } from "./components/table.example";
+import { GridFormExample } from "./components/grid-form.example";
 
 // Both test and portal hosts use explicitly imported examples.
 const examples = {
@@ -14,6 +15,7 @@ const examples = {
   DialogExample: ["dialog", DialogExample],
   LoaderExample: ["loader", LoaderExample],
   TableExample: ["table", TableExample],
+  GridFormExample: ["gridform", GridFormExample],
 } as const;
 const selected = document.body.dataset.preview;
 const visible = selected

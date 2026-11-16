@@ -135,6 +135,115 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody')?.textContent.includes('Nenhuma linha sintética'));
     });
 
+    const grid = '[data-example="gridform"]';
+    const readyGrid = async () => {
+      await click(page, 'Concluir consulta sintética');
+      await page.waitForFunction(selector => document.querySelectorAll(selector + ' tbody tr').length === 3, {}, grid);
+    };
+    const gridText = async text => page.waitForFunction((selector, text) =>
+      document.querySelector(selector)?.textContent.includes(text), {}, grid, text);
+
+    await t.test('GridForm exposes initial loading, a rejected callback and retry without losing its real empty state', async () => {
+      const loading = await page.waitForSelector(grid + ' [role="status"]');
+      assert.match(await loading.evaluate(element => element.textContent), /Carregando cadastro sintético/);
+      await click(page, 'Falhar consulta sintética');
+      await gridText('Consulta sintética recusada');
+      assert.equal(await page.$(grid + ' table'), null);
+      await click(page, 'Tentar novamente');
+      await page.waitForFunction(selector => document.querySelectorAll(selector + ' tbody tr').length === 3, {}, grid);
+      const search = await page.waitForSelector(grid + ' input[aria-label="Buscar"]');
+      await search.type('zz_sem_cadastro');
+      await output(page, 'Consulta solicitada', 'zz_sem_cadastro');
+      await gridText('Nada por aqui');
+      assert.equal(await page.$(grid + ' table'), null);
+      await output(page, 'Efeitos do cadastro', '0');
+    });
+
+    await t.test('GridForm preserves a rejected form, blocks pending submit and passes the selected ID to update', async () => {
+      await readyGrid();
+      await click(page, 'Incluir');
+      const input = await page.waitForSelector('::-p-aria([name="Descrição do cadastro sintético"][role="textbox"])');
+      await input.type('Novo cadastro');
+      await click(page, 'Salvar cadastro sintético');
+      await page.waitForSelector(grid + ' button[type="submit"]:disabled');
+      assert.equal(await input.evaluate(element => element.disabled), true);
+      await page.click(grid + ' button[type="submit"]');
+      await output(page, 'Tentativas do cadastro', '1');
+      await click(page, 'Falhar gravação sintética');
+      await gridText('Gravação sintética recusada');
+      assert.equal(await input.evaluate(element => element.value), 'Novo cadastro');
+      await output(page, 'Efeitos do cadastro', '0');
+      await click(page, 'Salvar cadastro sintético');
+      await output(page, 'Tentativas do cadastro', '2');
+      await click(page, 'Concluir gravação sintética');
+      await output(page, 'Efeitos do cadastro', '1');
+      const created = await page.waitForSelector(grid + ' #row-4');
+      assert.match(await created.evaluate(element => element.textContent), /Novo cadastro/);
+      await created.click({ clickCount: 2 });
+      const edit = await page.waitForSelector(grid + ' form input');
+      assert.equal(await edit.evaluate(element => element.value), 'Novo cadastro');
+      await edit.click({ clickCount: 3 });
+      await edit.type('Cadastro revisado');
+      await click(page, 'Salvar cadastro sintético');
+      await click(page, 'Concluir gravação sintética');
+      await output(page, 'Efeitos do cadastro', '2');
+      await page.waitForFunction(selector => document.querySelector(selector + ' #row-4')?.textContent.includes('Cadastro revisado'), {}, grid);
+      assert.equal(await page.$$eval(grid + ' tbody tr', rows => rows.length), 4);
+      await output(page, 'Tentativas do cadastro', '3');
+    });
+
+    await t.test('GridForm deletion confirms, cancels, preserves callback failure and reloads after success', async () => {
+      await readyGrid();
+      await page.click(grid + ' #row-1');
+      await click(page, 'Excluir');
+      await gridText('Confirmar exclusão');
+      await page.click(grid + ' .fixed button[title="Cancelar"]');
+      await output(page, 'Tentativas do cadastro', '0');
+      assert.ok(await page.$(grid + ' #row-1'));
+      await click(page, 'Recusar próxima exclusão');
+      await click(page, 'Excluir');
+      // GridForm's existing ConfirmDialog is custom; it has no role=dialog.
+      const confirmation = await page.waitForSelector(grid + ' .fixed button[title="Excluir"]');
+      await confirmation.click();
+      await gridText('Exclusão sintética recusada');
+      assert.ok(await page.$(grid + ' #row-1'));
+      await output(page, 'Efeitos do cadastro', '0');
+      await click(page, 'Excluir');
+      await page.click(grid + ' .fixed button[title="Excluir"]');
+      await page.waitForFunction(selector => !document.querySelector(selector + ' #row-1') &&
+        document.querySelectorAll(selector + ' tbody tr').length === 2, {}, grid);
+      await output(page, 'Efeitos do cadastro', '1');
+      await output(page, 'Tentativas do cadastro', '2');
+    });
+
+    await t.test('GridForm combines per-row and read-only gates with real search, sorting and keyboard submit', async () => {
+      await readyGrid();
+      await page.click(grid + ' #row-3', { clickCount: 2 });
+      assert.equal(await page.$(grid + ' form'), null);
+      assert.equal(await page.$eval(grid + ' button[title="Excluir"]', element => element.disabled), true);
+      await page.click(grid + ' input[type="checkbox"]');
+      assert.equal(await page.$eval(grid + ' button[title="Incluir"]', element => element.disabled), true);
+      await page.click(grid + ' #row-1', { clickCount: 2 });
+      assert.equal(await page.$(grid + ' form'), null);
+      await output(page, 'Tentativas do cadastro', '0');
+      await page.click(grid + ' input[type="checkbox"]');
+      await page.click(grid + ' th button');
+      assert.match(await page.$eval(grid + ' tbody tr', row => row.textContent), /Alfa sintético/);
+      const search = await page.waitForSelector(grid + ' input[aria-label="Buscar"]');
+      await search.type('Beta');
+      await output(page, 'Consulta solicitada', 'Beta');
+      assert.equal(await page.$$eval(grid + ' tbody tr', rows => rows.length), 1);
+      await page.click(grid + ' #row-1', { clickCount: 2 });
+      const edit = await page.waitForSelector(grid + ' form input');
+      await edit.click({ clickCount: 3 });
+      await edit.type('Beta por teclado');
+      await page.keyboard.press('Enter');
+      await output(page, 'Tentativas do cadastro', '1');
+      await click(page, 'Concluir gravação sintética');
+      await output(page, 'Efeitos do cadastro', '1');
+      await gridText('Beta por teclado');
+    });
+
     await t.test('actual theme utilities and dialog geometry remain usable in a narrow viewport', async () => {
       const light = await page.$eval('[data-example="input"] input', (input) => getComputedStyle(input).backgroundColor);
       await page.evaluate(() => document.documentElement.classList.add('dark'));

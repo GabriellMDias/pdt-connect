@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Cinco OpenAPI parciais: Dicionário, administração e credenciais Mobile, dispositivo Display e centros de custo/rateio; respostas HTTP verificadas por schema e sondas de saúde |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
-| `pnpm test:components` | Tipos e sete cenários de navegador dos seis exemplos Web da documentação viva, sem API/banco |
+| `pnpm test:components` | Tipos e 11 cenários de navegador dos sete exemplos Web da documentação viva, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -70,6 +70,8 @@ Os [exemplos verificáveis](components/README.md#exemplos-verificáveis) são co
 Cada cenário abre e fecha sua própria página, evitando que um modal deixado por uma falha contamine outros cenários. Cliques aguardam hit-testing, e nomes acessíveis de campos/dialog são consultados pela árvore de acessibilidade do Chromium. Estados de envio, input/select, política de fechamento do diálogo, loader, tabela, tema e viewport estreito são exercitados. A checagem de tipos pertence ao perfil Web; o navegador pertence à integração, onde a CI já seleciona Chrome. [Comandos](ci.md)
 
 A prova não usa banco e não substitui as jornadas HTTP/feature. Não é auditoria de acessibilidade completa nem teste de todas as tabelas ou diálogos do produto. [Evidência e limites](validation/2026-11-13-component-examples.md)
+
+O [exemplo GridForm](components/grid-form.md) acrescenta quatro cenários com o componente real: carga/falha/retry/vazio, criação e edição com Promise pendente e rejeitada, confirmação/cancelamento/erro de exclusão e gates por linha combinados com busca/ordenação e envio por teclado. Os callbacks usam dados em memória e controles explícitos para concluir ou rejeitar operações, sem relógio arbitrário para presumir a conclusão. O ensaio não comprova autorização HTTP, exportações nem acessibilidade da confirmação própria. [Evidência do GridForm](validation/2026-11-16-grid-form.md)
 
 ## Transmissão Mobile e estoque
 

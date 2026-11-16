@@ -134,24 +134,35 @@
       "owner": "Web",
       "scope": "shared",
       "summary": "Composição de CRUD com lista, formulário, ações e exportação.",
-      "usage": "Use nos cadastros com fetchAll/createItem/updateItem/deleteItem; implemente permissões no domínio. Consulte o guia específico.",
+      "usage": "Use nos cadastros com fetchAll/createItem/updateItem/deleteItem estáveis; o componente também filtra localmente os registros por JSON. Passe o ID no onSubmit de edição e mantenha autorização na API. Consulte docs/components/grid-form.md.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Carga inicial, falha com Tentar novamente, busca e lista vazia.",
+        "Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm.",
+        "Seleção, edição por duplo clique, confirmação/cancelamento de exclusão e gates globais ou por linha."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. Linhas dependem de clique/duplo clique; ConfirmDialog é próprio e não declara role dialog nem gestão de foco. Avaliar teclado e foco antes de certificar o fluxo; a demonstração não corrige esses limites.",
       "exports": [
         "GridForm"
+      ],
+      "examples": [
+        {
+          "label": "CRUD sintético com carga, falhas, envio e gates por linha",
+          "source": "apps/web/test/components/grid-form.example.tsx",
+          "export": "GridFormExample"
+        }
       ]
     },
     "apps/web/src/components/crud/primitives.tsx": {
       "owner": "Web",
       "scope": "shared",
       "summary": "IconButton, ConfirmDialog e EmptyState usados no GridForm.",
-      "usage": "Reaproveite dentro de CRUDs; ConfirmDialog tem contrato próprio, diferente de ConfirmModal.",
+      "usage": "Reaproveite IconButton, EmptyState e ConfirmDialog nos CRUDs existentes. ConfirmDialog recebe os callbacks de confirmar/cancelar e tem contrato próprio; consulte os limites em docs/components/grid-form.md.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "IconButton: variantes, tipo de botão, nome pelo title e disabled.",
+        "EmptyState: título, descrição e ação opcional fornecidos pelo consumidor.",
+        "ConfirmDialog: fechado, confirmação e cancelamento por botão/backdrop; sem estado busy próprio."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "IconButton usa title como aria-label; forneça nome ou conteúdo textual. ConfirmDialog atual não declara role dialog, não captura/restaura foco nem trata Escape. Avaliar esses limites no consumidor; o catálogo não certifica conformidade.",
       "exports": [
         "IconButton",
         "ConfirmDialog",

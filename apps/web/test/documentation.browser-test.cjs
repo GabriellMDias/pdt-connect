@@ -234,6 +234,27 @@ test('registered Web examples run in isolated previews from the component catalo
     const frame = await (await page.waitForSelector('iframe[src="/docs/_preview/' + id + '"]')).contentFrame();
     await frame.waitForSelector('[data-pdt-component-examples] [data-example]');
     assert.equal(await frame.$$eval('[data-example]', examples => examples.length), 1);
+    if (id === 'GridFormExample') {
+      const finishRead = await frame.waitForSelector('button::-p-text(Concluir consulta sintética)');
+      await frame.waitForFunction(() => !Array.from(document.querySelectorAll('button'))
+        .find(button => button.textContent === 'Concluir consulta sintética')?.disabled);
+      await finishRead.click();
+      await frame.waitForFunction(() => document.querySelectorAll('tbody tr').length === 3);
+      const include = await frame.waitForSelector('button[aria-label="Incluir"]');
+      await include.click();
+      const description = await frame.waitForSelector('input[aria-label="Descrição do cadastro sintético"]');
+      await description.type('Criado no portal');
+      await (await frame.waitForSelector('button[type="submit"]')).click();
+      const finishWrite = await frame.waitForSelector('button::-p-text(Concluir gravação sintética)');
+      await frame.waitForFunction(() => !Array.from(document.querySelectorAll('button'))
+        .find(button => button.textContent === 'Concluir gravação sintética')?.disabled);
+      await finishWrite.click();
+      await frame.waitForFunction(() => document.querySelector('tbody #row-4')?.textContent.includes('Criado no portal'));
+      await page.reload();
+      const fresh = await (await page.waitForSelector('iframe[src="/docs/_preview/GridFormExample"]')).contentFrame();
+      await fresh.waitForSelector('output[aria-label="Efeitos do cadastro"]');
+      assert.equal(await fresh.$eval('output[aria-label="Efeitos do cadastro"]', output => output.textContent), '0');
+    }
   }
 });
 
