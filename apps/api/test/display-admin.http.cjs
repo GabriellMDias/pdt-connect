@@ -22,7 +22,7 @@ async function seedOperators(prisma) {
   return result;
 }
 
-test('Display administration reads the persisted diagnostic snapshot through the real Web client', { timeout: 180000 }, async t => {
+test('Display administration with the real Web and TV clients over HTTP and PostgreSQL', { timeout: 180000 }, async t => {
   const fixture = await createPostgresFixture();
   try {
     await fixture.migrate();
@@ -65,11 +65,22 @@ test('Display administration reads the persisted diagnostic snapshot through the
           validate('get', detailRoute, { status: 200, body });
           return body;
         };
-        const create = name => displaysApi.create(tokens.editor, name);
+        const write = async (method, route, status, { token = tokens.editor, id, body } = {}) => {
+          const call = http[method](route.replace('{id}', String(id)));
+          if (token) call.auth(token, { type: 'bearer' });
+          if (body !== undefined) call.send(body);
+          const response = await call.expect(status);
+          validate(method, route, response);
+          return response.body;
+        };
+        const create = async name => {
+          const body = await displaysApi.create(tokens.editor, name);
+          validate('post', root, { status: 201, body });
+          return body;
+        };
         const link = async id => {
           const session = await tvApi.requestPairing(randomUUID());
-          await http.post(`${root}/${id}/link`).auth(tokens.linker, { type: 'bearer' })
-            .send({ code: session.pairingCode }).expect(200);
+          await write('post', `${detailRoute}/link`, 200, { id, token: tokens.linker, body: { code: session.pairingCode } });
           const credential = await tvApi.getPairingStatus(session);
           assert.equal(credential.displayId, id);
           return { session, credential };
@@ -209,13 +220,104 @@ test('Display administration reads the persisted diagnostic snapshot through the
           } finally {
             clock.mock.restore();
           }
-          await displaysApi.unlink(tokens.editor, display.id, online.credentialVersion);
+          const result = await displaysApi.unlink(tokens.editor, display.id, online.credentialVersion);
+          validate('post', `${detailRoute}/unlink`, { status: 200, body: result });
           const unlinked = await get(display.id);
           assert.equal(unlinked.diagnostics.connectionStatus, 'NOT_LINKED');
           assert.equal(unlinked.diagnostics.lastHeartbeatAt, null);
           assert.equal(unlinked.diagnostics.storage.health, 'UNKNOWN');
           assert.equal(unlinked.device, null);
           assert.deepEqual(unlinked.configuration, initial.configuration);
+        });
+
+        await t.test('administrative writes check permissions before validation and reject invalid input without mutation', async () => {
+          const display = await create('Tela para validar escritas');
+          const beforeDisplays = await list();
+          const routes = [
+            ['post', root],
+            ['patch', detailRoute],
+            ['post', `${detailRoute}/unlink`],
+            ['post', `${detailRoute}/link`],
+            ['post', `${root}/pairing/lookup`],
+            ['delete', detailRoute],
+          ];
+          for (const [method, route] of routes) {
+            await write(method, route, 401, { id: display.id, token: null });
+            await write(method, route, 403, { id: display.id, token: tokens.reader });
+          }
+          await write('post', root, 400, { body: { name: '   ' } });
+          await write('patch', detailRoute, 400, { id: display.id, body: {} });
+          await write('post', `${detailRoute}/unlink`, 400, { id: display.id, body: { expectedCredentialVersion: 1.5 } });
+          await write('post', `${detailRoute}/link`, 400, { id: display.id, token: tokens.linker, body: { code: 'invalid' } });
+          await write('post', `${root}/pairing/lookup`, 400, { token: tokens.linker, body: { code: 'invalid' } });
+          await write('delete', detailRoute, 400, { id: 'sem-uuid' });
+          assert.deepEqual(await list(), beforeDisplays);
+        });
+
+        await t.test('deletion rolls back on a database failure and then removes only the display and its dependent records', async () => {
+          const display = await create('Tela para excluir');
+          const { session, credential } = await link(display.id);
+          await tvApi.sendHeartbeat(credential, { application: { version: '2.8.0', build: '7' } });
+          const store = await prisma.store.create({ data: { id: 9302, cnpj: '00000000009302', storeName: 'Loja sintética' } });
+          const playlist = await prisma.displayMediaPlaylist.create({ data: { title: 'Playlist compartilhada' } });
+          const media = await prisma.displayMedia.create({ data: { originalName: 'Imagem sintética', type: 'IMAGE',
+            mimeType: 'image/png', sizeBytes: 1, sha256: 'a'.repeat(64), storageKey: 'synthetic/admin-delete.png' } });
+          const playlistItem = await prisma.displayMediaPlaylistItem.create({ data: { playlistId: playlist.id, mediaId: media.id, position: 0 } });
+          const listing = await prisma.displayProductListing.create({ data: { storeId: store.id, description: 'Lista compartilhada' } });
+          const playlistAssignment = await prisma.displayMediaPlaylistAssignment.create({ data: {
+            displayId: display.id, playlistId: playlist.id, position: 0, scheduleType: 'WEEKLY',
+            weekdays: [1], dailyStartTime: '00:00', dailyEndTime: '23:59',
+          } });
+          const productAssignment = await prisma.displayProductListingAssignment.create({ data: {
+            displayId: display.id, listingId: listing.id, position: 0,
+          } });
+          const ownedRecords = () => Promise.all([
+            prisma.display.findUnique({ where: { id: display.id } }),
+            prisma.displayDevice.findUnique({ where: { id: credential.deviceId } }),
+            prisma.displayTelemetry.findUnique({ where: { deviceId: credential.deviceId } }),
+            prisma.displayMediaPlaylistAssignment.findUnique({ where: { id: playlistAssignment.id } }),
+            prisma.displayProductListingAssignment.findUnique({ where: { id: productAssignment.id } }),
+          ]);
+          const before = await ownedRecords();
+          assert.ok(before.every(Boolean));
+          await fixture.client.query(`
+            CREATE FUNCTION pdt_test_block_display_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              RAISE EXCEPTION 'synthetic display deletion failure';
+            END;
+            $$;
+            CREATE TRIGGER pdt_test_block_display_deletion BEFORE DELETE ON "Display"
+            FOR EACH ROW EXECUTE FUNCTION pdt_test_block_display_deletion();
+          `);
+          try {
+            await write('delete', detailRoute, 500, { id: display.id });
+            assert.deepEqual(await ownedRecords(), before);
+          } finally {
+            await fixture.client.query(`
+              DROP TRIGGER pdt_test_block_display_deletion ON "Display";
+              DROP FUNCTION pdt_test_block_display_deletion();
+            `);
+          }
+          await tvApi.sendHeartbeat(credential, {});
+          const body = await displaysApi.deleteDisplay(tokens.editor, display.id);
+          validate('delete', detailRoute, { status: 200, body });
+          assert.deepEqual(body, { id: display.id, name: display.name, deleted: true,
+            removed: { removedDevices: 1, playlistAssignments: 1, productListingAssignments: 1 } });
+          assert.deepEqual(await ownedRecords(), [null, null, null, null, null]);
+          assert.deepEqual(await Promise.all([
+            prisma.store.findUnique({ where: { id: store.id } }),
+            prisma.displayMediaPlaylist.findUnique({ where: { id: playlist.id } }),
+            prisma.displayMedia.findUnique({ where: { id: media.id } }),
+            prisma.displayMediaPlaylistItem.findUnique({ where: { id: playlistItem.id } }),
+            prisma.displayProductListing.findUnique({ where: { id: listing.id } }),
+          ]), [store, playlist, media, playlistItem, listing]);
+          assert.equal((await read(detailRoute, 404, { id: display.id })).code, 'display_not_found');
+          assert.equal((await write('delete', detailRoute, 404, { id: display.id })).code, 'display_not_found');
+          await assert.rejects(tvApi.sendHeartbeat(credential, {}), { status: 401, code: 'display_credential_invalid' });
+          const replacement = await tvApi.requestPairing(session.deviceIdentifier);
+          assert.notEqual(replacement.deviceId, credential.deviceId);
+          assert.equal((await tvApi.getPairingStatus(replacement)).status, 'PENDING');
+          assert.equal(await prisma.displayTelemetry.findUnique({ where: { deviceId: replacement.deviceId } }), null);
         });
       } finally {
         await system.close();

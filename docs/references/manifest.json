@@ -79,7 +79,7 @@
     },
     {
       "file": "docs/references/api/DisplayAdminController.md",
-      "sha256": "0d65a3d6b957150e9c7935b65f430281daca7e7591127c0fe8c27efbc193ac06"
+      "sha256": "4859baf0a8990c0ccbba8e32938a588be18c490cd3ce64014423860db071161e"
     },
     {
       "file": "docs/references/api/DisplayContentController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "5b4ddbfb64b6e5fc284b910573cd66a297f423232a1648e67d7bad7b677ff174"
+      "sha256": "88a2d1cb0f3dcb9014b2b6537b12290fb9a3d36f7dd54ceaa34a5799b0b3938f"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -267,7 +267,7 @@
     },
     {
       "file": "docs/references/api/display-admin.openapi.json",
-      "sha256": "5fb9a80d8e40d666a9822936ab7f6ee705fcef5b1705cb2a41ebfe4dc8c9c7bd"
+      "sha256": "560c47f1755be66bd906943532757f3608e2579bf8c170ce5818f99926256587"
     },
     {
       "file": "docs/references/api/display-device.openapi.json",
@@ -279,7 +279,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "9af39710880a6ac9796aa9f4f00bf3bac8786bf0c0621b6dffb1c9d2daa714c5"
+      "sha256": "75af29216b98227292da7655fbbd6d9d96cec76c75d6b4ef4f9bfd7605c4d158"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -291,7 +291,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "580abe0a1b70020313f8f4dbfb6f3842c083a6c5595f55ab0b9e063974a9184d"
+      "sha256": "4a7911f9b5181fc1af007eb3cc60017da0f6f96de2ff88130b3d9a186e284ee4"
     },
     {
       "file": "docs/references/components/README.md",

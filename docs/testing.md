@@ -107,6 +107,8 @@ A consulta de clima usa um segundo servidor HTTP de loopback para simular o prov
 
 O diagnóstico administrativo percorre o heartbeat pelo cliente da TV, a persistência do snapshot e as consultas reais do cliente Web. Verifica `displays:consultar`, IDs físicos e lógicos, estados sem observação e após desvínculo, limites de armazenamento, precisão dos bytes e ausência de segredos nas duas respostas. [Contrato](api/display-admin.md) · [Evidência](validation/2026-11-16-display-admin.md)
 
+Os testes de cadastro, configuração e pareamento também validam as respostas administrativas contra o OpenAPI. A exclusão usa um trigger sintético no PostgreSQL descartável para falhar ao apagar o cadastro e verificar rollback dos registros dependentes. A repetição pelo cliente HTTP da Web verifica contagens, preservação do catálogo e revogação da credencial da TV. [Evidência](validation/2026-11-16-display-admin-writes.md)
+
 ## Releases do PDT Display
 
 O ensaio usa controllers, permissões, Prisma, Multer e armazenamento reais com banco migrado e diretório temporário próprios. Oito cenários exercitam os canais, rascunhos, publicação, arquivos, cache e exclusão. Uma restrição PostgreSQL instalada pela conexão administradora induz falha após mover o arquivo. O teste confere rollback do destaque e remoção da APK final. Os cenários também observam arquivos temporários após rejeições do DTO e deixam o diretório descartável a cargo da fixture.

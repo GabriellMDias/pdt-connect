@@ -2,7 +2,7 @@
 
 O Display lógico guarda nome, configuração e programação. `DisplayDevice` representa a instalação física da TV, identificada por UUID persistente. Desvincular uma TV preserva o cadastro lógico e suas playlists. [Tabelas e significado dos campos](../references/database/display.md)
 
-As três operações de pareamento e heartbeat do dispositivo abaixo fazem parte do [OpenAPI parcial do Display](../references/api/display-device.openapi.json), que também cobre a [consulta de configuração](display-configuration.md). Deriva dos DTOs e decorators do [controller](../../apps/api/src/display/display.controller.ts), sem executar serviços ou conectar a um banco. As operações administrativas que completam o ciclo são descritas neste guia e exercitadas por HTTP; seus schemas completos de configuração e diagnóstico permanecem fora dessa exportação.
+O contrato do dispositivo inclui início do pareamento, consulta de status, heartbeat e leitura de configuração. O contrato administrativo inclui a busca de código, o vínculo e o desvínculo. Ambos derivam dos DTOs e decorators dos controllers e são verificados por HTTP. [OpenAPI do dispositivo](../references/api/display-device.openapi.json) · [Administração do Display](display-admin.md) · [Configuração](display-configuration.md)
 
 ## Operações do ciclo
 

@@ -9,6 +9,7 @@ const { fixtureEnvironment } = require('./support/authenticated-application.cjs'
 const { createDisplayApplication } = require('./support/display-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
 const { displayDeviceOpenApi } = require('../scripts/display-device-openapi.cjs');
+const { displayAdminOpenApi } = require('../scripts/display-admin-openapi.cjs');
 
 test('Display configuration remains scoped, revisioned and compatible with the real TV client', { timeout: 180000 }, async (t) => {
   const fixture = await createPostgresFixture();
@@ -27,6 +28,7 @@ test('Display configuration remains scoped, revisioned and compatible with the r
         });
         const http = request(system.app.getHttpServer());
         const validate = responseContract(await displayDeviceOpenApi());
+        const validateAdmin = responseContract(await displayAdminOpenApi());
         const tokens = {};
         for (const role of ['editor', 'linker', 'denied']) {
           const response = await http.post('/api/auth/login').send({ email: users[role].email, password: system.password }).expect(201);
@@ -35,7 +37,10 @@ test('Display configuration remains scoped, revisioned and compatible with the r
         const admin = async (method, path, body, status = 200, token = tokens.editor) => {
           let operation = http[method](`/api/displays${path}`).auth(token, { type: 'bearer' });
           if (body !== undefined) operation = operation.send(body);
-          return (await operation.expect(status)).body;
+          const response = await operation.expect(status);
+          const route = `/api/displays${path.replace(/^\/[0-9a-f-]{36}(?=\/|$)/, '/{id}')}`;
+          validateAdmin(method, route, response);
+          return response.body;
         };
         const linked = async (name) => {
           const display = await admin('post', '', { name }, 201);
@@ -164,6 +169,7 @@ test('Display configuration remains scoped, revisioned and compatible with the r
             await Promise.allSettled([pending]);
           }
           assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+          for (const response of responses) validateAdmin('patch', '/api/displays/{id}', response);
           assert.equal(responses.find((response) => response.status === 409).body.code, 'display_configuration_changed');
           const winner = responses.findIndex((response) => response.status === 200);
           const body = await consume(credential);

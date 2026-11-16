@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **115 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **121 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -14,7 +14,7 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 
 [Contrato OpenAPI do dispositivo Display](display-device.openapi.json) — oito operações de pareamento, heartbeat, configuração, conteúdo e clima. Respostas JSON, arquivos e autorização verificados com clientes reais e infraestrutura descartável.
 
-[Contrato OpenAPI de diagnóstico administrativo do Display](display-admin.openapi.json) — listagem e detalhe com autorização de operador e telemetria verificada do heartbeat à Web.
+[Contrato OpenAPI da administração do Display](display-admin.openapi.json) — cadastro, configuração, pareamento, exclusão e diagnóstico com permissões de operador.
 
 [Contrato OpenAPI de releases do PDT Display](display-release.openapi.json) — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.
 

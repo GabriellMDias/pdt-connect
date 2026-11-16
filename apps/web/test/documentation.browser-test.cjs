@@ -123,11 +123,16 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 9);
   const detailId = 'operacao-get/api/displays/{id}';
   await page.goto(base + '/docs/references/api/display-admin.openapi.json#' + encodeURIComponent(detailId));
-  await heading('Diagnóstico administrativo do Display');
+  await heading('Administração do Display');
   const detail = await page.waitForSelector('[id="' + detailId + '"][open]');
   assert.match(await detail.evaluate(element => element.textContent), /displays:consultar/);
   assert.match(await detail.evaluate(element => element.textContent), /storageFreePercentage/);
-  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 2);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 8);
+  const deleteId = 'operacao-delete/api/displays/{id}';
+  await page.goto(base + '/docs/references/api/display-admin.openapi.json#' + encodeURIComponent(deleteId));
+  const deletion = await page.waitForSelector('[id="' + deleteId + '"][open]');
+  assert.match(await deletion.evaluate(element => element.textContent), /displays:editar/);
+  assert.match(await deletion.evaluate(element => element.textContent), /removedDevices/);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
 });
@@ -290,7 +295,7 @@ test('the explicit documentation mode serves only catalogued references and prev
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
   assert.equal(index.filter(entry => entry.kind === 'openapi').length, 7);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 55);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 61);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

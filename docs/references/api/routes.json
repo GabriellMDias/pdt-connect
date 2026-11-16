@@ -5586,18 +5586,18 @@
           "path": "/api/displays",
           "handler": "listDisplays",
           "summary": "Listar Displays com resumo de conexão e diagnóstico",
-          "line": 46,
+          "line": 61,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Get()",
             "@ApiOperation({ summary: \"Listar Displays com resumo de conexão e diagnóstico\", description: \"Requer displays:consultar.\" })",
-            "@ApiExtraModels(DisplayConfigurationStoreEntity)",
             "@ApiOkResponse({ schema: displayAdminListSchema })",
-            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
-            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@Permissions(\"displays:consultar\")"
           ],
           "parameters": [],
@@ -5607,14 +5607,20 @@
           "method": "POST",
           "path": "/api/displays",
           "handler": "createDisplay",
-          "summary": "",
-          "line": 57,
+          "summary": "Criar um cadastro lógico de Display",
+          "line": 69,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Post()",
+            "@ApiOperation({ summary: \"Criar um cadastro lógico de Display\", description: \"Requer displays:editar.\" })",
+            "@ApiCreatedResponse({ schema: displayAdminDetailSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
             "@Permissions(\"displays:editar\")"
           ],
           "parameters": [
@@ -5627,20 +5633,20 @@
           "path": "/api/displays/:id",
           "handler": "getDisplay",
           "summary": "Consultar a configuração e o diagnóstico de um Display",
-          "line": 63,
+          "line": 78,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Get(\":id\")",
             "@ApiOperation({ summary: \"Consultar a configuração e o diagnóstico de um Display\", description: \"Requer displays:consultar.\" })",
-            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
-            "@ApiParam({ name: \"id\", type: String, format: \"uuid\", description: \"ID lógico do cadastro Display.\" })",
+            "@ApiParam(displayIdParameter)",
             "@ApiOkResponse({ schema: displayAdminDetailSchema })",
             "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
-            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
-            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
             "@Permissions(\"displays:consultar\")"
           ],
@@ -5653,14 +5659,23 @@
           "method": "PATCH",
           "path": "/api/displays/:id",
           "handler": "updateDisplay",
-          "summary": "",
-          "line": 77,
+          "summary": "Editar a configuração do Display usando sua revisão atual",
+          "line": 89,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Patch(\":id\")",
+            "@ApiOperation({ summary: \"Editar a configuração do Display usando sua revisão atual\", description: \"Requer displays:editar.\" })",
+            "@ApiParam(displayIdParameter)",
+            "@ApiOkResponse({ schema: displayAdminDetailSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity, description: \"A revisão da configuração mudou.\" })",
             "@Permissions(\"displays:editar\")"
           ],
           "parameters": [
@@ -5673,14 +5688,23 @@
           "method": "POST",
           "path": "/api/displays/:id/unlink",
           "handler": "unlinkDisplay",
-          "summary": "",
-          "line": 86,
+          "summary": "Desvincular a TV e revogar sua credencial",
+          "line": 104,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Post(\":id/unlink\")",
+            "@ApiOperation({ summary: \"Desvincular a TV e revogar sua credencial\", description: \"Requer displays:editar.\" })",
+            "@ApiParam(displayIdParameter)",
+            "@ApiOkResponse({ schema: displayAdminDetailSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity, description: \"Vínculo ausente ou versão da credencial obsoleta.\" })",
             "@HttpCode(200)",
             "@Permissions(\"displays:editar\")"
           ],
@@ -5695,14 +5719,24 @@
           "method": "POST",
           "path": "/api/displays/:id/link",
           "handler": "linkDisplay",
-          "summary": "",
-          "line": 101,
+          "summary": "Vincular uma TV pendente pelo código de pareamento",
+          "line": 125,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Post(\":id/link\")",
+            "@ApiOperation({ summary: \"Vincular uma TV pendente pelo código de pareamento\", description: \"Requer displays:vincular.\" })",
+            "@ApiParam(displayIdParameter)",
+            "@ApiOkResponse({ schema: displayAdminListItemSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiGoneResponse({ type: DisplayPairingErrorEntity, description: \"Código de pareamento expirado.\" })",
             "@HttpCode(200)",
             "@Permissions(\"displays:vincular\")"
           ],
@@ -5717,14 +5751,23 @@
           "method": "DELETE",
           "path": "/api/displays/:id",
           "handler": "deleteDisplay",
-          "summary": "",
-          "line": 116,
+          "summary": "Excluir Display e remover seus vínculos e telemetria",
+          "line": 147,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Delete(\":id\")",
+            "@ApiOperation({ summary: \"Excluir Display e remover seus vínculos e telemetria\", description: \"Requer displays:editar. Retorna as contagens removidas.\" })",
+            "@ApiParam(displayIdParameter)",
+            "@ApiOkResponse({ schema: displayAdminDeletionSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@HttpCode(200)",
             "@Permissions(\"displays:editar\")"
           ],
@@ -5737,14 +5780,23 @@
           "method": "POST",
           "path": "/api/displays/pairing/lookup",
           "handler": "lookupPairing",
-          "summary": "",
-          "line": 123,
+          "summary": "Localizar a TV pendente por código de pareamento",
+          "line": 160,
           "policy": [
             "@ApiTags(\"display-admin\")",
             "@ApiBearerAuth()",
+            "@ApiExtraModels(DisplayConfigurationEntity, DisplayConfigurationStoreEntity)",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays\")",
             "@Post(\"pairing/lookup\")",
+            "@ApiOperation({ summary: \"Localizar a TV pendente por código de pareamento\", description: \"Requer displays:vincular.\" })",
+            "@ApiOkResponse({ schema: displayAdminPairingLookupSchema })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiGoneResponse({ type: DisplayPairingErrorEntity, description: \"Código de pareamento expirado.\" })",
             "@HttpCode(200)",
             "@Permissions(\"displays:vincular\")"
           ],
@@ -15543,7 +15595,7 @@
             "@IsString()",
             "@MinLength(1)",
             "@MaxLength(120)",
-            "@ApiProperty({ example: \"TV Açougue 01\" })"
+            "@ApiProperty({ example: \"TV Açougue 01\", minLength: 1, maxLength: 120 })"
           ]
         }
       ]
@@ -15867,7 +15919,7 @@
             "@IsString()",
             "@Length(6, 6)",
             "@Matches(/^[A-HJ-NP-Z2-9]{6}$/, {\n    message: \"O codigo de vinculacao deve possuir seis caracteres validos.\",\n  })",
-            "@ApiProperty({ example: \"ABC-234\" })"
+            "@ApiProperty({\n    example: \"ABC-234\",\n    description: \"Seis caracteres após remover espaços e hífens e converter para maiúsculas.\",\n  })"
           ]
         }
       ]
@@ -15955,7 +16007,7 @@
             "@Type(() => Number)",
             "@IsInt()",
             "@Min(1)",
-            "@ApiProperty({ example: 1, minimum: 1 })"
+            "@ApiProperty({ type: \"integer\", example: 1, minimum: 1 })"
           ]
         }
       ]
@@ -15974,7 +16026,7 @@
             "@IsString()",
             "@MinLength(1)",
             "@MaxLength(120)",
-            "@ApiProperty({ example: \"TV Padaria\" })"
+            "@ApiProperty({ example: \"TV Padaria\", minLength: 1, maxLength: 120 })"
           ]
         },
         {
@@ -15986,7 +16038,7 @@
             "@IsOptional()",
             "@IsInt()",
             "@Min(1)",
-            "@ApiPropertyOptional({ example: 1, nullable: true })"
+            "@ApiPropertyOptional({ type: \"integer\", example: 1, nullable: true, minimum: 1 })"
           ]
         },
         {
@@ -15999,7 +16051,7 @@
             "@IsString()",
             "@Matches(/^[A-Z]{2}$/)",
             "@IsIn(BRAZIL_STATE_CODES)",
-            "@ApiPropertyOptional({ example: \"SP\", nullable: true })"
+            "@ApiPropertyOptional({ type: String, example: \"SP\", nullable: true })"
           ]
         },
         {
@@ -16012,7 +16064,7 @@
             "@IsInt()",
             "@Min(1_000_000)",
             "@Max(9_999_999)",
-            "@ApiPropertyOptional({ example: 3550308, nullable: true })"
+            "@ApiPropertyOptional({ type: \"integer\", example: 3550308, nullable: true, minimum: 1_000_000, maximum: 9_999_999 })"
           ]
         },
         {
@@ -16025,7 +16077,7 @@
             "@IsString()",
             "@MinLength(1)",
             "@MaxLength(120)",
-            "@ApiPropertyOptional({ example: \"São Paulo\", nullable: true })"
+            "@ApiPropertyOptional({ type: String, example: \"São Paulo\", nullable: true, maxLength: 120 })"
           ]
         },
         {
@@ -16036,7 +16088,7 @@
             "@Type(() => Number)",
             "@IsInt()",
             "@Min(1)",
-            "@ApiProperty({ example: 15, minimum: 1 })"
+            "@ApiProperty({ type: \"integer\", example: 15, minimum: 1 })"
           ]
         },
         {
@@ -16047,7 +16099,7 @@
             "@Type(() => Number)",
             "@IsInt()",
             "@Min(1)",
-            "@ApiProperty({ example: 10, minimum: 1 })"
+            "@ApiProperty({ type: \"integer\", example: 10, minimum: 1 })"
           ]
         },
         {
@@ -16068,7 +16120,7 @@
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(280)",
-            "@ApiPropertyOptional({ nullable: true, maxLength: 280 })"
+            "@ApiPropertyOptional({ type: String, nullable: true, maxLength: 280 })"
           ]
         },
         {
@@ -16115,7 +16167,7 @@
             "@Type(() => Number)",
             "@IsInt()",
             "@Min(1)",
-            "@ApiProperty({ example: 1, minimum: 1 })"
+            "@ApiProperty({ type: \"integer\", example: 1, minimum: 1 })"
           ]
         }
       ]

@@ -94,10 +94,33 @@ const displayFields = {
   },
 };
 
+export const displayAdminListItemSchema = object({ ...displayFields, diagnostics: object(summaryFields) });
+
 export const displayAdminListSchema: InlineSchema = {
   type: "array",
-  items: object({ ...displayFields, diagnostics: object(summaryFields) }),
+  items: displayAdminListItemSchema,
 };
+
+export const displayAdminPairingLookupSchema = object({
+  deviceId: uuid,
+  deviceIdentifier: uuid,
+  deviceIdentifierMasked: text,
+  status: enumeration(["PENDING"]),
+  createdAt: date,
+  expiresAt: date,
+});
+
+const removedCount = { ...integer, minimum: 0 };
+export const displayAdminDeletionSchema = object({
+  id: uuid,
+  name: text,
+  deleted: { ...bool, enum: [true] },
+  removed: object({
+    removedDevices: removedCount,
+    playlistAssignments: removedCount,
+    productListingAssignments: removedCount,
+  }),
+});
 
 export const displayAdminDetailSchema = object({
   ...displayFields,

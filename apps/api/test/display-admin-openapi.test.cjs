@@ -5,28 +5,48 @@ const addFormats = require('ajv-formats');
 const { displayAdminOpenApi } = require('../scripts/display-admin-openapi.cjs');
 const { withoutConnections } = require('./support/openapi-contract.cjs');
 
-test('Display administration exports only the two read operations with no database or socket', async () => {
+test('Display administration exports all eight operations with no database or socket', async () => {
   const [first, second] = await withoutConnections(async () => [await displayAdminOpenApi(), await displayAdminOpenApi()]);
   assert.deepEqual(first, second);
-  assert.deepEqual(Object.keys(first.paths), ['/api/displays', '/api/displays/{id}']);
+  const expected = {
+    '/api/displays': { get: ['consultar', 200], post: ['editar', 201, 400] },
+    '/api/displays/{id}': { get: ['consultar', 200, 400, 404], patch: ['editar', 200, 400, 404, 409], delete: ['editar', 200, 400, 404, 500] },
+    '/api/displays/{id}/unlink': { post: ['editar', 200, 400, 404, 409] },
+    '/api/displays/{id}/link': { post: ['vincular', 200, 400, 404, 409, 410] },
+    '/api/displays/pairing/lookup': { post: ['vincular', 200, 400, 404, 409, 410] },
+  };
+  assert.deepEqual(Object.keys(first.paths).sort(), Object.keys(expected).sort());
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
-  for (const path of Object.values(first.paths)) {
-    assert.deepEqual(Object.keys(path), ['get']);
-    assert.deepEqual(path.get.security, [{ bearer: [] }]);
-    assert.match(path.get.description, /displays:consultar/);
-    for (const response of Object.values(path.get.responses)) {
-      ajv.compile({ ...response.content['application/json'].schema, components: first.components });
+  const compile = schema => ajv.compile({ ...schema, components: first.components });
+  for (const [route, methods] of Object.entries(expected)) {
+    assert.deepEqual(Object.keys(first.paths[route]).sort(), Object.keys(methods).sort());
+    for (const [method, [permission, ...statuses]] of Object.entries(methods)) {
+      const operation = first.paths[route][method];
+      assert.deepEqual(operation.security, [{ bearer: [] }]);
+      assert.match(operation.description, new RegExp(`displays:${permission}\\b`));
+      assert.deepEqual(Object.keys(operation.responses), [...statuses, 401, 403].sort().map(String));
+      if (route.includes('{id}')) {
+        const id = operation.parameters.find(param => param.name === 'id');
+        assert.equal(id.required, true);
+        assert.equal(id.schema.format, 'uuid');
+      }
+      for (const response of Object.values(operation.responses)) compile(response.content['application/json'].schema);
+      if (['post', 'patch'].includes(method)) compile(operation.requestBody.content['application/json'].schema);
     }
   }
-  const listing = first.paths['/api/displays'].get;
-  assert.deepEqual(Object.keys(listing.responses), ['200', '401', '403']);
   const detail = first.paths['/api/displays/{id}'].get;
-  assert.deepEqual(Object.keys(detail.responses), ['200', '400', '401', '403', '404']);
-  assert.equal(detail.parameters.find(param => param.name === 'id').schema.format, 'uuid');
   const detailSchema = detail.responses['200'].content['application/json'].schema;
   const storage = detailSchema.properties.diagnostics.properties.storage;
   assert.equal(storage.properties.totalBytes.type, 'string');
   assert.equal(storage.properties.totalBytes.nullable, true);
   assert.equal(detailSchema.properties.device.additionalProperties, false);
+  const { LinkDisplayDto, LookupDisplayPairingDto, UpdateDisplayConfigurationDto } = first.components.schemas;
+  assert.deepEqual(LinkDisplayDto, LookupDisplayPairingDto);
+  assert.deepEqual(LinkDisplayDto.required, ['code']);
+  assert.deepEqual(UpdateDisplayConfigurationDto.required.sort(), ['expectedConfigurationRevision', 'listTransitionSeconds', 'name',
+    'promoTransitionSeconds', 'promotionalOnly', 'showLogo', 'showNews', 'theme', 'verticalLayout']);
+  assert.equal(UpdateDisplayConfigurationDto.properties.storeId.type, 'integer');
+  assert.equal(UpdateDisplayConfigurationDto.properties.storeId.nullable, true);
+  assert.equal(UpdateDisplayConfigurationDto.properties.expectedConfigurationRevision.type, 'integer');
 });

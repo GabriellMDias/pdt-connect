@@ -39,7 +39,7 @@ Uma edição aceita incrementa `configurationRevision` e `contentRevision` uma v
 | Tela inexistente | `404`, `display_not_found` |
 | Revisão obsoleta ou perdida na disputa | `409`, `display_configuration_changed` |
 
-O PATCH retorna os detalhes administrativos, incluindo diagnósticos. O ensaio HTTP verifica seus efeitos usando a leitura da TV como consumidor final. A forma do detalhe está documentada na consulta administrativa. [Contrato de diagnóstico](display-admin.md)
+O PATCH retorna os detalhes administrativos, incluindo diagnósticos. O ensaio HTTP valida a resposta com o schema do PATCH e verifica os efeitos usando a leitura da TV como consumidor final. [Administração do Display](display-admin.md)
 
 ## Consumo e compatibilidade da TV
 

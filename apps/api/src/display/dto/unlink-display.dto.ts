@@ -6,6 +6,6 @@ export class UnlinkDisplayDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @ApiProperty({ example: 1, minimum: 1 })
+  @ApiProperty({ type: "integer", example: 1, minimum: 1 })
   expectedCredentialVersion: number;
 }

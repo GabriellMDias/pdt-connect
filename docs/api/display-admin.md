@@ -1,13 +1,36 @@
-# Diagnóstico administrativo do PDT Display
+# Administração do PDT Display
 
-A Web consulta o cadastro lógico de cada tela e a última telemetria da TV vinculada. As duas leituras exigem JWT de operador e acesso `displays:consultar`. O acesso tem alcance global e a loja serve para exibição. A listagem ignora filtros de loja na URL. [OpenAPI administrativo](../references/api/display-admin.openapi.json) · [Cliente Web](../../apps/web/src/pages/configuracoes/displays/api.ts)
+O contrato cobre as oito operações do controller administrativo. Cada operação exige JWT de operador e a permissão indicada abaixo. As permissões de Display têm alcance global. A loja é parte da configuração e a listagem ignora filtros de loja na URL. [OpenAPI administrativo](../references/api/display-admin.openapi.json) · [Controller](../../apps/api/src/display/display-admin.controller.ts) · [Cliente Web](../../apps/web/src/pages/configuracoes/displays/api.ts)
+
+## Consultas
+
+As duas leituras exigem `displays:consultar`.
 
 | Rota | Resposta `200` |
 | --- | --- |
 | `GET /api/displays` | Lista em ordem decrescente de `createdAt`, com resumo de conexão, versão do aplicativo e armazenamento. Sem cadastros, retorna `[]`. |
 | `GET /api/displays/:id` | Configuração, revisões e diagnóstico detalhado. Use o UUID do cadastro lógico da tela. |
 
-Credencial de TV ou JWT ausente ou inválido recebe `401`. O operador sem permissão de consulta recebe `403`, inclusive quando tem permissão de editar ou vincular. A leitura de detalhe responde `400` para UUID malformado e `404 display_not_found` para um UUID válido sem cadastro lógico correspondente, inclusive quando é o ID do dispositivo físico. [Controller](../../apps/api/src/display/display-admin.controller.ts) · [Pareamento](display-pairing.md)
+Credencial de TV ou JWT ausente ou inválido recebe `401`. O operador sem permissão de consulta recebe `403`, inclusive quando tem permissão de editar ou vincular. A leitura de detalhe responde `400` para UUID malformado e `404 display_not_found` para um UUID válido sem cadastro lógico correspondente, inclusive quando é o ID do dispositivo físico.
+
+## Cadastro e vínculo
+
+| Rota | Permissão | Sucesso |
+| --- | --- | --- |
+| `POST /api/displays` | `displays:editar` | `201` com o detalhe do cadastro iniciado com os valores padrão. |
+| `PATCH /api/displays/:id` | `displays:editar` | `200` com o detalhe após aplicar a configuração e avançar as revisões. |
+| `POST /api/displays/pairing/lookup` | `displays:vincular` | `200` com o ID físico, o identificador completo e mascarado, estado `PENDING` e datas de criação e expiração. |
+| `POST /api/displays/:id/link` | `displays:vincular` | `200` com o resumo usado na listagem, após consumir o código. |
+| `POST /api/displays/:id/unlink` | `displays:editar` | `200` com o detalhe do cadastro sem TV vinculada. |
+| `DELETE /api/displays/:id` | `displays:editar` | `200` com `id`, `name`, `deleted: true` e as contagens em `removed`. |
+
+Envie o UUID lógico nas rotas com `:id`. O PATCH usa `expectedConfigurationRevision` e o desvínculo usa `expectedCredentialVersion`. Um valor obsoleto recebe `409`. A busca e o vínculo usam o código normalizado, com `410` se expirado. A credencial da TV é entregue à própria instalação pelo ciclo de pareamento. [Configuração](display-configuration.md) · [Pareamento](display-pairing.md)
+
+### Exclusão
+
+A transação remove o cadastro, o dispositivo ainda vinculado, a telemetria desse dispositivo e as associações do cadastro a playlists e listas de produtos. O retorno conta `removedDevices`, `playlistAssignments` e `productListingAssignments`. As playlists, mídias, listas de produtos e loja permanecem disponíveis. Após a exclusão, o mesmo UUID da instalação pode solicitar novo pareamento e recebe um novo `deviceId`. Uma nova exclusão do UUID lógico recebe `404 display_not_found`.
+
+Use o desvínculo quando a troca de TV deve preservar o cadastro e sua programação. O ensaio de exclusão induz falha no último DELETE, verifica o rollback dos registros dependentes e repete a operação pelo cliente Web. [Serviço](../../apps/api/src/display/display.service.ts) · [Evidência](../validation/2026-11-16-display-admin-writes.md)
 
 ## Identidade e conexão
 
@@ -29,4 +52,4 @@ O diagnóstico é a última fotografia recebida no heartbeat. Consultar a listag
 | `clock` | `significantDifference` indica desvio absoluto a partir de cinco minutos. |
 | `weather`, `application.updater` | Exibem o estado reportado no heartbeat e os últimos dados recebidos. |
 
-O ensaio local cobre o heartbeat pelo cliente real da TV, a persistência em PostgreSQL descartável e a leitura pelos métodos `displaysApi.list()` e `displaysApi.get()`. A tela renderizada e os sinais de uma TV física têm suas verificações próprias. Para editar o cadastro ou consultar a configuração a partir da TV, siga os contratos de configuração. [Evidência](../validation/2026-11-16-display-admin.md) · [Configuração](display-configuration.md)
+O ensaio local cobre o heartbeat pelo cliente real da TV, a persistência em PostgreSQL descartável e a leitura pelos métodos `displaysApi.list()` e `displaysApi.get()`. A tela renderizada e os sinais de uma TV física têm suas verificações próprias. [Evidência](../validation/2026-11-16-display-admin.md)

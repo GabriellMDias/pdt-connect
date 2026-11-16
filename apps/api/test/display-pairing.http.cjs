@@ -9,6 +9,7 @@ const { fixtureEnvironment } = require('./support/authenticated-application.cjs'
 const { createDisplayApplication } = require('./support/display-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
 const { displayDeviceOpenApi } = require('../scripts/display-device-openapi.cjs');
+const { displayAdminOpenApi } = require('../scripts/display-admin-openapi.cjs');
 
 test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQL', { timeout: 180000 }, async (t) => {
   const fixture = await createPostgresFixture();
@@ -28,6 +29,8 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
         const http = request(system.app.getHttpServer());
         const specification = await displayDeviceOpenApi();
         const validate = responseContract(specification);
+        const adminSpecification = await displayAdminOpenApi();
+        const validateAdmin = responseContract(adminSpecification);
         const operatorTokens = {};
         const secretValues = new Set();
         for (const role of ['editor', 'linker', 'denied']) {
@@ -42,6 +45,8 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
           const response = await operation.expect(status);
           const canonicalPath = '/api/displays'+path.split('?')[0];
           if (specification.paths[canonicalPath]?.[method]) validate(method, canonicalPath, response);
+          const adminPath = canonicalPath.replace(/^\/api\/displays\/[0-9a-f-]{36}(?=\/|$)/, '/api/displays/{id}');
+          if (adminSpecification.paths[adminPath]?.[method]) validateAdmin(method, adminPath, response);
           return response.body;
         };
         const initiate = async (identifier = randomUUID()) => {
@@ -85,6 +90,9 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
           assert.equal((await poll(renewed)).status, 'EXPIRED');
           const expired = await checked('post', '/pairing/lookup', 410, { code: renewed.pairingCode }, { token: operatorTokens.linker });
           assert.equal(expired.code, 'display_pairing_code_expired');
+          const display = await logical('Synthetic expired pairing');
+          assert.equal((await link(display, renewed, 410)).code, 'display_pairing_code_expired');
+          assert.equal((await state(renewed)).displayId, null);
         });
 
         await t.test('separates operator permissions from the TV credential and consumes the code once', async () => {
@@ -220,6 +228,7 @@ test('Display pairing, credential delivery and unlink on real HTTP and PostgreSQ
             await Promise.allSettled([pending]);
           }
           assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+          for (const response of responses) validateAdmin('post', '/api/displays/{id}/link', response);
           assert.equal(responses.find((response) => response.status === 409).body.code, 'display_pairing_already_claimed');
           const linked = await state(session);
           assert.equal(linked.displayId, responses.find((response) => response.status === 200).body.id);

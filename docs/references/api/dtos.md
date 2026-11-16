@@ -4528,7 +4528,7 @@ class CreateDisplayDto  {
 @IsString()
 @MinLength(1)
 @MaxLength(120)
-@ApiProperty({ example: "TV Açougue 01" })
+@ApiProperty({ example: "TV Açougue 01", minLength: 1, maxLength: 120 })
 name: string;
 }
 ```
@@ -4794,7 +4794,10 @@ class LookupDisplayPairingDto  {
 @Matches(/^[A-HJ-NP-Z2-9]{6}$/, {
     message: "O codigo de vinculacao deve possuir seis caracteres validos.",
   })
-@ApiProperty({ example: "ABC-234" })
+@ApiProperty({
+    example: "ABC-234",
+    description: "Seis caracteres após remover espaços e hífens e converter para maiúsculas.",
+  })
 code: string;
 }
 ```
@@ -4862,7 +4865,7 @@ class UnlinkDisplayDto  {
 @Type(() => Number)
 @IsInt()
 @Min(1)
-@ApiProperty({ example: 1, minimum: 1 })
+@ApiProperty({ type: "integer", example: 1, minimum: 1 })
 expectedCredentialVersion: number;
 }
 ```
@@ -4877,13 +4880,13 @@ class UpdateDisplayConfigurationDto  {
 @IsString()
 @MinLength(1)
 @MaxLength(120)
-@ApiProperty({ example: "TV Padaria" })
+@ApiProperty({ example: "TV Padaria", minLength: 1, maxLength: 120 })
 name: string;
 @Type(() => Number)
 @IsOptional()
 @IsInt()
 @Min(1)
-@ApiPropertyOptional({ example: 1, nullable: true })
+@ApiPropertyOptional({ type: "integer", example: 1, nullable: true, minimum: 1 })
 storeId?: number | null;
 @Transform(({ value }) =>
     typeof value === "string" ? value.trim().toUpperCase() : value,
@@ -4892,31 +4895,31 @@ storeId?: number | null;
 @IsString()
 @Matches(/^[A-Z]{2}$/)
 @IsIn(BRAZIL_STATE_CODES)
-@ApiPropertyOptional({ example: "SP", nullable: true })
+@ApiPropertyOptional({ type: String, example: "SP", nullable: true })
 locationState?: string | null;
 @Type(() => Number)
 @IsOptional()
 @IsInt()
 @Min(1_000_000)
 @Max(9_999_999)
-@ApiPropertyOptional({ example: 3550308, nullable: true })
+@ApiPropertyOptional({ type: "integer", example: 3550308, nullable: true, minimum: 1_000_000, maximum: 9_999_999 })
 locationCityCode?: number | null;
 @Transform(trimNullable)
 @IsOptional()
 @IsString()
 @MinLength(1)
 @MaxLength(120)
-@ApiPropertyOptional({ example: "São Paulo", nullable: true })
+@ApiPropertyOptional({ type: String, example: "São Paulo", nullable: true, maxLength: 120 })
 locationCityName?: string | null;
 @Type(() => Number)
 @IsInt()
 @Min(1)
-@ApiProperty({ example: 15, minimum: 1 })
+@ApiProperty({ type: "integer", example: 15, minimum: 1 })
 listTransitionSeconds: number;
 @Type(() => Number)
 @IsInt()
 @Min(1)
-@ApiProperty({ example: 10, minimum: 1 })
+@ApiProperty({ type: "integer", example: 10, minimum: 1 })
 promoTransitionSeconds: number;
 @IsEnum(DisplayTheme)
 @ApiProperty({ enum: DisplayTheme, example: DisplayTheme.DEFAULT })
@@ -4925,7 +4928,7 @@ theme: DisplayTheme;
 @IsOptional()
 @IsString()
 @MaxLength(280)
-@ApiPropertyOptional({ nullable: true, maxLength: 280 })
+@ApiPropertyOptional({ type: String, nullable: true, maxLength: 280 })
 footerText?: string | null;
 @IsBoolean()
 @ApiProperty({ example: false })
@@ -4942,7 +4945,7 @@ showNews: boolean;
 @Type(() => Number)
 @IsInt()
 @Min(1)
-@ApiProperty({ example: 1, minimum: 1 })
+@ApiProperty({ type: "integer", example: 1, minimum: 1 })
 expectedConfigurationRevision: number;
 }
 ```

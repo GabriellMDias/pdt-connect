@@ -20,9 +20,9 @@ O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco o
 
 O OpenAPI parcial cobre oito operações do dispositivo. Os testes usam cliente, serviços e PostgreSQL reais e conferem permissões, concorrência, revogação e ativação do cache. A consulta de clima cobre localização da TV, contingência e tradução de falhas do provedor. [OpenAPI](../references/api/display-device.openapi.json) · [Pareamento](display-pairing.md) · [Configuração](display-configuration.md) · [Conteúdo](display-content.md) · [Clima](display-weather.md)
 
-## Diagnóstico administrativo do Display
+## Contrato verificável da administração do Display
 
-As leituras de listagem e detalhe têm um OpenAPI próprio. Os testes exercitam JWT de operador, permissão de consulta e a projeção da telemetria recebida da TV no cliente HTTP Web. [Contrato](display-admin.md) · [OpenAPI](../references/api/display-admin.openapi.json)
+As oito operações cobrem listagem, diagnóstico, cadastro, configuração, pareamento e exclusão. Os testes verificam permissões de operador, concorrência, projeção da telemetria e rollback de exclusão. [Contrato](display-admin.md) · [OpenAPI](../references/api/display-admin.openapi.json)
 
 ## Contrato verificável do cadastro de centros de custo
 
@@ -59,7 +59,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Cadastro e tipos de rateio de centros de custo | [CRUD](cost-centers.md), [rateio e sincronização ERP](cost-center-types.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
-| Lista de Displays e diagnóstico administrativo | [Diagnóstico administrativo](display-admin.md) |
+| Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |
 | Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |
 | Localização, observação e contingência do clima da TV | [Clima no PDT Display](display-weather.md) |
 | Publicação e atualização da TV | [Contrato HTTP](display-releases.md), [operação de releases](../operations/display-releases.md) |
