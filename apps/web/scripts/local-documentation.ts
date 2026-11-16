@@ -1,10 +1,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join, posix, resolve } from 'node:path'
-import MarkdownIt from 'markdown-it'
+import MarkdownIt, { type Token } from 'markdown-it'
 import type { Plugin } from 'vite'
-import type { DocumentationEntry, DocumentationPage } from '../src/documentation/types'
-import { openApiMethods } from '../src/documentation/types'
+import { openApiOperations, searchScope } from '../src/documentation/types'
+import type { DocumentationEntry, DocumentationPage, OpenApi } from '../src/documentation/types'
+import { indexDocumentation, searchDocumentation } from './local-documentation-search'
 
 const docsRoute = '/docs'
 const dataRoute = '/docs/_data'
@@ -45,6 +46,10 @@ function groupFor(file: string) {
 
 function attachment(file: string) {
   return dataRoute + '/file?path=' + encodeURIComponent(file)
+}
+
+function inlineText(token: Token) {
+  return token.children?.map(child => child.type.endsWith('break') ? ' ' : child.content).join('') || token.content
 }
 
 function readCatalog(repository: string) {
@@ -103,22 +108,32 @@ function readCatalog(repository: string) {
 
   const pages = new Map<string, DocumentationPage>()
   const entries: DocumentationEntry[] = []
+  const searchIndex: ReturnType<typeof indexDocumentation>[] = []
   for (const [file, text] of markdown) {
     const headings: DocumentationPage['headings'] = []
+    let body: string[] = []
+    const sections: { heading?: DocumentationPage['headings'][number]; lines: string[] }[] = [{ lines: body }]
     const counts = new Map<string, number>()
     const env = { file }
     const tokens = md.parse(text, env)
-    for (let index = 0; index < tokens.length - 1; index++) {
+    for (let index = 0; index < tokens.length; index++) {
       const token = tokens[index]
+      if (token.type === 'inline' && tokens[index - 1]?.type !== 'heading_open') {
+        body.push(inlineText(token))
+      }
       if (token.type !== 'heading_open') continue
       const inline = tokens[index + 1]
       const base = slug(inline.content)
       const count = counts.get(base) ?? 0
       counts.set(base, count + 1)
       const id = base + (count ? '-' + count : '')
-      const title = inline.children?.map(child => child.content).join('') || inline.content
       token.attrSet('id', id)
-      headings.push({ id, title, level: Number(token.tag.slice(1)) })
+      const heading = { id, title: inlineText(inline), level: Number(token.tag.slice(1)) }
+      headings.push(heading)
+      if (headings.length > 1 || heading.level !== 1) {
+        body = []
+        sections.push({ heading, lines: body })
+      }
     }
     const entry: DocumentationEntry = {
       to: routes.get(file)!,
@@ -130,11 +145,15 @@ function readCatalog(repository: string) {
     if (pages.has(entry.to)) throw new Error('Rotas de documentação duplicadas em ' + entry.to)
     entries.push(entry)
     pages.set(entry.to, { entry, headings, html: md.renderer.render(tokens, md.options, env) })
+    for (const { heading, lines } of sections) {
+      searchIndex.push(indexDocumentation(entry, lines.join(' '), heading))
+    }
   }
   const references = new Map<string, string>()
   for (const [file, source] of json) {
     if (!file.endsWith('.openapi.json')) continue
-    const openApi = JSON.parse(source) as { paths: Record<string, Record<string, unknown>> }
+    const openApi = JSON.parse(source) as OpenApi
+    const operations = openApiOperations(openApi)
     const labels: Record<string, string> = {
       'data-dictionary.openapi.json': 'Dicionário de Dados',
       'mobile-device-admin.openapi.json': 'Administração Mobile',
@@ -144,13 +163,19 @@ function readCatalog(repository: string) {
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',
       title: labels[basename(file)] ?? basename(file, '.openapi.json'),
-      operations: Object.values(openApi.paths).flatMap(item => openApiMethods.filter(method => method in item)).length,
+      operations: operations.length,
     }
     entries.push(entry)
     references.set(entry.to, file)
     pages.set(entry.to, { entry, headings: [], download: attachment(file) })
+    searchIndex.push(indexDocumentation(entry, openApi.info.description ?? ''))
+    for (const { method, route, operation, id } of operations) {
+      searchIndex.push(indexDocumentation(entry, [operation.summary, operation.description].filter(Boolean).join(' '), {
+        id, title: method.toUpperCase() + ' ' + route,
+      }))
+    }
   }
-  return { entries, pages, references, json }
+  return { entries, pages, references, json, searchIndex }
 }
 
 const html = `<!doctype html>
@@ -223,6 +248,10 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
           const page = catalog.pages.get(requested)
           let value: string | undefined
           if (route === dataRoute + '/index') value = JSON.stringify(catalog.entries)
+          if (route === dataRoute + '/search') {
+            const query = url.searchParams.get('busca') ?? ''
+            value = JSON.stringify(searchDocumentation(catalog.searchIndex, query, searchScope(url.searchParams.get('escopo'))))
+          }
           if (route === dataRoute + '/page' && page) value = JSON.stringify(page)
           if (route === dataRoute + '/reference' && catalog.references.has(requested)) {
             value = catalog.json.get(catalog.references.get(requested)!)

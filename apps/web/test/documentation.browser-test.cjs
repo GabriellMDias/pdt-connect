@@ -57,17 +57,52 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   await page.waitForSelector('.docs-results a[href="/docs/database/data-dictionary"]');
   await page.waitForSelector('.docs-results a[href="/docs/references/api/data-dictionary.openapi.json"]');
 
+  const navigate = async action => {
+    await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), action()]);
+  };
+  const search = async text => {
+    const input = await page.waitForSelector('input[type="search"]');
+    await input.click({ clickCount: 3 });
+    await input.type(text);
+    await navigate(() => page.keyboard.press('Enter'));
+    await heading('Resultados da busca');
+  };
+  const filter = async name => {
+    const scopeLink = '.docs-search-scopes a[href$="escopo=' + name + '"]';
+    await navigate(() => page.click(scopeLink));
+    await page.waitForSelector(scopeLink + '[aria-current="page"]');
+  };
+
+  await search('specificStartLocal');
+  await filter('database');
+  const table = '.docs-results a[href="/docs/references/database/display#publicdisplaymediaplaylistassignment"]';
+  await page.waitForSelector(table);
+  assert.match(await page.$eval(table, element => element.closest('li').textContent), /specificStartLocal/);
+  assert.equal(await page.$$eval('.docs-results a', links => links.every(link => link.pathname.startsWith('/docs/references/database/'))), true);
+  await navigate(() => page.click(table));
+  const tableHeading = await page.waitForSelector('#publicdisplaymediaplaylistassignment');
+  assert.equal(await tableHeading.evaluate(element => element.textContent), 'public.DisplayMediaPlaylistAssignment');
+
+  await search('SimpleTable');
+  await filter('components');
+  await page.waitForSelector('.docs-results a[href="/docs/references/components/web#simpletable"]');
+  await filter('all');
+  await search('/api/displays/content/manifest');
+  await filter('api');
+  const operationId = 'operacao-get/api/displays/content/manifest';
+  const operationUrl = '/docs/' + specPath + '#' + encodeURIComponent(operationId);
+  const operation = '.docs-results a[href="' + operationUrl + '"]';
+  await page.waitForSelector(operation);
+  assert.equal(await page.$eval('.docs-results a', element => element.getAttribute('href')), operationUrl);
+  assert.match(await page.$eval(operation, element => element.textContent), /^GET /);
+
   await page.setViewport({ width: 390, height: 844 });
-  await page.goto(base + '/docs/' + specPath);
+  await navigate(() => page.click(operation));
   await heading('Dispositivo Display');
+  const manifest = await page.waitForSelector('[id="' + operationId + '"][open]');
+  assert.match(await manifest.evaluate(element => element.textContent), /Respostas/);
   await page.click('.docs-mobile-nav > summary');
   await page.waitForSelector('.docs-mobile-nav a[aria-current="page"]', { visible: true });
-  await page.waitForSelector('.docs-reference summary');
-  const manifest = await page.evaluateHandle(() => [...document.querySelectorAll('.docs-reference summary')]
-    .find(element => element.querySelector('code')?.textContent === '/api/displays/content/manifest'));
-  await manifest.asElement().click();
-  assert.equal(await manifest.evaluate(element => element.closest('details').open), true);
-  assert.match(await manifest.evaluate(element => element.closest('details').textContent), /Respostas/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 7);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
@@ -88,6 +123,11 @@ test('the explicit documentation mode serves only catalogued references through 
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
   assert.equal(index.filter(entry => entry.kind === 'openapi').length, 4);
   assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 33);
+  const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
+  assert.ok(broad.total > 40);
+  assert.equal(broad.hits.length, 40);
+  const empty = await fetch(base + '/docs/_data/search?busca=zz_no_matching_section').then(result => result.json());
+  assert.deepEqual(empty, { total: 0, hits: [] });
   assert.equal((await fetch(base + '/docs/_data/file?path=../../.env')).status, 404);
   assert.equal((await fetch(base + '/docs/_data/file?path=README.md')).status, 404);
   assert.equal((await fetch(base + '/docs/_data/index', { method: 'POST' })).status, 405);
@@ -103,4 +143,6 @@ test('standard Web development keeps the documentation endpoints disabled', { ti
   assert.doesNotMatch(html, /src\/documentation\/main\.tsx/);
   const index = await fetch(base + '/docs/_data/index', { headers: { Accept: 'application/json' } });
   assert.equal(index.status, 404);
+  const search = await fetch(base + '/docs/_data/search?busca=Display', { headers: { Accept: 'application/json' } });
+  assert.equal(search.status, 404);
 });

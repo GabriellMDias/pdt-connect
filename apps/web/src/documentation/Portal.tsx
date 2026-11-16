@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { DocumentationEntry, DocumentationPage } from './types'
-import { openApiMethods } from './types'
+import type { DocumentationEntry, DocumentationPage, DocumentationSearchResult, OpenApi } from './types'
+import { openApiOperations, searchScope, searchScopes } from './types'
 
 const path = window.location.pathname.replace(/\/$/, '')
-const query = new URLSearchParams(window.location.search).get('busca')?.trim() ?? ''
+const params = new URLSearchParams(window.location.search)
+const query = params.get('busca')?.trim().slice(0, 120) ?? ''
+const scope = searchScope(params.get('escopo'))
 const sections = [
   { label: 'Arquitetura', to: '/docs/architecture', detail: 'Fronteiras dos apps, integrações e decisões.' },
   { label: 'Desenvolvimento', to: '/docs/development', detail: 'Ambiente local e comandos de validação.' },
@@ -15,12 +17,16 @@ const sections = [
 const groupOrder = ['Engenharia', 'API', 'Contratos OpenAPI', 'Bancos de dados', 'Componentes',
   'Aplicações', 'Funcionalidades', 'Integrações', 'Operação', 'Decisões', 'Validações', 'Histórico']
 
-function normalize(value: string) {
-  return value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '')
+function fragmentTarget() {
+  try {
+    return document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
+  } catch {
+    return null
+  }
 }
 
-async function loadDocumentation<T>(endpoint: string, signal: AbortSignal, selectedPath?: string) {
-  const url = '/docs/_data/' + endpoint + (selectedPath ? '?path=' + encodeURIComponent(selectedPath) : '')
+async function loadDocumentation<T>(endpoint: string, signal: AbortSignal, parameters?: Record<string, string>) {
+  const url = '/docs/_data/' + endpoint + (parameters ? '?' + new URLSearchParams(parameters) : '')
   const response = await fetch(url, { signal })
   if (response.status === 404) return null
   if (!response.ok) throw new Error('Não foi possível carregar a documentação.')
@@ -46,39 +52,28 @@ function Navigation({ entries }: { entries: DocumentationEntry[] }) {
   </nav>
 }
 
-function SearchResults({ entries }: { entries: DocumentationEntry[] }) {
-  const terms = normalize(query).split(/\s+/)
-  const results = entries.filter(entry => {
-    const haystack = normalize([entry.title, entry.file, entry.group].join(' '))
-    return terms.every(term => haystack.includes(term))
-  }).sort((left, right) => {
-    const score = (entry: DocumentationEntry) => normalize(entry.title).includes(normalize(query)) ? 0 : 1
-    return score(left) - score(right) || left.title.localeCompare(right.title, 'pt-BR')
-  })
+function SearchResults({ result }: { result: DocumentationSearchResult }) {
+  const { total, hits } = result
   return <>
     <h1>Resultados da busca</h1>
-    <p className="docs-muted">{results.length} {results.length === 1 ? 'página encontrada' : 'páginas encontradas'} para <strong>{query}</strong>.</p>
-    {results.length ? <ul className="docs-results">
-      {results.map(entry => <li key={entry.to}>
-        <a href={entry.to}>{entry.title}</a>
-        <p>{entry.group} <span aria-hidden="true">·</span> <code>{entry.file}</code></p>
+    <nav className="docs-search-scopes" aria-label="Filtrar resultados">
+      {Object.entries(searchScopes).map(([key, label]) =>
+        <a key={key} href={'/docs?' + new URLSearchParams({ busca: query, escopo: key })}
+          aria-current={key === scope ? 'page' : undefined}>{label}</a>,
+      )}
+    </nav>
+    <p className="docs-muted">
+      {total} {total === 1 ? 'resultado encontrado' : 'resultados encontrados'} para <strong>{query}</strong>.
+      {total > hits.length && <> Exibindo os {hits.length} primeiros.</>}
+    </p>
+    {hits.length ? <ul className="docs-results">
+      {hits.map(hit => <li key={hit.to}>
+        <a href={hit.to}>{hit.title}</a>
+        {hit.excerpt && <p>{hit.excerpt}</p>}
+        <p>{hit.group} <span aria-hidden="true">·</span> <code>{hit.file}</code></p>
       </li>)}
-    </ul> : <p>Procure pelo título, pela coleção ou pelo caminho do arquivo.</p>}
+    </ul> : <p>Tente outro termo ou amplie o filtro para todas as coleções.</p>}
   </>
-}
-
-type OpenApiOperation = {
-  summary?: string
-  description?: string
-  parameters?: unknown[]
-  requestBody?: unknown
-  responses?: Record<string, { description?: string; content?: unknown; headers?: unknown }>
-  security?: Record<string, string[]>[]
-}
-type OpenApi = {
-  info: { description?: string }
-  paths: Record<string, Record<string, OpenApiOperation>>
-  components?: { schemas?: Record<string, unknown> }
 }
 
 function Reference({ page }: { page: DocumentationPage }) {
@@ -86,13 +81,25 @@ function Reference({ page }: { page: DocumentationPage }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    loadDocumentation<OpenApi>('reference', controller.signal, page.entry.to)
+    loadDocumentation<OpenApi>('reference', controller.signal, { path: page.entry.to })
       .then(result => {
         if (result) setSpec(result)
         else setFailed(true)
       }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [page.entry.to])
+  useEffect(() => {
+    if (!spec) return
+    const showOperation = () => {
+      const target = fragmentTarget()
+      if (!(target instanceof HTMLDetailsElement)) return
+      target.open = true
+      target.scrollIntoView()
+    }
+    showOperation()
+    window.addEventListener('hashchange', showOperation)
+    return () => window.removeEventListener('hashchange', showOperation)
+  }, [spec])
   return <>
     <h1>{page.entry.title}</h1>
     <p className="docs-muted">{page.entry.operations} operações documentadas para consulta.</p>
@@ -101,9 +108,8 @@ function Reference({ page }: { page: DocumentationPage }) {
     {!spec && !failed && <p role="status">Carregando operações…</p>}
     {spec && <div className="docs-reference">
       {spec.info.description && <p>{spec.info.description}</p>}
-      {Object.entries(spec.paths).flatMap(([route, operations]) =>
-        Object.entries(operations).filter(([method]) => openApiMethods.includes(method)).map(([method, operation]) =>
-          <details key={method + route}>
+      {openApiOperations(spec).map(({ route, method, operation, id }) =>
+          <details key={id} id={id}>
             <summary><span className="docs-method">{method.toUpperCase()}</span><code>{route}</code>
               {operation.summary && <span className="docs-operation-title">{operation.summary}</span>}
             </summary>
@@ -120,7 +126,7 @@ function Reference({ page }: { page: DocumentationPage }) {
                 </li>)}
             </ul>
           </details>,
-        ))}
+      )}
       <details>
         <summary>Schemas da especificação</summary>
         <pre>{JSON.stringify(spec.components?.schemas ?? {}, null, 2)}</pre>
@@ -132,18 +138,22 @@ function Reference({ page }: { page: DocumentationPage }) {
 export function Portal() {
   const [entries, setEntries] = useState<DocumentationEntry[]>([])
   const [page, setPage] = useState<DocumentationPage | null>(null)
+  const [result, setResult] = useState<DocumentationSearchResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([
       loadDocumentation<DocumentationEntry[]>('index', controller.signal),
-      query ? Promise.resolve(null) : loadDocumentation<DocumentationPage>('page', controller.signal, path),
-    ]).then(([index, result]) => {
-      if (!index) throw new Error('Catálogo indisponível.')
+      query ? null : loadDocumentation<DocumentationPage>('page', controller.signal, { path }),
+      query ? loadDocumentation<DocumentationSearchResult>('search', controller.signal, { busca: query, escopo: scope }) : null,
+    ]).then(([index, selected, matches]) => {
+      if (!index || (query && !matches)) throw new Error('Catálogo indisponível.')
       setEntries(index)
-      setPage(result)
-      if (result) document.title = result.entry.title + ' | PDT Connect'
+      setPage(selected)
+      setResult(matches)
+      if (selected) document.title = selected.entry.title + ' | PDT Connect'
+      if (matches) document.title = 'Resultados da busca | PDT Connect'
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true)
     }).finally(() => {
@@ -152,14 +162,8 @@ export function Portal() {
     return () => controller.abort()
   }, [])
   useEffect(() => {
-    if (!page || !window.location.hash) return
-    const frame = requestAnimationFrame(() => {
-      try {
-        document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView()
-      } catch {
-        // An invalid fragment does not prevent the page from opening.
-      }
-    })
+    if (page?.entry.kind !== 'markdown' || !window.location.hash) return
+    const frame = requestAnimationFrame(() => fragmentTarget()?.scrollIntoView())
     return () => cancelAnimationFrame(frame)
   }, [page])
   const home = path === '/docs' && !query
@@ -169,8 +173,9 @@ export function Portal() {
     <header className="docs-header">
       <a className="docs-brand" href="/docs"><strong>PDT Connect</strong><span>Documentação</span></a>
       <form className="docs-search" role="search" action="/docs">
-        <input type="search" name="busca" defaultValue={query} aria-label="Buscar por título ou caminho"
-          placeholder="Buscar por título ou caminho" maxLength={120} />
+        <input type="search" name="busca" defaultValue={query} aria-label="Buscar na documentação"
+          placeholder="Buscar na documentação" maxLength={120} />
+        {scope !== 'all' && <input type="hidden" name="escopo" value={scope} />}
         <button type="submit">Buscar</button>
       </form>
     </header>
@@ -182,7 +187,7 @@ export function Portal() {
       <main className="docs-main" id="conteudo" tabIndex={-1}>
         {loading ? <p role="status">Carregando documentação…</p>
           : failed ? <><h1>Documentação indisponível</h1><p role="alert">Recarregue a página para tentar novamente.</p></>
-          : query ? <SearchResults entries={entries} />
+          : result ? <SearchResults result={result} />
           : !page ? <><h1>Página não encontrada</h1><a href="/docs">Voltar para a documentação</a></>
           : <>
             {!home && <p className="docs-breadcrumb"><a href="/docs">Documentação</a> / {page.entry.group}</p>}
