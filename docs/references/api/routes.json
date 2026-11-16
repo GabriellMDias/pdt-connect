@@ -6102,7 +6102,7 @@
           "path": "/api/displays/app-release",
           "handler": "getAppRelease",
           "summary": "Consultar a atualização disponível para a TV autenticada",
-          "line": 56,
+          "line": 59,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6123,12 +6123,19 @@
           "method": "GET",
           "path": "/api/displays/weather",
           "handler": "getWeather",
-          "summary": "",
-          "line": 79,
+          "summary": "Consultar o clima atual da localização da TV autenticada",
+          "line": 82,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Get(\"weather\")",
+            "@ApiOperation({\n    summary: \"Consultar o clima atual da localização da TV autenticada\",\n    description: \"A localização vem do Display vinculado. A resposta indica se a observação veio do provedor, do cache ou do cache de contingência.\",\n  })",
+            "@ApiOkResponse({ type: DisplayWeatherResponseEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity, description: \"Display sem cidade e UF configuradas.\" })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadGatewayResponse({ type: DisplayPairingErrorEntity, description: \"Localização recusada ou resposta inválida ou inesperada do provedor.\" })",
+            "@ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity, description: \"Chave ausente ou inválida, limite de consultas ou falha de comunicação.\" })",
+            "@ApiGatewayTimeoutResponse({ type: DisplayPairingErrorEntity, description: \"O provedor excedeu o prazo da consulta.\" })",
             "@UseGuards(DisplayAuthGuard)",
             "@ApiBearerAuth()"
           ],
@@ -6142,7 +6149,7 @@
           "path": "/api/displays/configuration",
           "handler": "getConfiguration",
           "summary": "Consultar a configuração do Display lógico vinculado à TV",
-          "line": 86,
+          "line": 99,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6163,7 +6170,7 @@
           "path": "/api/displays/pairing-requests",
           "handler": "initiatePairing",
           "summary": "Iniciar ou renovar a sessão de pareamento da TV",
-          "line": 98,
+          "line": 111,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6186,7 +6193,7 @@
           "path": "/api/displays/pairing-status",
           "handler": "pairingStatus",
           "summary": "Consultar pareamento e receber a credencial usando o segredo da sessão",
-          "line": 110,
+          "line": 123,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6209,7 +6216,7 @@
           "path": "/api/displays/heartbeat",
           "handler": "heartbeat",
           "summary": "Registrar heartbeat e telemetria da TV vinculada",
-          "line": 141,
+          "line": 154,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",

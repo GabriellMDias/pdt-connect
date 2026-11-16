@@ -8,7 +8,7 @@
 
 Consultar a atualização disponível para a TV autenticada
 
-Handler: `getAppRelease` (linha 56).
+Handler: `getAppRelease` (linha 59).
 
 ```ts
 @ApiTags("displays")
@@ -31,14 +31,24 @@ getAppRelease(@Req()
 
 ## GET /api/displays/weather
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar o clima atual da localização da TV autenticada
 
-Handler: `getWeather` (linha 79).
+Handler: `getWeather` (linha 82).
 
 ```ts
 @ApiTags("displays")
 @Controller("displays")
 @Get("weather")
+@ApiOperation({
+    summary: "Consultar o clima atual da localização da TV autenticada",
+    description: "A localização vem do Display vinculado. A resposta indica se a observação veio do provedor, do cache ou do cache de contingência.",
+  })
+@ApiOkResponse({ type: DisplayWeatherResponseEntity })
+@ApiBadRequestResponse({ type: DisplayPairingErrorEntity, description: "Display sem cidade e UF configuradas." })
+@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+@ApiBadGatewayResponse({ type: DisplayPairingErrorEntity, description: "Localização recusada ou resposta inválida ou inesperada do provedor." })
+@ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity, description: "Chave ausente ou inválida, limite de consultas ou falha de comunicação." })
+@ApiGatewayTimeoutResponse({ type: DisplayPairingErrorEntity, description: "O provedor excedeu o prazo da consulta." })
 @UseGuards(DisplayAuthGuard)
 @ApiBearerAuth()
 getWeather(@Req() req: { display: DisplayPrincipal })
@@ -48,7 +58,7 @@ getWeather(@Req() req: { display: DisplayPrincipal })
 
 Consultar a configuração do Display lógico vinculado à TV
 
-Handler: `getConfiguration` (linha 86).
+Handler: `getConfiguration` (linha 99).
 
 ```ts
 @ApiTags("displays")
@@ -68,7 +78,7 @@ getConfiguration(@Req() req: { display: DisplayPrincipal })
 
 Iniciar ou renovar a sessão de pareamento da TV
 
-Handler: `initiatePairing` (linha 98).
+Handler: `initiatePairing` (linha 111).
 
 ```ts
 @ApiTags("displays")
@@ -88,7 +98,7 @@ initiatePairing(@Body() dto: InitiateDisplayPairingDto)
 
 Consultar pareamento e receber a credencial usando o segredo da sessão
 
-Handler: `pairingStatus` (linha 110).
+Handler: `pairingStatus` (linha 123).
 
 ```ts
 @ApiTags("displays")
@@ -121,7 +131,7 @@ pairingStatus(@Query() query: DisplayPairingStatusQueryDto, @Headers("x-display-
 
 Registrar heartbeat e telemetria da TV vinculada
 
-Handler: `heartbeat` (linha 141).
+Handler: `heartbeat` (linha 154).
 
 ```ts
 @ApiTags("displays")

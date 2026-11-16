@@ -103,8 +103,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.match(await manifest.evaluate(element => element.textContent), /Respostas/);
   await page.click('.docs-mobile-nav > summary');
   await page.waitForSelector('.docs-mobile-nav a[aria-current="page"]', { visible: true });
-  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 7);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 8);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const weatherId = 'operacao-get/api/displays/weather';
+  await page.goto(base + '/docs/' + specPath + '#' + encodeURIComponent(weatherId));
+  const weather = await page.waitForSelector('[id="' + weatherId + '"][open]');
+  assert.match(await weather.evaluate(element => element.textContent), /504/);
+  assert.match(await weather.evaluate(element => element.textContent), /DisplayWeatherResponseEntity/);
   await page.goto(base + '/docs/references/api/cost-centers.openapi.json');
   await heading('Centros de custo');
   await page.waitForSelector('.docs-reference summary');
@@ -278,7 +283,7 @@ test('the explicit documentation mode serves only catalogued references and prev
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
   assert.equal(index.filter(entry => entry.kind === 'openapi').length, 6);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 52);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 53);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

@@ -18,7 +18,7 @@ O [guia de registro e credenciais](mobile-device-credentials.md) liga as cinco o
 
 ## Contrato verificável do dispositivo Display
 
-Os guias de [pareamento](display-pairing.md), [configuração](display-configuration.md) e [entrega de conteúdo](display-content.md) descrevem identidade, revisões, programação e arquivos. O [OpenAPI parcial](../references/api/display-device.openapi.json) cobre sete operações do dispositivo. Os testes usam cliente, serviços, PostgreSQL e armazenamento reais e conferem também permissões, concorrência, revogação e ativação do cache da TV. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação.
+O OpenAPI parcial cobre oito operações do dispositivo. Os testes usam cliente, serviços e PostgreSQL reais e conferem permissões, concorrência, revogação e ativação do cache. A consulta de clima cobre localização da TV, contingência e tradução de falhas do provedor. Os schemas administrativos de configuração e diagnóstico continuam fora dessa exportação. [OpenAPI](../references/api/display-device.openapi.json) · [Pareamento](display-pairing.md) · [Configuração](display-configuration.md) · [Conteúdo](display-content.md) · [Clima](display-weather.md)
 
 ## Contrato verificável do cadastro de centros de custo
 
@@ -56,4 +56,5 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |
+| Localização, observação e contingência do clima da TV | [Clima no PDT Display](display-weather.md) |
 | Publicação e atualização da TV | [Contrato HTTP](display-releases.md), [operação de releases](../operations/display-releases.md) |

@@ -637,11 +637,89 @@
           "display-content"
         ]
       }
+    },
+    "/api/displays/weather": {
+      "get": {
+        "description": "A localização vem do Display vinculado. A resposta indica se a observação veio do provedor, do cache ou do cache de contingência.",
+        "operationId": "DisplayController_getWeather",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayWeatherResponseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Display sem cidade e UF configuradas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Localização recusada ou resposta inválida ou inesperada do provedor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Chave ausente ou inválida, limite de consultas ou falha de comunicação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O provedor excedeu o prazo da consulta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayPairingErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o clima atual da localização da TV autenticada",
+        "tags": [
+          "displays"
+        ]
+      }
     }
   },
   "info": {
     "title": "PdT",
-    "description": "Pilar da Terra API — contrato parcial: Pareamento, heartbeat, configuração e conteúdo do dispositivo Display.",
+    "description": "Pilar da Terra API — contrato parcial: Pareamento, heartbeat, configuração, conteúdo e clima do dispositivo Display.",
     "version": "0.1",
     "contact": {}
   },
@@ -656,6 +734,136 @@
       }
     },
     "schemas": {
+      "DisplayWeatherLocationEntity": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "example": "SP"
+          },
+          "cityCode": {
+            "type": "integer",
+            "description": "Código IBGE do município."
+          }
+        },
+        "required": [
+          "city",
+          "state",
+          "cityCode"
+        ]
+      },
+      "DisplayWeatherObservationEntity": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "temperatureC": {
+            "type": "number",
+            "description": "Temperatura em graus Celsius."
+          },
+          "condition": {
+            "type": "string"
+          },
+          "conditionCode": {
+            "type": "integer"
+          },
+          "isDay": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Instante da observação no provedor."
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Instante em que a API obteve a observação."
+          }
+        },
+        "required": [
+          "city",
+          "region",
+          "temperatureC",
+          "condition",
+          "conditionCode",
+          "isDay",
+          "observedAt",
+          "fetchedAt"
+        ]
+      },
+      "DisplayWeatherResponseEntity": {
+        "type": "object",
+        "properties": {
+          "locationKey": {
+            "type": "string",
+            "example": "SP:3550308",
+            "description": "UF e código IBGE usados como chave do cache."
+          },
+          "requestedLocation": {
+            "$ref": "#/components/schemas/DisplayWeatherLocationEntity"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/DisplayWeatherObservationEntity"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "PROVIDER",
+              "CACHE",
+              "STALE_CACHE"
+            ]
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "locationKey",
+          "requestedLocation",
+          "weather",
+          "source",
+          "serverTime"
+        ]
+      },
+      "DisplayPairingErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
       "DisplayConfigurationStoreEntity": {
         "type": "object",
         "properties": {
@@ -800,36 +1008,6 @@
           "serverTime",
           "updatedAt",
           "configuration"
-        ]
-      },
-      "DisplayPairingErrorEntity": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ]
-          },
-          "statusCode": {
-            "type": "integer"
-          },
-          "error": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
         ]
       },
       "InitiateDisplayPairingDto": {

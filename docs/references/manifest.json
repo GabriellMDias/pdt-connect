@@ -87,7 +87,7 @@
     },
     {
       "file": "docs/references/api/DisplayController.md",
-      "sha256": "67e7b62811423f4be7c17a9cf1a29ccbb69062de4b127c56a8aaae6c20218f4a"
+      "sha256": "36c6e98be42314fc4bb80ce822fef1c8d8c0561c18a26383bdb5189d5e2bf68b"
     },
     {
       "file": "docs/references/api/DisplayMediaController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "76876889a4b816f5dbf5aac77d19209500827b56fd25fe42008d100326b761e6"
+      "sha256": "c67c27fc934c218cd994126a054ff313644b93f807b153ab8ea90e16b3416881"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -267,7 +267,7 @@
     },
     {
       "file": "docs/references/api/display-device.openapi.json",
-      "sha256": "13247bb5d34914032fb242be97d7448cb1843793f27009fe546aa32d1f9c0941"
+      "sha256": "b245a02806135651db424155d6a165ad8be11ad436f5a01f97671330cbaf4caf"
     },
     {
       "file": "docs/references/api/display-release.openapi.json",
@@ -287,7 +287,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "20f2bcddccefd697f5adba2961d7d75cf4ee1b894e9ba6364e3dc2fe578e2475"
+      "sha256": "d46b9b6c9fa3a6580a020af7ab1e95c4a87338ddd17d6abea4dae3f7a3785ce0"
     },
     {
       "file": "docs/references/components/README.md",

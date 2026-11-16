@@ -99,9 +99,11 @@ A [consulta de configuração](api/display-configuration.md) acrescenta sete cen
 
 O [contrato de conteúdo](api/display-content.md) acrescenta oito cenários para manifesto, mídia e imagens. O ensaio usa serviços reais, arquivos temporários e um banco ERP sintético separado, com a mesma estrutura mínima usada pelos testes SQL de produtos e uma role somente leitura. A API fornece o manifesto e os downloads à sincronização real da TV, que ativa e reabre arquivos/SQLite. Revogar SELECT no ERP após invalidar o cache de snapshot comprova a continuidade de mídia e a preservação dos produtos ACTIVE. Acesso por outra TV, associação inativa, versão, ETag, Range e integridade de arquivo são conferidos no HTTP. [Evidência](validation/2026-11-16-display-content.md)
 
-`test/support/display-application.cjs` compartilha a composição dos controllers, o serviço e operadores sintéticos nas três suítes Display. Clima e publicação de APK usam providers vazios porque seus endpoints estão fora desses ensaios. Para conteúdo, somente o adapter HTTP externo é bloqueado; nenhuma chamada Mobilesim é necessária para as imagens sintéticas já em cache. O HTTP mantém validação, autenticação e persistência reais.
+`test/support/display-application.cjs` compartilha os controllers, o serviço e operadores sintéticos entre os ensaios do Display. Provedores fora do fluxo em teste recebem o stub da fixture. Para conteúdo, as imagens sintéticas já em cache dispensam a chamada à Mobilesim. O HTTP mantém validação, autenticação e persistência reais.
 
 `apps/pdt-display/test/support/content-fixture.cjs` mantém o servidor sintético dos testes de continuidade e aceita opcionalmente a API real em `http://127.0.0.1:<porta>/api`. Rejeita destinos remotos e credenciais na URL; usar a API real impede configurar respostas sintéticas no mesmo ensaio. Os arquivos e o SQLite são temporários e removidos após fechar as conexões.
+
+A consulta de clima usa um segundo servidor HTTP de loopback para simular o provedor. A fixture mantém Axios, serviço de parâmetros, vínculo e cliente da TV reais. Os cenários cobrem isolamento de localização, chave global mascarada na leitura administrativa, cache compartilhado, TTL e contingência nos limites exatos, erros normalizados e timeout de transporte. A função de cache da TV recebe a observação real da API para provar o descarte por cidade e idade. [Contrato](api/display-weather.md) · [Evidência](validation/2026-11-16-display-weather.md)
 
 ## Releases do PDT Display
 

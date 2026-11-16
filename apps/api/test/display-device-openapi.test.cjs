@@ -8,7 +8,7 @@ const { withoutConnections } = require('./support/openapi-contract.cjs');
 test('Display device contracts export without connections and distinguish pending from linked delivery', async () => {
   const [first, second] = await withoutConnections(async () => [await displayDeviceOpenApi(), await displayDeviceOpenApi()]);
   assert.deepEqual(first, second);
-  assert.equal(Object.keys(first.paths).length, 7);
+  assert.equal(Object.keys(first.paths).length, 8);
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
   const compile = (schema) => ajv.compile({ ...schema, components: first.components });
@@ -51,6 +51,21 @@ test('Display device contracts export without connections and distinguish pendin
   assert.equal(validateConfiguration({ ...snapshot, configurationRevision: 0 }), false);
   assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, showLogo: 'true' } }), false);
   assert.equal(validateConfiguration({ ...snapshot, configuration: { ...snapshot.configuration, theme: 'INVALID' } }), false);
+
+  const weather = first.paths['/api/displays/weather'].get;
+  assert.ok(weather.security.some((security) => security.bearer));
+  assert.deepEqual(Object.keys(weather.responses), ['200', '400', '401', '502', '503', '504']);
+  assert.deepEqual(weather.parameters, []);
+  const validateWeather = compile(weather.responses['200'].content['application/json'].schema);
+  const observation = { locationKey: 'SP:3550308', requestedLocation: { city: 'Cidade sintética', state: 'SP', cityCode: 3550308 },
+    weather: { city: 'Cidade sintética', region: 'São Paulo', temperatureC: 24.5, condition: 'Nublado',
+      conditionCode: 1006, isDay: true, observedAt: snapshot.serverTime, fetchedAt: snapshot.serverTime },
+    source: 'PROVIDER', serverTime: snapshot.serverTime };
+  for (const source of ['PROVIDER', 'CACHE', 'STALE_CACHE']) assert.equal(validateWeather({ ...observation, source }), true);
+  assert.equal(validateWeather({ ...observation, source: 'UNAVAILABLE' }), false);
+  assert.equal(validateWeather({ ...observation, requestedLocation: null }), false);
+  assert.equal(validateWeather({ ...observation, weather: { ...observation.weather, conditionCode: 1006.5 } }), false);
+  assert.equal(validateWeather({ ...observation, weather: { ...observation.weather, observedAt: 'ontem' } }), false);
 
   const manifest = first.paths['/api/displays/content/manifest'].get;
   assert.ok(manifest.security.some((security) => security.bearer));

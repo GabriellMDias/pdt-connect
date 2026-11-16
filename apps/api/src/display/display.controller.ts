@@ -10,11 +10,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiExtraModels,
+  ApiGatewayTimeoutResponse,
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -33,6 +35,7 @@ import { DisplayPairingStatusQueryDto } from "./dto/display-pairing-status.query
 import { DisplayHeartbeatDto } from "./dto/display-heartbeat.dto";
 import { InitiateDisplayPairingDto } from "./dto/initiate-display-pairing.dto";
 import { DisplayWeatherService } from "src/display-weather/display-weather.service";
+import { DisplayWeatherResponseEntity } from "src/display-weather/display-weather.entity";
 import { MobileUpdatesService } from "src/mobile-updates/mobile-updates.service";
 import { DisplayDeviceReleaseEntity, DisplayReleaseErrorEntity } from "src/mobile-updates/display-release-contract";
 import {
@@ -77,6 +80,16 @@ export class DisplayController {
   }
 
   @Get("weather")
+  @ApiOperation({
+    summary: "Consultar o clima atual da localização da TV autenticada",
+    description: "A localização vem do Display vinculado. A resposta indica se a observação veio do provedor, do cache ou do cache de contingência.",
+  })
+  @ApiOkResponse({ type: DisplayWeatherResponseEntity })
+  @ApiBadRequestResponse({ type: DisplayPairingErrorEntity, description: "Display sem cidade e UF configuradas." })
+  @ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })
+  @ApiBadGatewayResponse({ type: DisplayPairingErrorEntity, description: "Localização recusada ou resposta inválida ou inesperada do provedor." })
+  @ApiServiceUnavailableResponse({ type: DisplayPairingErrorEntity, description: "Chave ausente ou inválida, limite de consultas ou falha de comunicação." })
+  @ApiGatewayTimeoutResponse({ type: DisplayPairingErrorEntity, description: "O provedor excedeu o prazo da consulta." })
   @UseGuards(DisplayAuthGuard)
   @ApiBearerAuth()
   getWeather(@Req() req: { display: DisplayPrincipal }) {
