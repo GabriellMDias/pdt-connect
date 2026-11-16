@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ComponentPreview, DocumentationEntry, DocumentationPage, DocumentationSearchResult, OpenApi } from './types'
 import { openApiOperations, searchScope, searchScopes } from './types'
+import { TableCatalog, TableContext } from './TableCatalog'
 
 const path = window.location.pathname.replace(/\/$/, '')
 const params = new URLSearchParams(window.location.search)
@@ -40,7 +41,8 @@ function Navigation({ entries }: { entries: DocumentationEntry[] }) {
       const pages = entries.filter(entry => entry.group === group && entry.to !== '/docs')
         .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
       if (!pages.length) return null
-      return <details key={group} open={pages.some(entry => entry.to === path)}>
+      return <details key={group} open={pages.some(entry => entry.to === path) ||
+        (group === 'Bancos de dados' && path.startsWith('/docs/database/tables/'))}>
         <summary>{group}</summary>
         <ul>
           {pages.map(entry => <li key={entry.to}>
@@ -214,10 +216,13 @@ export function Portal() {
                 {sections.map(section => <a key={section.to} href={section.to}><strong>{section.label}</strong><span>{section.detail}</span></a>)}
               </div>
             </section>}
+            {page.table && <TableContext table={page.table} />}
             {page.entry.kind === 'openapi' ? <Reference page={page} />
               : <article className={home ? 'docs-markdown docs-index' : 'docs-markdown'}
+                  data-table-detail={page.table ? true : undefined}
                   dangerouslySetInnerHTML={{ __html: page.html ?? '' }} />}
             {page.previews && <ComponentPreviews previews={page.previews} />}
+            {page.tables && <TableCatalog tables={page.tables} />}
             <footer className="docs-source"><code>{page.entry.file}</code></footer>
           </>}
       </main>

@@ -201,6 +201,7 @@
 | [apps/web/src/context/NotificationsProvider.tsx](../../../apps/web/src/context/NotificationsProvider.tsx) | NotificationsProvider | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
 | [apps/web/src/context/ScreenMetadataContext.tsx](../../../apps/web/src/context/ScreenMetadataContext.tsx) | ScreenMetadataProvider | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
 | [apps/web/src/documentation/Portal.tsx](../../../apps/web/src/documentation/Portal.tsx) | Portal | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
+| [apps/web/src/documentation/TableCatalog.tsx](../../../apps/web/src/documentation/TableCatalog.tsx) | TableCatalog, TableContext | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
 | [apps/web/src/features/dashboard-builder/ColumnFilterPopover.tsx](../../../apps/web/src/features/dashboard-builder/ColumnFilterPopover.tsx) | ColumnFilterPopover | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
 | [apps/web/src/features/dashboard-builder/DashboardCatalogPage.tsx](../../../apps/web/src/features/dashboard-builder/DashboardCatalogPage.tsx) | DashboardCatalogPage | Composição da feature; consultar guia e código do domínio antes de reutilizar. |
 | [apps/web/src/features/dashboard-builder/DashboardDesigner.tsx](../../../apps/web/src/features/dashboard-builder/DashboardDesigner.tsx) | DashboardDesigner | Composição da feature; consultar guia e código do domínio antes de reutilizar. |

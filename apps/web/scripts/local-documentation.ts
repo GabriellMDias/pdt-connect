@@ -7,6 +7,9 @@ import { openApiOperations, searchScope } from '../src/documentation/types'
 import type { DocumentationEntry, DocumentationPage, OpenApi } from '../src/documentation/types'
 import { previewResponse, readPreviews } from './local-documentation-previews'
 import { indexDocumentation, searchDocumentation } from './local-documentation-search'
+import { tablePages } from './local-documentation-tables'
+import { tablesRoute } from '../src/documentation/database-types'
+import type { DocumentationTable } from '../src/documentation/database-types'
 
 const docsRoute = '/docs'
 const dataRoute = '/docs/_data'
@@ -68,6 +71,7 @@ function readCatalog(repository: string) {
     file, readFileSync(join(docs, file), 'utf8'),
   ]))
   const routes = new Map([...markdown.keys()].map(file => [file, routeFor(file)]))
+  const tables = JSON.parse(json.get('references/database/tables.json')!) as DocumentationTable[]
   const { slug } = require(join(repository, 'scripts/documentation/links.cjs')) as { slug: (text: string) => string }
   const md = new MarkdownIt({ html: false, linkify: false })
   const renderLink = md.renderer.rules.link_open ?? ((tokens, index, options, _env, renderer) =>
@@ -156,10 +160,18 @@ function readCatalog(repository: string) {
     pages.set(entry.to, {
       entry, headings, html: md.renderer.render(tokens, md.options, env),
       ...(entry.to === previewsPage ? { previews: [...previews.values()] } : {}),
+      ...(entry.to === tablesRoute ? { tables } : {}),
     })
+    for (const page of tablePages(tables, tokens, entry, headings, md)) {
+      if (pages.has(page.entry.to)) throw new Error('Rota de tabela duplicada em ' + page.entry.to)
+      pages.set(page.entry.to, page)
+    }
     for (const { heading, lines } of sections) {
       searchIndex.push(indexDocumentation(entry, lines.join(' '), heading))
     }
+  }
+  if ([...pages.values()].filter(page => page.table).length !== tables.length) {
+    throw new Error('O catálogo possui tabelas sem referência Markdown.')
   }
   const references = new Map<string, string>()
   for (const [file, source] of json) {

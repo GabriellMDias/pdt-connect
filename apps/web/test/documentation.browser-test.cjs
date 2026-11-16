@@ -109,6 +109,93 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.deepEqual(unexpected, []);
 });
 
+test('the table catalog covers all generated tables and navigates each database independently', { timeout: 120000 }, async (t) => {
+  const base = await viteServer(t, 'documentation');
+  const endpoint = base + '/docs/_data/page?path=';
+  const catalog = await fetch(endpoint + encodeURIComponent('/docs/database/tables')).then(result => result.json());
+  const schema = JSON.parse(await readFile(resolve(web, '../../docs/references/database/schema.json'), 'utf8'));
+  const identity = table => [table.store, table.schema, table.name].join('/');
+  assert.deepEqual(catalog.tables.map(identity).sort(), schema.tables.map(identity).sort());
+  assert.equal(new Set(catalog.tables.map(identity)).size, schema.tables.length);
+  await Promise.all(catalog.tables.map(async table => {
+    const route = '/docs/database/tables/' + [table.store, table.schema, table.name].map(encodeURIComponent).join('/');
+    const response = await fetch(endpoint + encodeURIComponent(route));
+    assert.equal(response.status, 200, route);
+    const page = await response.json();
+    const physical = schema.tables.find(candidate => identity(candidate) === identity(table));
+    assert.equal(table.columnCount, physical.columns.length, route);
+    assert.equal(page.entry.title, table.schema + '.' + table.name);
+    assert.equal(page.entry.file, table.reference.file);
+    assert.equal((page.html.match(/<tr>/g) ?? []).length, physical.columns.length + 1, route);
+    assert.ok(page.html.includes(table.owner), route);
+    assert.ok(page.html.includes(table.classification), route);
+    assert.equal(page.tables, undefined);
+  }));
+
+  const browser = await puppeteer.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  const unexpected = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === base && !url.pathname.startsWith('/api/')) return request.continue();
+    unexpected.push(url.pathname);
+    return request.abort();
+  });
+  const navigate = async action => Promise.all([page.waitForNavigation(), action()]);
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(base + '/docs/database');
+  await navigate(async () => (await page.waitForSelector('article a[href="/docs/database/tables"]')).click());
+  await page.waitForSelector('.docs-table-catalog');
+  assert.equal(await page.$$eval('.docs-table-catalog li', rows => rows.length), 24);
+  const initial = await page.$$eval('.docs-table-catalog a', links => links.map(link => link.href));
+  await navigate(() => page.click('nav[aria-label="Paginação das tabelas"] a[rel="next"]'));
+  await page.waitForSelector('.docs-table-catalog');
+  const next = await page.$$eval('.docs-table-catalog a', links => links.map(link => link.href));
+  assert.equal(next.length, 24);
+  assert.equal(next.some(link => initial.includes(link)), false);
+  const cases = [
+    ['api', 'Display', 'public', 1440],
+    ['mobile', 'catalog_products', 'main', 390],
+    ['display', 'product_listings', 'main', 390],
+    ['integration', 'top_restricao', 'pdtconnect', 1440],
+  ];
+  for (const [store, name, schemaName, width] of cases) {
+    await page.setViewport({ width, height: 900 });
+    await page.select('select[name="banco"]', store);
+    const input = await page.waitForSelector('input[name="filtro"]');
+    await input.click({ clickCount: 3 });
+    await input.type(name);
+    await navigate(() => page.click('.docs-table-filter button'));
+    const detail = '/docs/database/tables/' + store + '/' + schemaName + '/' + name;
+    await page.waitForSelector('.docs-table-catalog a[href="' + detail + '"]');
+    assert.equal(await page.$$eval('.docs-table-catalog a', (links, prefix) =>
+      links.every(link => link.pathname.startsWith(prefix)), '/docs/database/tables/' + store + '/'), true);
+    await navigate(() => page.click('.docs-table-catalog a[href="' + detail + '"]'));
+    await page.waitForFunction(expected => document.querySelector('main h1')?.textContent === expected, {}, schemaName + '.' + name);
+    await page.waitForSelector('article table');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    if (width === 390) {
+      const scrolled = await page.$eval('article table', table => {
+        table.scrollLeft = 100;
+        return table.scrollLeft;
+      });
+      assert.ok(scrolled > 0, 'Wide column dictionaries must scroll within the table.');
+    }
+    await navigate(() => page.click('nav[aria-label="Navegação da tabela"] a'));
+    await page.waitForSelector('.docs-table-catalog');
+    assert.equal(await page.$eval('select[name="banco"]', select => select.value), store);
+  }
+  await page.type('input[name="filtro"]', 'zz_no_matching_table');
+  await navigate(() => page.click('.docs-table-filter button'));
+  await page.waitForFunction(() => document.querySelector('main')?.textContent.includes('Nenhuma tabela encontrada.'));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(unexpected, []);
+});
+
 test('registered Web examples run in isolated previews from the component catalog', { timeout: 120000 }, async (t) => {
   const base = await viteServer(t, 'documentation');
   const browser = await puppeteer.launch({ headless: true });

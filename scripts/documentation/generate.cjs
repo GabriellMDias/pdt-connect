@@ -78,6 +78,7 @@ function validateDatabase(catalog, semantics, datamodel) {
 
 function databasePages(catalog, semantics) {
   const output = {};
+  const tableIndex = [];
   const groups = new Map();
   for (const table of catalog.tables) {
     const entry = semantics.tables[`${table.store}:${table.schema}.${table.name}`];
@@ -95,6 +96,11 @@ function databasePages(catalog, semantics) {
     let page = `# Banco: ${group}\n\n` + GENERATED;
     page += entries.map(({ table }) => `- [${table.schema}.${table.name}](#${slug(table.schema+'.'+table.name)})`).join('\n') + '\n\n';
     for (const { table, entry } of entries) {
+      tableIndex.push({
+        store: table.store, schema: table.schema, name: table.name, domain: group,
+        description: entry.description, owner: entry.owner, classification: entry.classification,
+        columnCount: table.columns.length, reference: { file, anchor: slug(table.schema+'.'+table.name) },
+      });
       page += `## ${table.schema}.${table.name}\n\n${entry.description}\n\nResponsável: **${entry.owner}** · Classificação: **${entry.classification}** · ${link(file, entry.file, 'Metadados canônicos')}.\n\n${entry.lifecycle}\n\n`;
       page += '| Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
       for (const column of table.columns) {
@@ -121,6 +127,7 @@ function databasePages(catalog, semantics) {
   }
   output['docs/references/database/enums.md'] = enumText;
   output['docs/references/database/schema.json'] = json(catalog);
+  output['docs/references/database/tables.json'] = json(tableIndex);
   return output;
 }
 

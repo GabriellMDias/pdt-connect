@@ -2,6 +2,8 @@
 
 O [catálogo gerado](../references/database/README.md) documenta todas as tabelas e colunas mantidas pelo PDT: PostgreSQL próprio, schema auxiliar `pdtconnect` no banco da integração, SQLite Mobile e SQLite Display. Cada tabela informa dono, finalidade, ciclo de vida, classificação e estrutura física resultante. Enums, FKs, CHECKs e índices vêm dos motores de banco, sem reconstruir SQL com regex.
 
+No [portal local](../living-documentation.md#portal-local), abra o [catálogo de tabelas](tables.md) para filtrar por banco, domínio ou significado. Cada tabela tem sua página com o conteúdo da referência gerada.
+
 O [Dicionário de Dados do produto](data-dictionary.md) continua responsável pela introspecção, curadoria administrativa e consumo por relatórios/dashboards. O catálogo de engenharia complementa esse recurso e preserva sua curadoria. Não inclui dados reais nem tabelas nativas de terceiros.
 
 ## Alterar uma tabela

@@ -14,6 +14,8 @@ Disponibilizar `/docs` em um modo dedicado do Vite, iniciado por `pnpm docs:serv
 
 Servir as demonstrações a partir dos exemplos sintéticos registrados no host de teste. O portal seleciona pelo identificador declarado no catálogo. Cada demonstração roda em um iframe de origem opaca com política de conteúdo que bloqueia conexões de rede.
 
+Navegar as tabelas por banco, schema e nome a partir de um índice gerado com o dicionário. As páginas individuais renderizam a seção de cada tabela no Markdown existente, mantendo a mesma descrição e estrutura física.
+
 ## Consequências
 
 A equipe pode consultar as fontes versionadas e praticar os exemplos de UI sem iniciar serviços de negócio. Os contratos OpenAPI são de consulta. A definição de público, hospedagem interna e chamadas à API fica na H-02.

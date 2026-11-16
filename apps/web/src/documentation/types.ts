@@ -1,3 +1,5 @@
+import type { DocumentationTable } from './database-types'
+
 const openApiMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace'])
 
 type OpenApiOperation = {
@@ -51,6 +53,8 @@ export type DocumentationPage = {
   html?: string
   download?: string
   previews?: ComponentPreview[]
+  tables?: DocumentationTable[]
+  table?: DocumentationTable
 }
 
 export type ComponentPreview = {

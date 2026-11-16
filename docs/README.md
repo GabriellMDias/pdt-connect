@@ -13,7 +13,7 @@
 | Ver decisões, acessos ou validações que dependem do mantenedor | [Ações humanas](human-actions.md) |
 | Abrir as referências no navegador | [Portal local](living-documentation.md#portal-local) |
 | Gerar e validar a documentação viva | [Fontes e comandos](living-documentation.md) |
-| Consultar todas as tabelas, colunas e enums do PDT | [Bancos e dicionário](database/README.md) |
+| Consultar todas as tabelas, colunas e enums do PDT | [Bancos e dicionário](database/README.md), [catálogo de tabelas](database/tables.md) |
 | Reutilizar componentes de interface | [Componentes](components/README.md) |
 | Consultar rotas e contratos da API | [API](api/README.md) |
 

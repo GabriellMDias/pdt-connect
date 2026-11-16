@@ -45,6 +45,8 @@ Busque por título, caminho, texto de uma seção, nome de tabela, coluna, compo
 
 Os quatro OpenAPI parciais permitem consultar operações, parâmetros, respostas e schemas e baixar os JSONs originais. A busca nessas especificações cobre método, caminho, resumo e descrição. Links para código abrem a `main` no GitHub, que pode ter outra revisão.
 
+O [catálogo de tabelas](database/tables.md) filtra por banco e pesquisa nomes, domínios, responsáveis e descrições. A lista apresenta até 24 tabelas por página. O [índice em JSON](references/database/tables.json) deriva das mesmas fontes do dicionário e informa a referência de cada tabela. Cada página individual renderiza a seção correspondente do Markdown gerado, com o ciclo de vida, colunas, defaults físicos e restrições. O identificador da página inclui banco, schema e nome.
+
 As [demonstrações Web](components/previews.md) executam os seis exemplos tipados a partir do catálogo e da montagem de teste. O portal carrega um exemplo por vez em um quadro de origem isolada, com política de conteúdo que bloqueia `fetch`, XHR e o envio de formulários ao servidor. Trechos legados com `code` são exibidos como texto. O portal funciona como único serviço em execução.
 
-Rode `pnpm --filter ./apps/web run test:documentation` para verificar navegação, busca, OpenAPI, demonstrações e seu isolamento no Chromium. O build padrão da Web verifica a exclusão do portal e do conteúdo interno. A distribuição interna e a execução de chamadas à API seguem a [H-02](human-actions.md#h-02). [ADR 0011](adr/0011-portal-local-de-documentacao.md)
+Rode `pnpm --filter ./apps/web run test:documentation` para verificar navegação, busca, tabelas, OpenAPI, demonstrações e seu isolamento no Chromium. O build padrão da Web verifica a exclusão do portal e do conteúdo interno. A distribuição interna e a execução de chamadas à API seguem a [H-02](human-actions.md#h-02). [ADR 0011](adr/0011-portal-local-de-documentacao.md)

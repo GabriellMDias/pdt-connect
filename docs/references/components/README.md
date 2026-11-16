@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-315 arquivos com exports de componentes React revisados pelo inventário; 78 possuem orientação de uso. Componentes de tela/feature permanecem sob seu domínio; não são automaticamente promovidos a biblioteca compartilhada.
+316 arquivos com exports de componentes React revisados pelo inventário; 78 possuem orientação de uso. Componentes de tela/feature permanecem sob seu domínio; não são automaticamente promovidos a biblioteca compartilhada.
 
 - [web](web.md)
 - [mobile](mobile.md)

@@ -283,11 +283,11 @@
     },
     {
       "file": "docs/references/components/README.md",
-      "sha256": "77adead69332991d56f6f6acc103843e8b4d3c4c04c534a0a495250268bbbac8"
+      "sha256": "014ffef928029f5cd54ff1f0cd152bbefb9cef069ac388d270c9e57cdc40da3f"
     },
     {
       "file": "docs/references/components/inventory.md",
-      "sha256": "f365927ec39d2879f033b2fbd5e74a3c4406bdaeaef907f9a7672e377e557858"
+      "sha256": "66e7cbed34a7b8a8baf40140da59a795f92aaae3cbc5736be03929e962ea5f1c"
     },
     {
       "file": "docs/references/components/mobile.md",
@@ -364,6 +364,10 @@
     {
       "file": "docs/references/database/schema.json",
       "sha256": "099257c2387a22d584888fdb26646752bace9adba267cf7bb5dafa65c8d7f7eb"
+    },
+    {
+      "file": "docs/references/database/tables.json",
+      "sha256": "53d332d46c8383b8ecb38b2a08e86f62b27917e8ff9b5116f0701a8e330e30b7"
     }
   ]
 }
