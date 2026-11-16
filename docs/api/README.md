@@ -22,7 +22,7 @@ Os guias de [pareamento](display-pairing.md), [configuração](display-configura
 
 ## Contrato verificável do cadastro de centros de custo
 
-O [guia do CRUD](cost-centers.md) descreve as cinco operações do [OpenAPI parcial](../references/api/cost-centers.openapi.json), incluindo alcance global do JWT, estado anulável, conflitos, conversão do ID e integridade referencial. As respostas são verificadas com PostgreSQL descartável e schemas gerados.
+O [guia do CRUD](cost-centers.md) descreve cinco operações, incluindo alcance global do JWT, estado anulável, conflitos, conversão do ID e integridade referencial. O [guia de tipos de rateio](cost-center-types.md) acrescenta cinco operações com permissões próprias, regras percentuais/participação e efeitos entre PDT e ERP. O mesmo [OpenAPI parcial](../references/api/cost-centers.openapi.json) reúne as dez operações, verificadas no HTTP com PostgreSQL descartável e schemas gerados.
 
 Use `pnpm test:contracts` para os cinco contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
@@ -48,6 +48,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
+| Cadastro e tipos de rateio de centros de custo | [CRUD](cost-centers.md), [rateio e sincronização ERP](cost-center-types.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |

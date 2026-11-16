@@ -108,7 +108,7 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   await page.goto(base + '/docs/references/api/cost-centers.openapi.json');
   await heading('Centros de custo');
   await page.waitForSelector('.docs-reference summary');
-  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 5);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 10);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
 });
@@ -250,7 +250,7 @@ test('the explicit documentation mode serves only catalogued references and prev
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
   assert.equal(index.filter(entry => entry.kind === 'openapi').length, 5);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 38);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 43);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

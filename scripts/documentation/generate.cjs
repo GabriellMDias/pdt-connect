@@ -167,7 +167,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/mobile-device-admin.openapi.json', 'Contrato OpenAPI da administração de dispositivos Mobile')+' — sete operações com escopo de lojas, revisão de autorização, revogação e auditoria sanitizada. Respostas verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/mobile-device-credential.openapi.json', 'Contrato OpenAPI das credenciais de dispositivo Mobile')+' — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — sete operações de pareamento, heartbeat, configuração e conteúdo. Respostas JSON, arquivos, autorização e consumo pelo cache da TV verificados com infraestrutura descartável.\n\n';
-  text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI do cadastro de centros de custo')+' — cinco operações locais com JWT, validação, nulls legados, conflitos e integridade referencial verificados no PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo e tipos de rateio')+' — dez operações com JWT, permissões, nulls legados, integridade referencial e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;

@@ -35,7 +35,7 @@
     },
     {
       "file": "docs/references/api/CostCentersController.md",
-      "sha256": "5cab6714193eb287262efeaab4dc44076ea3086c2cb1b32e5bd96ac4ab4c8ae4"
+      "sha256": "00d35e4fef9560725b187462715cf50c4eaeee965e66ddd895965ad69fefa17b"
     },
     {
       "file": "docs/references/api/CurvaAbcController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "a52196e2eba0e125a3b33e3f202ed08c458672abf8d6a0b1b00c533a54b7119c"
+      "sha256": "3eb9794dbd87ca5f7efd79f7b064d36b9b7b3886d7378763f966f5f896893058"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -259,7 +259,7 @@
     },
     {
       "file": "docs/references/api/cost-centers.openapi.json",
-      "sha256": "62ca3b06e0d075375727244f2af09dc913008901c822424a7a1133869770d0da"
+      "sha256": "8a4f530120d37c0478e0c81035e5f9070239e809937b75b993f81eb12df2bc7d"
     },
     {
       "file": "docs/references/api/data-dictionary.openapi.json",
@@ -271,7 +271,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "eff6708db4ba7aaf9d849abf125b2d5853f68358d7ca0bb0d6c460d9bd78c897"
+      "sha256": "064c00704220d227c285bc5eca5b17b64e3ba1e072a320fd61082b4149628956"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -283,7 +283,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "3e423b241c3a4a11ad626736d76738ce6dd7d56abb0ddb894fd9f12aaafcef33"
+      "sha256": "d9dff4a372eb26b95c0c96314b987093ab9ce16bbce551b5543d9b2e6fcc9c8c"
     },
     {
       "file": "docs/references/components/README.md",

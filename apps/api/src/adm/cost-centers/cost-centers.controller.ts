@@ -7,6 +7,7 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -17,7 +18,7 @@ import {
 import { CostCenterEntity, CostCenterErrorEntity } from './entities/cost-center.entity';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { CostCenterVrEntity } from './entities/cost-center-vr.entity';
-import { CostCenterTypeEntity, CostCenterTypeItemEntity } from './entities/cost-center-type.entity';
+import { CostCenterTypeEntity, CostCenterTypeRecordEntity } from './entities/cost-center-type.entity';
 import { CreateCostCenterTypeDto } from './dto/create-cost-center-type.dto';
 import { UpdateCostCenterTypeDto } from './dto/update-cost-center-type.dto';
 import { CostCenterTypeVrEntity } from './entities/cost-center-type-vr.entity';
@@ -104,33 +105,54 @@ export class CostCentersController {
   }
 
   @Post('create-cost-center-type')
+  @ApiOperation({ summary: 'Criar tipo de rateio e sincronizar os itens com o ERP' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
+  @ApiConflictResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:incluir')
-  @ApiCreatedResponse({type: CostCenterTypeEntity})
+  @ApiCreatedResponse({type: CostCenterTypeRecordEntity})
   async createCostCenterType(@Body() createCostCenterTypeDto: CreateCostCenterTypeDto) {
     return this.costCentersService.createCostCenterType(createCostCenterTypeDto);
   }
 
   @Patch('update-cost-center-type/:id')
+  @ApiOperation({ summary: 'Editar tipo de rateio e sincronizar os campos enviados com o ERP' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
+  @ApiConflictResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:editar')
-  @ApiCreatedResponse({type: CostCenterTypeEntity})
+  @ApiOkResponse({type: CostCenterTypeRecordEntity})
   async updateCostCenterType(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenterTypeDto: UpdateCostCenterTypeDto) {
     return this.costCentersService.updateCostCenterType(id, updateCostCenterTypeDto);
   }
 
   @Delete('delete-cost-center-type/:id')
+  @ApiOperation({ summary: 'Excluir o tipo de rateio no banco próprio' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:excluir')
-  @ApiOkResponse({type: CostCenterTypeEntity})
+  @ApiOkResponse({type: CostCenterTypeRecordEntity})
   async removeCostCenterType(@Param('id', ParseIntPipe) id: number) {
     return this.costCentersService.removeCostCenterType(id);
   }
 
   @Get('find-all-cost-center-types')
+  @ApiOperation({ summary: 'Listar os tipos de rateio com os itens do banco próprio' })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:consultar')
@@ -140,10 +162,14 @@ export class CostCentersController {
   }
 
   @Get('find-one-cost-center-type/:id')
+  @ApiOperation({ summary: 'Consultar os campos de um tipo de rateio pelo ID' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiForbiddenResponse({ type: CostCenterErrorEntity })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('cost-center-types:consultar')
-  @ApiOkResponse({type: CostCenterTypeEntity})
+  @ApiOkResponse({type: CostCenterTypeRecordEntity, description: 'Objeto com os campos do tipo. Retorno vazio com status 200 quando o ID não existe.'})
   async findOneCostCenterType(@Param('id', ParseIntPipe) id: number) {
     return this.costCentersService.findOneCostCenterType(id);
   }

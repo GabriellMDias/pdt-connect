@@ -8,7 +8,7 @@
 
 Cadastrar um centro de custo no banco próprio
 
-Handler: `createCostCenter` (linha 33).
+Handler: `createCostCenter` (linha 34).
 
 ```ts
 @Controller('cost-centers')
@@ -29,7 +29,7 @@ createCostCenter(@Body() createCostCenterDto: CreateCostCenterDto)
 
 Listar os centros de custo cadastrados no banco próprio
 
-Handler: `findAllCostCenters` (linha 46).
+Handler: `findAllCostCenters` (linha 47).
 
 ```ts
 @Controller('cost-centers')
@@ -47,7 +47,7 @@ findAllCostCenters()
 
 Atualizar campos de um centro de custo pelo ID atual
 
-Handler: `updateCostCenter` (linha 56).
+Handler: `updateCostCenter` (linha 57).
 
 ```ts
 @Controller('cost-centers')
@@ -69,7 +69,7 @@ updateCostCenter(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenter
 
 Excluir um centro de custo e retornar o registro removido
 
-Handler: `removeCostCenter` (linha 70).
+Handler: `removeCostCenter` (linha 71).
 
 ```ts
 @Controller('cost-centers')
@@ -89,7 +89,7 @@ removeCostCenter(@Param('id', ParseIntPipe) id: number)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterFromVR` (linha 82).
+Handler: `getCostCenterFromVR` (linha 83).
 
 ```ts
 @Controller('cost-centers')
@@ -103,7 +103,7 @@ getCostCenterFromVR()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterFromSnk` (linha 88).
+Handler: `getCostCenterFromSnk` (linha 89).
 
 ```ts
 @Controller('cost-centers')
@@ -120,7 +120,7 @@ getCostCenterFromSnk()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterTypeFromVR` (linha 97).
+Handler: `getCostCenterTypeFromVR` (linha 98).
 
 ```ts
 @Controller('cost-centers')
@@ -135,65 +135,86 @@ getCostCenterTypeFromVR()
 
 ## POST /api/cost-centers/create-cost-center-type
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Criar tipo de rateio e sincronizar os itens com o ERP
 
-Handler: `createCostCenterType` (linha 106).
+Handler: `createCostCenterType` (linha 107).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Post('create-cost-center-type')
+@ApiOperation({ summary: 'Criar tipo de rateio e sincronizar os itens com o ERP' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
+@ApiConflictResponse({ type: CostCenterErrorEntity })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:incluir')
-@ApiCreatedResponse({type: CostCenterTypeEntity})
+@ApiCreatedResponse({type: CostCenterTypeRecordEntity})
 createCostCenterType(@Body() createCostCenterTypeDto: CreateCostCenterTypeDto)
 ```
 
 ## PATCH /api/cost-centers/update-cost-center-type/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Editar tipo de rateio e sincronizar os campos enviados com o ERP
 
-Handler: `updateCostCenterType` (linha 115).
+Handler: `updateCostCenterType` (linha 122).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Patch('update-cost-center-type/:id')
+@ApiOperation({ summary: 'Editar tipo de rateio e sincronizar os campos enviados com o ERP' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity })
+@ApiConflictResponse({ type: CostCenterErrorEntity })
+@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:editar')
-@ApiCreatedResponse({type: CostCenterTypeEntity})
+@ApiOkResponse({type: CostCenterTypeRecordEntity})
 updateCostCenterType(@Param('id', ParseIntPipe) id: number, @Body() updateCostCenterTypeDto: UpdateCostCenterTypeDto)
 ```
 
 ## DELETE /api/cost-centers/delete-cost-center-type/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Excluir o tipo de rateio no banco próprio
 
-Handler: `removeCostCenterType` (linha 124).
+Handler: `removeCostCenterType` (linha 138).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Delete('delete-cost-center-type/:id')
+@ApiOperation({ summary: 'Excluir o tipo de rateio no banco próprio' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
+@ApiNotFoundResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:excluir')
-@ApiOkResponse({type: CostCenterTypeEntity})
+@ApiOkResponse({type: CostCenterTypeRecordEntity})
 removeCostCenterType(@Param('id', ParseIntPipe) id: number)
 ```
 
 ## GET /api/cost-centers/find-all-cost-center-types
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Listar os tipos de rateio com os itens do banco próprio
 
-Handler: `findAllCostCenterTypes` (linha 133).
+Handler: `findAllCostCenterTypes` (linha 152).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Get('find-all-cost-center-types')
+@ApiOperation({ summary: 'Listar os tipos de rateio com os itens do banco próprio' })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:consultar')
@@ -203,18 +224,22 @@ findAllCostCenterTypes()
 
 ## GET /api/cost-centers/find-one-cost-center-type/:id
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar os campos de um tipo de rateio pelo ID
 
-Handler: `findOneCostCenterType` (linha 142).
+Handler: `findOneCostCenterType` (linha 164).
 
 ```ts
 @Controller('cost-centers')
 @ApiTags('cost-centers')
 @Get('find-one-cost-center-type/:id')
+@ApiOperation({ summary: 'Consultar os campos de um tipo de rateio pelo ID' })
+@ApiBadRequestResponse({ type: CostCenterErrorEntity })
+@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+@ApiForbiddenResponse({ type: CostCenterErrorEntity })
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Permissions('cost-center-types:consultar')
-@ApiOkResponse({type: CostCenterTypeEntity})
+@ApiOkResponse({type: CostCenterTypeRecordEntity, description: 'Objeto com os campos do tipo. Retorno vazio com status 200 quando o ID não existe.'})
 findOneCostCenterType(@Param('id', ParseIntPipe) id: number)
 ```
 
@@ -222,7 +247,7 @@ findOneCostCenterType(@Param('id', ParseIntPipe) id: number)
 
 Consultar um centro de custo pelo ID
 
-Handler: `findOneCostCenter` (linha 151).
+Handler: `findOneCostCenter` (linha 177).
 
 ```ts
 @Controller('cost-centers')

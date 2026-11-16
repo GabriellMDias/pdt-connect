@@ -14,6 +14,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Design e publicação de dashboards | API e Web de Dashboards | [Dashboard Builder](features/dashboard-builder.md) |
 | Configuração de vendas por centro de custo | API e Web de Dashboards | [Vendas detalhadas](features/sales-dashboard.md) |
 | Cadastro de centros de custo no PostgreSQL próprio | API Administrativa | [Contrato do CRUD](api/cost-centers.md) |
+| Tipos de rateio e sincronização de centros de custo com ERP | API Administrativa / Web Financeiro | [Contrato, efeitos e recuperação](api/cost-center-types.md) |
 | Exceções de contas na DRE do VRMaster | API e Web de Resultado Diário | [Resultado Diário](features/daily-result.md) |
 | Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
 

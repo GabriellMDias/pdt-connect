@@ -166,7 +166,7 @@
           "path": "/api/cost-centers",
           "handler": "createCostCenter",
           "summary": "Cadastrar um centro de custo no banco próprio",
-          "line": 33,
+          "line": 34,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -190,7 +190,7 @@
           "path": "/api/cost-centers",
           "handler": "findAllCostCenters",
           "summary": "Listar os centros de custo cadastrados no banco próprio",
-          "line": 46,
+          "line": 47,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -209,7 +209,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "updateCostCenter",
           "summary": "Atualizar campos de um centro de custo pelo ID atual",
-          "line": 56,
+          "line": 57,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -235,7 +235,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "removeCostCenter",
           "summary": "Excluir um centro de custo e retornar o registro removido",
-          "line": 70,
+          "line": 71,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -258,7 +258,7 @@
           "path": "/api/cost-centers/get-cost-center-vr",
           "handler": "getCostCenterFromVR",
           "summary": "",
-          "line": 82,
+          "line": 83,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -273,7 +273,7 @@
           "path": "/api/cost-centers/get-cost-center-snk",
           "handler": "getCostCenterFromSnk",
           "summary": "",
-          "line": 88,
+          "line": 89,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -291,7 +291,7 @@
           "path": "/api/cost-centers/get-cost-center-type-vr",
           "handler": "getCostCenterTypeFromVR",
           "summary": "",
-          "line": 97,
+          "line": 98,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -308,16 +308,22 @@
           "method": "POST",
           "path": "/api/cost-centers/create-cost-center-type",
           "handler": "createCostCenterType",
-          "summary": "",
-          "line": 106,
+          "summary": "Criar tipo de rateio e sincronizar os itens com o ERP",
+          "line": 107,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Post('create-cost-center-type')",
+            "@ApiOperation({ summary: 'Criar tipo de rateio e sincronizar os itens com o ERP' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:incluir')",
-            "@ApiCreatedResponse({type: CostCenterTypeEntity})"
+            "@ApiCreatedResponse({type: CostCenterTypeRecordEntity})"
           ],
           "parameters": [
             "@Body() createCostCenterTypeDto: CreateCostCenterTypeDto"
@@ -328,16 +334,23 @@
           "method": "PATCH",
           "path": "/api/cost-centers/update-cost-center-type/:id",
           "handler": "updateCostCenterType",
-          "summary": "",
-          "line": 115,
+          "summary": "Editar tipo de rateio e sincronizar os campos enviados com o ERP",
+          "line": 122,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Patch('update-cost-center-type/:id')",
+            "@ApiOperation({ summary: 'Editar tipo de rateio e sincronizar os campos enviados com o ERP' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:editar')",
-            "@ApiCreatedResponse({type: CostCenterTypeEntity})"
+            "@ApiOkResponse({type: CostCenterTypeRecordEntity})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number",
@@ -349,16 +362,21 @@
           "method": "DELETE",
           "path": "/api/cost-centers/delete-cost-center-type/:id",
           "handler": "removeCostCenterType",
-          "summary": "",
-          "line": 124,
+          "summary": "Excluir o tipo de rateio no banco próprio",
+          "line": 138,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Delete('delete-cost-center-type/:id')",
+            "@ApiOperation({ summary: 'Excluir o tipo de rateio no banco próprio' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:excluir')",
-            "@ApiOkResponse({type: CostCenterTypeEntity})"
+            "@ApiOkResponse({type: CostCenterTypeRecordEntity})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number"
@@ -369,12 +387,15 @@
           "method": "GET",
           "path": "/api/cost-centers/find-all-cost-center-types",
           "handler": "findAllCostCenterTypes",
-          "summary": "",
-          "line": 133,
+          "summary": "Listar os tipos de rateio com os itens do banco próprio",
+          "line": 152,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Get('find-all-cost-center-types')",
+            "@ApiOperation({ summary: 'Listar os tipos de rateio com os itens do banco próprio' })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:consultar')",
@@ -387,16 +408,20 @@
           "method": "GET",
           "path": "/api/cost-centers/find-one-cost-center-type/:id",
           "handler": "findOneCostCenterType",
-          "summary": "",
-          "line": 142,
+          "summary": "Consultar os campos de um tipo de rateio pelo ID",
+          "line": 164,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Get('find-one-cost-center-type/:id')",
+            "@ApiOperation({ summary: 'Consultar os campos de um tipo de rateio pelo ID' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:consultar')",
-            "@ApiOkResponse({type: CostCenterTypeEntity})"
+            "@ApiOkResponse({type: CostCenterTypeRecordEntity, description: 'Objeto com os campos do tipo. Retorno vazio com status 200 quando o ID não existe.'})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number"
@@ -408,7 +433,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "findOneCostCenter",
           "summary": "Consultar um centro de custo pelo ID",
-          "line": 151,
+          "line": 177,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -8511,7 +8536,7 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })",
             "@IsOptional()",
             "@IsNumber()",
             "@Min(0)",
@@ -8523,7 +8548,7 @@
           "type": "boolean | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })",
             "@IsOptional()",
             "@IsBoolean()",
             "@Type(() => Boolean)"
@@ -8551,7 +8576,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiPropertyOptional({ type: Number, nullable: true })",
             "@IsOptional()",
             "@IsNumber()",
             "@IsPositive()",
@@ -8563,7 +8588,7 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiPropertyOptional({ type: Number, nullable: true })",
             "@IsOptional()",
             "@IsNumber()",
             "@IsPositive()",
@@ -8605,7 +8630,7 @@
           "type": "boolean | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })",
             "@IsOptional()",
             "@IsBoolean()",
             "@Type(() => Boolean)"
@@ -8616,7 +8641,7 @@
           "type": "CostCenterTypeItemDto[]",
           "optional": false,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiProperty({\n        type: [CostCenterTypeItemDto], minItems: 1,\n        description: 'Itens totalmente por percentual, com soma arredondada em 100, ou totalmente por participação.',\n    })",
             "@IsArray()",
             "@ValidateNested({ each: true })",
             "@Type(() => CostCenterTypeItemDto)"
@@ -8664,7 +8689,16 @@
       "heritage": [
         "extends PartialType(CreateCostCenterTypeDto)"
       ],
-      "fields": []
+      "fields": [
+        {
+          "name": "costCenterTypeItems",
+          "type": "CostCenterTypeItemDto[]",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: [CostCenterTypeItemDto], nullable: true, minItems: 1,\n        description: 'Substitui os itens quando informado; null preserva os itens existentes.' })"
+          ]
+        }
+      ]
     },
     {
       "file": "apps/api/src/adm/cost-centers/dto/update-cost-center.dto.ts",

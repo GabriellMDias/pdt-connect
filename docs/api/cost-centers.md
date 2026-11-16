@@ -1,6 +1,6 @@
 # Cadastro de centros de custo
 
-O [OpenAPI parcial](../references/api/cost-centers.openapi.json) cobre as cinco operações do cadastro persistido no PostgreSQL próprio. As descrições vêm do [controller](../../apps/api/src/adm/cost-centers/cost-centers.controller.ts), dos DTOs e das entidades de resposta. O [serviço](../../apps/api/src/adm/cost-centers/cost-centers.service.ts) também mantém importações de ERP e tipos de rateio, que seguem no inventário geral.
+O [OpenAPI parcial](../references/api/cost-centers.openapi.json) cobre dez operações: as cinco do cadastro persistido no PostgreSQL próprio, descritas aqui, e cinco de [tipos de rateio](cost-center-types.md). As descrições vêm do [controller](../../apps/api/src/adm/cost-centers/cost-centers.controller.ts), dos DTOs e das entidades de resposta. As importações ERP do [serviço](../../apps/api/src/adm/cost-centers/cost-centers.service.ts) continuam no inventário geral.
 
 ## Autenticação e alcance
 
@@ -45,4 +45,4 @@ Os conflitos de chave e as restrições de FK são resolvidos pelo PostgreSQL. D
 
 `pnpm test:contracts` exporta o OpenAPI sem abrir conexões e executa a suíte HTTP sobre PostgreSQL 16 descartável, com login, JWT, controller, serviço, Prisma e filtro de exceções reais. A suíte bloqueia os adapters de ERP e notificações, exercita as cinco operações e confere as respostas com Ajv.
 
-O ensaio cobre autenticação, dois operadores, DTOs, campos extras, estado legado anulável, conflitos simultâneos, edição de chave, integridade referencial e as conversões existentes. As importações VRMaster/Sankhya e a manutenção de tipos de rateio têm seus próprios serviços e continuam em etapas posteriores do plano. [Evidência local](../validation/2026-11-16-cost-centers.md)
+O ensaio cobre autenticação, dois operadores, DTOs, campos extras, estado legado anulável, conflitos simultâneos, edição de chave, integridade referencial e as conversões existentes. Os [tipos de rateio](cost-center-types.md) têm um ensaio próprio com dois bancos. As importações VRMaster/Sankhya seguem como expansão posterior do plano. [Evidência local do CRUD](../validation/2026-11-16-cost-centers.md)

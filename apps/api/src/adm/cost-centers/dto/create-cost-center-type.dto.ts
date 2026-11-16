@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsArray, IsBoolean, IsNumber, IsOptional, IsPositive, IsString, Min, ValidateNested } from "class-validator";
 
@@ -15,14 +15,14 @@ export class CostCenterTypeItemDto {
     @Type(() => Number)
     storeId?: number | null;
 
-    @ApiProperty()
+    @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })
     @IsOptional()
     @IsNumber()
     @Min(0)
     @Type(() => Number)
     percentage?: number | null;
 
-    @ApiProperty()
+    @ApiPropertyOptional({ type: Boolean, nullable: true })
     @IsOptional()
     @IsBoolean()
     @Type(() => Boolean)
@@ -34,14 +34,14 @@ export class CreateCostCenterTypeDto {
     @Type(() => String)
     description: string;
 
-    @ApiProperty()
+    @ApiPropertyOptional({ type: Number, nullable: true })
     @IsOptional()
     @IsNumber()
     @IsPositive()
     @Type(() => Number)
     id_costcentertype_vr?: number;
 
-    @ApiProperty()
+    @ApiPropertyOptional({ type: Number, nullable: true })
     @IsOptional()
     @IsNumber()
     @IsPositive()
@@ -63,13 +63,16 @@ export class CreateCostCenterTypeDto {
     @Type(() => Boolean)
     verified?: boolean | null;
 
-    @ApiProperty()
+    @ApiPropertyOptional({ type: Boolean, nullable: true })
     @IsOptional()
     @IsBoolean()
     @Type(() => Boolean)
     activeStatus?: boolean | null;
 
-    @ApiProperty()
+    @ApiProperty({
+        type: [CostCenterTypeItemDto], minItems: 1,
+        description: 'Itens totalmente por percentual, com soma arredondada em 100, ou totalmente por participação.',
+    })
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => CostCenterTypeItemDto)

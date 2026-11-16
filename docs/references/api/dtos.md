@@ -215,13 +215,13 @@ costCenterId?: number | null;
 @IsPositive()
 @Type(() => Number)
 storeId?: number | null;
-@ApiProperty()
+@ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })
 @IsOptional()
 @IsNumber()
 @Min(0)
 @Type(() => Number)
 percentage?: number | null;
-@ApiProperty()
+@ApiPropertyOptional({ type: Boolean, nullable: true })
 @IsOptional()
 @IsBoolean()
 @Type(() => Boolean)
@@ -239,13 +239,13 @@ class CreateCostCenterTypeDto  {
 @IsString()
 @Type(() => String)
 description: string;
-@ApiProperty()
+@ApiPropertyOptional({ type: Number, nullable: true })
 @IsOptional()
 @IsNumber()
 @IsPositive()
 @Type(() => Number)
 id_costcentertype_vr?: number;
-@ApiProperty()
+@ApiPropertyOptional({ type: Number, nullable: true })
 @IsOptional()
 @IsNumber()
 @IsPositive()
@@ -263,12 +263,15 @@ useParticipationCostCenter: boolean;
 @IsBoolean()
 @Type(() => Boolean)
 verified?: boolean | null;
-@ApiProperty()
+@ApiPropertyOptional({ type: Boolean, nullable: true })
 @IsOptional()
 @IsBoolean()
 @Type(() => Boolean)
 activeStatus?: boolean | null;
-@ApiProperty()
+@ApiProperty({
+        type: [CostCenterTypeItemDto], minItems: 1,
+        description: 'Itens totalmente por percentual, com soma arredondada em 100, ou totalmente por participação.',
+    })
 @IsArray()
 @ValidateNested({ each: true })
 @Type(() => CostCenterTypeItemDto)
@@ -300,7 +303,9 @@ activeStatus: boolean;
 
 ```ts
 class UpdateCostCenterTypeDto extends PartialType(CreateCostCenterTypeDto) {
-
+@ApiPropertyOptional({ type: [CostCenterTypeItemDto], nullable: true, minItems: 1,
+        description: 'Substitui os itens quando informado; null preserva os itens existentes.' })
+costCenterTypeItems?: CostCenterTypeItemDto[];
 }
 ```
 
