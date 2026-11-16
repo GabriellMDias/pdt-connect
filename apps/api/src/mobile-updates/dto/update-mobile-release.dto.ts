@@ -1,5 +1,6 @@
 import { Transform } from "class-transformer";
 import { IsBoolean, IsOptional, IsString } from "class-validator";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 
 function toBoolean(value: unknown): boolean | undefined {
   if (value === undefined || value === null || value === "") return undefined;
@@ -12,20 +13,24 @@ function toBoolean(value: unknown): boolean | undefined {
 }
 
 export class UpdateMobileReleaseDto {
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   changelog?: string;
 
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
   @Transform(({ value }) => toBoolean(value))
   @IsOptional()
   @IsBoolean()
   isPublished?: boolean;
 
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
   @Transform(({ value }) => toBoolean(value))
   @IsOptional()
   @IsBoolean()
   isLatest?: boolean;
 
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
   @Transform(({ value }) => toBoolean(value))
   @IsOptional()
   @IsBoolean()

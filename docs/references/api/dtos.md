@@ -5867,17 +5867,21 @@ publishNow?: boolean;
 
 ```ts
 class UpdateMobileReleaseDto  {
+@ApiPropertyOptional({ type: String, nullable: true })
 @IsOptional()
 @IsString()
 changelog?: string;
+@ApiPropertyOptional({ type: Boolean, nullable: true })
 @Transform(({ value }) => toBoolean(value))
 @IsOptional()
 @IsBoolean()
 isPublished?: boolean;
+@ApiPropertyOptional({ type: Boolean, nullable: true })
 @Transform(({ value }) => toBoolean(value))
 @IsOptional()
 @IsBoolean()
 isLatest?: boolean;
+@ApiPropertyOptional({ type: Boolean, nullable: true })
 @Transform(({ value }) => toBoolean(value))
 @IsOptional()
 @IsBoolean()

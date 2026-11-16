@@ -3,6 +3,8 @@
 Este guia descreve o fluxo atual do monorepo para gerar uma APK **release**
 assinada do PDT Display e publicá-la no PDT Connect. Execute os comandos a
 partir da raiz do repositório, salvo quando houver indicação diferente.
+As rotas, permissões, respostas e efeitos de armazenamento estão no
+[contrato da API](../api/display-releases.md).
 
 > O PDT Mobile e o PDT Display compartilham a infraestrutura de releases no
 > backend, mas são canais distintos. O Display usa package, contador de build,
@@ -66,18 +68,14 @@ consulta e publicação conforme a política de acesso do PDT Connect.
 
 ### 1.2 Garantir armazenamento persistente para os APKs
 
-O backend grava as APKs em:
+O backend grava as APKs em `uploads/display-updates/android/` dentro de
+`PDT_STORAGE_PATH` quando a raiz central está configurada. No modo legado, a
+pasta `uploads/` fica abaixo do diretório de execução da API. O armazenamento
+temporário usa `uploads/display-updates/tmp/` no mesmo layout.
 
-```text
-<diretório de execução da API>/uploads/display-updates/android/
-```
-
-Esse diretório não pode ficar somente dentro da camada descartável de um
-container. No `infra/docker/docker-compose.yml` do projeto, o volume já mapeia:
-
-```text
-apps/api/uploads -> /usr/src/app/apps/api/uploads
-```
+O Compose versionado usa a raiz central `/var/lib/pdt-connect`. Confira o
+mapeamento efetivo do ambiente e o procedimento para instalações legadas.
+[Compose](../../infra/docker/docker-compose.yml) · [Armazenamento e migração](storage.md)
 
 Confirme no servidor que:
 
@@ -359,14 +357,15 @@ assinatura incompatível, pare: não publique até localizar a keystore correta.
    mais recente** marcado.
 9. Clique em **Enviar APK** e aguarde a confirmação de sucesso.
 
-O backend valida extensão, arquivo vazio, assinatura inicial de arquivo APK,
+O backend valida extensão, arquivo vazio, prefixo `PK`,
 limite de tamanho, build duplicado e build inferior/igual ao maior build já
 cadastrado no canal PDT Display. Ele calcula novamente o SHA-256 no servidor;
 o navegador não informa esse hash como fonte confiável.
 
 Se o upload for feito sem publicação imediata, use depois as ações **Publicar**
-e **Marcar como latest** no histórico. Apenas releases publicadas podem ser
-baixadas pelo link público e descobertas pelas TVs.
+e **Marcar como latest** no histórico. O destaque organiza a administração e a
+TV consulta o maior build publicado. Apenas releases publicadas podem ser
+baixadas pelo link público e descobertas pelas TVs. [Regras de publicação e cache](../api/display-releases.md)
 
 ## 7. Validar a publicação
 
@@ -480,8 +479,8 @@ Revise `Host`, `X-Forwarded-Proto` e a configuração de proxy reverso.
 
 ### APK desaparece após reiniciar/recriar a API
 
-O diretório `apps/api/uploads` não está persistido corretamente. Corrija o
-volume antes de publicar novamente.
+Confira o volume que atende a raiz `PDT_STORAGE_PATH` ou a pasta `uploads/` no
+modo legado. Confirme o caminho e a existência do arquivo antes de republicar.
 
 ## 10. Rollback seguro
 

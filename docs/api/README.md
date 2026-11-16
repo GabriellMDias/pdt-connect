@@ -24,7 +24,11 @@ Os guias de [pareamento](display-pairing.md), [configuração](display-configura
 
 O [guia do CRUD](cost-centers.md) descreve cinco operações, incluindo alcance global do JWT, estado anulável, conflitos, conversão do ID e integridade referencial. O [guia de tipos de rateio](cost-center-types.md) acrescenta cinco operações com permissões próprias, regras percentuais/participação e efeitos entre PDT e ERP. O mesmo [OpenAPI parcial](../references/api/cost-centers.openapi.json) reúne as dez operações, verificadas no HTTP com PostgreSQL descartável e schemas gerados.
 
-Use `pnpm test:contracts` para os cinco contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de releases do PDT Display
+
+As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)
+
+Use `pnpm test:contracts` para os seis contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -52,4 +56,4 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Manifesto, mídia e imagens de produtos da TV | [Entrega de conteúdo](display-content.md) |
-| Mídia e atualização da TV | [Display](../../apps/pdt-display/README.md), [releases](../operations/display-releases.md) |
+| Publicação e atualização da TV | [Contrato HTTP](display-releases.md), [operação de releases](../operations/display-releases.md) |

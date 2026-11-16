@@ -6101,12 +6101,16 @@
           "method": "GET",
           "path": "/api/displays/app-release",
           "handler": "getAppRelease",
-          "summary": "",
-          "line": 54,
+          "summary": "Consultar a atualização disponível para a TV autenticada",
+          "line": 56,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
             "@Get(\"app-release\")",
+            "@ApiOperation({ summary: \"Consultar a atualização disponível para a TV autenticada\" })",
+            "@ApiOkResponse({ type: DisplayDeviceReleaseEntity })",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(DisplayAuthGuard)",
             "@ApiBearerAuth()"
           ],
@@ -6120,7 +6124,7 @@
           "path": "/api/displays/weather",
           "handler": "getWeather",
           "summary": "",
-          "line": 73,
+          "line": 79,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6138,7 +6142,7 @@
           "path": "/api/displays/configuration",
           "handler": "getConfiguration",
           "summary": "Consultar a configuração do Display lógico vinculado à TV",
-          "line": 80,
+          "line": 86,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6159,7 +6163,7 @@
           "path": "/api/displays/pairing-requests",
           "handler": "initiatePairing",
           "summary": "Iniciar ou renovar a sessão de pareamento da TV",
-          "line": 92,
+          "line": 98,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6182,7 +6186,7 @@
           "path": "/api/displays/pairing-status",
           "handler": "pairingStatus",
           "summary": "Consultar pareamento e receber a credencial usando o segredo da sessão",
-          "line": 104,
+          "line": 110,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -6205,7 +6209,7 @@
           "path": "/api/displays/heartbeat",
           "handler": "heartbeat",
           "summary": "Registrar heartbeat e telemetria da TV vinculada",
-          "line": 135,
+          "line": 141,
           "policy": [
             "@ApiTags(\"displays\")",
             "@Controller(\"displays\")",
@@ -7173,16 +7177,19 @@
           "method": "GET",
           "path": "/api/display-updates/android/releases",
           "handler": "list",
-          "summary": "",
-          "line": 70,
+          "summary": "Listar releases do PDT Display, inclusive rascunhos",
+          "line": 91,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"display-updates/android\")",
             "@Get(\"releases\")",
+            "@ApiOperation({\n    summary: \"Listar releases do PDT Display, inclusive rascunhos\",\n    description: \"Requer uma das permissões display-releases:consultar, display-releases:publicar ou display-releases:baixar.\",\n  })",
             "@PermissionsAny(\n    \"display-releases:consultar\",\n    \"display-releases:publicar\",\n    \"display-releases:baixar\",\n  )",
-            "@ApiOkResponse({ type: Object, isArray: true })"
+            "@ApiOkResponse({ type: DisplayAdminReleaseEntity, isArray: true })"
           ],
           "parameters": [
             "@Req() req: any"
@@ -7193,18 +7200,26 @@
           "method": "POST",
           "path": "/api/display-updates/android/releases",
           "handler": "upload",
-          "summary": "",
-          "line": 81,
+          "summary": "Enviar APK para o canal do PDT Display",
+          "line": 106,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"display-updates/android\")",
             "@Post(\"releases\")",
+            "@ApiOperation({\n    summary: \"Enviar APK para o canal do PDT Display\",\n    description: \"Requer display-releases:publicar. O build deve superar todos os cadastrados no canal, inclusive rascunhos.\",\n  })",
+            "@ApiCreatedResponse({ type: DisplayAdminReleaseEntity })",
+            "@ApiBadRequestResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiPayloadTooLargeResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayReleaseErrorEntity })",
             "@Permissions(\"display-releases:publicar\")",
             "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: tempStorage,\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_DISPLAY),\n      },\n    }),\n  )",
             "@ApiConsumes(\"multipart/form-data\")",
-            "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.0\" },\n        buildNumber: { type: \"integer\", example: 12 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
+            "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.0\", maxLength: 32 },\n        buildNumber: { type: \"integer\", example: 12, minimum: 1 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
           ],
           "parameters": [
             "@UploadedFile() file: Express.Multer.File",
@@ -7217,14 +7232,21 @@
           "method": "PATCH",
           "path": "/api/display-updates/android/releases/:id",
           "handler": "update",
-          "summary": "",
-          "line": 123,
+          "summary": "Alterar publicação, destaque e changelog da release do Display",
+          "line": 157,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"display-updates/android\")",
             "@Patch(\"releases/:id\")",
+            "@ApiOperation({\n    summary: \"Alterar publicação, destaque e changelog da release do Display\",\n    description: \"Requer display-releases:publicar.\",\n  })",
+            "@ApiOkResponse({ type: DisplayAdminReleaseEntity })",
+            "@ApiBadRequestResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayReleaseErrorEntity })",
             "@Permissions(\"display-releases:publicar\")"
           ],
           "parameters": [
@@ -7238,14 +7260,20 @@
           "method": "DELETE",
           "path": "/api/display-updates/android/releases/:id",
           "handler": "remove",
-          "summary": "",
-          "line": 133,
+          "summary": "Excluir release do canal do PDT Display",
+          "line": 175,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"display-updates/android\")",
             "@Delete(\"releases/:id\")",
+            "@ApiOperation({\n    summary: \"Excluir release do canal do PDT Display\",\n    description: \"Requer display-releases:excluir.\",\n  })",
+            "@ApiNoContentResponse({ description: \"Cadastro removido.\" })",
+            "@ApiBadRequestResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })",
             "@HttpCode(204)",
             "@Permissions(\"display-releases:excluir\")"
           ],
@@ -7258,14 +7286,25 @@
           "method": "GET",
           "path": "/api/display-updates/android/releases/:id/download",
           "handler": "download",
-          "summary": "",
-          "line": 140,
+          "summary": "Baixar APK do Display pela administração, inclusive rascunho",
+          "line": 189,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"display-updates/android\")",
             "@Get(\"releases/:id/download\")",
+            "@ApiOperation({\n    summary: \"Baixar APK do Display pela administração, inclusive rascunho\",\n    description: \"Requer uma das permissões display-releases:consultar, display-releases:publicar ou display-releases:baixar.\",\n  })",
+            "@ApiHeader({ name: \"Range\", required: false })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false })",
+            "@ApiOkResponse({ content: adminDisplayApkContent, headers: displayApkAttachmentHeaders })",
+            "@ApiResponse({ status: 206, description: \"Intervalo de bytes da APK.\", content: adminDisplayApkContent, headers: displayApkRangeHeaders })",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiBadRequestResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })",
             "@PermissionsAny(\n    \"display-releases:consultar\",\n    \"display-releases:publicar\",\n    \"display-releases:baixar\",\n  )"
           ],
           "parameters": [
@@ -7284,13 +7323,15 @@
           "method": "GET",
           "path": "/api/display-updates/android/latest",
           "handler": "latest",
-          "summary": "",
-          "line": 15,
+          "summary": "Consultar a release publicada com maior build do Display",
+          "line": 30,
           "policy": [
             "@ApiTags(\"display-updates-public\")",
             "@Controller(\"display-updates/android\")",
             "@Get(\"latest\")",
-            "@ApiOkResponse({ type: Object })"
+            "@ApiOperation({ summary: \"Consultar a release publicada com maior build do Display\" })",
+            "@ApiOkResponse({ type: DisplayLatestReleaseEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any"
@@ -7301,12 +7342,20 @@
           "method": "GET",
           "path": "/api/display-updates/android/latest/download",
           "handler": "downloadLatest",
-          "summary": "",
-          "line": 21,
+          "summary": "Baixar a APK publicada com maior build do Display",
+          "line": 38,
           "policy": [
             "@ApiTags(\"display-updates-public\")",
             "@Controller(\"display-updates/android\")",
-            "@Get(\"latest/download\")"
+            "@Get(\"latest/download\")",
+            "@ApiOperation({ summary: \"Baixar a APK publicada com maior build do Display\" })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false, description: \"ETag retornado em um download anterior.\" })",
+            "@ApiHeader({ name: \"Range\", required: false, description: \"Intervalo de bytes processado por Express.\" })",
+            "@ApiOkResponse({ content: displayApkContent, headers: publicDisplayApkHeaders(\"public, max-age=60\") })",
+            "@ApiResponse({ status: 206, description: \"Intervalo de bytes da APK.\", content: displayApkContent, headers: displayApkRangeHeaders })",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })"
           ],
           "parameters": [
             "@Res() res: Response"
@@ -7317,12 +7366,21 @@
           "method": "GET",
           "path": "/api/display-updates/android/public/releases/:id/download",
           "handler": "downloadPublished",
-          "summary": "",
-          "line": 28,
+          "summary": "Baixar uma APK publicada do Display pelo ID",
+          "line": 53,
           "policy": [
             "@ApiTags(\"display-updates-public\")",
             "@Controller(\"display-updates/android\")",
-            "@Get(\"public/releases/:id/download\")"
+            "@Get(\"public/releases/:id/download\")",
+            "@ApiOperation({ summary: \"Baixar uma APK publicada do Display pelo ID\" })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false, description: \"ETag retornado em um download anterior.\" })",
+            "@ApiHeader({ name: \"Range\", required: false, description: \"Intervalo de bytes processado por Express.\" })",
+            "@ApiOkResponse({ content: displayApkContent, headers: publicDisplayApkHeaders(\"public, max-age=31536000, immutable\") })",
+            "@ApiResponse({ status: 206, description: \"Intervalo de bytes da APK.\", content: displayApkContent, headers: displayApkRangeHeaders })",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiBadRequestResponse({ type: DisplayReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseIntPipe) id: number",
@@ -17448,6 +17506,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true })",
             "@IsOptional()",
             "@IsString()"
           ]
@@ -17457,6 +17516,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })",
             "@Transform(({ value }) => toBoolean(value))",
             "@IsOptional()",
             "@IsBoolean()"
@@ -17467,6 +17527,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })",
             "@Transform(({ value }) => toBoolean(value))",
             "@IsOptional()",
             "@IsBoolean()"
@@ -17477,6 +17538,7 @@
           "type": "boolean",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })",
             "@Transform(({ value }) => toBoolean(value))",
             "@IsOptional()",
             "@IsBoolean()"

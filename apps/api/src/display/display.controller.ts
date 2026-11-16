@@ -16,6 +16,7 @@ import {
   ApiCreatedResponse,
   ApiExtraModels,
   ApiHeader,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
@@ -33,6 +34,7 @@ import { DisplayHeartbeatDto } from "./dto/display-heartbeat.dto";
 import { InitiateDisplayPairingDto } from "./dto/initiate-display-pairing.dto";
 import { DisplayWeatherService } from "src/display-weather/display-weather.service";
 import { MobileUpdatesService } from "src/mobile-updates/mobile-updates.service";
+import { DisplayDeviceReleaseEntity, DisplayReleaseErrorEntity } from "src/mobile-updates/display-release-contract";
 import {
   DisplayHeartbeatResultEntity,
   DisplayPairingErrorEntity,
@@ -52,6 +54,10 @@ export class DisplayController {
   ) {}
 
   @Get("app-release")
+  @ApiOperation({ summary: "Consultar a atualização disponível para a TV autenticada" })
+  @ApiOkResponse({ type: DisplayDeviceReleaseEntity })
+  @ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })
+  @ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })
   @UseGuards(DisplayAuthGuard)
   @ApiBearerAuth()
   async getAppRelease(

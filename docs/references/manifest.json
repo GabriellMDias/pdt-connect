@@ -87,7 +87,7 @@
     },
     {
       "file": "docs/references/api/DisplayController.md",
-      "sha256": "6dbf40d038b597749e96dcd4e547ac8bcdfda35c9892c2ffddf850e9c5e64556"
+      "sha256": "67e7b62811423f4be7c17a9cf1a29ccbb69062de4b127c56a8aaae6c20218f4a"
     },
     {
       "file": "docs/references/api/DisplayMediaController.md",
@@ -107,11 +107,11 @@
     },
     {
       "file": "docs/references/api/DisplayUpdatesAdminController.md",
-      "sha256": "0ce25905f06d3e1a2677ef5adaa9af0bcde21348a5e1e017de2ba89261eec7fd"
+      "sha256": "e302165640ad11189034afdfef1cf6d7ebccc45b399b78f85e020f751914f366"
     },
     {
       "file": "docs/references/api/DisplayUpdatesPublicController.md",
-      "sha256": "cd7b5ed2a43dc48f15469048e001644ac0e6fe09bd9342dd744c4ef5e45f187a"
+      "sha256": "5f88394c0a1184fa549826c677ece36de28ad2a6ee84723a422619348b0c5618"
     },
     {
       "file": "docs/references/api/DreController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "3eb9794dbd87ca5f7efd79f7b064d36b9b7b3886d7378763f966f5f896893058"
+      "sha256": "76876889a4b816f5dbf5aac77d19209500827b56fd25fe42008d100326b761e6"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -270,8 +270,12 @@
       "sha256": "13247bb5d34914032fb242be97d7448cb1843793f27009fe546aa32d1f9c0941"
     },
     {
+      "file": "docs/references/api/display-release.openapi.json",
+      "sha256": "f3398b4d7215d71967e1313595f7401c73b30311e95eb5290ac754847904f9d3"
+    },
+    {
       "file": "docs/references/api/dtos.md",
-      "sha256": "064c00704220d227c285bc5eca5b17b64e3ba1e072a320fd61082b4149628956"
+      "sha256": "9af39710880a6ac9796aa9f4f00bf3bac8786bf0c0621b6dffb1c9d2daa714c5"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -283,7 +287,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "d9dff4a372eb26b95c0c96314b987093ab9ce16bbce551b5543d9b2e6fcc9c8c"
+      "sha256": "20f2bcddccefd697f5adba2961d7d75cf4ee1b894e9ba6364e3dc2fe578e2475"
     },
     {
       "file": "docs/references/components/README.md",

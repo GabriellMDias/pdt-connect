@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **103 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **112 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -13,6 +13,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI das credenciais de dispositivo Mobile](mobile-device-credential.openapi.json) — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.
 
 [Contrato OpenAPI do dispositivo Display](display-device.openapi.json) — sete operações de pareamento, heartbeat, configuração e conteúdo. Respostas JSON, arquivos, autorização e consumo pelo cache da TV verificados com infraestrutura descartável.
+
+[Contrato OpenAPI de releases do PDT Display](display-release.openapi.json) — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.
 
 [Contrato OpenAPI de centros de custo e tipos de rateio](cost-centers.openapi.json) — dez operações com JWT, permissões, nulls legados, integridade referencial e efeitos PDT/ERP verificados em bancos descartáveis.
 

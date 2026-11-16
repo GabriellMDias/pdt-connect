@@ -19,6 +19,8 @@ async function displayDeviceOpenApi() {
   const paths = ['/api/displays/pairing-requests', '/api/displays/pairing-status', '/api/displays/heartbeat', '/api/displays/configuration',
     '/api/displays/content/manifest', '/api/displays/content/media/{mediaId}', '/api/displays/content/product-images/{listingId}/{productId}/{imageHash}'];
   document.paths = Object.fromEntries(paths.map((path) => [path, document.paths[path]]));
+  delete document.components.schemas.DisplayDeviceReleaseEntity;
+  delete document.components.schemas.DisplayReleaseErrorEntity;
   return document;
 }
 module.exports = { displayDeviceOpenApi };

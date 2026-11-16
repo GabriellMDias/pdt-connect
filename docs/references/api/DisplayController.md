@@ -6,14 +6,18 @@
 
 ## GET /api/displays/app-release
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar a atualização disponível para a TV autenticada
 
-Handler: `getAppRelease` (linha 54).
+Handler: `getAppRelease` (linha 56).
 
 ```ts
 @ApiTags("displays")
 @Controller("displays")
 @Get("app-release")
+@ApiOperation({ summary: "Consultar a atualização disponível para a TV autenticada" })
+@ApiOkResponse({ type: DisplayDeviceReleaseEntity })
+@ApiUnauthorizedResponse({ type: DisplayReleaseErrorEntity })
+@ApiNotFoundResponse({ type: DisplayReleaseErrorEntity })
 @UseGuards(DisplayAuthGuard)
 @ApiBearerAuth()
 getAppRelease(@Req()
@@ -29,7 +33,7 @@ getAppRelease(@Req()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getWeather` (linha 73).
+Handler: `getWeather` (linha 79).
 
 ```ts
 @ApiTags("displays")
@@ -44,7 +48,7 @@ getWeather(@Req() req: { display: DisplayPrincipal })
 
 Consultar a configuração do Display lógico vinculado à TV
 
-Handler: `getConfiguration` (linha 80).
+Handler: `getConfiguration` (linha 86).
 
 ```ts
 @ApiTags("displays")
@@ -64,7 +68,7 @@ getConfiguration(@Req() req: { display: DisplayPrincipal })
 
 Iniciar ou renovar a sessão de pareamento da TV
 
-Handler: `initiatePairing` (linha 92).
+Handler: `initiatePairing` (linha 98).
 
 ```ts
 @ApiTags("displays")
@@ -84,7 +88,7 @@ initiatePairing(@Body() dto: InitiateDisplayPairingDto)
 
 Consultar pareamento e receber a credencial usando o segredo da sessão
 
-Handler: `pairingStatus` (linha 104).
+Handler: `pairingStatus` (linha 110).
 
 ```ts
 @ApiTags("displays")
@@ -117,7 +121,7 @@ pairingStatus(@Query() query: DisplayPairingStatusQueryDto, @Headers("x-display-
 
 Registrar heartbeat e telemetria da TV vinculada
 
-Handler: `heartbeat` (linha 135).
+Handler: `heartbeat` (linha 141).
 
 ```ts
 @ApiTags("displays")

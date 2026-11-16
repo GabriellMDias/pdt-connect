@@ -44,7 +44,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Saúde do processo da API e acesso ao PostgreSQL principal | API e Operação | [Saúde da API](operations/api-health.md) |
 | Versão do monorepo e contadores de build | Mantenedor e responsáveis pelas releases | [Versionamento](operations/versioning.md) |
 | Build, assinatura, atualização e publicação do Mobile | PDT Mobile e Operação | [Build Android local](applications/mobile/android-build.md) |
-| Build, assinatura, atualização e publicação do Display | PDT Display e Operação | [Releases do PDT Display](operations/display-releases.md) |
+| Build, assinatura, atualização e publicação do Display | PDT Display, API de Releases e Operação | [Guia operacional](operations/display-releases.md), [contrato HTTP](api/display-releases.md) |
 
 ## Auditorias, diagnósticos e planos anteriores
 

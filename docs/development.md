@@ -58,7 +58,7 @@ Use `pnpm docs:serve` para abrir o [portal local](living-documentation.md#portal
 
 ## Contratos e jornada descartável
 
-Execute `pnpm test:contracts` com Node 24 e Docker para validar Dicionário, administração e credenciais Mobile e dispositivo Display pelo HTTP; `pnpm test:journey:dictionary` valida os componentes Web do Dicionário. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. Não usam `.env` nem um banco existente. Consulte a [estratégia e os limites](testing.md) antes de ampliar os cenários.
+Execute `pnpm test:contracts` com Node 24 e Docker para validar os contratos HTTP. Execute `pnpm test:journey:dictionary` para validar os componentes Web do Dicionário com a API. Os comandos criam seu próprio PostgreSQL, aplicam migrations e encerram os recursos criados. [Contratos cobertos](api/README.md) · [Estratégia e limites](testing.md)
 
 Para concorrência, recibos e estoque Mobile, use `pnpm test:mobile-sync:postgres`. A suíte cria seus bancos PDT/ERP e aplica o bootstrap real; não configure o antigo `PDT_AUDIT_PG_URL`. [Escopo](testing.md#transmissão-mobile-e-estoque)
 

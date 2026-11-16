@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Cinco OpenAPI parciais: Dicionário, administração e credenciais Mobile, dispositivo Display e centros de custo/rateio; respostas HTTP verificadas por schema e sondas de saúde |
+| `pnpm test:contracts` | Seis OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 11 cenários de navegador dos sete exemplos Web da documentação viva, sem API/banco |
@@ -102,6 +102,12 @@ O [contrato de conteúdo](api/display-content.md) acrescenta oito cenários para
 `test/support/display-application.cjs` compartilha a composição dos controllers, o serviço e operadores sintéticos nas três suítes Display. Clima e publicação de APK usam providers vazios porque seus endpoints estão fora desses ensaios. Para conteúdo, somente o adapter HTTP externo é bloqueado; nenhuma chamada Mobilesim é necessária para as imagens sintéticas já em cache. O HTTP mantém validação, autenticação e persistência reais.
 
 `apps/pdt-display/test/support/content-fixture.cjs` mantém o servidor sintético dos testes de continuidade e aceita opcionalmente a API real em `http://127.0.0.1:<porta>/api`. Rejeita destinos remotos e credenciais na URL; usar a API real impede configurar respostas sintéticas no mesmo ensaio. Os arquivos e o SQLite são temporários e removidos após fechar as conexões.
+
+## Releases do PDT Display
+
+O ensaio usa controllers, permissões, Prisma, Multer e armazenamento reais com banco migrado e diretório temporário próprios. Oito cenários exercitam os canais, rascunhos, publicação, arquivos, cache e exclusão. Uma restrição PostgreSQL instalada pela conexão administradora induz falha após mover o arquivo. O teste confere rollback do destaque e remoção da APK final. Os cenários também observam arquivos temporários após rejeições do DTO e deixam o diretório descartável a cargo da fixture.
+
+O cliente da TV usa a API de loopback com vínculo e credencial reais. Seu parser e a checagem de tamanho/SHA-256 validam os metadados e bytes transferidos. As APKs da fixture são bytes sintéticos. Instalação, assinatura, atualização em TV, proxy/CDN e falhas concorrentes de upload têm verificação própria. [Contrato](api/display-releases.md) · [Evidência](validation/2026-11-16-display-releases.md)
 
 ## Tipos de rateio e efeitos entre bancos
 
