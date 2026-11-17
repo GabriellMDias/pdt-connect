@@ -1,0 +1,57 @@
+# MultiSelect
+
+`MultiSelect` é o controle compartilhado de seleção local/remota usado pelos seletores de lojas e centros e pelos parâmetros dos dashboards. Reuse esses consumidores quando eles já forem donos da carga e das permissões. O controle base recebe opções e estado; não busca dados nem concede acesso. [Fonte](../../apps/web/src/components/inputs/MultiSelect.tsx) · [Tipos e exemplo gerados](../references/components/web.md#multiselect) · [Demonstrações locais](previews.md), selecione MultiSelect.
+
+## Contrato controlado
+
+Passe `options`, `value` como array e `onChange`, inclusive com `single=true`. Os IDs precisam ser únicos após `String(value)`: `1` e `"1"` representam a mesma opção. No modo múltiplo, a seleção é comparada e emitida como strings. No modo único, escolher uma opção emite um array com seu valor original e fecha o menu. O consumidor mantém o valor selecionado e aplica as conversões exigidas pelo contrato de negócio.
+
+| Prop | Padrão e responsabilidade |
+| --- | --- |
+| `ariaLabel` | Nome fornecido pelo consumidor para botão, busca e listbox |
+| `searchable` | `true`; busca local por rótulo ou busca controlada por `remote` |
+| `showSelectAll` / `clearable` | `true`; ações em lote e limpeza. `single` oculta a ação em lote |
+| `single` | `false`; o consumidor deve limitar o array quando usar seleção única |
+| `portal` | `false`; `true` monta Popover MUI fora do contêiner, útil em áreas com recorte |
+| `virtualized` | `false`; `true` monta apenas a janela de opções e margem de overscan |
+| `maxMenuHeight` | `240`; limite da área rolável de opções |
+| `showValueInLabel` | `false`; `true` exibe `ID - rótulo` e permite pesquisar ID localmente |
+| `selectedLabels` | Cache de rótulos de valores selecionados ausentes na página de opções |
+| `onOpenChange` | Recebe o estado aberto/fechado, inclusive o `false` inicial |
+
+Trocar `options` não limpa nem normaliza `value`. Para uma única seleção sem opção carregada, o rótulo vem de `selectedLabels` ou do próprio ID. Para várias, o botão mostra a contagem. O consumidor define quando invalidar uma escolha, preservar um rótulo ou recuperar uma seleção inicial.
+
+## Busca e seleção em lote
+
+No modo local, a busca compara rótulos sem distinguir maiúsculas/minúsculas; não remove acentos. Com `showValueInLabel`, também compara IDs. A busca permanece ao fechar e reabrir o menu. Selecionar todas considera todas as opções habilitadas de `options`, mesmo que a busca mostre uma só. Desmarcar todas ou limpar emite `[]`, inclusive removendo valores ausentes das opções.
+
+No modo remoto, o componente exibe `options` como recebidas e encaminha a busca para `remote.onSearch`, sem filtrar ou requisitar dados. A ação em lote acrescenta/remove somente os IDs habilitados carregados e preserva outras seleções. O rótulo da ação usa “carregadas” quando há busca, mais páginas ou limite. Limpar continua removendo toda a seleção.
+
+## Carga remota e virtualização
+
+O consumidor controla `remote.search`, `loading`, `hasMore`, `error`, `capped` e seus callbacks. Ele é responsável por paginação, cancelamento, cache, deduplicação e coordenação de chamadas concorrentes. O controle não mantém um lock de requisição próprio. O exemplo usa páginas sintéticas de 120 itens, concluídas manualmente sem rede; esse tamanho pertence à demonstração, não ao contrato do componente.
+
+| Estado | Apresentação e callbacks |
+| --- | --- |
+| `loading` | Mostra `role=status`; com lista vazia, desabilita a ação em lote. Opções já recebidas e limpeza permanecem disponíveis |
+| `error` | Mostra `role=alert` e “Tentar novamente”, que chama `onRetry` |
+| `hasMore` | Mostra “Carregar mais” quando não há carga, erro ou limite |
+| Rolagem perto do fim | Chama `onLoadMore` com os mesmos gates, a até 72 px do fim |
+| `capped` | Oculta carga adicional e pede para refinar a busca |
+| Sem opções e sem carga | Mostra “Sem opções”; isso não elimina valores controlados |
+
+`virtualized` usa a implementação existente de TanStack Virtual, com estimativa de 36 px por linha. O viewport usa callback ref em estado, como o filtro de colunas, para conectar o virtualizador depois da montagem do Popover. Isso evita a lista vazia mesmo com opções recebidas. A virtualização reduz o DOM; não pagina dados ou aplica um limite total de seleção. Confira rolagem, altura, rótulos e teclado na composição consumidora. O exemplo exercita 240 opções carregadas em duas páginas.
+
+## Teclado, foco e limites atuais
+
+O botão informa `aria-haspopup=listbox` e `aria-expanded`. A lista usa `aria-multiselectable`, e as linhas usam `role=option` e `aria-selected`. O consumidor fornece `ariaLabel`; o controle não recebe um `label` visual persistente como prop.
+
+Enter, Espaço ou seta para baixo no gatilho abrem o menu. A busca recebe foco quando presente. No menu, setas mudam o destaque e podem posicionar a janela virtual; Enter/Espaço ativam uma linha habilitada quando o evento não vem do input. Enter no input não seleciona. Escape fecha; no modo inline, clique fora também fecha. O Popover MUI trata o fechamento externo e a restauração de foco na composição testada.
+
+O destaque por setas não move o foco DOM nem usa `aria-activedescendant`. Setas não pulam linhas desabilitadas; sua ativação é recusada. O modo inline não restaura foco explicitamente ao fechar. `disabled` bloqueia o gatilho, mas mudar essa prop com o menu já aberto não o fecha ou desabilita automaticamente suas linhas. Essas regras descrevem o código atual; a evolução de foco, leitor de tela e bloqueio de interação requer mudança própria e testes de compatibilidade.
+
+## Consumo e verificação
+
+Os [seletores de lojas](../api/stores.md#seletores-web) e o [seletor de centros](../../apps/web/src/components/inputs/CostCenterMultiSelect.tsx) coordenam suas cargas e escopo. O [parâmetro de dashboard](../../apps/web/src/features/dashboard-builder/DashboardParameterInput.tsx) usa portal, virtualização, rótulos conhecidos e paginação remota. Preserve essas responsabilidades ao evoluir a composição.
+
+`pnpm test:components` verifica tipos e interações no Chromium com React, MUI e CSS reais. A demonstração compartilha a montagem com o portal isolado, usa apenas estado sintético e tem rede bloqueada nos testes. A prova não certifica leitor de tela, contraste ou o fluxo HTTP de cada consumidor. [Evidência](../validation/2026-11-17-multi-select.md) · [Plano](../implementation-plan.md#próximos-incrementos-de-documentação)

@@ -84,6 +84,132 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       assert.equal(new URLSearchParams(await page.$eval('output[aria-label="Consulta local"]', (element) => element.textContent)).get('preserve'), 'yes');
     });
 
+    await t.test('MultiSelect keeps controlled IDs, selects all enabled local options and preserves missing values', async () => {
+      await output(page, 'Valores locais', 'number:1');
+      await click(page, 'Seleção local sintética');
+      const search = await page.waitForSelector('input[aria-label="Buscar Seleção local sintética"]');
+      await search.type('Beta');
+      await page.waitForFunction(() => document.querySelectorAll('[data-example="multiselect"] [role="option"]').length === 1);
+      await (await page.waitForSelector('::-p-aria([name="Beta"][role="option"])')).click();
+      await output(page, 'Valores locais', 'string:1,string:2');
+      await click(page, 'Selecionar todas');
+      await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await click(page, 'Desmarcar todas'); await output(page, 'Valores locais', 'vazia');
+      await search.click({ clickCount: 3 }); await page.keyboard.press('Backspace');
+      const unavailable = await page.waitForSelector('::-p-aria([name="Indisponível"][role="option"])');
+      assert.equal(await unavailable.evaluate(element => element.disabled), true);
+      await unavailable.click(); await output(page, 'Valores locais', 'vazia');
+      await (await page.waitForSelector('::-p-aria([name="Alfa"][role="option"])')).click();
+      await output(page, 'Valores locais', 'string:1');
+      await click(page, 'Limpar seleção'); await output(page, 'Valores locais', 'vazia');
+      await search.type('zz_sem_opcoes');
+      await page.waitForFunction(() => document.querySelector('[data-example="multiselect"] [role="listbox"]')?.textContent.includes('Sem opções'));
+      await search.click({ clickCount: 3 }); await page.keyboard.press('Backspace');
+      await (await page.waitForSelector('::-p-aria([name="Alfa"][role="option"])')).click();
+      await click(page, 'Modo local');
+      await page.waitForSelector('[data-example="multiselect"] button[aria-expanded="false"]');
+      await click(page, 'Alternar opções vazias');
+      await output(page, 'Valores locais', 'string:1');
+      await page.waitForSelector('[data-example="multiselect"] button[aria-expanded="false"]');
+      await click(page, 'Seleção local sintética');
+      await page.waitForFunction(() => document.querySelector('[data-example="multiselect"] [role="listbox"]')?.textContent.includes('Sem opções'));
+      await page.keyboard.press('Escape');
+      await click(page, 'Alternar disponibilidade');
+      const trigger = await page.waitForSelector('[data-example="multiselect"] button[aria-label="Seleção local sintética"]:disabled');
+      await trigger.click();
+      assert.equal(await trigger.evaluate(element => element.getAttribute('aria-expanded')), 'false');
+      await output(page, 'Valores locais', 'string:1');
+    });
+
+    await t.test('MultiSelect keyboard distinguishes search input, enabled options and disabled rows', async () => {
+      const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
+      await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'number:1');
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:1,string:2');
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+      await output(page, 'Valores locais', 'string:1,string:2');
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Space');
+      await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-example="multiselect"] button[aria-expanded="false"]');
+    });
+
+    await t.test('MultiSelect remote pages preserve cached selection, virtualize rows and expose retry and limits', async () => {
+      const popup = '.MuiPopover-root';
+      const list = '[role="listbox"][aria-label="Seleção remota sintética"]';
+      const close = async () => {
+        await (await page.waitForSelector('input[aria-label="Buscar Seleção remota sintética"]')).click();
+        await page.keyboard.press('Escape');
+        await page.waitForSelector(popup, { hidden: true });
+      };
+      const scrollEnd = () => page.evaluate(async selector => {
+        const node = document.querySelector(selector);
+        node.scrollTop = node.scrollHeight;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, list);
+      await click(page, 'Modo remoto'); await output(page, 'Valores remotos', 'number:9001');
+      await click(page, 'Seleção remota sintética');
+      await page.waitForSelector(popup + ' [role="status"]');
+      assert.equal(await page.$eval(popup + ' button', element => element.disabled), true);
+      await close(); await click(page, 'Concluir página sintética');
+      await output(page, 'Opções carregadas', '120');
+      await click(page, 'Seleção remota sintética');
+      await page.waitForSelector(list + ' [role="option"]');
+      const mounted = await page.$$eval(list + ' [role="option"]', elements => elements.length);
+      assert.ok(mounted > 0 && mounted < 120);
+      await click(page, 'Selecionar carregadas'); await output(page, 'Total selecionado', '121');
+      await click(page, 'Desmarcar carregadas'); await output(page, 'Valores remotos', 'string:9001');
+      await close(); await click(page, 'Alternar limite de opções');
+      await click(page, 'Seleção remota sintética');
+      await page.waitForFunction(() => document.querySelector('.MuiPopover-root')?.textContent.includes('Refine a busca'));
+      assert.equal(await page.$('button::-p-text(Carregar mais)'), null);
+      await scrollEnd(); await output(page, 'Consultas sintéticas', '1');
+      await close(); await click(page, 'Alternar limite de opções');
+      await click(page, 'Seleção remota sintética'); await scrollEnd();
+      await output(page, 'Consultas sintéticas', '2'); await page.waitForSelector(popup + ' [role="status"]');
+      await scrollEnd(); await output(page, 'Consultas sintéticas', '2');
+      await close(); await click(page, 'Falhar página sintética');
+      await click(page, 'Seleção remota sintética');
+      await page.waitForSelector(popup + ' [role="alert"]');
+      await output(page, 'Opções carregadas', '120');
+      await click(page, 'Tentar novamente'); await output(page, 'Consultas sintéticas', '3');
+      await page.waitForSelector(popup + ' [role="status"]');
+      await close(); await click(page, 'Concluir página sintética');
+      await output(page, 'Opções carregadas', '240');
+      await click(page, 'Seleção remota sintética');
+      assert.match(await page.$eval('button[aria-label="Seleção remota sintética"]', element => element.textContent), /9001 - Item preservado/);
+      assert.equal(await page.$('button::-p-text(Carregar mais)'), null);
+      await page.type('input[aria-label="Buscar Seleção remota sintética"]', 'zz_sem_opcoes');
+      await output(page, 'Busca remota', 'zz_sem_opcoes');
+      await close(); await click(page, 'Concluir página sintética');
+      await output(page, 'Opções carregadas', '0');
+      await click(page, 'Seleção remota sintética');
+      await page.waitForFunction(() => document.querySelector('.MuiPopover-root [role="listbox"]')?.textContent.includes('Sem opções'));
+      await output(page, 'Valores remotos', 'string:9001');
+      await click(page, 'Limpar seleção'); await output(page, 'Valores remotos', 'vazia');
+    });
+
+    await t.test('MultiSelect single mode keeps numeric IDs and fits its portal at a narrow viewport', async () => {
+      await page.setViewport({ width: 390, height: 844 });
+      await click(page, 'Modo único'); await click(page, 'Seleção única sintética');
+      const list = await page.waitForSelector('[role="listbox"][aria-label="Seleção única sintética"]');
+      assert.equal(await list.evaluate(element => element.getAttribute('aria-multiselectable')), 'false');
+      await page.waitForFunction(() => {
+        const rect = document.querySelector('.MuiPopover-paper')?.getBoundingClientRect();
+        return rect && rect.x >= 0 && rect.right <= innerWidth && rect.width <= innerWidth - 16;
+      });
+      await (await page.waitForSelector('::-p-aria([name="2 - Beta"][role="option"])')).click();
+      await output(page, 'Valor único', 'number:2');
+      await page.waitForSelector('button[aria-label="Seleção única sintética"][aria-expanded="false"]');
+      await click(page, 'Seleção única sintética');
+      await click(page, 'Limpar seleção'); await output(page, 'Valor único', 'vazia');
+      await page.waitForSelector('button[aria-label="Seleção única sintética"][aria-expanded="true"]');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Seleção única sintética');
+    });
+
     await t.test('dialog names itself, restores focus and respects busy/nested close restrictions', async () => {
       await click(page, 'Abrir área de exemplo');
       await page.waitForSelector('::-p-aria([name="Área sintética"][role="dialog"])');

@@ -7,6 +7,7 @@ Consulte primeiro o [catálogo gerado](../references/components/README.md), os c
 | CRUD com cadastro/listagem | [GridForm](grid-form.md), Web |
 | Tabelas analíticas, filtros, exportação e virtualização | [Padrão de tabelas](tables.md) e `SimpleTable`, Web |
 | Inputs, lookups, diálogos, loaders e permissões | [Catálogo Web](../references/components/web.md), Web |
+| Seleção local/remota, busca, lotes e virtualização | [MultiSelect](multi-select.md), Web |
 | Seleção simples/múltipla de lojas, permissões e URL | [Lojas e seletores](../api/stores.md#seletores-web), API de Configuração / Web |
 | Tokens e composição operacional no coletor | [Identidade visual](mobile-visual-identity.md) e [catálogo Mobile](../references/components/mobile.md), PDT Mobile |
 | Player, produtos e atualização na TV | [Catálogo Display](../references/components/pdt-display.md), PDT Display |
@@ -24,7 +25,7 @@ Tipos auxiliares reproduzidos junto ao componente não são necessariamente prop
 
 ## Exemplos verificáveis
 
-Sete componentes Web possuem exemplos sintéticos em [`apps/web/test/components/`](../../apps/web/test/components). O Markdown inclui a fonte TSX com imports, estado e callbacks. `tsconfig.examples.json` verifica os tipos sem emitir arquivos. A mesma montagem de teste serve as [demonstrações do portal local](previews.md) com React, MUI e CSS PDT.
+Oito componentes Web possuem exemplos sintéticos em [`apps/web/test/components/`](../../apps/web/test/components). O Markdown inclui a fonte TSX com imports, estado e callbacks. `tsconfig.examples.json` verifica os tipos sem emitir arquivos. A mesma montagem de teste serve as [demonstrações do portal local](previews.md) com React, MUI e CSS PDT.
 
 Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use o Router já existente; não monte um segundo Router dentro da rota ao adaptar o exemplo de select.
 
@@ -33,6 +34,7 @@ Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use 
 | DefaultButton | Submit por clique/teclado e bloqueio durante envio |
 | DefaultInput | Nome acessível fornecido pelo consumidor, valor controlado e disabled |
 | DefaultSelect | Contexto Router real, valores numéricos, chaves legadas/atuais da URL e opção desabilitada |
+| MultiSelect | Seleção local/única/remota, busca, lotes, vazio, disabled, teclado, páginas, virtualização, limite e retry |
 | WorkspaceDialog | Nome acessível, foco/teclado, Escape, backdrop, busy e sinalização de contexto aninhado |
 | ContentLoader | Montagem condicional, status polite, imagem decorativa e área relativa |
 | SimpleTable | Vazio, loading, falha pertencente ao consumidor, ordenação e seleção local |
@@ -51,7 +53,7 @@ Na entrada do componente em `components.docs.json`, use uma referência à fonte
 O formato `source`/`export` está habilitado para Web. O gerador aceita somente `test/components/*.example.tsx` do mesmo app, sem traversal ou symlink, com o export indicado e import direto do componente documentado. Ele lê a AST e o texto; não importa nem executa exemplos. `code` continua aceito para trechos estáticos legados, mas não pode coexistir com `source` e não implica checagem de tipos. Ampliar para clientes nativos exige primeiro seus checks e ambientes de execução.
 
 1. Edite a fonte TSX e mantenha o exemplo sem API, identidade real ou operação externa. Registre-o explicitamente em `apps/web/test/components.fixture.tsx`; metadados não viram código executável automaticamente.
-2. Rode `pnpm test:components` na raiz. O comando verifica tipos e os 11 cenários de navegador; cada cenário recebe uma página nova. Rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
+2. Rode `pnpm test:components` na raiz. O comando verifica tipos e os 15 cenários de navegador; cada cenário recebe uma página nova. Rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
 3. Gere e valide a documentação. `validate:web` inclui os tipos; `validate:integration` inclui o navegador, usando os mesmos comandos na CI preparada. [Validação](../ci.md)
 
 Os exemplos cobrem os estados descritos acima. Avalie contraste, leitor de tela, fluxos remotos e exportação e virtualização da tabela no contexto consumidor. O exemplo de WorkspaceDialog testa o sinal `nestedDialog` com estado sintético; a confirmação própria do [GridForm](grid-form.md#exclusão-e-acessibilidade) tem limites distintos de foco e teclado. Os exemplos Mobile e Display e as composições de feature usam suas validações próprias. [Decisão](../adr/0009-exemplos-ui-verificaveis.md)

@@ -29,6 +29,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Assunto | Área responsável | Referência |
 | --- | --- | --- |
 | Componentes de CRUD baseados em GridForm | Web | [GridForm](components/grid-form.md) |
+| Seleção local/remota, lotes, páginas e teclado | Web | [MultiSelect](components/multi-select.md) |
 | Identidade das tabelas | Web | [Padrão de tabelas](components/tables.md) |
 | Identidade visual do Mobile e paridade com a Web | PDT Mobile e Web | [Identidade Visual Mobile](components/mobile-visual-identity.md) |
 | Arquitetura offline, outbox e operação | PDT Mobile e API de sincronização | [Arquitetura Mobile](applications/mobile/architecture.md) |

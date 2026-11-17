@@ -300,14 +300,23 @@
     "apps/web/src/components/inputs/MultiSelect.tsx": {
       "owner": "Web",
       "scope": "shared",
-      "summary": "Seleção múltipla com busca.",
-      "usage": "Use valores estáveis das opções e trate seleção vazia no consumidor.",
+      "summary": "Seleção controlada local ou remota, com modos múltiplo e único.",
+      "usage": "Use IDs únicos após String(value) e forneça ariaLabel. O modo múltiplo emite strings; single conserva o tipo da opção. No modo local, selecionar todas usa todas as opções habilitadas, mesmo com busca. No remoto, só altera as opções carregadas e preserva outras seleções. O consumidor coordena busca, páginas, retry, autorização e cache de rótulos. Consulte docs/components/multi-select.md.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Valor sem opção usa selectedLabels ou o ID como rótulo; trocar options não limpa o valor controlado.",
+        "Remoto mostra loading, falha/retry, mais páginas e limite; virtualized reduz as linhas montadas e portal usa Popover MUI.",
+        "O exemplo verifica seleção local, busca, ações em lote, teclado, disabled, vazio, páginas, erro, retry, limite e seleção única."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "ariaLabel nomeia o botão, a busca e a listbox; linhas usam option/aria-selected. O destaque de teclado não tem aria-activedescendant e o modo inline não restaura foco explicitamente. Revise leitor de tela e foco no consumidor; os testes não certificam conformidade completa.",
       "exports": [
         "MultiSelect"
+      ],
+      "examples": [
+        {
+          "label": "Seleção local, páginas sintéticas e seleção única",
+          "source": "apps/web/test/components/multi-select.example.tsx",
+          "export": "MultiSelectExample"
+        }
       ]
     },
     "apps/web/src/components/inputs/SingleDate.tsx": {
