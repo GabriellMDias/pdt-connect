@@ -1153,7 +1153,7 @@ Use IDs únicos após String(value) e forneça ariaLabel. O modo múltiplo emite
 
 Acessibilidade: ariaLabel nomeia o botão, a busca e a listbox; linhas usam option/aria-selected. O destaque de teclado não tem aria-activedescendant e o modo inline não restaura foco explicitamente. Revise leitor de tela e foco no consumidor; os testes não certificam conformidade completa.
 
-Estados a verificar: Valor sem opção usa selectedLabels ou o ID como rótulo; trocar options não limpa o valor controlado. Remoto mostra loading, falha/retry, mais páginas e limite; virtualized reduz as linhas montadas e portal usa Popover MUI. O exemplo verifica seleção local, busca, ações em lote, teclado, disabled, vazio, páginas, erro, retry, limite e seleção única.
+Estados a verificar: Valor sem opção usa selectedLabels ou o ID como rótulo; trocar options não limpa o valor controlado. Remoto mostra loading, falha/retry, mais páginas e limite; virtualized reduz as linhas montadas e portal usa Popover MUI. disabled fecha o menu inline/portal e bloqueia seleção, busca e callbacks remotos sem limpar valores ou cancelar a consulta do consumidor; reabilitar não reabre o menu. O exemplo verifica seleção local, busca, ações em lote, teclado, disabled, vazio, páginas, erro, retry, limite e seleção única.
 
 ### Tipos e assinatura da fonte
 

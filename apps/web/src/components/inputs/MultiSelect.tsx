@@ -64,6 +64,7 @@ export default function MultiSelect({
   remote,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const menuOpen = open && !disabled;
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,8 +73,11 @@ export default function MultiSelect({
   // The Popover mounts after the parent's layout effect. Re-render when its viewport exists.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    onOpenChange?.(open);
-  }, [open, onOpenChange]);
+    if (disabled) setOpen(false);
+  }, [disabled]);
+  useEffect(() => {
+    onOpenChange?.(menuOpen);
+  }, [menuOpen, onOpenChange]);
   const selectedSet = useMemo(() => new Set(value.map(String)), [value]);
   const displayLabel = (optionValue: string | number, optionLabel: string) => {
     if (
@@ -108,9 +112,10 @@ export default function MultiSelect({
     getScrollElement: () => scrollElement,
     estimateSize: () => 36,
     overscan: 5,
-    enabled: open && virtualized,
+    enabled: menuOpen && virtualized,
   });
   function toggle(next: string | number) {
+    if (disabled) return;
     if (single) {
       onChange([next]);
       setOpen(false);
@@ -122,6 +127,7 @@ export default function MultiSelect({
     onChange([...selection]);
   }
   function toggleAll() {
+    if (disabled) return;
     if (!remote) {
       onChange(allSelected ? [] : allEnabledValues);
       return;
@@ -146,6 +152,7 @@ export default function MultiSelect({
     return () => document.removeEventListener("mousedown", outside);
   }, [portal]);
   function menuKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (disabled) return;
     if (event.key === "Escape") {
       event.stopPropagation();
       setOpen(false);
@@ -190,15 +197,15 @@ export default function MultiSelect({
     <button
       key={String(option.value)}
       type="button"
-      disabled={option.disabled}
+      disabled={disabled || option.disabled}
       style={style}
-      onMouseEnter={() => setActiveIndex(index)}
+      onMouseEnter={() => { if (!disabled) setActiveIndex(index); }}
       onClick={() => toggle(option.value)}
       className={clsx(
         "flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-neutral-800 dark:text-neutral-100",
         "cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50",
         activeIndex === index && "bg-neutral-100 dark:bg-neutral-700/40",
-        option.disabled && "cursor-not-allowed opacity-50",
+        (disabled || option.disabled) && "cursor-not-allowed opacity-50",
       )}
       role="option"
       aria-selected={selectedSet.has(String(option.value))}
@@ -241,7 +248,7 @@ export default function MultiSelect({
         {showSelectAll && !single ? (
           <button
             type="button"
-            disabled={remote?.loading && !options.length}
+            disabled={disabled || (remote?.loading && !options.length)}
             className="cursor-pointer rounded px-2 py-1 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700/50"
             onClick={toggleAll}
           >
@@ -261,7 +268,8 @@ export default function MultiSelect({
             type="button"
             title="Limpar seleção"
             aria-label="Limpar seleção"
-            onClick={() => onChange([])}
+            disabled={disabled}
+            onClick={() => { if (!disabled) onChange([]); }}
             className="rounded px-2 py-1 text-sm text-neutral-600 dark:text-neutral-300"
           >
             Limpar
@@ -272,8 +280,10 @@ export default function MultiSelect({
         <div className="px-2 pt-2">
           <input
             autoFocus
+            disabled={disabled}
             value={remote?.search ?? query}
             onChange={(event) => {
+              if (disabled) return;
               setActiveIndex(-1);
               if (remote) remote.onSearch(event.target.value);
               else setQuery(event.target.value);
@@ -300,6 +310,7 @@ export default function MultiSelect({
         onScroll={(event) => {
           const node = event.currentTarget;
           if (
+            !disabled &&
             remote?.hasMore &&
             !remote.loading &&
             !remote.error &&
@@ -338,7 +349,7 @@ export default function MultiSelect({
       {remote?.error && (
         <div role="alert" className="px-3 py-2 text-xs text-red-600">
           {remote.error}{" "}
-          <button type="button" onClick={remote.onRetry} className="underline">
+          <button type="button" disabled={disabled} onClick={() => { if (!disabled) remote.onRetry(); }} className="underline">
             Tentar novamente
           </button>
         </div>
@@ -353,7 +364,8 @@ export default function MultiSelect({
         !remote.error && (
           <button
             type="button"
-            onClick={remote.onLoadMore}
+            disabled={disabled}
+            onClick={() => { if (!disabled) remote.onLoadMore(); }}
             className="w-full px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
           >
             Carregar mais
@@ -374,6 +386,7 @@ export default function MultiSelect({
         )}
         onClick={() => !disabled && setOpen((current) => !current)}
         onKeyDown={(event) => {
+          if (disabled) return;
           if (["ArrowDown", "Enter", " "].includes(event.key)) {
             event.preventDefault();
             setOpen(true);
@@ -382,7 +395,7 @@ export default function MultiSelect({
         }}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
-        aria-expanded={open}
+        aria-expanded={menuOpen}
         disabled={disabled}
         title={value.length ? value.join(", ") : undefined}
       >
@@ -411,7 +424,7 @@ export default function MultiSelect({
       </button>
       {portal ? (
         <Popover
-          open={open}
+          open={menuOpen}
           anchorEl={buttonRef.current}
           onClose={() => setOpen(false)}
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
@@ -430,7 +443,7 @@ export default function MultiSelect({
           {menu}
         </Popover>
       ) : (
-        open && menu
+        menuOpen && menu
       )}
     </div>
   );

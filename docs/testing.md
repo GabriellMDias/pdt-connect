@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Doze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
-| `pnpm test:components` | Tipos e 20 cenários de navegador: 17 dos oito exemplos Web e três de exclusão pendente, sem API/banco |
+| `pnpm test:components` | Tipos e 23 cenários de navegador: 17 dos oito exemplos Web, três de exclusão pendente e três de desativação do MultiSelect, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -74,6 +74,8 @@ Cada cenário abre e fecha sua própria página, evitando que um modal deixado p
 A prova não usa banco e não substitui as jornadas HTTP/feature. Não é auditoria de acessibilidade completa nem teste de todas as tabelas ou diálogos do produto. [Evidência e limites](validation/2026-11-13-component-examples.md)
 
 O [MultiSelect](components/multi-select.md) acrescenta quatro cenários com seleção local, teclado, seleção única e páginas remotas sintéticas. O ensaio confere renderização virtual dentro do Popover, contagem de linhas montadas, seleção ausente da página, lote local/remoto, limite, erro, retry e rolagem para a página seguinte. O consumidor de dashboard tem uma asserção antes da primeira busca para impedir regressão da lista inicialmente vazia. Seu teste existente usa respostas HTTP sintéticas; não comprova o backend de opções. [Evidência](validation/2026-11-17-multi-select.md)
+
+Três cenários em `multi-select-state.fixture.tsx` alteram a prop `disabled` com o menu em uso, fora das demonstrações do portal. Verificam fechamento inline/portal, preservação de seleção/busca, reabertura explícita, conclusão tardia de carga e erro/retry. O runner só muda props e conclui I/O sintética; os controles usam cliques/teclas reais. A fixture tipada e seu protocolo privado ficam fora do produto. Isso não comprova cancelamento ou coordenação HTTP do consumidor. [Contrato](components/multi-select.md#contrato-controlado) · [Evidência](validation/2026-11-17-multi-select-disabled.md)
 
 A confirmação do [GridForm](components/grid-form.md#exclusão-e-acessibilidade) tem dois cenários de nome/descrição modal, foco inicial em Cancelar, Enter sem exclusão, Tab/Shift+Tab, Escape, retorno à origem, tema e backdrop em viewport estreito. Os cenários anteriores continuam verificando exclusão recusada e concluída. O portal exercita a mesma confirmação no iframe e preserva o registro ao cancelar. A prova não certifica leitor de tela. [Evidência](validation/2026-11-17-confirm-dialog.md)
 

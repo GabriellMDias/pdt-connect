@@ -435,6 +435,114 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
   } finally { await browser.close(); }
 });
 
+test('MultiSelect availability follows current props without resetting controlled state', { timeout: 120000 }, async t => {
+  const bundle = await bundleComponentExamples({ entryPoint: path.join(__dirname, 'components/multi-select-state.fixture.tsx') });
+  const document = await componentExampleDocument();
+  const browser = await puppeteer.launch({ headless: true });
+  let page;
+  const errors = [], requests = [];
+  const trigger = 'button[aria-label="Seleção controlada sintética"]';
+  const search = 'input[aria-label="Buscar Seleção controlada sintética"]';
+  const list = '[role="listbox"][aria-label="Seleção controlada sintética"]';
+  const disable = async () => {
+    await page.evaluate(() => window.multiSelectStateFixture.setDisabled(true));
+    await page.waitForSelector(trigger + ':disabled[aria-expanded="false"]');
+    await page.waitForSelector(list, { hidden: true });
+    await page.waitForSelector('.MuiPopover-root', { hidden: true });
+  };
+  const enable = async () => {
+    await page.evaluate(() => window.multiSelectStateFixture.setDisabled(false));
+    await page.waitForSelector(trigger + ':enabled[aria-expanded="false"]');
+    assert.equal(await page.$(list), null);
+  };
+  try {
+    t.beforeEach(async () => {
+      page = await browser.newPage();
+      page.setDefaultTimeout(10000);
+      page.on('pageerror', error => errors.push(error.message));
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        if (/^(data:|about:)/.test(request.url())) return request.continue();
+        requests.push(request.url()); return request.abort();
+      });
+      await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>${document}</body></html>`);
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      await output(page, 'Transições do menu', 'fechado');
+    });
+    t.afterEach(async () => { await page?.close(); });
+
+    await t.test('disabling an open inline menu preserves selection and local search until an explicit reopening', async () => {
+      await click(page, 'Seleção controlada sintética');
+      await (await page.waitForSelector(search)).type('Item sintético 00');
+      await (await page.waitForSelector('::-p-aria([name="Item sintético 001"][role="option"])')).click();
+      await output(page, 'Valores controlados', 'string:9001,string:1001');
+      await page.focus(search);
+      await disable();
+      await output(page, 'Transições do menu', 'fechado,aberto,fechado');
+      await page.click(trigger); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Space');
+      await output(page, 'Mudanças de seleção', '1');
+      await output(page, 'Valores controlados', 'string:9001,string:1001');
+      await enable();
+      await output(page, 'Transições do menu', 'fechado,aberto,fechado');
+      await (await page.$(trigger)).focus(); await page.keyboard.press('Enter');
+      await page.waitForSelector(list + ' [role="option"]');
+      assert.equal(await page.$eval(search, input => input.value), 'Item sintético 00');
+      await (await page.waitForSelector('::-p-aria([name="Item sintético 002"][role="option"])')).click();
+      await output(page, 'Valores controlados', 'string:9001,string:1001,string:1002');
+      await output(page, 'Mudanças de seleção', '2');
+      await output(page, 'Consultas controladas', '0');
+    });
+
+    await t.test('a portal closes during a pending page and accepts its result without reopening or clearing values', async () => {
+      await page.evaluate(() => { window.multiSelectStateFixture.setPortal(true); window.multiSelectStateFixture.setRemote(true); });
+      await click(page, 'Seleção controlada sintética');
+      await page.waitForSelector('.MuiPopover-root ' + list + ' [role="option"]');
+      await (await page.waitForSelector('::-p-aria([name="Item sintético 001"][role="option"])')).click();
+      await output(page, 'Valores controlados', 'string:9001,string:1001');
+      await (await page.waitForSelector(search)).type('Item');
+      await output(page, 'Buscas controladas', '4');
+      await click(page, 'Carregar mais'); await output(page, 'Consultas controladas', '1');
+      await page.waitForSelector('.MuiPopover-root [role="status"]');
+      await page.focus(search); await disable();
+      await page.evaluate(() => window.multiSelectStateFixture.completeLoad());
+      await output(page, 'Opções controladas', '240');
+      await output(page, 'Transições do menu', 'fechado,aberto,fechado');
+      await output(page, 'Valores controlados', 'string:9001,string:1001');
+      await output(page, 'Consultas controladas', '1');
+      await output(page, 'Buscas controladas', '4');
+      await enable(); await click(page, 'Seleção controlada sintética');
+      await page.waitForSelector(list + ' [role="option"]');
+      assert.equal(await page.$eval(search, input => input.value), 'Item');
+      assert.ok(await page.$$eval(list + ' [role="option"]', rows => rows.length > 0 && rows.length < 240));
+      await output(page, 'Transições do menu', 'fechado,aberto,fechado,aberto');
+      await output(page, 'Consultas controladas', '1');
+      await click(page, 'Limpar seleção'); await output(page, 'Valores controlados', 'vazia');
+      await output(page, 'Mudanças de seleção', '2');
+    });
+
+    await t.test('an error arriving while disabled remains available for explicit retry after reopening', async () => {
+      await page.evaluate(() => { window.multiSelectStateFixture.setPortal(true); window.multiSelectStateFixture.setRemote(true); });
+      await click(page, 'Seleção controlada sintética');
+      await click(page, 'Carregar mais'); await output(page, 'Consultas controladas', '1');
+      await disable();
+      await page.evaluate(() => window.multiSelectStateFixture.failLoad());
+      await output(page, 'Consultas controladas', '1');
+      await output(page, 'Valores controlados', 'number:9001');
+      await output(page, 'Mudanças de seleção', '0');
+      await enable(); await click(page, 'Seleção controlada sintética');
+      await page.waitForSelector('.MuiPopover-root [role="alert"]');
+      await output(page, 'Consultas controladas', '1');
+      await click(page, 'Tentar novamente'); await output(page, 'Consultas controladas', '2');
+      await page.evaluate(() => window.multiSelectStateFixture.completeLoad());
+      await page.waitForSelector(list + ' [role="option"]');
+      assert.equal(await page.$('.MuiPopover-root [role="alert"]'), null);
+      await output(page, 'Mudanças de seleção', '0');
+      await output(page, 'Valores controlados', 'number:9001');
+    });
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+  } finally { await browser.close(); }
+});
+
 test('GridForm deletion coordinates deferred callbacks and current client gates', { timeout: 120000 }, async t => {
   const bundle = await bundleComponentExamples({ entryPoint: path.join(__dirname, 'components/grid-form-delete.fixture.tsx') });
   const document = await componentExampleDocument();

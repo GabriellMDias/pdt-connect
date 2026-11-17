@@ -18,8 +18,13 @@ Passe `options`, `value` como array e `onChange`, inclusive com `single=true`. O
 | `showValueInLabel` | `false`; `true` exibe `ID - rótulo` e permite pesquisar ID localmente |
 | `selectedLabels` | Cache de rótulos de valores selecionados ausentes na página de opções |
 | `onOpenChange` | Recebe o estado aberto/fechado, inclusive o `false` inicial |
+| `disabled` | Fecha o menu e bloqueia interação sem limpar seleção/busca; reabilitar não reabre automaticamente |
 
 Trocar `options` não limpa nem normaliza `value`. Para uma única seleção sem opção carregada, o rótulo vem de `selectedLabels` ou do próprio ID. Para várias, o botão mostra a contagem. O consumidor define quando invalidar uma escolha, preservar um rótulo ou recuperar uma seleção inicial.
+
+`disabled=true` fecha tanto o menu inline quanto o Popover, desabilita seus controles e impede seleção individual/em lote, limpeza, busca, retry e carga adicional. Os handlers também conferem a prop durante a saída do Popover. `onOpenChange` acompanha a abertura efetiva, inclusive o fechamento por desativação. Seleção, query local e busca remota controlada são preservadas. Ao reabilitar, o usuário precisa abrir novamente.
+
+Desativar não cancela uma Promise ou invalida a resposta de uma carga já iniciada. O consumidor continua dono de cancelamento, concorrência e atualização de opções/erros; uma conclusão tardia pode atualizar os dados recebidos, mas não reabre o controle nem emite uma nova seleção. Defina o próximo foco na tela quando o gatilho ficar desabilitado; ele não pode receber a restauração de foco normal do Popover.
 
 ## Busca e seleção em lote
 
@@ -48,10 +53,12 @@ O botão informa `aria-haspopup=listbox` e `aria-expanded`. A lista usa `aria-mu
 
 Enter, Espaço ou seta para baixo no gatilho abrem o menu. A busca recebe foco quando presente. No menu, setas mudam o destaque e podem posicionar a janela virtual; Enter/Espaço ativam uma linha habilitada quando o evento não vem do input. Enter no input não seleciona. Escape fecha; no modo inline, clique fora também fecha. O Popover MUI trata o fechamento externo e a restauração de foco na composição testada.
 
-O destaque por setas não move o foco DOM nem usa `aria-activedescendant`. Setas não pulam linhas desabilitadas; sua ativação é recusada. O modo inline não restaura foco explicitamente ao fechar. `disabled` bloqueia o gatilho, mas mudar essa prop com o menu já aberto não o fecha ou desabilita automaticamente suas linhas. Essas regras descrevem o código atual; a evolução de foco, leitor de tela e bloqueio de interação requer mudança própria e testes de compatibilidade.
+O destaque por setas não move o foco DOM nem usa `aria-activedescendant`. Setas não pulam linhas desabilitadas; sua ativação é recusada. O modo inline não restaura foco explicitamente ao fechar. A evolução de foco e leitor de tela requer mudança própria e testes de compatibilidade; o bloqueio ao desativar já cobre os dois modos de montagem.
 
 ## Consumo e verificação
 
 Os [seletores de lojas](../api/stores.md#seletores-web) e o [seletor de centros](../../apps/web/src/components/inputs/CostCenterMultiSelect.tsx) coordenam suas cargas e escopo. O [parâmetro de dashboard](../../apps/web/src/features/dashboard-builder/DashboardParameterInput.tsx) usa portal, virtualização, rótulos conhecidos e paginação remota. Preserve essas responsabilidades ao evoluir a composição.
 
 `pnpm test:components` verifica tipos e interações no Chromium com React, MUI e CSS reais. A demonstração compartilha a montagem com o portal isolado, usa apenas estado sintético e tem rede bloqueada nos testes. A prova não certifica leitor de tela, contraste ou o fluxo HTTP de cada consumidor. [Evidência](../validation/2026-11-17-multi-select.md) · [Plano](../implementation-plan.md#próximos-incrementos-de-documentação)
+
+Três cenários da [fixture de estado](../../apps/web/test/components/multi-select-state.fixture.tsx), separada das demonstrações do portal, alteram `disabled` com a busca/menu em uso. Verificam seleção/query preservadas no modo inline e carga, erro e retry no portal virtualizado. O protocolo privado só muda props externas ou conclui I/O sintética; as ações usam cliques/teclas reais. A fixture é excluída do build do produto. [Evidência da desativação](../validation/2026-11-17-multi-select-disabled.md)
