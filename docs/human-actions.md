@@ -44,4 +44,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - [ ] **Política de acesso da importação legada de centros VRMaster.** Pendente · mantenedor e operação.
 - A rota `POST /api/cost-centers/get-cost-center-vr` grava no PDT sem exigir JWT na API. Identificar os consumidores e os controles de acesso do ambiente, decidir a autenticação exigida e coordenar a transição dos clientes existentes. Encerrar com a decisão e a verificação de acesso pelos consumidores autorizados. [Contrato observado](api/cost-center-imports.md)
 
+## H-06
+
+- [ ] **Alcance da permissão do comparativo por loja.** Pendente · mantenedor e responsável pela Gestão a Vista.
+- A consulta `GET /api/cost-center-comparative` verifica a permissão de consulta e usa as lojas informadas na query, inclusive quando a concessão do operador está associada a outra loja. Definir o alcance esperado, identificar consumidores e coordenar a eventual transição com o seletor Web. Encerrar com a decisão e testes de acesso entre lojas. [Contrato observado](api/cost-center-comparative.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

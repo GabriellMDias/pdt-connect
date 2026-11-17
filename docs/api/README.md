@@ -32,7 +32,11 @@ O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro loc
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)
 
-Use `pnpm test:contracts` para os sete contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável do comparativo de vendas
+
+A consulta da Gestão a Vista tem OpenAPI próprio e teste HTTP com SQL real. O ensaio verifica filtros, acesso, agrupamento, períodos, percentuais e calendário em PostgreSQL descartável. [Contrato](cost-center-comparative.md) · [OpenAPI](../references/api/cost-center-comparative.openapi.json)
+
+Use `pnpm test:contracts` para os oito contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -57,6 +61,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Centros de custo, tipos de rateio e importações ERP | [Cadastro](cost-centers.md), [tipos de rateio](cost-center-types.md), [importações ERP](cost-center-imports.md) |
+| Gestão a Vista e comparação de vendas por centro de custo | [Comparativo de vendas](cost-center-comparative.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |

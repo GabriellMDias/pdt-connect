@@ -125,13 +125,17 @@ As importações ampliam essa estrutura ERP e exercitam o adapter real do Sankhy
 
 Uma FK inválida demonstra o rollback da edição local. Um CHECK temporário no ERP causa falha depois do commit PDT e de um primeiro item externo: a prova confere o estado parcial, conflito no POST repetido e convergência por PATCH depois de corrigir a causa. Outro cenário registra o item local cujo centro não tem correspondência ERP. O teste preserva essas fronteiras; coordenação distribuída e a homologação do ERP completo requerem trabalho próprio. [Evidência](validation/2026-11-16-cost-center-types.md)
 
+## Comparativo de vendas
+
+O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)
+
 ## Recuperação de backup
 
 O perfil de integração executa o [ensaio de recuperação](operations/backup-restore.md#validação-reproduzível) no mesmo tipo de PostgreSQL 16 descartável usado pelas demais suítes. O CLI de recuperação recebe um pacote sintético e usa `pg_restore` no contêiner da fixture. A suíte verifica também os locks de manutenção entre instâncias independentes. [Evidência e limites](validation/2026-11-13-backup-recovery.md)
 
 ## Base e limites
 
-A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeDefined()` e falhavam por providers Nest ausentes. Eles foram removidos como scaffolds sem cenários. O antigo E2E de `Hello World`, que inicializava o AppModule real, foi substituído pelos contratos isolados. Os contratos de centros de custo e tipos de rateio agora têm cenários reais. Outros cadastros, comparativo e integrações Sankhya ainda pedem cobertura própria conforme risco e mudanças.
+A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeDefined()` e falhavam por providers Nest ausentes. Eles foram removidos como scaffolds sem cenários. O antigo E2E de `Hello World`, que inicializava o AppModule real, foi substituído pelos contratos isolados. Centros de custo, tipos de rateio, suas importações ERP e comparativo agora têm cenários reais. Outros cadastros e integrações Sankhya ainda pedem cobertura própria conforme risco e mudanças.
 
 A base de 2026-11-12 tinha **880 testes unitários aprovados e 21 ignorados**, conforme a [evidência histórica](validation/2026-11-12-http-contracts.md). Os 21 agora pertencem à suíte PostgreSQL obrigatória acima. Os testes unitários, de contratos/HTTP, navegador e PostgreSQL mantêm comandos próprios e compõem os perfis canônicos.
 

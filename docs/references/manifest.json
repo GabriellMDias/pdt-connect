@@ -31,7 +31,7 @@
     },
     {
       "file": "docs/references/api/CostCenterComparativeController.md",
-      "sha256": "4a4b3b9e937bb9c54ece9e5a79b12678a35e0d8884c6468f3c0fb63fdee90991"
+      "sha256": "6b5b67c45629fb50c063fd3e297bcc96a61e268166c2f1ff717137e3e17b71dc"
     },
     {
       "file": "docs/references/api/CostCentersController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "8823f51b56f2e918b4407c963bbc720bca9b2cbb516e2f4022b6e1b198c89f1d"
+      "sha256": "9ee0d10acdc708d5a31a069ab1b6c6cc4c2df354d4c3da4939a52b97af698666"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -258,6 +258,10 @@
       "sha256": "cfa3f3b22519c66b01b3b465d6ed24e203fffa2246082ed5d25cb099d00c4a11"
     },
     {
+      "file": "docs/references/api/cost-center-comparative.openapi.json",
+      "sha256": "8d357a69d00380c30e5414504d8c73a70c14bd739c044c71f1b3eb8cda147e70"
+    },
+    {
       "file": "docs/references/api/cost-centers.openapi.json",
       "sha256": "b9af11b83f86bf51ca942831e11f36e92282e186cbc988836d687f51acdd4eb1"
     },
@@ -291,7 +295,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "7fe1384ca516e2a9154240317e47845ba2b461199acd109235d4b354ec846327"
+      "sha256": "f7aa3f4d0d62353224ac69f55422bc2acb8218db67cd8b8010df1910ec19e597"
     },
     {
       "file": "docs/references/components/README.md",

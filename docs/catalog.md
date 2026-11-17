@@ -16,6 +16,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Cadastro de centros de custo no PostgreSQL próprio | API Administrativa | [Contrato do CRUD](api/cost-centers.md) |
 | Tipos de rateio | API Administrativa / Web Financeiro | [Contrato, efeitos e recuperação](api/cost-center-types.md) |
 | Importações de centros e tipos de rateio do VRMaster e do Sankhya | API Administrativa / Web Financeiro | [Acesso, ordem das gravações e falhas](api/cost-center-imports.md) |
+| Comparativo de vendas da Gestão a Vista | API Administrativa / Web de Gestão a Vista | [Períodos, agrupamento, indicadores e acesso](api/cost-center-comparative.md) |
 | Exceções de contas na DRE do VRMaster | API e Web de Resultado Diário | [Resultado Diário](features/daily-result.md) |
 | Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
 

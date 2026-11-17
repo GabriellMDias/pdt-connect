@@ -186,6 +186,7 @@ function readCatalog(repository: string) {
       'display-admin.openapi.json': 'Administração do Display',
       'display-release.openapi.json': 'Releases do PDT Display',
       'cost-centers.openapi.json': 'Centros de custo',
+      'cost-center-comparative.openapi.json': 'Comparativo de vendas por centro de custo',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

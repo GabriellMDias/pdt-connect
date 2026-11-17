@@ -1,0 +1,240 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/cost-center-comparative": {
+      "get": {
+        "description": "Requer cost-center-comparative:consultar. As lojas são selecionadas pela query. Os modos range e month definem os períodos e a projeção.",
+        "operationId": "CostCenterComparativeController_getStoresSales",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "query",
+            "description": "IDs de loja repetidos ou separados por vírgula. A API atual verifica a permissão global de consulta.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                1,
+                2,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "description": "Data inicial YYYY-MM-DD. No modo month, seleciona o mês completo.",
+            "schema": {
+              "example": "2025-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "description": "Data final YYYY-MM-DD, inclusiva no modo range. Obrigatória também no modo month.",
+            "schema": {
+              "example": "2025-10-26",
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CompareMode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterComparativeEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comparar vendas por centro de custo e departamento entre três períodos",
+        "tags": [
+          "cost-center-comparative"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Comparativo de vendas por centro de custo e departamento da Gestão a Vista.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CostCenterComparativeEntity": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "integer",
+            "description": "Centro de custo vinculado ao mercadológico de nível 1. Zero representa vínculo ausente."
+          },
+          "departmentVrId1": {
+            "type": "integer",
+            "description": "Mercadológico de nível 2 para centros 3, 8, 9 e 11. Nível 1 para os demais."
+          },
+          "departmentVrDesc": {
+            "type": "string",
+            "description": "Descrição do departamento usada também para encontrar correspondência nos períodos anteriores."
+          },
+          "saleValue": {
+            "type": "number",
+            "description": "Soma de valortotal nas lojas e no período atual."
+          },
+          "saleValuePastPeriodData": {
+            "type": "number",
+            "description": "Venda da mesma chave no período anterior. Zero quando ausente."
+          },
+          "percMA": {
+            "type": "number",
+            "description": "Variação percentual sobre o período anterior. Zero quando a base é zero."
+          },
+          "saleValuePastYearPeriodData": {
+            "type": "number",
+            "description": "Venda da mesma chave no período do ano anterior. Zero quando ausente."
+          },
+          "percAA": {
+            "type": "number",
+            "description": "Variação percentual sobre o ano anterior. Zero quando a base é zero."
+          },
+          "partLastYear": {
+            "type": "number",
+            "description": "Participação percentual no total do ano anterior, incluindo departamentos ausentes no período atual."
+          },
+          "part": {
+            "type": "number",
+            "description": "Participação percentual no total atual."
+          },
+          "tendencia": {
+            "type": "number",
+            "description": "Em month, a venda do mês. Em range, venda dividida pelo dia da data final e multiplicada pelos dias daquele mês."
+          }
+        },
+        "required": [
+          "costCenterId",
+          "departmentVrId1",
+          "departmentVrDesc",
+          "saleValue",
+          "saleValuePastPeriodData",
+          "percMA",
+          "saleValuePastYearPeriodData",
+          "percAA",
+          "partLastYear",
+          "part",
+          "tendencia"
+        ]
+      },
+      "CompareMode": {
+        "type": "string",
+        "enum": [
+          "range",
+          "month"
+        ]
+      },
+      "CostCenterErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      }
+    }
+  }
+}
