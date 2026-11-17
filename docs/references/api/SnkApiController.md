@@ -6,12 +6,22 @@
 
 ## POST /api/snk-api/execute-query
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Executar SQL no Sankhya e retornar linhas e objetos convertidos
 
-Handler: `executeQuery` (linha 9).
+Handler: `executeQuery` (linha 15).
 
 ```ts
 @Controller('snk-api')
+@ApiTags('snk-api')
 @Post('execute-query')
+@ApiOperation({
+    summary: 'Executar SQL no Sankhya e retornar linhas e objetos convertidos',
+    description: 'A API atual aceita chamadas sem JWT. Encaminha o SQL ao provedor com as credenciais globais da integração.',
+  })
+@ApiCreatedResponse({ schema: snkQueryResponseSchema })
+@ApiBadRequestResponse({ schema: snkQueryErrorSchema })
+@ApiUnauthorizedResponse({ schema: snkQueryErrorSchema, description: 'Login da integração recusado pelo Sankhya.' })
+@ApiNotFoundResponse({ schema: snkQueryErrorSchema, description: 'Definição ou valor de parâmetro ausente.' })
+@ApiInternalServerErrorResponse({ schema: snkQueryErrorSchema })
 executeQuery(@Body() dto: ExecuteQueryDto)
 ```

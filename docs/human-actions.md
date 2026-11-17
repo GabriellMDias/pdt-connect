@@ -49,4 +49,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - [ ] **Alcance da permissão do comparativo por loja.** Pendente · mantenedor e responsável pela Gestão a Vista.
 - A consulta `GET /api/cost-center-comparative` verifica a permissão de consulta e usa as lojas informadas na query, inclusive quando a concessão do operador está associada a outra loja. Definir o alcance esperado, identificar consumidores e coordenar a eventual transição com o seletor Web. Encerrar com a decisão e testes de acesso entre lojas. [Contrato observado](api/cost-center-comparative.md)
 
+## H-07
+
+- [ ] **Acesso e alcance do executor SQL Sankhya.** Pendente · mantenedor e responsável pela integração.
+- `POST /api/snk-api/execute-query` aceita SQL sem JWT e o encaminha com o usuário global da integração. Identificar os consumidores e o acesso pela infraestrutura, definir a autorização e o alcance dos comandos e coordenar a transição. Encerrar com a decisão e testes dos consumidores autorizados. [Contrato observado](api/sankhya-query.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **125 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **126 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -21,6 +21,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI de centros de custo, rateio e importações ERP](cost-centers.openapi.json) — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.
 
 [Contrato OpenAPI do comparativo de vendas por centro de custo](cost-center-comparative.openapi.json) — períodos, percentuais, agrupamento e acesso verificados com SQL real e ERP descartável.
+
+[Contrato OpenAPI do executor SQL Sankhya](snk-api.openapi.json) — validação, sessões e conversão dos resultados verificadas com parâmetros reais da fixture e provedor em loopback.
 
 | Controller | Rotas |
 | --- | ---: |

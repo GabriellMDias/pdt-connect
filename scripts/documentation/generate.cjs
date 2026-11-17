@@ -171,6 +171,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/display-release.openapi.json', 'Contrato OpenAPI de releases do PDT Display')+' — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.\n\n';
   text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
   text += link(index, 'docs/references/api/cost-center-comparative.openapi.json', 'Contrato OpenAPI do comparativo de vendas por centro de custo')+' — períodos, percentuais, agrupamento e acesso verificados com SQL real e ERP descartável.\n\n';
+  text += link(index, 'docs/references/api/snk-api.openapi.json', 'Contrato OpenAPI do executor SQL Sankhya')+' — validação, sessões e conversão dos resultados verificadas com parâmetros reais da fixture e provedor em loopback.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -213,6 +214,8 @@ async function generate() {
   outputs['docs/references/api/cost-centers.openapi.json'] = json(await costCentersOpenApi());
   const { costCenterComparativeOpenApi } = require('../../apps/api/scripts/cost-center-comparative-openapi.cjs');
   outputs['docs/references/api/cost-center-comparative.openapi.json'] = json(await costCenterComparativeOpenApi());
+  const { snkApiOpenApi } = require('../../apps/api/scripts/snk-api-openapi.cjs');
+  outputs['docs/references/api/snk-api.openapi.json'] = json(await snkApiOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

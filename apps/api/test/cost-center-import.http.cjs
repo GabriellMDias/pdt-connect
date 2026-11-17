@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { createServer } = require('node:http');
 const { test } = require('node:test');
-const axios = require('axios');
 const request = require('supertest');
 const { HttpService } = require('@nestjs/axios');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
@@ -15,74 +13,7 @@ const { SnkApiService } = require('../src/snk-api/snk-api.service');
 const { NotificationsService } = require('../src/notifications/notifications.service');
 const { ParametersService } = require('../src/config/parameters/parameters.service');
 const { EmailService } = require('../src/email/email.service');
-
-async function startSankhya() {
-  const session = 'synthetic-sankhya-session';
-  const username = 'synthetic-sankhya-user';
-  const password = 'synthetic-sankhya-password';
-  const calls = [];
-  const scenario = { rows: [], failLogin: false, failQuery: false };
-  const server = createServer(async (req, res) => {
-    try {
-      const url = new URL(req.url, 'http://127.0.0.1');
-      const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
-      const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      const serviceName = url.searchParams.get('serviceName');
-      assert.equal(req.method, 'POST');
-      assert.equal(url.pathname, '/mge/service.sbr');
-      assert.equal(url.searchParams.get('outputType'), 'json');
-      assert.equal(payload.serviceName, serviceName);
-      calls.push(serviceName);
-
-      const reply = { serviceName, status: '1' };
-      if (serviceName === 'MobileLoginSP.login') {
-        assert.ok(payload.requestBody.NOMUSU.$ === username && payload.requestBody.INTERNO.$ === password);
-        assert.equal(payload.requestBody.KEEPCONNECTED.$, 'N');
-        if (scenario.failLogin) Object.assign(reply, { status: '0', statusMessage: 'Synthetic login rejection' });
-        else res.setHeader('Set-Cookie', `JSESSIONID=${session}; HttpOnly`);
-      } else {
-        assert.ok(req.headers.cookie === `JSESSIONID=${session}`);
-        if (serviceName === 'DbExplorerSP.executeQuery') {
-          assert.match(payload.requestBody.sql, /FROM TSICUS WHERE CODCENCUSPAI = 201300 AND ATIVO = 'S'/);
-          if (scenario.failQuery) Object.assign(reply, { status: '0', statusMessage: 'Synthetic query rejection' });
-          else reply.responseBody = { rows: scenario.rows, fieldsMetadata: [
-            { name: 'DESCRCENCUS', order: 2, userType: 'S' }, { name: 'CODCENCUS', order: 1, userType: 'I' },
-          ] };
-        } else assert.equal(serviceName, 'MobileLoginSP.logout');
-      }
-
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify(reply));
-    } catch {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: '0', statusMessage: 'Unexpected fixture request' }));
-    }
-  });
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const parameters = new Map([
-    ['sankhya.base_url', 'http://127.0.0.1'],
-    ['sankhya.port', server.address().port],
-    ['sankhya.username', username],
-    ['sankhya.password', password],
-  ]);
-  return {
-    calls, scenario,
-    http: new HttpService(axios.create({ proxy: false, maxRedirects: 0, timeout: 5000 })),
-    async getEffectiveByCode(code) {
-      assert.ok(parameters.has(code));
-      return { value: parameters.get(code) };
-    },
-    async close() {
-      const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-      server.closeAllConnections();
-      await closed;
-    },
-  };
-}
+const { startSankhya } = require('./support/sankhya-upstream.cjs');
 
 test('ERP cost center imports preserve real HTTP, authorization and cross-database effects', { timeout: 180000 }, async t => {
   const fixture = await createPostgresFixture();
@@ -92,7 +23,11 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
     for (const sql of ['cost-center-allocation.sql', 'cost-center-import.sql']) {
       await erp.client.query(readFileSync(require.resolve('./support/' + sql), 'utf8'));
     }
-    const upstream = await startSankhya();
+    const upstream = await startSankhya({
+      metadata: [{ name: 'DESCRCENCUS', order: 2, userType: 'S' }, { name: 'CODCENCUS', order: 1, userType: 'I' }],
+      checkSql: sql => assert.match(sql, /FROM TSICUS WHERE CODCENCUSPAI = 201300 AND ATIVO = 'S'/),
+    });
+    const queryResult = upstream.replies.get(upstream.services.query).body.responseBody;
     try {
       await withEnvironment({ ...fixtureEnvironment(fixture), PG_DATABASE_DATABASE: erp.database, PG_DATABASE_USER: 'pdt_runtime' }, async () => {
         const system = await createAuthenticatedApplication({
@@ -231,15 +166,17 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
 
           const providerCycle = ['MobileLoginSP.login', 'DbExplorerSP.executeQuery', 'MobileLoginSP.logout'];
           await t.test('Sankhya login and query errors retain their status before either database is written', async () => {
-            upstream.scenario.failLogin = true;
+            const login = upstream.replies.get(upstream.services.login);
+            upstream.replies.set(upstream.services.login, { body: { status: '0', statusMessage: 'Synthetic login rejection' } });
             try {
               assert.equal((await call(sankhya, { status: 401 })).message, 'Synthetic login rejection');
-            } finally { upstream.scenario.failLogin = false; }
+            } finally { upstream.replies.set(upstream.services.login, login); }
             assert.deepEqual(upstream.calls.splice(0), [providerCycle[0]]);
-            upstream.scenario.failQuery = true;
+            const query = upstream.replies.get(upstream.services.query);
+            upstream.replies.set(upstream.services.query, { body: { status: '0', statusMessage: 'Synthetic query rejection' } });
             try {
               assert.equal((await call(sankhya, { status: 400 })).message, 'Synthetic query rejection');
-            } finally { upstream.scenario.failQuery = false; }
+            } finally { upstream.replies.set(upstream.services.query, query); }
             assert.deepEqual(upstream.calls.splice(0), providerCycle);
             assert.equal(await erpHeader(101), undefined);
             assert.equal(await localType(101), null);
@@ -247,7 +184,7 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
           });
 
           await t.test('Sankhya imports mapped rows, copies the ERP template, and skips already associated codes', async () => {
-            upstream.scenario.rows = [['701', 'Synthetic Sankhya center']];
+            queryResult.rows = [['701', 'Synthetic Sankhya center']];
             const rows = await call(sankhya, { body: { sql: 'IGNORED' } });
             assert.deepEqual(rows, [{ CODCENCUS: 701, DESCRCENCUS: 'Synthetic Sankhya center' }]);
             assert.deepEqual(upstream.calls.splice(0), providerCycle);
@@ -270,7 +207,7 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
           });
 
           await t.test('a failed ERP item copy leaves a header and retry creates a new ERP ID', async () => {
-            upstream.scenario.rows = [['702', 'Synthetic retry center']];
+            queryResult.rows = [['702', 'Synthetic retry center']];
             await erp.client.query('ALTER TABLE centrocustoitem ADD CONSTRAINT synthetic_copy_failure CHECK (id_centrocusto <> 102)');
             try {
               await call(sankhya, { status: 500 });
@@ -290,7 +227,7 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
           });
 
           await t.test('an empty template leaves an ERP header and notification before local code association fails', async () => {
-            upstream.scenario.rows = [['703', 'Synthetic empty-template center']];
+            queryResult.rows = [['703', 'Synthetic empty-template center']];
             await erp.client.query('DELETE FROM centrocustoitem WHERE id_centrocusto = 21');
             await call(sankhya, { status: 404 });
             assert.ok(await erpHeader(104));
@@ -301,6 +238,7 @@ test('ERP cost center imports preserve real HTTP, authorization and cross-databa
               { costCenterTypeId: 101 }, { costCenterTypeId: 103 }, { costCenterTypeId: 104 },
             ]);
           });
+          assert.deepEqual(upstream.errors, []);
         } finally {
           await system.close();
         }

@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "9ee0d10acdc708d5a31a069ab1b6c6cc4c2df354d4c3da4939a52b97af698666"
+      "sha256": "6ea4d5af454e5bb9f1f197ec45f5475dc88a43de31f0f3f0a62c6ca58573b95c"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -219,7 +219,7 @@
     },
     {
       "file": "docs/references/api/SnkApiController.md",
-      "sha256": "678a7f29fe9755dbaf4ec5f78390696e992afc79528e889cc11a04cb818fedd2"
+      "sha256": "04e98cda4cccb342d5a7c3c0c4ddc6d0b409c3c727627352d339b475cf7532b3"
     },
     {
       "file": "docs/references/api/SpedAnalysisGroupsController.md",
@@ -283,7 +283,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "75af29216b98227292da7655fbbd6d9d96cec76c75d6b4ef4f9bfd7605c4d158"
+      "sha256": "1430d57e647e77ab555fd72590854e31e10d6faecc096816b1b9f9ee27f2695f"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -295,7 +295,11 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "f7aa3f4d0d62353224ac69f55422bc2acb8218db67cd8b8010df1910ec19e597"
+      "sha256": "2377039c39cc583ce20db1479a8afaac123c9f5b654bdaae4629c92c415a9201"
+    },
+    {
+      "file": "docs/references/api/snk-api.openapi.json",
+      "sha256": "68565ebf75fd84cc07f0b40ae3347d40bcc9dd306fe91e0f1fbf8dfc1c9b7f36"
     },
     {
       "file": "docs/references/components/README.md",

@@ -187,6 +187,7 @@ function readCatalog(repository: string) {
       'display-release.openapi.json': 'Releases do PDT Display',
       'cost-centers.openapi.json': 'Centros de custo',
       'cost-center-comparative.openapi.json': 'Comparativo de vendas por centro de custo',
+      'snk-api.openapi.json': 'Executor SQL Sankhya',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

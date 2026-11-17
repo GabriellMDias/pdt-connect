@@ -8225,11 +8225,18 @@
           "method": "POST",
           "path": "/api/snk-api/execute-query",
           "handler": "executeQuery",
-          "summary": "",
-          "line": 9,
+          "summary": "Executar SQL no Sankhya e retornar linhas e objetos convertidos",
+          "line": 15,
           "policy": [
             "@Controller('snk-api')",
-            "@Post('execute-query')"
+            "@ApiTags('snk-api')",
+            "@Post('execute-query')",
+            "@ApiOperation({\n    summary: 'Executar SQL no Sankhya e retornar linhas e objetos convertidos',\n    description: 'A API atual aceita chamadas sem JWT. Encaminha o SQL ao provedor com as credenciais globais da integração.',\n  })",
+            "@ApiCreatedResponse({ schema: snkQueryResponseSchema })",
+            "@ApiBadRequestResponse({ schema: snkQueryErrorSchema })",
+            "@ApiUnauthorizedResponse({ schema: snkQueryErrorSchema, description: 'Login da integração recusado pelo Sankhya.' })",
+            "@ApiNotFoundResponse({ schema: snkQueryErrorSchema, description: 'Definição ou valor de parâmetro ausente.' })",
+            "@ApiInternalServerErrorResponse({ schema: snkQueryErrorSchema })"
           ],
           "parameters": [
             "@Body() dto: ExecuteQueryDto"
@@ -18115,6 +18122,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({ minLength: 5, example: 'SELECT 1 AS SYNTHETIC_VALUE',\n    description: 'Texto encaminhado ao provedor. A validação atual exige string com pelo menos cinco caracteres.' })",
             "@IsString()",
             "@MinLength(5)"
           ]

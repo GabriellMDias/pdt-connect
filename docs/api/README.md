@@ -36,7 +36,11 @@ As nove operações de upload, publicação, exclusão, download e consulta pela
 
 A consulta da Gestão a Vista tem OpenAPI próprio e teste HTTP com SQL real. O ensaio verifica filtros, acesso, agrupamento, períodos, percentuais e calendário em PostgreSQL descartável. [Contrato](cost-center-comparative.md) · [OpenAPI](../references/api/cost-center-comparative.openapi.json)
 
-Use `pnpm test:contracts` para os oito contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável do executor SQL Sankhya
+
+O contrato descreve o POST existente, as sessões da integração e a resposta dinâmica. Os testes usam parâmetros persistidos na fixture e um servidor Sankhya sintético em loopback. A revisão de acesso acompanha a H-07. [Guia](sankhya-query.md) · [OpenAPI](../references/api/snk-api.openapi.json)
+
+Use `pnpm test:contracts` para os nove contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -62,6 +66,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Centros de custo, tipos de rateio e importações ERP | [Cadastro](cost-centers.md), [tipos de rateio](cost-center-types.md), [importações ERP](cost-center-imports.md) |
 | Gestão a Vista e comparação de vendas por centro de custo | [Comparativo de vendas](cost-center-comparative.md) |
+| Sessão de integração e execução SQL Sankhya | [Executor SQL](sankhya-query.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |
