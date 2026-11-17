@@ -434,3 +434,97 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }
 });
+
+test('GridForm deletion coordinates deferred callbacks and current client gates', { timeout: 120000 }, async t => {
+  const bundle = await bundleComponentExamples({ entryPoint: path.join(__dirname, 'components/grid-form-delete.fixture.tsx') });
+  const document = await componentExampleDocument();
+  const browser = await puppeteer.launch({ headless: true });
+  const errors = [], requests = [];
+  let page;
+  const dialog = '[role="dialog"]';
+  const busy = () => page.waitForSelector(dialog + '[aria-busy="true"]');
+  const confirm = () => page.click(dialog + ' button[title="Excluir"]');
+  const complete = action => page.evaluate(action => window.gridDeleteFixture[action](), action);
+  try {
+    t.beforeEach(async () => {
+      page = await browser.newPage();
+      await page.setViewport({ width: 1280, height: 1000 });
+      page.setDefaultTimeout(15000);
+      page.on('pageerror', error => errors.push(error.message));
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        if (/^(data:|about:)/.test(request.url())) return request.continue();
+        requests.push(request.url()); return request.abort();
+      });
+      await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>${document}</body></html>`);
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      await page.waitForSelector('#row-11');
+      await page.click('#row-11'); await click(page, 'Excluir');
+      await page.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
+    });
+    t.afterEach(async () => { await page?.close(); });
+
+    await t.test('repeat activation and dismissal stay blocked until deletion and reload both finish', async () => {
+      await page.click(dialog + ' button[title="Excluir"]', { clickCount: 2 });
+      await busy(); await output(page, 'Fase da operação', 'excluindo');
+      await output(page, 'Tentativas de exclusão', '1');
+      assert.equal(await page.$$eval(dialog + ' button', buttons => buttons.every(button => button.disabled)), true);
+      assert.match(await page.$eval(dialog + ' [role="status"]', element => element.textContent), /Processando/);
+      await page.click(dialog + ' button[title="Cancelar"]');
+      await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+      await page.click('.MuiDialog-container', { offset: { x: 3, y: 3 } });
+      await busy(); await output(page, 'Tentativas de exclusão', '1');
+      await complete('completeDelete');
+      await output(page, 'Fase da operação', 'recarregando');
+      await output(page, 'Exclusões concluídas', '1'); await busy();
+      await page.click(dialog + ' button[title="Excluir"]');
+      await page.keyboard.press('Escape'); await busy();
+      await output(page, 'Tentativas de exclusão', '1');
+      await complete('completeReload');
+      await page.waitForSelector(dialog, { hidden: true });
+      await page.waitForFunction(() => !document.querySelector('#row-11') && !!document.querySelector('#row-22'));
+      await output(page, 'Tentativas de exclusão', '1');
+      await output(page, 'Consultas do cadastro', '2');
+      await output(page, 'Chave excluída', '11');
+    });
+
+    await t.test('a rejected deletion preserves the row and permits one explicit retry', async () => {
+      await confirm(); await busy();
+      await complete('failDelete');
+      await page.waitForSelector(dialog, { hidden: true });
+      await page.waitForFunction(() => document.body.textContent.includes('Exclusão sintética recusada'));
+      assert.ok(await page.$('#row-11'));
+      await output(page, 'Tentativas de exclusão', '1');
+      await output(page, 'Exclusões concluídas', '0');
+      await output(page, 'Consultas do cadastro', '1');
+      await click(page, 'Excluir'); await confirm(); await busy();
+      await output(page, 'Tentativas de exclusão', '2');
+      await complete('completeDelete'); await output(page, 'Fase da operação', 'recarregando');
+      await complete('completeReload');
+      await page.waitForSelector(dialog, { hidden: true });
+      await page.waitForFunction(() => !document.querySelector('#row-11'));
+      await output(page, 'Exclusões concluídas', '1');
+      await output(page, 'Tentativas de exclusão', '2');
+    });
+
+    await t.test('a gate revoked after opening prevents the callback and can recover on a later confirmation', async () => {
+      await page.evaluate(() => window.gridDeleteFixture.setAllowed(false));
+      await page.waitForSelector('button[title="Excluir"]:disabled');
+      await confirm();
+      await page.waitForSelector(dialog, { hidden: true });
+      await page.waitForFunction(() => document.body.textContent.includes('Sem permissão para excluir.'));
+      await output(page, 'Tentativas de exclusão', '0');
+      await output(page, 'Exclusões concluídas', '0');
+      assert.ok(await page.$('#row-11'));
+      await page.evaluate(() => window.gridDeleteFixture.setAllowed(true));
+      await click(page, 'Excluir'); await confirm(); await busy();
+      await complete('completeDelete'); await output(page, 'Fase da operação', 'recarregando');
+      await complete('completeReload');
+      await page.waitForSelector(dialog, { hidden: true });
+      await page.waitForFunction(() => !document.querySelector('#row-11'));
+      await output(page, 'Tentativas de exclusão', '1');
+      await output(page, 'Exclusões concluídas', '1');
+    });
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+  } finally { await browser.close(); }
+});

@@ -55,6 +55,7 @@ export function ConfirmDialog({
   cancelText = "Cancelar",
   onConfirm,
   onCancel,
+  busy = false,
 }: {
   open: boolean;
   title?: string;
@@ -63,14 +64,17 @@ export function ConfirmDialog({
   cancelText?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  busy?: boolean;
 }) {
   const titleId = useId();
   const messageId = useId();
   return (
-    <Dialog open={open} onClose={onCancel} aria-labelledby={titleId} aria-describedby={messageId}
+    <Dialog open={open} onClose={busy ? undefined : onCancel} disableEscapeKeyDown={busy}
+      aria-labelledby={titleId} aria-describedby={messageId}
       maxWidth={false} sx={{ zIndex: 100 }}
       slotProps={{
         paper: {
+          'aria-busy': busy,
           className: "!rounded-2xl border border-neutral-200 !bg-white !p-5 !shadow-xl dark:border-neutral-700 dark:!bg-neutral-900",
           sx: { width: "calc(100% - 32px)", maxWidth: 448, margin: 2, maxHeight: "calc(100dvh - 32px)" },
         },
@@ -78,11 +82,12 @@ export function ConfirmDialog({
       }}>
         <h3 id={titleId} className="mb-2 text-lg font-semibold text-neutral-800 dark:text-neutral-100">{title}</h3>
         <p id={messageId} className="mb-5 text-neutral-600 dark:text-neutral-300">{message}</p>
+        {busy && <p role="status" className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Processando...</p>}
         <div className="flex justify-end gap-2">
-          <IconButton onClick={onCancel} title={cancelText} autoFocus>
+          <IconButton onClick={onCancel} title={cancelText} autoFocus disabled={busy}>
             <span className="px-2">{cancelText}</span>
           </IconButton>
-          <IconButton variant="danger" onClick={onConfirm} title={confirmText}>
+          <IconButton variant="danger" onClick={onConfirm} title={confirmText} disabled={busy}>
             <span className="px-2">{confirmText}</span>
           </IconButton>
         </div>

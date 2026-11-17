@@ -107,7 +107,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMsg, setConfirmMsg] = useState("");
-  const [confirmYes, setConfirmYes] = useState<() => void>(() => () => {});
+  const [deleteTarget, setDeleteTarget] = useState<{ row: T; id: Id } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const deleteInFlight = useRef(false);
   const [sortState, setSortState] = useState<SortState | null>(defaultSort);
 
   // menu Ações
@@ -263,21 +265,43 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   }
 
   function confirmDeleteRow(row: T) {
-    if (!_canDelete(row)) return;
+    if (deleteInFlight.current || !_canDelete(row)) return;
     const id = idOf(row);
     setConfirmMsg(`Excluir registro ${String(id)}? Esta ação não poderá ser desfeita.`);
-    setConfirmYes(() => async () => {
-      try {
-        setError(null);
-        await deleteItem(id);
-        await load();
-        setConfirmOpen(false);
-      } catch (e: any) {
-        setError(String(e?.message ?? e));
-        setConfirmOpen(false);
-      }
-    });
+    setDeleteTarget({ row, id });
     setConfirmOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!confirmOpen || !deleteTarget || deleteInFlight.current) return;
+    if (!_canDelete(deleteTarget.row)) {
+      setError("Sem permissão para excluir.");
+      setConfirmOpen(false);
+      setDeleteTarget(null);
+      return;
+    }
+    deleteInFlight.current = true;
+    setDeleting(true);
+    try {
+      setError(null);
+      await deleteItem(deleteTarget.id);
+      await load();
+      setConfirmOpen(false);
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+      setConfirmOpen(false);
+    } finally {
+      deleteInFlight.current = false;
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  }
+
+  function cancelDelete() {
+    if (!deleteInFlight.current) {
+      setConfirmOpen(false);
+      setDeleteTarget(null);
+    }
   }
 
   function moveSelection(step: number) {
@@ -674,8 +698,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
         message={confirmMsg}
         confirmText="Excluir"
         cancelText="Cancelar"
-        onConfirm={confirmYes}
-        onCancel={() => setConfirmOpen(false)}
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
       />
     </div>
   );

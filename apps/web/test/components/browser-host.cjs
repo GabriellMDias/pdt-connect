@@ -2,9 +2,9 @@ const path = require('node:path');
 const { build } = require('esbuild');
 const { dashboardTestDocument } = require('../../src/features/dashboard-builder/browser-test-support.cjs');
 
-function bundleComponentExamples({ minify = false } = {}) {
+function bundleComponentExamples({ minify = false, entryPoint = path.join(__dirname, '../components.fixture.tsx') } = {}) {
   return build({
-    entryPoints: [path.join(__dirname, '../components.fixture.tsx')],
+    entryPoints: [entryPoint],
     bundle: true,
     write: false,
     minify,

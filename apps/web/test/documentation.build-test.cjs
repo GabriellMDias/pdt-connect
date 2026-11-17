@@ -15,7 +15,7 @@ test('the default product artifact excludes the documentation portal and its ref
   for (const file of bundle.output) {
     assert.doesNotMatch(file.fileName, /(?:^|\/)(?:docs|documentation|references)(?:\/|[-.])/);
     const content = file.type === 'chunk' ? file.code : String(file.source);
-    assert.doesNotMatch(content, /\/docs\/_data\/|data-pdt-component-examples|docs-table-catalog/);
+    assert.doesNotMatch(content, /\/docs\/_data\/|data-pdt-component-examples|docs-table-catalog|gridDeleteFixture/);
   }
   assert.ok(bundle.output.some(file => file.type === 'chunk' &&
     Object.keys(file.modules).some(id => id.endsWith('/src/main.tsx'))));
@@ -27,6 +27,9 @@ test('product builds reject direct imports of portal, generated references and s
     resolve(web, 'src/documentation/main.tsx'),
     resolve(repository, 'docs/references/database/schema.json'),
     resolve(web, 'test/components.fixture.tsx'),
+    resolve(web, 'test/components/grid-form-delete.fixture.tsx'),
+    resolve(web, 'test/components/grid-form-delete.fixture.tsx'),
+    resolve(web, 'test/components/grid-form-delete.fixture.tsx'),
   ];
   for (const input of inputs) {
     await assert.rejects(build({

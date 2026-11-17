@@ -327,9 +327,9 @@ Composição de CRUD com lista, formulário, ações e exportação.
 
 Use nos cadastros com fetchAll/createItem/updateItem/deleteItem estáveis; o componente também filtra localmente os registros por JSON. Passe o ID no onSubmit de edição e mantenha autorização na API. Consulte docs/components/grid-form.md.
 
-Acessibilidade: Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. A confirmação MUI tem título/descrição associados, foco inicial em Cancelar, ciclo de Tab, Escape e restauração de foco. Linhas ainda dependem de clique/duplo clique; avaliar leitor de tela e foco após recarga no consumidor.
+Acessibilidade: Toolbar usa botões com nome acessível e busca tem aria-label. A confirmação MUI tem título/descrição, foco inicial em Cancelar e ciclo de Tab. Durante exclusão/recarga, informa busy/status e bloqueia ações, Escape e backdrop. Linhas ainda dependem de clique/duplo clique; avaliar foco após recarga ou perda do gate e leitor de tela no consumidor.
 
-Estados a verificar: Carga inicial, falha com Tentar novamente, busca e lista vazia. Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm. Seleção, edição por duplo clique, confirmação/cancelamento de exclusão e gates globais ou por linha.
+Estados a verificar: Carga inicial, falha com Tentar novamente, busca e lista vazia. Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm. Seleção, edição por duplo clique e gates por linha. Exclusão fixa o alvo, revalida o gate e bloqueia repetição/fechamento até callback e recarga concluírem; falha permite retry explícito.
 
 ### Tipos e assinatura da fonte
 
@@ -558,11 +558,11 @@ IconButton, ConfirmDialog e EmptyState usados no GridForm.
 
 [Fonte](../../../apps/web/src/components/crud/primitives.tsx) · Exports: `IconButton`, `ConfirmDialog`, `EmptyState` · Responsável: **Web** · Escopo: **shared**.
 
-Reaproveite IconButton, EmptyState e ConfirmDialog nos CRUDs existentes. ConfirmDialog recebe os callbacks de confirmar/cancelar e tem contrato próprio; consulte os limites em docs/components/grid-form.md.
+Reaproveite IconButton, EmptyState e ConfirmDialog nos CRUDs existentes. ConfirmDialog recebe os callbacks e busy opcional (false por padrão); o consumidor coordena a Promise e o estado pendente. Consulte docs/components/grid-form.md.
 
-Acessibilidade: IconButton usa title como aria-label. ConfirmDialog usa Dialog MUI com role dialog, título/descrição associados, foco inicial em Cancelar, contenção de Tab e retorno à origem quando montada. A prova cobre a composição GridForm, tema e viewport estreito; não certifica conformidade completa ou bloqueio de operação pendente.
+Acessibilidade: IconButton usa title como aria-label. ConfirmDialog usa Dialog MUI com título/descrição, foco inicial em Cancelar e contenção de Tab. Busy é informado no diálogo e em role=status. A restauração depende de uma origem focalizável; a prova não certifica conformidade completa.
 
-Estados a verificar: IconButton: variantes, tipo de botão, nome pelo title, disabled e autoFocus nativo opcional. EmptyState: título, descrição e ação opcional fornecidos pelo consumidor. ConfirmDialog: fechado, confirmação e cancelamento por botão/Escape/backdrop; sem estado busy próprio.
+Estados a verificar: IconButton: variantes, tipo de botão, nome pelo title, disabled e autoFocus nativo opcional. EmptyState: título, descrição e ação opcional fornecidos pelo consumidor. ConfirmDialog: fechado, confirmação e cancelamento por botão/Escape/backdrop. busy=true informa Processando e bloqueia ações e fechamento; não inicia ou repete operações.
 
 ### Tipos e assinatura da fonte
 
@@ -597,6 +597,7 @@ ConfirmDialog({
   cancelText = "Cancelar",
   onConfirm,
   onCancel,
+  busy = false,
 }: {
   open: boolean;
   title?: string;
@@ -605,6 +606,7 @@ ConfirmDialog({
   cancelText?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  busy?: boolean;
 })
 
 EmptyState({
