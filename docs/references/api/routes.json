@@ -3814,12 +3814,18 @@
           "method": "POST",
           "path": "/api/stores",
           "handler": "create",
-          "summary": "",
-          "line": 17,
+          "summary": "Cadastrar uma loja no PDT",
+          "line": 21,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Post()",
+            "@ApiOperation({ summary: 'Cadastrar uma loja no PDT', description: 'Requer stores:incluir. ID e CNPJ têm unicidade no banco próprio.' })",
+            "@ApiBadRequestResponse({ type: StoreErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
+            "@ApiConflictResponse({ type: StoreErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:incluir')",
             "@ApiBearerAuth()",
@@ -3834,12 +3840,15 @@
           "method": "GET",
           "path": "/api/stores",
           "handler": "findAll",
-          "summary": "",
-          "line": 26,
+          "summary": "Listar lojas de ID positivo em ordem crescente",
+          "line": 36,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Get()",
+            "@ApiOperation({ summary: 'Listar lojas de ID positivo em ordem crescente', description: 'Requer stores:consultar. Inclui lojas inativas e campos históricos nulos.' })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:consultar')",
             "@ApiBearerAuth()",
@@ -3852,15 +3861,17 @@
           "method": "GET",
           "path": "/api/stores/options",
           "handler": "findOptions",
-          "summary": "",
-          "line": 35,
+          "summary": "Obter opções de lojas para os seletores",
+          "line": 48,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Get('options')",
+            "@ApiOperation({\n    summary: 'Obter opções de lojas para os seletores',\n    description: 'Requer JWT. Com permissionCode, aplica as concessões da permissão informada. Sem código ou para o usuário zero, retorna as lojas de ID positivo.',\n  })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
-            "@ApiQuery({ name: 'permissionCode', required: false, type: String })",
+            "@ApiQuery({ name: 'permissionCode', required: false, type: String, description: 'Código único de permissão, com espaços externos removidos.' })",
             "@ApiOkResponse({type: StoreEntity, isArray: true})"
           ],
           "parameters": [
@@ -3873,12 +3884,18 @@
           "method": "GET",
           "path": "/api/stores/:id",
           "handler": "findOne",
-          "summary": "",
-          "line": 45,
+          "summary": "Consultar uma loja pelo ID",
+          "line": 63,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Get(':id')",
+            "@ApiOperation({ summary: 'Consultar uma loja pelo ID', description: 'Requer stores:consultar. A consulta individual também aceita IDs zero ou negativos já cadastrados.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: StoreErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
+            "@ApiNotFoundResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:consultar')",
             "@ApiBearerAuth()",
@@ -3893,16 +3910,24 @@
           "method": "PATCH",
           "path": "/api/stores/:id",
           "handler": "update",
-          "summary": "",
-          "line": 58,
+          "summary": "Atualizar os campos enviados de uma loja",
+          "line": 82,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Patch(':id')",
+            "@ApiOperation({ summary: 'Atualizar os campos enviados de uma loja', description: 'Requer stores:editar. O ID pode ser alterado pelo body.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: StoreErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
+            "@ApiNotFoundResponse({ type: StoreErrorEntity })",
+            "@ApiConflictResponse({ type: StoreErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:editar')",
             "@ApiBearerAuth()",
-            "@ApiCreatedResponse({type: StoreEntity})"
+            "@ApiOkResponse({type: StoreEntity})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number",
@@ -3914,12 +3939,18 @@
           "method": "DELETE",
           "path": "/api/stores/:id",
           "handler": "remove",
-          "summary": "",
-          "line": 68,
+          "summary": "Excluir a loja e retornar o registro removido",
+          "line": 100,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Delete(':id')",
+            "@ApiOperation({ summary: 'Excluir a loja e retornar o registro removido', description: 'Requer stores:excluir. Dependências restritivas impedem a exclusão por FK; concessões UserPermission mantidas recebem storeId nulo, de alcance global.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: StoreErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
+            "@ApiNotFoundResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:excluir')",
             "@ApiBearerAuth()",
@@ -3934,16 +3965,20 @@
           "method": "POST",
           "path": "/api/stores/get-stores-vr",
           "handler": "getStoresFromVR",
-          "summary": "",
-          "line": 77,
+          "summary": "Importar lojas do VRMaster para o PDT",
+          "line": 115,
           "policy": [
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Post('get-stores-vr')",
+            "@ApiOperation({\n    summary: 'Importar lojas do VRMaster para o PDT',\n    description: 'Requer stores:editar. Em lojas existentes, atualiza somente a descrição. Lojas novas começam inativas.',\n  })",
+            "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
+            "@ApiForbiddenResponse({ type: StoreErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: StoreErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('stores:editar')",
             "@ApiBearerAuth()",
-            "@ApiOkResponse({type: StoreVrEntity})"
+            "@ApiCreatedResponse({ type: StoreVrEntity, isArray: true })"
           ],
           "parameters": [],
           "returnType": null
@@ -12528,7 +12563,7 @@
           "decorators": [
             "@IsNumber()",
             "@IsPositive()",
-            "@ApiProperty()"
+            "@ApiProperty({ minimum: 0, exclusiveMinimum: true, description: 'Número positivo. A persistência utiliza um inteiro.' })"
           ]
         },
         {
@@ -12537,7 +12572,7 @@
           "optional": false,
           "decorators": [
             "@IsString()",
-            "@ApiProperty()"
+            "@ApiProperty({ description: 'Descrição preservada como enviada, incluindo espaços ou texto vazio.' })"
           ]
         },
         {
@@ -12545,7 +12580,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiProperty({ maxLength: 50 })",
             "@MaxLength(50)"
           ]
         },
@@ -12554,7 +12589,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty()",
+            "@ApiProperty({ description: 'Texto único no PDT. A validação atual não exige formato de CNPJ.' })",
             "@IsString()"
           ]
         },
@@ -12575,7 +12610,32 @@
       "heritage": [
         "extends PartialType(CreateStoreDto)"
       ],
-      "fields": []
+      "fields": [
+        {
+          "name": "description",
+          "type": "string",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true })"
+          ]
+        },
+        {
+          "name": "storeName",
+          "type": "string",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, maxLength: 50 })"
+          ]
+        },
+        {
+          "name": "activeStatus",
+          "type": "boolean",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: Boolean, nullable: true })"
+          ]
+        }
+      ]
     },
     {
       "file": "apps/api/src/config/users/dto/change-password.dto.ts",

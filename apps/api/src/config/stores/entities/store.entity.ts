@@ -1,19 +1,30 @@
 import { Store } from "@prisma/client";
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class StoreEntity implements Store  {
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     id: number;
 
-    @ApiProperty()
-    description: string;
+    @ApiProperty({ type: String, nullable: true })
+    description: string | null;
 
-    @ApiProperty()
-    storeName: string;
+    @ApiProperty({ type: String, nullable: true })
+    storeName: string | null;
 
     @ApiProperty()
     cnpj: string;
 
-    @ApiProperty()
-    activeStatus: boolean;
+    @ApiProperty({ type: Boolean, nullable: true })
+    activeStatus: boolean | null;
+}
+
+export class StoreErrorEntity {
+    @ApiProperty({ type: 'integer' })
+    statusCode: number;
+
+    @ApiProperty({ oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] })
+    message: string | string[];
+
+    @ApiPropertyOptional()
+    error?: string;
 }

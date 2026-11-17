@@ -137,6 +137,12 @@ Os nove cenários do executor SQL usam parâmetros persistidos em PostgreSQL des
 
 Os dez cenários HTTP de departamentos usam JWT, controller, serviço, Prisma e SQL reais. O segundo banco mantém uma hierarquia VRMaster sintética com role de leitura. Um trigger na fixture PDT interrompe o lote depois de um upsert confirmado para demonstrar a gravação parcial e a conclusão após retirar a causa. Os testes também conferem o ID zero para centros ausentes, a sequência automática, colisão de chave, coerção numérica e falhas de FK e null. [Contrato](api/departments.md) · [Evidência](validation/2026-11-17-departments.md)
 
+## Lojas e opções dos seletores
+
+Os onze cenários HTTP de lojas usam JWT, guards, serviço, Prisma e SQL reais. A fixture ERP possui somente leitura e mantém `loja` e `fornecedor` sintéticos. Os testes distinguem as permissões do cadastro das opções por código, inclusive concessões inativas e globais. Conferem nulls, unicidade concorrente, conversão de IDs, mudança de chave com cascata, exclusão recusada por dependência restritiva e concessão que passa a global por `ON DELETE SET NULL`.
+
+A importação é interrompida por trigger após uma nova loja confirmada e repetida depois de remover a causa. O ensaio confere a preservação do nome/CNPJ/estado local, os CNPJs numéricos e textuais, origem removida e perda de SELECT sem escrita no ERP. O portal verifica o link direto para opções. Os estados visuais dos seletores foram revisados no código e mantêm verificação de navegador própria como evolução. [Contrato](api/stores.md) · [Evidência](validation/2026-11-17-stores.md)
+
 ## Recuperação de backup
 
 O perfil de integração executa o [ensaio de recuperação](operations/backup-restore.md#validação-reproduzível) no mesmo tipo de PostgreSQL 16 descartável usado pelas demais suítes. O CLI de recuperação recebe um pacote sintético e usa `pg_restore` no contêiner da fixture. A suíte verifica também os locks de manutenção entre instâncias independentes. [Evidência e limites](validation/2026-11-13-backup-recovery.md)

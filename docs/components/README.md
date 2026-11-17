@@ -7,6 +7,7 @@ Consulte primeiro o [catálogo gerado](../references/components/README.md), os c
 | CRUD com cadastro/listagem | [GridForm](grid-form.md), Web |
 | Tabelas analíticas, filtros, exportação e virtualização | [Padrão de tabelas](tables.md) e `SimpleTable`, Web |
 | Inputs, lookups, diálogos, loaders e permissões | [Catálogo Web](../references/components/web.md), Web |
+| Seleção simples/múltipla de lojas, permissões e URL | [Lojas e seletores](../api/stores.md#seletores-web), API de Configuração / Web |
 | Tokens e composição operacional no coletor | [Identidade visual](mobile-visual-identity.md) e [catálogo Mobile](../references/components/mobile.md), PDT Mobile |
 | Player, produtos e atualização na TV | [Catálogo Display](../references/components/pdt-display.md), PDT Display |
 | Composições de uma feature | [Inventário completo](../references/components/inventory.md) e guia do domínio, responsável pela feature |

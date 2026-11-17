@@ -1290,11 +1290,11 @@ Seleção de várias lojas no contexto autorizado.
 
 [Fonte](../../../apps/web/src/components/inputs/StoreMultiSelect.tsx) · Exports: `StoreMultiSelect` · Responsável: **Web** · Escopo: **shared**.
 
-Reutilize o carregamento e o escopo de lojas do componente; a API revalida o acesso.
+Exige permissionCode e AuthContext/Router. Consulta /api/stores/options com JWT e combina as opções com as concessões do contexto. Por padrão sincroniza storeIds (legado lojas), inclui inativas e seleciona automaticamente a única opção. O endpoint de negócio precisa validar o acesso. Consulte docs/api/stores.md.
 
 Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Carga, falha de fetch e lista vazia desabilitam o input; a falha tem mensagem visível. onlyActive remove inativas, inclusive da seleção atual. Após carga/permissões, compara IDs como strings e remove valores fora das opções. A normalização não espera um marcador de carga bem-sucedida; verificar preservação de seleção em falha na tela consumidora.
 
 ### Tipos e assinatura da fonte
 
@@ -1365,11 +1365,11 @@ Seleção de uma loja no contexto autorizado.
 
 [Fonte](../../../apps/web/src/components/inputs/StoreSelect.tsx) · Exports: `StoreSelect` · Responsável: **Web** · Escopo: **shared**.
 
-Mantenha a seleção coerente com os demais filtros da tela.
+Usa AuthContext e Router; permissionCode é opcional. Consulta /api/stores/options com JWT e combina as opções com as concessões do contexto. Por padrão syncUrl=false, onlyActive=false e autoSelectIfSingle=true. Com syncUrl, usa storeId e lê loja como legado. O endpoint de negócio precisa validar o acesso. Consulte docs/api/stores.md.
 
 Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Preserva o valor controlado durante a carga e em falha; só normaliza após opções carregadas e permissões disponíveis. onlyActive mantém a loja inativa já selecionada, desde que continue permitida; outras inativas ficam fora das novas escolhas. Após carga válida, limpa seleção fora das opções e seleciona a única loja disponível quando autoSelectIfSingle=true.
 
 ### Tipos e assinatura da fonte
 

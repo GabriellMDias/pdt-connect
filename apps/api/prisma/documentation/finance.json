@@ -688,8 +688,8 @@
       }
     },
     "public.Store": {
-      "owner": "API de Financeiro e Resultado",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "owner": "API de Configuração / Web de Lojas",
+      "lifecycle": "Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes; novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. A exclusão respeita as FKs de cada consumidor; UserPermission.storeId passa a NULL, tornando a concessão global. Consulte o contrato de lojas antes de alterar IDs ou excluir registros.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -699,17 +699,17 @@
         "description": {
           "descriptionFromPrisma": true,
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Descrição ausente no cadastro ou na origem VRMaster. A importação e o PATCH preservam NULL; texto vazio é um valor distinto."
         },
         "storeName": {
           "descriptionFromPrisma": true,
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Nome de exibição ausente, inclusive em loja nova importada sem descrição. O PATCH aceita NULL; texto vazio é um valor distinto."
         },
         "activeStatus": {
           "descriptionFromPrisma": true,
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Estado não informado, distinto de false. As listagens da API incluem NULL; onlyActive nos seletores Web exige valor verdadeiro."
         },
         "cnpj": {
           "descriptionFromPrisma": true,

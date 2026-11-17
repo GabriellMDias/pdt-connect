@@ -44,7 +44,11 @@ O contrato descreve o POST existente, as sessões da integração e a resposta d
 
 As seis operações cobrem o cadastro no PDT e a importação da hierarquia VRMaster. O ensaio verifica JWT, integridade, gravações parciais, repetição e colisão de IDs automáticos com IDs importados. [Guia](departments.md) · [OpenAPI](../references/api/departments.openapi.json)
 
-Use `pnpm test:contracts` para os dez contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de lojas
+
+As sete operações cobrem cadastro, opções por permissão e importação VRMaster. O ensaio verifica JWT, concessões, valores nulos, efeitos das FKs e falhas parciais. O guia também descreve os seletores Web que consomem as opções. [Guia](stores.md) · [OpenAPI](../references/api/stores.openapi.json)
+
+Use `pnpm test:contracts` para os onze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -72,6 +76,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Gestão a Vista e comparação de vendas por centro de custo | [Comparativo de vendas](cost-center-comparative.md) |
 | Sessão de integração e execução SQL Sankhya | [Executor SQL](sankhya-query.md) |
 | Cadastro de departamentos e hierarquia mercadológica VRMaster | [Departamentos](departments.md) |
+| Cadastro, opções por permissão, seletores Web e importação de lojas | [Lojas](stores.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |

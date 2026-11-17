@@ -435,16 +435,16 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 Lojas do PDT Connect utilizadas nos filtros e nas permissões de acesso.
 
-Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+Responsável: **API de Configuração / Web de Lojas** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes; novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. A exclusão respeita as FKs de cada consumidor; UserPermission.storeId passa a NULL, tornando a concessão global. Consulte o contrato de lojas antes de alterar IDs ou excluir registros.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | — | sim | INTERNAL | Identificador da loja utilizado nas integrações e permissões. | Não aceita NULL. |
-| description | text | sim | ''::text | — | INTERNAL | Descrição complementar da loja. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| storeName | text | sim | ''::text | — | INTERNAL | Nome apresentado nos filtros e seletores de lojas. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| activeStatus | boolean | sim | false | — | INTERNAL | Indica se a loja está ativa no PDT Connect. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| description | text | sim | ''::text | — | INTERNAL | Descrição complementar da loja. | Descrição ausente no cadastro ou na origem VRMaster. A importação e o PATCH preservam NULL; texto vazio é um valor distinto. |
+| storeName | text | sim | ''::text | — | INTERNAL | Nome apresentado nos filtros e seletores de lojas. | Nome de exibição ausente, inclusive em loja nova importada sem descrição. O PATCH aceita NULL; texto vazio é um valor distinto. |
+| activeStatus | boolean | sim | false | — | INTERNAL | Indica se a loja está ativa no PDT Connect. | Estado não informado, distinto de false. As listagens da API incluem NULL; onlyActive nos seletores Web exige valor verdadeiro. |
 | cnpj | text | não | — | — | INTERNAL | Cadastro Nacional da Pessoa Jurídica da loja. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de Store

@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "49432a9d1e7a6111df6af8a6cfc45edbed635ac2bc13919a350124971b52a41d"
+      "sha256": "1806fdbab976e3df74a0f76189435be139cd8d5b0d8dcda6b52218139ca24ece"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -239,7 +239,7 @@
     },
     {
       "file": "docs/references/api/StoresController.md",
-      "sha256": "0dd1cd1e430ccc1d69a80622d07b3a4bda696d752ade8298d5adbcbfe1a7c2b6"
+      "sha256": "760036e61cef813cf7cdfe521ebdaccad1049eeeeb6d1eae5bd1e9005e894e4e"
     },
     {
       "file": "docs/references/api/TopController.md",
@@ -287,7 +287,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "7893a3adeb0dd968004bee3bd38a8d66b9b572eb8a7424707954088d2d586f05"
+      "sha256": "405dcfa41ebf43734d57ea014b57e3d8b3fd7c0480e24115379af667dfaac13b"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -299,11 +299,15 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "cb104d7956cdb196f6389a2dc4ef89bcfbe9483e8ed8e269302611d77aa182b2"
+      "sha256": "67533b49599934a1d6d233e73600502304056d8230ff91128ccbb04e4fdbf3eb"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
       "sha256": "68565ebf75fd84cc07f0b40ae3347d40bcc9dd306fe91e0f1fbf8dfc1c9b7f36"
+    },
+    {
+      "file": "docs/references/api/stores.openapi.json",
+      "sha256": "1372776aae50494f82eab69ae0edcafc634fb471f8c147ed1c0a4975b9de5ea5"
     },
     {
       "file": "docs/references/components/README.md",
@@ -323,7 +327,7 @@
     },
     {
       "file": "docs/references/components/web.md",
-      "sha256": "15de40e5703b1ed97cf9c4e456c9b7da3106435063fb3681eb048c642731200d"
+      "sha256": "0e7ebca308bf87a6c174bc2357bf8bed2f6f3b7a869c2cd375b0608301dab08b"
     },
     {
       "file": "docs/references/database/README.md",
@@ -363,7 +367,7 @@
     },
     {
       "file": "docs/references/database/finance.md",
-      "sha256": "a448a4d770500b9db71cda169bd73bfd6bec671e429da4b0b1bd95f76cd78e3a"
+      "sha256": "1045a7fe7c33db274e39a4b48ad5dd8180859af7d250e175008a9f9f1ce410f4"
     },
     {
       "file": "docs/references/database/identity.md",
@@ -391,7 +395,7 @@
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "53d332d46c8383b8ecb38b2a08e86f62b27917e8ff9b5116f0701a8e330e30b7"
+      "sha256": "d157699269feb86a730b515e2800f7bb787d544dc866de77cf2e497bcacb987b"
     }
   ]
 }

@@ -173,6 +173,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/cost-center-comparative.openapi.json', 'Contrato OpenAPI do comparativo de vendas por centro de custo')+' — períodos, percentuais, agrupamento e acesso verificados com SQL real e ERP descartável.\n\n';
   text += link(index, 'docs/references/api/snk-api.openapi.json', 'Contrato OpenAPI do executor SQL Sankhya')+' — validação, sessões e conversão dos resultados verificadas com parâmetros reais da fixture e provedor em loopback.\n\n';
   text += link(index, 'docs/references/api/departments.openapi.json', 'Contrato OpenAPI de departamentos')+' — seis operações de cadastro e importação da hierarquia VRMaster verificadas em PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/stores.openapi.json', 'Contrato OpenAPI de lojas')+' — sete operações de cadastro, opções por permissão e importação VRMaster verificadas em PostgreSQL descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -219,6 +220,8 @@ async function generate() {
   outputs['docs/references/api/snk-api.openapi.json'] = json(await snkApiOpenApi());
   const { departmentsOpenApi } = require('../../apps/api/scripts/departments-openapi.cjs');
   outputs['docs/references/api/departments.openapi.json'] = json(await departmentsOpenApi());
+  const { storesOpenApi } = require('../../apps/api/scripts/stores-openapi.cjs');
+  outputs['docs/references/api/stores.openapi.json'] = json(await storesOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

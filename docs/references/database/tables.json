@@ -887,7 +887,7 @@
     "name": "Store",
     "domain": "finance",
     "description": "Lojas do PDT Connect utilizadas nos filtros e nas permissões de acesso.",
-    "owner": "API de Financeiro e Resultado",
+    "owner": "API de Configuração / Web de Lojas",
     "classification": "INTERNAL",
     "columnCount": 5,
     "reference": {
