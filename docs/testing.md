@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Nove OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Dez OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 11 cenários de navegador dos sete exemplos Web da documentação viva, sem API/banco |
@@ -132,6 +132,10 @@ O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobr
 ## Executor SQL Sankhya
 
 Os nove cenários do executor SQL usam parâmetros persistidos em PostgreSQL descartável, o serviço de parâmetros e o adapter HTTP reais. O provedor sintético em loopback é compartilhado com os testes de importação. O ensaio confere entrada, acesso anônimo, precedência do cookie, fallback da sessão, mapeamento dos resultados, erros, burst limit e falha de logout. O SQL é registrado pela fixture. [Contrato](api/sankhya-query.md) · [Evidência](validation/2026-11-17-sankhya-query.md)
+
+## Departamentos e importação mercadológica
+
+Os dez cenários HTTP de departamentos usam JWT, controller, serviço, Prisma e SQL reais. O segundo banco mantém uma hierarquia VRMaster sintética com role de leitura. Um trigger na fixture PDT interrompe o lote depois de um upsert confirmado para demonstrar a gravação parcial e a conclusão após retirar a causa. Os testes também conferem o ID zero para centros ausentes, a sequência automática, colisão de chave, coerção numérica e falhas de FK e null. [Contrato](api/departments.md) · [Evidência](validation/2026-11-17-departments.md)
 
 ## Recuperação de backup
 

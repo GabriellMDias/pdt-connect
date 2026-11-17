@@ -511,12 +511,17 @@
           "method": "POST",
           "path": "/api/departments",
           "handler": "create",
-          "summary": "",
-          "line": 15,
+          "summary": "Cadastrar um departamento no banco próprio",
+          "line": 20,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Post()",
+            "@ApiOperation({ summary: 'Cadastrar um departamento no banco próprio', description: 'Requer JWT de usuário. O cadastro tem alcance global.' })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
             "@ApiCreatedResponse({type: DepartmentEntity})"
@@ -530,12 +535,14 @@
           "method": "GET",
           "path": "/api/departments",
           "handler": "findAll",
-          "summary": "",
-          "line": 23,
+          "summary": "Listar os departamentos cadastrados no PDT",
+          "line": 33,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Get()",
+            "@ApiOperation({ summary: 'Listar os departamentos cadastrados no PDT', description: 'Requer JWT de usuário. Retorna a lista global.' })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
             "@ApiOkResponse({type: DepartmentEntity, isArray: true})"
@@ -547,12 +554,17 @@
           "method": "GET",
           "path": "/api/departments/:id",
           "handler": "findOne",
-          "summary": "",
-          "line": 31,
+          "summary": "Consultar um departamento pelo ID do cadastro",
+          "line": 43,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Get(':id')",
+            "@ApiOperation({ summary: 'Consultar um departamento pelo ID do cadastro', description: 'Requer JWT de usuário.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
             "@ApiOkResponse({type: DepartmentEntity})"
@@ -566,15 +578,21 @@
           "method": "PATCH",
           "path": "/api/departments/:id",
           "handler": "update",
-          "summary": "",
-          "line": 45,
+          "summary": "Editar os campos enviados de um departamento",
+          "line": 62,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Patch(':id')",
+            "@ApiOperation({ summary: 'Editar os campos enviados de um departamento', description: 'Requer JWT de usuário.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
-            "@ApiCreatedResponse({type: DepartmentEntity})"
+            "@ApiOkResponse({type: DepartmentEntity})"
           ],
           "parameters": [
             "@Param('id', ParseIntPipe) id: number",
@@ -586,12 +604,17 @@
           "method": "DELETE",
           "path": "/api/departments/:id",
           "handler": "remove",
-          "summary": "",
-          "line": 53,
+          "summary": "Excluir um departamento e retornar o registro removido",
+          "line": 76,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Delete(':id')",
+            "@ApiOperation({ summary: 'Excluir um departamento e retornar o registro removido', description: 'Requer JWT de usuário.' })",
+            "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
             "@ApiOkResponse({type: DepartmentEntity})"
@@ -605,13 +628,15 @@
           "method": "POST",
           "path": "/api/departments/get-departments-vr",
           "handler": "getDepartmentsFromVr",
-          "summary": "",
-          "line": 61,
+          "summary": "Importar departamentos de níveis 1 e 2 do VRMaster para o PDT",
+          "line": 89,
           "policy": [
             "@Controller('departments')",
             "@ApiTags('departments')",
             "@Post('get-departments-vr')",
-            "@ApiOkResponse({type: DepartmentVrEntity})"
+            "@ApiOperation({\n    summary: 'Importar departamentos de níveis 1 e 2 do VRMaster para o PDT',\n    description: 'A rota atual aceita chamadas sem JWT. Atualiza por ID externo em etapas e preserva os cadastros ausentes na origem.',\n  })",
+            "@ApiCreatedResponse({ type: DepartmentVrEntity, isArray: true })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })"
           ],
           "parameters": [],
           "returnType": null
@@ -8933,7 +8958,7 @@
           "optional": false,
           "decorators": [
             "@IsNumber()",
-            "@ApiProperty()"
+            "@ApiProperty({ description: 'ID de um centro de custo existente no PDT. Sem conversão declarada de strings.' })"
           ]
         },
         {
@@ -8942,7 +8967,7 @@
           "optional": false,
           "decorators": [
             "@IsString()",
-            "@ApiProperty()"
+            "@ApiProperty({ description: 'Descrição preservada como enviada, incluindo espaços ou texto vazio.' })"
           ]
         },
         {
@@ -8951,7 +8976,7 @@
           "optional": false,
           "decorators": [
             "@IsNumber()",
-            "@ApiProperty()"
+            "@ApiProperty({ description: 'Primeiro componente da hierarquia mercadológica.' })"
           ]
         },
         {
@@ -8960,7 +8985,7 @@
           "optional": false,
           "decorators": [
             "@IsNumber()",
-            "@ApiProperty()"
+            "@ApiProperty({ description: 'Segundo componente da hierarquia mercadológica.' })"
           ]
         },
         {
@@ -8970,7 +8995,7 @@
           "decorators": [
             "@IsNumber()",
             "@IsPositive()",
-            "@ApiProperty()"
+            "@ApiProperty({ minimum: 0, exclusiveMinimum: true, description: 'Número positivo. O cadastro manual admite níveis além dos importados do VRMaster.' })"
           ]
         }
       ]

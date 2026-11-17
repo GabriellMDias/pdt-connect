@@ -41,8 +41,8 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 ## H-05
 
-- [ ] **Política de acesso da importação legada de centros VRMaster.** Pendente · mantenedor e operação.
-- A rota `POST /api/cost-centers/get-cost-center-vr` grava no PDT sem exigir JWT na API. Identificar os consumidores e os controles de acesso do ambiente, decidir a autenticação exigida e coordenar a transição dos clientes existentes. Encerrar com a decisão e a verificação de acesso pelos consumidores autorizados. [Contrato observado](api/cost-center-imports.md)
+- [ ] **Política de acesso das importações legadas VRMaster.** Pendente · mantenedor e operação.
+- `POST /api/cost-centers/get-cost-center-vr` e `POST /api/departments/get-departments-vr` gravam no PDT sem exigir JWT na API. Identificar os consumidores e os controles de acesso do ambiente, decidir a autenticação exigida e coordenar a transição dos clientes existentes. Encerrar com a decisão e a verificação de acesso pelos consumidores autorizados. [Centros de custo](api/cost-center-imports.md) · [Departamentos](api/departments.md)
 
 ## H-06
 

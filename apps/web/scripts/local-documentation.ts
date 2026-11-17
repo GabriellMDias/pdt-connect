@@ -188,6 +188,7 @@ function readCatalog(repository: string) {
       'cost-centers.openapi.json': 'Centros de custo',
       'cost-center-comparative.openapi.json': 'Comparativo de vendas por centro de custo',
       'snk-api.openapi.json': 'Executor SQL Sankhya',
+      'departments.openapi.json': 'Departamentos',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

@@ -2,10 +2,15 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, NotFou
 import { DepartmentsService } from './departments.service';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse,
+  ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation,
+  ApiParam, ApiTags, ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { DepartmentEntity } from './entities/department.entity';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { DepartmentVrEntity } from './entities/department-vr.entity';
+import { CostCenterErrorEntity } from '../cost-centers/entities/cost-center.entity';
 
 @Controller('departments')
 @ApiTags('departments')
@@ -13,6 +18,11 @@ export class DepartmentsController {
   constructor(private readonly departmentsService: DepartmentsService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Cadastrar um departamento no banco próprio', description: 'Requer JWT de usuário. O cadastro tem alcance global.' })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiConflictResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiCreatedResponse({type: DepartmentEntity})
@@ -21,6 +31,8 @@ export class DepartmentsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'Listar os departamentos cadastrados no PDT', description: 'Requer JWT de usuário. Retorna a lista global.' })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({type: DepartmentEntity, isArray: true})
@@ -29,6 +41,11 @@ export class DepartmentsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Consultar um departamento pelo ID do cadastro', description: 'Requer JWT de usuário.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({type: DepartmentEntity})
@@ -43,14 +60,25 @@ export class DepartmentsController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Editar os campos enviados de um departamento', description: 'Requer JWT de usuário.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiCreatedResponse({type: DepartmentEntity})
+  @ApiOkResponse({type: DepartmentEntity})
   update(@Param('id', ParseIntPipe) id: number, @Body() updateDepartmentDto: UpdateDepartmentDto) {
     return this.departmentsService.update(id, updateDepartmentDto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Excluir um departamento e retornar o registro removido', description: 'Requer JWT de usuário.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: CostCenterErrorEntity })
+  @ApiUnauthorizedResponse({ type: CostCenterErrorEntity })
+  @ApiNotFoundResponse({ type: CostCenterErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOkResponse({type: DepartmentEntity})
@@ -59,7 +87,12 @@ export class DepartmentsController {
   }
 
   @Post('get-departments-vr')
-  @ApiOkResponse({type: DepartmentVrEntity})
+  @ApiOperation({
+    summary: 'Importar departamentos de níveis 1 e 2 do VRMaster para o PDT',
+    description: 'A rota atual aceita chamadas sem JWT. Atualiza por ID externo em etapas e preserva os cadastros ausentes na origem.',
+  })
+  @ApiCreatedResponse({ type: DepartmentVrEntity, isArray: true })
+  @ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })
   getDepartmentsFromVr() {
     return this.departmentsService.getDepartmentsFromVr()
   }
