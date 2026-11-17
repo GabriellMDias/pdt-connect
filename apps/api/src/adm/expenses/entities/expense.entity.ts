@@ -1,25 +1,11 @@
-import { ApiProperty } from "@nestjs/swagger";
-
-
-export class Apportionment {
-  @ApiProperty()
-  costCenterId: number;
-
-  @ApiProperty()
-  storeId: number;
-
-  @ApiProperty()
-  percentage: number;
-
-  @ApiProperty()
-  useParticipation: boolean;
-}
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { StoreEntity } from "src/config/stores/entities/store.entity";
 
 export class ExpenseEntity {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   id: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   storeId: number;
 
   @ApiProperty({ type: String, format: "date-time" })
@@ -28,13 +14,27 @@ export class ExpenseEntity {
   @ApiProperty()
   description: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   expenseTypeId: number;
 
   @ApiProperty()
   value: number;
 
-  @ApiProperty({ type: [Apportionment] })
-  apportionments: Apportionment[];
+}
+
+export class ExpenseDetailEntity extends ExpenseEntity {
+  @ApiProperty({ type: StoreEntity })
+  store: StoreEntity;
+}
+
+export class ExpenseErrorEntity {
+  @ApiProperty({ type: 'integer' })
+  statusCode: number;
+
+  @ApiProperty({ oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] })
+  message: string | string[];
+
+  @ApiPropertyOptional()
+  error?: string;
 }
 

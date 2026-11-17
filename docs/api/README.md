@@ -48,7 +48,11 @@ As seis operações cobrem o cadastro no PDT e a importação da hierarquia VRMa
 
 As sete operações cobrem cadastro, opções por permissão e importação VRMaster. O ensaio verifica JWT, concessões, valores nulos, efeitos das FKs e falhas parciais. O guia também descreve os seletores Web que consomem as opções. [Guia](stores.md) · [OpenAPI](../references/api/stores.openapi.json)
 
-Use `pnpm test:contracts` para os onze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de despesas e pré-despesas
+
+As dez operações declaradas têm testes de acesso, roteamento, consulta/edição/exclusão de registros persistidos e integridade. O contrato explicita as falhas existentes de criação com rateios e da listagem de pré-despesas, sem tratar os status de sucesso declarados como prova de funcionamento. [Guia](expenses.md) · [OpenAPI](../references/api/expenses.openapi.json)
+
+Use `pnpm test:contracts` para os doze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -77,6 +81,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Sessão de integração e execução SQL Sankhya | [Executor SQL](sankhya-query.md) |
 | Cadastro de departamentos e hierarquia mercadológica VRMaster | [Departamentos](departments.md) |
 | Cadastro, opções por permissão, seletores Web e importação de lojas | [Lojas](stores.md) |
+| Despesas e pré-despesas: acesso, roteamento, persistência e rateios | [Despesas](expenses.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |

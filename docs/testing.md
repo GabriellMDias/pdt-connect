@@ -143,6 +143,12 @@ Os onze cenários HTTP de lojas usam JWT, guards, serviço, Prisma e SQL reais. 
 
 A importação é interrompida por trigger após uma nova loja confirmada e repetida depois de remover a causa. O ensaio confere a preservação do nome/CNPJ/estado local, os CNPJs numéricos e textuais, origem removida e perda de SELECT sem escrita no ERP. O portal verifica o link direto para opções. Os estados visuais dos seletores foram revisados no código e mantêm verificação de navegador própria como evolução. [Contrato](api/stores.md) · [Evidência](validation/2026-11-17-stores.md)
 
+## Despesas e pré-despesas
+
+Os dez cenários HTTP usam autenticação, controller, serviço, Prisma e PostgreSQL 16 reais. Verificam o acesso global sem concessões nomeadas, a interceptação da listagem de pré-despesas pela rota de ID e a criação recusada pelo campo `apportionments`. Pais e rateios são comparados antes/depois das falhas. Para exercitar leitura, edição e exclusão, os registros são criados diretamente na fixture; isso não é prova de criação pelo HTTP.
+
+Os testes conferem coerções numéricas, datas com/sem horário, nulls, campos descartados, tipos inativos e exclusão recusada por rateio existente. Os schemas distinguem a consulta de despesa com loja expandida das outras respostas escalares. O portal verifica o link direto para a listagem bloqueada, junto da explicação do `400`. [Contrato](api/expenses.md) · [Evidência](validation/2026-11-17-expenses.md)
+
 ## Recuperação de backup
 
 O perfil de integração executa o [ensaio de recuperação](operations/backup-restore.md#validação-reproduzível) no mesmo tipo de PostgreSQL 16 descartável usado pelas demais suítes. O CLI de recuperação recebe um pacote sintético e usa `pg_restore` no contêiner da fixture. A suíte verifica também os locks de manutenção entre instâncias independentes. [Evidência e limites](validation/2026-11-13-backup-recovery.md)

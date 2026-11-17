@@ -224,17 +224,17 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 Despesa lançada por loja, data e tipo, antes de sua distribuição nos centros de custo.
 
-Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+Responsável: **API Administrativa / Financeiro** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+ExpensesService lê e edita os campos escalares. A consulta individual inclui a loja, sem rateios. A criação HTTP atual falha ao encaminhar apportionments do DTO diretamente ao Prisma. Rateios persistidos impedem excluir a despesa por FK; o cadastro não os remove em cascata.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"Expense_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
-| date | timestamp(3) without time zone | não | — | — | INTERNAL | Data de referência do lançamento ou apuração. | Não aceita NULL. |
+| date | timestamp(3) without time zone | não | — | — | INTERNAL | Instante de referência do lançamento, armazenado como timestamp sem fuso. O Prisma serializa em ISO UTC; a edição com data sem horário passa no DTO e falha na persistência. | Não aceita NULL. |
 | description | text | não | — | — | INTERNAL | Descrição funcional apresentada ao usuário ou retornada pela origem. | Não aceita NULL. |
-| value | double precision | não | — | — | INTERNAL | Valor monetário da despesa na moeda operacional, antes do rateio por centro de custo. | Não aceita NULL. |
+| value | double precision | não | — | — | INTERNAL | Valor monetário antes do rateio, em double precision sem escala decimal fixa. O DTO exige valor positivo; o banco permite valores históricos não positivos. | Não aceita NULL. |
 | expenseTypeId | integer | não | 0 | — | INTERNAL | Classificação da despesa ou do modelo de despesa. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de Expense
@@ -248,17 +248,17 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 Distribuição de uma despesa entre lojas e centros de custo, por percentual ou participação.
 
-Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+Responsável: **API Administrativa / Financeiro** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+Cada linha exige despesa, centro e loja existentes. A FK restringe a exclusão do pai. O controller de despesas não expõe os métodos de rateio do serviço nem coordena a criação/edição desses filhos; apportionments do DTO não é o nome da relação Prisma.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"ExpenseApportionment_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | expenseId | integer | não | — | — | INTERNAL | Despesa cuja distribuição está sendo configurada. | Não aceita NULL. |
 | storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
-| percentage | double precision | sim | — | — | INTERNAL | Percentual configurado para distribuição; não confundir com participação calculada. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| useParticipation | boolean | sim | — | — | INTERNAL | Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| percentage | double precision | sim | — | — | INTERNAL | Percentual configurado para distribuição; não confundir com participação calculada. | Percentual não configurado. ExpensesService não calcula valor substituto nem interpreta NULL como zero. |
+| useParticipation | boolean | sim | — | — | INTERNAL | Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo. | Modo de distribuição não informado. ExpensesService não define fallback para NULL nem o converte em false. |
 | costCenterId | integer | não | — | — | INTERNAL | Centro de custo associado à apuração ou distribuição. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de ExpenseApportionment
@@ -385,11 +385,11 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 ## public.PreExpense
 
-Modelo recorrente de despesa por loja e tipo, usado para preparar lançamentos.
+Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.
 
-Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+Responsável: **API Administrativa / Financeiro** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+O controller consulta modelos por ID e edita campos escalares. A listagem HTTP é interceptada pela rota de ID de despesa; a criação falha com apportionments do DTO. Rateios existentes restringem a exclusão. Nenhuma periodicidade ou retenção é definida neste cadastro.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -410,9 +410,9 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 Configuração de distribuição dos modelos de despesa por loja e centro de custo.
 
-Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+Responsável: **API Administrativa / Financeiro** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+Cada linha exige modelo, centro e loja existentes e impede excluir o modelo por FK. O controller não expõe os métodos de rateio do serviço nem coordena a persistência desses filhos; a edição escalar do modelo mantém as linhas existentes.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -420,8 +420,8 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 | preExpenseId | integer | não | — | — | INTERNAL | Modelo de despesa ao qual pertence a distribuição. | Não aceita NULL. |
 | costCenterId | integer | não | — | — | INTERNAL | Centro de custo associado à apuração ou distribuição. | Não aceita NULL. |
 | storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
-| percentage | double precision | sim | — | — | INTERNAL | Percentual configurado para distribuição; não confundir com participação calculada. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| useParticipation | boolean | sim | — | — | INTERNAL | Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| percentage | double precision | sim | — | — | INTERNAL | Percentual configurado para distribuição; não confundir com participação calculada. | Percentual não configurado. ExpensesService não calcula valor substituto nem interpreta NULL como zero. |
+| useParticipation | boolean | sim | — | — | INTERNAL | Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo. | Modo de distribuição não informado. ExpensesService não define fallback para NULL nem o converte em false. |
 
 ### Chaves, restrições e índices de PreExpenseApportionment
 

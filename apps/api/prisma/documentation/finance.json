@@ -368,9 +368,9 @@
       }
     },
     "public.Expense": {
-      "owner": "API de Financeiro e Resultado",
+      "owner": "API Administrativa / Financeiro",
       "description": "Despesa lançada por loja, data e tipo, antes de sua distribuição nos centros de custo.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "ExpensesService lê e edita os campos escalares. A consulta individual inclui a loja, sem rateios. A criação HTTP atual falha ao encaminhar apportionments do DTO diretamente ao Prisma. Rateios persistidos impedem excluir a despesa por FK; o cadastro não os remove em cascata.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -382,7 +382,7 @@
           "classification": "INTERNAL"
         },
         "date": {
-          "description": "Data de referência do lançamento ou apuração.",
+          "description": "Instante de referência do lançamento, armazenado como timestamp sem fuso. O Prisma serializa em ISO UTC; a edição com data sem horário passa no DTO e falha na persistência.",
           "classification": "INTERNAL"
         },
         "description": {
@@ -390,7 +390,7 @@
           "classification": "INTERNAL"
         },
         "value": {
-          "description": "Valor monetário da despesa na moeda operacional, antes do rateio por centro de custo.",
+          "description": "Valor monetário antes do rateio, em double precision sem escala decimal fixa. O DTO exige valor positivo; o banco permite valores históricos não positivos.",
           "classification": "INTERNAL"
         },
         "expenseTypeId": {
@@ -400,9 +400,9 @@
       }
     },
     "public.ExpenseApportionment": {
-      "owner": "API de Financeiro e Resultado",
+      "owner": "API Administrativa / Financeiro",
       "description": "Distribuição de uma despesa entre lojas e centros de custo, por percentual ou participação.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "Cada linha exige despesa, centro e loja existentes. A FK restringe a exclusão do pai. O controller de despesas não expõe os métodos de rateio do serviço nem coordena a criação/edição desses filhos; apportionments do DTO não é o nome da relação Prisma.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -420,12 +420,12 @@
         "percentage": {
           "description": "Percentual configurado para distribuição; não confundir com participação calculada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Percentual não configurado. ExpensesService não calcula valor substituto nem interpreta NULL como zero."
         },
         "useParticipation": {
           "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Modo de distribuição não informado. ExpensesService não define fallback para NULL nem o converte em false."
         },
         "costCenterId": {
           "description": "Centro de custo associado à apuração ou distribuição.",
@@ -626,9 +626,9 @@
       }
     },
     "public.PreExpense": {
-      "owner": "API de Financeiro e Resultado",
-      "description": "Modelo recorrente de despesa por loja e tipo, usado para preparar lançamentos.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "owner": "API Administrativa / Financeiro",
+      "description": "Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.",
+      "lifecycle": "O controller consulta modelos por ID e edita campos escalares. A listagem HTTP é interceptada pela rota de ID de despesa; a criação falha com apportionments do DTO. Rateios existentes restringem a exclusão. Nenhuma periodicidade ou retenção é definida neste cadastro.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -654,9 +654,9 @@
       }
     },
     "public.PreExpenseApportionment": {
-      "owner": "API de Financeiro e Resultado",
+      "owner": "API Administrativa / Financeiro",
       "description": "Configuração de distribuição dos modelos de despesa por loja e centro de custo.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "Cada linha exige modelo, centro e loja existentes e impede excluir o modelo por FK. O controller não expõe os métodos de rateio do serviço nem coordena a persistência desses filhos; a edição escalar do modelo mantém as linhas existentes.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -678,12 +678,12 @@
         "percentage": {
           "description": "Percentual configurado para distribuição; não confundir com participação calculada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Percentual não configurado. ExpensesService não calcula valor substituto nem interpreta NULL como zero."
         },
         "useParticipation": {
           "description": "Seleciona a apuração por participação no escopo indicado, em vez de percentual fixo.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Modo de distribuição não informado. ExpensesService não define fallback para NULL nem o converte em false."
         }
       }
     },

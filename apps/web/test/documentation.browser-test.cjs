@@ -149,6 +149,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.match(await stores.evaluate(element => element.textContent), /permissionCode/);
   assert.match(await stores.evaluate(element => element.textContent), /StoreEntity/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 7);
+  const expensesId = 'operacao-get/api/expenses/pre-expenses';
+  await page.goto(base + '/docs/references/api/expenses.openapi.json#' + encodeURIComponent(expensesId));
+  await heading('Despesas e pré-despesas');
+  const expenses = await page.waitForSelector('[id="' + expensesId + '"][open]');
+  assert.match(await expenses.evaluate(element => element.textContent), /interceptar.*400/);
+  assert.match(await expenses.evaluate(element => element.textContent), /PreExpenseEntity/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 10);
   const uploadId = 'operacao-post/api/display-updates/android/releases';
   await page.goto(base + '/docs/references/api/display-release.openapi.json#' + encodeURIComponent(uploadId));
   await heading('Releases do PDT Display');
@@ -329,8 +336,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 11);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 79);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 12);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 89);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

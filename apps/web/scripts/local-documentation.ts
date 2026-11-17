@@ -190,6 +190,7 @@ function readCatalog(repository: string) {
       'snk-api.openapi.json': 'Executor SQL Sankhya',
       'departments.openapi.json': 'Departamentos',
       'stores.openapi.json': 'Lojas',
+      'expenses.openapi.json': 'Despesas e pré-despesas',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

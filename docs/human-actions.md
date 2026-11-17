@@ -54,4 +54,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - [ ] **Acesso e alcance do executor SQL Sankhya.** Pendente · mantenedor e responsável pela integração.
 - `POST /api/snk-api/execute-query` aceita SQL sem JWT e o encaminha com o usuário global da integração. Identificar os consumidores e o acesso pela infraestrutura, definir a autorização e o alcance dos comandos e coordenar a transição. Encerrar com a decisão e testes dos consumidores autorizados. [Contrato observado](api/sankhya-query.md)
 
+## H-08
+
+- [ ] **Consumidores e acesso de despesas e pré-despesas.** Pendente · mantenedor e responsável pelo Financeiro.
+- As rotas exigem JWT de usuário ativo e permitem leitura e escrita globais sem concessões nomeadas. Identificar clientes externos/anteriores e definir permissões e escopo de loja antes de alterar o acesso. A busca no monorepo não encontrou consumo direto nos três clientes. Encerrar com a decisão e testes de acesso entre lojas; as falhas técnicas de criação/rateio e roteamento ficam no plano de implementação. [Contrato observado](api/expenses.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

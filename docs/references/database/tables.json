@@ -775,7 +775,7 @@
     "name": "Expense",
     "domain": "finance",
     "description": "Despesa lançada por loja, data e tipo, antes de sua distribuição nos centros de custo.",
-    "owner": "API de Financeiro e Resultado",
+    "owner": "API Administrativa / Financeiro",
     "classification": "INTERNAL",
     "columnCount": 6,
     "reference": {
@@ -789,7 +789,7 @@
     "name": "ExpenseApportionment",
     "domain": "finance",
     "description": "Distribuição de uma despesa entre lojas e centros de custo, por percentual ou participação.",
-    "owner": "API de Financeiro e Resultado",
+    "owner": "API Administrativa / Financeiro",
     "classification": "INTERNAL",
     "columnCount": 6,
     "reference": {
@@ -858,8 +858,8 @@
     "schema": "public",
     "name": "PreExpense",
     "domain": "finance",
-    "description": "Modelo recorrente de despesa por loja e tipo, usado para preparar lançamentos.",
-    "owner": "API de Financeiro e Resultado",
+    "description": "Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.",
+    "owner": "API Administrativa / Financeiro",
     "classification": "INTERNAL",
     "columnCount": 5,
     "reference": {
@@ -873,7 +873,7 @@
     "name": "PreExpenseApportionment",
     "domain": "finance",
     "description": "Configuração de distribuição dos modelos de despesa por loja e centro de custo.",
-    "owner": "API de Financeiro e Resultado",
+    "owner": "API Administrativa / Financeiro",
     "classification": "INTERNAL",
     "columnCount": 6,
     "reference": {
