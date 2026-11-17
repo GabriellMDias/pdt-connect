@@ -3,7 +3,7 @@
 A Web usa React, Vite, React Router e Material UI. Consulte a [estrutura do app](README.md).
 
 - Procure equivalentes em `src/components/` e na feature antes de criar componentes. Use o [GridForm](../../docs/components/grid-form.md) nos CRUDs que seguem esse padrão e consulte o [padrão visual de tabelas](../../docs/components/tables.md) quando aplicável.
-- No GridForm, mantenha callbacks de dados estáveis, passe a chave ao `onSubmit` de edição e aplique `submitting`/`maySubmit` no formulário. Confira os limites de busca local e confirmação no guia e no exemplo verificável.
+- No GridForm, mantenha callbacks de dados estáveis, passe a chave ao `onSubmit` de edição e aplique `submitting`/`maySubmit` no formulário. Preserve o foco inicial em Cancelar nas confirmações e confira Tab, Escape e retorno à origem. Os limites de busca e operação pendente estão no guia e no exemplo verificável.
 - Preserve o tema, o layout e os estados de carregamento, erro e vazio. Mantenha navegação e controle de visibilidade nas rotas e nos componentes existentes. A API continua responsável pela autorização e pelas regras de negócio.
 - Siga o cliente HTTP da feature e preserve o contrato de mesma origem em `/api` com o proxy do Vite no desenvolvimento. Mantenha segredos no backend.
 - Reuse `StoreSelect` e `StoreMultiSelect` para filtros de lojas. Confira os defaults de URL, a seleção de inativas e a recuperação de carga no [contrato de lojas](../../docs/api/stores.md#seletores-web). As opções do seletor não substituem a autorização do endpoint de negócio.

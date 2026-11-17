@@ -327,7 +327,7 @@ Composição de CRUD com lista, formulário, ações e exportação.
 
 Use nos cadastros com fetchAll/createItem/updateItem/deleteItem estáveis; o componente também filtra localmente os registros por JSON. Passe o ID no onSubmit de edição e mantenha autorização na API. Consulte docs/components/grid-form.md.
 
-Acessibilidade: Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. Linhas dependem de clique/duplo clique; ConfirmDialog é próprio e não declara role dialog nem gestão de foco. Avaliar teclado e foco antes de certificar o fluxo; a demonstração não corrige esses limites.
+Acessibilidade: Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. A confirmação MUI tem título/descrição associados, foco inicial em Cancelar, ciclo de Tab, Escape e restauração de foco. Linhas ainda dependem de clique/duplo clique; avaliar leitor de tela e foco após recarga no consumidor.
 
 Estados a verificar: Carga inicial, falha com Tentar novamente, busca e lista vazia. Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm. Seleção, edição por duplo clique, confirmação/cancelamento de exclusão e gates globais ou por linha.
 
@@ -560,9 +560,9 @@ IconButton, ConfirmDialog e EmptyState usados no GridForm.
 
 Reaproveite IconButton, EmptyState e ConfirmDialog nos CRUDs existentes. ConfirmDialog recebe os callbacks de confirmar/cancelar e tem contrato próprio; consulte os limites em docs/components/grid-form.md.
 
-Acessibilidade: IconButton usa title como aria-label; forneça nome ou conteúdo textual. ConfirmDialog atual não declara role dialog, não captura/restaura foco nem trata Escape. Avaliar esses limites no consumidor; o catálogo não certifica conformidade.
+Acessibilidade: IconButton usa title como aria-label. ConfirmDialog usa Dialog MUI com role dialog, título/descrição associados, foco inicial em Cancelar, contenção de Tab e retorno à origem quando montada. A prova cobre a composição GridForm, tema e viewport estreito; não certifica conformidade completa ou bloqueio de operação pendente.
 
-Estados a verificar: IconButton: variantes, tipo de botão, nome pelo title e disabled. EmptyState: título, descrição e ação opcional fornecidos pelo consumidor. ConfirmDialog: fechado, confirmação e cancelamento por botão/backdrop; sem estado busy próprio.
+Estados a verificar: IconButton: variantes, tipo de botão, nome pelo title, disabled e autoFocus nativo opcional. EmptyState: título, descrição e ação opcional fornecidos pelo consumidor. ConfirmDialog: fechado, confirmação e cancelamento por botão/Escape/backdrop; sem estado busy próprio.
 
 ### Tipos e assinatura da fonte
 
@@ -575,6 +575,7 @@ IconButton({
   title,
   variant = "default",
   disabled,
+  autoFocus,
   type = "button",
   className = "",
 }: {
@@ -583,6 +584,7 @@ IconButton({
   title?: string;
   variant?: "green" | "default" | "primary" | "danger";
   disabled?: boolean;
+  autoFocus?: boolean;
   type?: "button" | "submit";
   className?: string;
 })

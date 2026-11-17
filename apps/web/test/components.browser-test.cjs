@@ -322,24 +322,70 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await readyGrid();
       await page.click(grid + ' #row-1');
       await click(page, 'Excluir');
-      await gridText('Confirmar exclusão');
-      await page.click(grid + ' .fixed button[title="Cancelar"]');
+      await page.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
+      await click(page, 'Cancelar');
       await output(page, 'Tentativas do cadastro', '0');
       assert.ok(await page.$(grid + ' #row-1'));
       await click(page, 'Recusar próxima exclusão');
       await click(page, 'Excluir');
-      // GridForm's existing ConfirmDialog is custom; it has no role=dialog.
-      const confirmation = await page.waitForSelector(grid + ' .fixed button[title="Excluir"]');
+      const confirmation = await page.waitForSelector('[role="dialog"] button[title="Excluir"]');
       await confirmation.click();
       await gridText('Exclusão sintética recusada');
       assert.ok(await page.$(grid + ' #row-1'));
       await output(page, 'Efeitos do cadastro', '0');
       await click(page, 'Excluir');
-      await page.click(grid + ' .fixed button[title="Excluir"]');
+      await page.click('[role="dialog"] button[title="Excluir"]');
       await page.waitForFunction(selector => !document.querySelector(selector + ' #row-1') &&
         document.querySelectorAll(selector + ' tbody tr').length === 2, {}, grid);
       await output(page, 'Efeitos do cadastro', '1');
       await output(page, 'Tentativas do cadastro', '2');
+    });
+
+    await t.test('GridForm confirmation names its decision, starts on cancel and contains keyboard focus', async () => {
+      await readyGrid();
+      await page.click(grid + ' #row-1');
+      const origin = await page.waitForSelector(grid + ' button[title="Excluir"]');
+      await click(page, 'Excluir');
+      const dialog = await page.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
+      assert.equal(await dialog.evaluate(element => element.getAttribute('aria-modal')), 'true');
+      assert.match(await dialog.evaluate(element => document.getElementById(element.getAttribute('aria-describedby'))?.textContent), /Excluir registro 1/);
+      const focused = title => page.waitForFunction(title => document.activeElement?.getAttribute('title') === title, {}, title);
+      await focused('Cancelar');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await page.waitForFunction(element => document.activeElement === element, {}, origin);
+      await output(page, 'Tentativas do cadastro', '0');
+      await click(page, 'Excluir'); await focused('Cancelar');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await focused('Excluir');
+      await page.keyboard.press('Tab'); await focused('Cancelar');
+      await page.keyboard.press('Tab'); await focused('Excluir');
+      await page.keyboard.press('Tab'); await focused('Cancelar');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await page.waitForFunction(element => document.activeElement === element, {}, origin);
+      await output(page, 'Tentativas do cadastro', '0');
+      await output(page, 'Efeitos do cadastro', '0');
+      assert.ok(await page.$(grid + ' #row-1'));
+    });
+
+    await t.test('GridForm confirmation preserves PDT surfaces and backdrop cancellation at a narrow viewport', async () => {
+      await readyGrid();
+      await page.setViewport({ width: 390, height: 844 });
+      await page.click(grid + ' #row-1'); await click(page, 'Excluir');
+      await page.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
+      await page.waitForFunction(() => {
+        const rect = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
+        return rect && rect.x >= 15.5 && rect.right <= innerWidth - 15.5 && rect.bottom <= innerHeight;
+      });
+      const light = await page.$eval('[role="dialog"]', element => getComputedStyle(element).backgroundColor);
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+      await page.waitForFunction(light => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor !== light, {}, light);
+      await page.click('.MuiDialog-container', { offset: { x: 3, y: 3 } });
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await output(page, 'Tentativas do cadastro', '0');
+      await output(page, 'Efeitos do cadastro', '0');
+      assert.ok(await page.$(grid + ' #row-1'));
     });
 
     await t.test('GridForm combines per-row and read-only gates with real search, sorting and keyboard submit', async () => {

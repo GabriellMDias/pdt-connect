@@ -140,7 +140,7 @@
         "Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm.",
         "Seleção, edição por duplo clique, confirmação/cancelamento de exclusão e gates globais ou por linha."
       ],
-      "accessibility": "Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. Linhas dependem de clique/duplo clique; ConfirmDialog é próprio e não declara role dialog nem gestão de foco. Avaliar teclado e foco antes de certificar o fluxo; a demonstração não corrige esses limites.",
+      "accessibility": "Toolbar usa botões com nome acessível e busca tem aria-label. O consumidor nomeia os campos do formulário. A confirmação MUI tem título/descrição associados, foco inicial em Cancelar, ciclo de Tab, Escape e restauração de foco. Linhas ainda dependem de clique/duplo clique; avaliar leitor de tela e foco após recarga no consumidor.",
       "exports": [
         "GridForm"
       ],
@@ -158,11 +158,11 @@
       "summary": "IconButton, ConfirmDialog e EmptyState usados no GridForm.",
       "usage": "Reaproveite IconButton, EmptyState e ConfirmDialog nos CRUDs existentes. ConfirmDialog recebe os callbacks de confirmar/cancelar e tem contrato próprio; consulte os limites em docs/components/grid-form.md.",
       "states": [
-        "IconButton: variantes, tipo de botão, nome pelo title e disabled.",
+        "IconButton: variantes, tipo de botão, nome pelo title, disabled e autoFocus nativo opcional.",
         "EmptyState: título, descrição e ação opcional fornecidos pelo consumidor.",
-        "ConfirmDialog: fechado, confirmação e cancelamento por botão/backdrop; sem estado busy próprio."
+        "ConfirmDialog: fechado, confirmação e cancelamento por botão/Escape/backdrop; sem estado busy próprio."
       ],
-      "accessibility": "IconButton usa title como aria-label; forneça nome ou conteúdo textual. ConfirmDialog atual não declara role dialog, não captura/restaura foco nem trata Escape. Avaliar esses limites no consumidor; o catálogo não certifica conformidade.",
+      "accessibility": "IconButton usa title como aria-label. ConfirmDialog usa Dialog MUI com role dialog, título/descrição associados, foco inicial em Cancelar, contenção de Tab e retorno à origem quando montada. A prova cobre a composição GridForm, tema e viewport estreito; não certifica conformidade completa ou bloqueio de operação pendente.",
       "exports": [
         "IconButton",
         "ConfirmDialog",

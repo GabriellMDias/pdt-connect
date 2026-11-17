@@ -327,6 +327,15 @@ test('registered Web examples run in isolated previews from the component catalo
         .find(button => button.textContent === 'Concluir gravação sintética')?.disabled);
       await finishWrite.click();
       await frame.waitForFunction(() => document.querySelector('tbody #row-4')?.textContent.includes('Criado no portal'));
+      await frame.click('tbody #row-4');
+      await frame.click('button[title="Excluir"]');
+      await frame.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('title') === 'Cancelar');
+      await page.keyboard.press('Escape');
+      await frame.waitForSelector('[role="dialog"]', { hidden: true });
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('title') === 'Excluir');
+      assert.ok(await frame.$('tbody #row-4'));
+      assert.equal(await frame.$eval('output[aria-label="Efeitos do cadastro"]', output => output.textContent), '1');
       await page.reload();
       const fresh = await (await page.waitForSelector('iframe[src="/docs/_preview/GridFormExample"]')).contentFrame();
       await fresh.waitForSelector('output[aria-label="Efeitos do cadastro"]');
