@@ -113,6 +113,10 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('[aria-label="Tipo de data"]')?.textContent.includes("Entrada"));
     assert.equal(await page.$eval('[aria-label="Tipo de data"]', (node) => node.textContent.trim()), "1 - Entrada");
     await page.click('[aria-label="Produto"]');
+    await page.waitForFunction(() => {
+      const options = document.querySelector('[role="listbox"]')?.textContent ?? "";
+      return options.includes("2000 - Isqueiro Bic") && options.includes("2001 - Outro produto");
+    });
     await page.type('[aria-label="Buscar Produto"]', "2000");
     assert.equal(await page.$eval('[role="listbox"]', (node) => node.textContent.includes("2000 - Isqueiro Bic")), true);
     assert.equal(await page.$eval('[role="listbox"]', (node) => node.textContent.includes("2001 - Outro produto")), false);

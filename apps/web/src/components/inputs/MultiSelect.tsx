@@ -69,7 +69,8 @@ export default function MultiSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // The Popover mounts after the parent's layout effect. Re-render when its viewport exists.
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     onOpenChange?.(open);
   }, [open, onOpenChange]);
@@ -104,7 +105,7 @@ export default function MultiSelect({
     allEnabledValues.every((item) => selectedSet.has(item));
   const virtual = useVirtualizer({
     count: virtualized ? filtered.length : 0,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => scrollElement,
     estimateSize: () => 36,
     overscan: 5,
     enabled: open && virtualized,
@@ -276,7 +277,7 @@ export default function MultiSelect({
               setActiveIndex(-1);
               if (remote) remote.onSearch(event.target.value);
               else setQuery(event.target.value);
-              scrollRef.current?.scrollTo({ top: 0 });
+              scrollElement?.scrollTo({ top: 0 });
             }}
             placeholder="Buscar..."
             aria-label={ariaLabel ? "Buscar " + ariaLabel : "Buscar opções"}
@@ -285,7 +286,7 @@ export default function MultiSelect({
         </div>
       )}
       <div
-        ref={scrollRef}
+        ref={setScrollElement}
         style={{
           maxHeight: maxMenuHeight,
           ...(virtualized && filtered.length
