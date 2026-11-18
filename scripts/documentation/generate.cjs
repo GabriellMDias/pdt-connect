@@ -178,6 +178,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/permissions.openapi.json', 'Contrato OpenAPI de permissões de usuário')+' — três operações com catálogo ativo, leitura própria/administrativa, concessões globais/por loja e rollback do lote verificados em PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/parameters.openapi.json', 'Contrato OpenAPI de parâmetros da aplicação')+' — três operações com tipos efetivos, fallback global/loja, escrita por escopo e mascaramento dos segredos reconhecidos verificados em PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/launcher-menu.openapi.json', 'Contrato OpenAPI das seções compartilhadas de menu')+' — quatro operações com acesso global, hierarquia e bloqueio de exclusão por filhos e lançadores verificados em PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/account.openapi.json', 'Contrato OpenAPI da própria conta')+' — duas operações com escopo da identidade, perfil sem hash e troca de senha com versão da credencial verificados em PostgreSQL descartável.\n\n';
   text += '| Controller | Rotas |\n| --- | ---: |\n';
   for (const controller of catalog.controllers) {
     const file = `docs/references/api/${controller.name}.md`;
@@ -234,6 +235,8 @@ async function generate() {
   outputs['docs/references/api/parameters.openapi.json'] = json(await parametersOpenApi());
   const { launcherMenuOpenApi } = require('../../apps/api/scripts/launcher-menu-openapi.cjs');
   outputs['docs/references/api/launcher-menu.openapi.json'] = json(await launcherMenuOpenApi());
+  const { accountOpenApi } = require('../../apps/api/scripts/account-openapi.cjs');
+  outputs['docs/references/api/account.openapi.json'] = json(await accountOpenApi());
   for (const file of Object.keys(outputs)) outputs[file] = outputs[file].trimEnd() + '\n';
   const manifestFile = 'docs/references/manifest.json';
   outputs[manifestFile] = json({ generator: 'scripts/documentation/generate.cjs', files: Object.keys(outputs).sort().map((file) => ({ file, sha256: createHash('sha256').update(outputs[file]).digest('hex') })) });

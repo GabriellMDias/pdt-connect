@@ -40,7 +40,7 @@ export class UserEntity implements User {
   @ApiProperty()
   credentialUpdatedAt: Date;
 
-  @ApiProperty({ required: false, nullable: true })
+  @ApiProperty({ type: 'integer', required: false, nullable: true })
   codigoUsuarioVrMaster: number | null;
 
   @ApiProperty()

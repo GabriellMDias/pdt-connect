@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Quinze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Dezesseis OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 44 cenários de navegador: 23 dos oito exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -68,6 +68,10 @@ O [contrato de registro e rotação](api/mobile-device-credentials.md) possui no
 ## Seções compartilhadas de menu
 
 O [contrato das seções de menu](api/launcher-menu.md) acrescenta sete cenários HTTP com login, guards, serviço e PostgreSQL 16 reais. Verifica consulta por JWT, manutenção por permissões alternativas, alcance global, chaves, ordenação, DTOs/nulls, hierarquia, dados legados e exclusão bloqueada por filhos e lançadores desabilitados. A exportação Swagger é determinística e não abre conexões. A prova não executa relatórios/dashboards nem comprova integridade concorrente entre checagem e exclusão. [Evidência](validation/2026-11-18-launcher-menu.md)
+
+## Própria conta
+
+O [contrato de conta](api/account.md) acrescenta seis cenários HTTP com login, serializer, serviço, bcrypt e PostgreSQL 16 reais. Verifica perfil sem hash, identidade resolvida pelo guard, erros sem efeitos, troca de senha/versão, continuidade do JWT comum, repetição/espaços e rejeição SQL com retry. A fixture usa somente credenciais sintéticas; o ensaio não certifica sessões Mobile/integrações ou o modal Web completo. [Evidência](validation/2026-11-18-account.md)
 
 ## Exemplos de componentes Web
 

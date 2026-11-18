@@ -4075,14 +4075,18 @@
           "method": "GET",
           "path": "/api/account/me",
           "handler": "me",
-          "summary": "",
-          "line": 24,
+          "summary": "Consultar o perfil da própria identidade autenticada",
+          "line": 32,
           "policy": [
             "@Controller('account')",
             "@ApiTags('account')",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@Get('me')",
+            "@ApiOperation({ summary: 'Consultar o perfil da própria identidade autenticada', description: 'Requer JWT de usuário ativo e vinculado ao VRMaster, sem permissão administrativa adicional. Usa o ID resolvido pelo guard, ignora IDs na query e serializa UserEntity sem password.' })",
             "@ApiOkResponse({ type: UserEntity })"
           ],
           "parameters": [
@@ -4094,15 +4098,20 @@
           "method": "PATCH",
           "path": "/api/account/password",
           "handler": "changePassword",
-          "summary": "",
-          "line": 34,
+          "summary": "Trocar a senha do próprio usuário com conferência da atual",
+          "line": 43,
           "policy": [
             "@Controller('account')",
             "@ApiTags('account')",
             "@UseGuards(JwtAuthGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@Patch('password')",
-            "@ApiOkResponse()"
+            "@ApiOperation({ summary: 'Trocar a senha do próprio usuário com conferência da atual', description: 'Confere confirmação e senha atual, grava hash bcrypt, incrementa credentialVersion e atualiza credentialUpdatedAt. Não troca a senha de outro usuário e não invalida o JWT comum já emitido. Não há trim ou política adicional além dos validators do DTO.' })",
+            "@ApiOkResponse({ type: AccountPasswordEntity })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any",
@@ -12758,7 +12767,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 'senhaAtual123' })",
+            "@ApiProperty({ minLength: 1, writeOnly: true, description: 'Senha atual, sem trim; comparada ao hash do próprio usuário.' })",
             "@IsString()",
             "@IsNotEmpty()"
           ]
@@ -12768,7 +12777,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 'novaSenha123' })",
+            "@ApiProperty({ minLength: 6, writeOnly: true, description: 'Nova senha com pelo menos seis caracteres. O contrato atual permite repetição da senha e não remove espaços.' })",
             "@IsString()",
             "@IsNotEmpty()",
             "@MinLength(6)"
@@ -12779,7 +12788,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 'novaSenha123' })",
+            "@ApiProperty({ minLength: 6, writeOnly: true, description: 'Deve ser exatamente igual à nova senha; divergência retorna 400.' })",
             "@IsString()",
             "@IsNotEmpty()",
             "@MinLength(6)"

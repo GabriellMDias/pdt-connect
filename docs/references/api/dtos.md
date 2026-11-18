@@ -2756,16 +2756,16 @@ activeStatus?: boolean;
 
 ```ts
 class ChangePasswordDto  {
-@ApiProperty({ example: 'senhaAtual123' })
+@ApiProperty({ minLength: 1, writeOnly: true, description: 'Senha atual, sem trim; comparada ao hash do próprio usuário.' })
 @IsString()
 @IsNotEmpty()
 currentPassword: string;
-@ApiProperty({ example: 'novaSenha123' })
+@ApiProperty({ minLength: 6, writeOnly: true, description: 'Nova senha com pelo menos seis caracteres. O contrato atual permite repetição da senha e não remove espaços.' })
 @IsString()
 @IsNotEmpty()
 @MinLength(6)
 newPassword: string;
-@ApiProperty({ example: 'novaSenha123' })
+@ApiProperty({ minLength: 6, writeOnly: true, description: 'Deve ser exatamente igual à nova senha; divergência retorna 400.' })
 @IsString()
 @IsNotEmpty()
 @MinLength(6)

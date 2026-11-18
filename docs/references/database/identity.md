@@ -198,15 +198,15 @@ Mantido pelos fluxos de identidade e autorização; preservar relações e trilh
 | id | integer | não | nextval('"User_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | name | text | não | — | — | PERSONAL | Nome de apresentação do registro. | Não aceita NULL. |
 | email | text | não | — | — | PERSONAL | Endereço de e-mail do usuário; dado pessoal. | Não aceita NULL. |
-| password | text | não | — | — | RESTRICTED | Hash de senha usado na autenticação; nunca é senha em texto nem deve ser exposto. | Não aceita NULL. |
+| password | text | não | — | — | RESTRICTED | Hash bcrypt da senha. A troca pela própria conta usa custo 10, confere a senha atual e não expõe texto ou hash na resposta serializada. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | notifyCostCenterType | boolean | não | false | — | INTERNAL | Preferência de notificação relacionada à configuração de tipos de rateio. | Não aceita NULL. |
 | activeStatus | boolean | não | true | — | INTERNAL | Indica se o registro está ativo para uso funcional. | Não aceita NULL. |
-| codigoUsuarioVrMaster | integer | sim | — | — | INTERNAL | Código correspondente do usuário no VRMaster. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| codigoUsuarioVrMaster | integer | sim | — | — | INTERNAL | Código correspondente do usuário no VRMaster. | Usuário sem vínculo VRMaster. O guard JWT comum recusa essa identidade enquanto o código estiver ausente; não representa o administrador de código zero. |
 | recebeNotificacaoAcoesAgendadas | boolean | não | false | — | INTERNAL | Indica recebimento das notificações de ações agendadas. | Não aceita NULL. |
 | mobileEnabled | boolean | não | true | — | INTERNAL | Habilita o usuário para autenticação e uso no Mobile. | Não aceita NULL. |
-| credentialVersion | integer | não | 1 | — | RESTRICTED | Versão da credencial usada para invalidar autorizações antigas. | Não aceita NULL. |
-| credentialUpdatedAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | RESTRICTED | Instante da última alteração da credencial. | Não aceita NULL. |
+| credentialVersion | integer | não | 1 | — | RESTRICTED | Versão da credencial incrementada junto ao hash na troca de senha. O JWT comum de usuário não compara este contador, portanto o incremento não invalida esse token já emitido. | Não aceita NULL. |
+| credentialUpdatedAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | RESTRICTED | Instante atualizado na mesma gravação do hash e da versão da credencial ao trocar a senha da própria conta. | Não aceita NULL. |
 | identitySubject | uuid | não | gen_random_uuid() | — | INTERNAL | Identificador UUID estável do usuário para integrações, independente de e-mail/login. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de User

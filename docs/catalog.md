@@ -18,6 +18,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Cadastro e importação de departamentos | API Administrativa / Web da Curva ABC | [Hierarquia, acesso e integridade](api/departments.md) |
 | Cadastro, opções e seletores de lojas | API de Configuração / Web de Lojas | [Permissões, integridade e importação](api/stores.md) |
 | Catálogo e concessões globais/por loja de usuários | API de Configuração / Web de Permissões / Mobile | [Acesso, projeção e lote transacional](api/permissions.md) |
+| Perfil e troca de senha da própria conta | API de Identidade / Web de Conta | [Identidade, serialização e efeitos na credencial](api/account.md) |
 | Parâmetros globais e por loja da aplicação | API de Configuração / Web de Parâmetros | [Tipos, fallback, persistência e mascaramento](api/parameters.md) |
 | Despesas e pré-despesas | API Administrativa / Financeiro | [Acesso, roteamento e limites dos rateios](api/expenses.md) |
 | Tipos de rateio | API Administrativa / Web Financeiro | [Contrato, efeitos e recuperação](api/cost-center-types.md) |

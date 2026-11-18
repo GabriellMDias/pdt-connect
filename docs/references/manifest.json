@@ -3,7 +3,7 @@
   "files": [
     {
       "file": "docs/references/api/AccountController.md",
-      "sha256": "4959f7dfdc9dcc3df67cd7fe617f3b3e1641e46ed906a06e6d93cca04ff6cef2"
+      "sha256": "c074efd0fcc6f92ab4908409d34dfcff023952603d38cc1ccb6871cecd11e7b5"
     },
     {
       "file": "docs/references/api/AnalysisController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "a1c3cea05051ae1c22a4d9d4dc3dd64faa3dacb0f57b76d5e12b152bc20eaa1f"
+      "sha256": "5f151ec72d187ffbdd1d8072cd7164072357d90628c62ca57954e8df8405885c"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -258,6 +258,10 @@
       "sha256": "cfa3f3b22519c66b01b3b465d6ed24e203fffa2246082ed5d25cb099d00c4a11"
     },
     {
+      "file": "docs/references/api/account.openapi.json",
+      "sha256": "1e04145e3789b76bc7c3e8a0d4db01d74937214eaa6ea2a1949baa80f78cd9d8"
+    },
+    {
       "file": "docs/references/api/cost-center-comparative.openapi.json",
       "sha256": "8d357a69d00380c30e5414504d8c73a70c14bd739c044c71f1b3eb8cda147e70"
     },
@@ -287,7 +291,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "31eadaa53f99c97acd95db4442018a35cfa8de2d67208e7e3ace0c344edff111"
+      "sha256": "331fee9c38b1e460776f30d2942b5ad45db49599fe26fbd8a59e45a07210488a"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
@@ -315,7 +319,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "e2e29c6a5cdfcd45b6b88b0b23523fcdbe52d0c3f235633d4a483c1f602b7c6f"
+      "sha256": "1d19e6f929387930d67082f8c4eb9124d8691b760547205a927099c760dbbdda"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -387,7 +391,7 @@
     },
     {
       "file": "docs/references/database/identity.md",
-      "sha256": "1d70c9e7d38d420dd7f908cc55613a649ce08033ababae817f1c2d9748275c0a"
+      "sha256": "d2764cd39f3bdc8b691d6dc9493975965607583a9b11935352f7a339f99d2bee"
     },
     {
       "file": "docs/references/database/integration.md",

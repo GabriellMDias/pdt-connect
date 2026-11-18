@@ -305,7 +305,7 @@
           "classification": "PERSONAL"
         },
         "password": {
-          "description": "Hash de senha usado na autenticação; nunca é senha em texto nem deve ser exposto.",
+          "description": "Hash bcrypt da senha. A troca pela própria conta usa custo 10, confere a senha atual e não expõe texto ou hash na resposta serializada.",
           "classification": "RESTRICTED"
         },
         "createdAt": {
@@ -323,7 +323,7 @@
         "codigoUsuarioVrMaster": {
           "description": "Código correspondente do usuário no VRMaster.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Usuário sem vínculo VRMaster. O guard JWT comum recusa essa identidade enquanto o código estiver ausente; não representa o administrador de código zero."
         },
         "recebeNotificacaoAcoesAgendadas": {
           "description": "Indica recebimento das notificações de ações agendadas.",
@@ -334,11 +334,11 @@
           "classification": "INTERNAL"
         },
         "credentialVersion": {
-          "description": "Versão da credencial usada para invalidar autorizações antigas.",
+          "description": "Versão da credencial incrementada junto ao hash na troca de senha. O JWT comum de usuário não compara este contador, portanto o incremento não invalida esse token já emitido.",
           "classification": "RESTRICTED"
         },
         "credentialUpdatedAt": {
-          "description": "Instante da última alteração da credencial.",
+          "description": "Instante atualizado na mesma gravação do hash e da versão da credencial ao trocar a senha da própria conta.",
           "classification": "RESTRICTED"
         },
         "identitySubject": {

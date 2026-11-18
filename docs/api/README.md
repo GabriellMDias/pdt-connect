@@ -64,7 +64,11 @@ As três operações cobrem listagem, valor efetivo e edição global/por loja. 
 
 Quatro operações cobrem consulta global, manutenção por qualquer uma das permissões de relatórios/dashboards, hierarquia e exclusão com vínculos. O ensaio verifica também nulls do PATCH, dados legados e lançadores desabilitados. [Guia](launcher-menu.md) · [OpenAPI](../references/api/launcher-menu.openapi.json)
 
-Use `pnpm test:contracts` para os quinze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável da própria conta
+
+Duas operações cobrem perfil da identidade autenticada e troca de senha. O ensaio verifica exclusão do hash na serialização, validação, escopo, versão da credencial, continuidade do JWT comum e recuperação de falha SQL. [Guia](account.md) · [OpenAPI](../references/api/account.openapi.json)
+
+Use `pnpm test:contracts` para os dezesseis contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -81,6 +85,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Contrato | Guia canônico |
 | --- | --- |
 | Identidade e integrações internas | [Identidade](../integrations/identity.md) |
+| Perfil e troca de senha da própria identidade | [Conta do usuário](account.md) |
 | Login offline, dispositivo e sync Mobile | [Autenticação](../applications/mobile/device-authentication.md), [transmissão](../applications/mobile/background-transmission.md), [arquitetura Mobile](../applications/mobile/architecture.md) |
 | Administração de dispositivos Mobile pela Web | [Contrato, escopo, revisão e auditoria](mobile-device-administration.md) |
 | Registro, provisionamento e rotação Mobile | [Credenciais de dispositivo](mobile-device-credentials.md) |
