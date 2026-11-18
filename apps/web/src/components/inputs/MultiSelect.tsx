@@ -158,6 +158,8 @@ export default function MultiSelect({
       setOpen(false);
       return;
     }
+    const actionButton = event.target instanceof Element && event.target.closest('button:not([role="option"])');
+    if (actionButton && (event.key === "Enter" || event.key === " ")) return;
     if (
       event.target instanceof HTMLInputElement &&
       !["ArrowDown", "ArrowUp"].includes(event.key)

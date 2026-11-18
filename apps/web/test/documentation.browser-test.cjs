@@ -322,9 +322,16 @@ test('registered Web examples run in isolated previews from the component catalo
     assert.equal(await frame.$$eval('[data-example]', examples => examples.length), 1);
     if (id === 'MultiSelectExample') {
       const trigger = await frame.waitForSelector('button[aria-label="Seleção local sintética"]');
-      await trigger.click();
-      await (await frame.waitForSelector('button::-p-text(Selecionar todas)')).click();
+      await trigger.focus(); await page.keyboard.press('Enter');
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await frame.waitForFunction(() => document.activeElement?.textContent === 'Selecionar todas');
+      await page.keyboard.press('Enter');
       await frame.waitForFunction(() => document.querySelector('output[aria-label="Valores locais"]')?.textContent === 'string:1,string:2,string:4');
+      await page.keyboard.press('Tab');
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Limpar seleção');
+      await page.keyboard.press('Space');
+      await frame.waitForFunction(() => document.querySelector('output[aria-label="Valores locais"]')?.textContent === 'vazia');
       await page.reload();
       const fresh = await (await page.waitForSelector('iframe[src="/docs/_preview/MultiSelectExample"]')).contentFrame();
       await fresh.waitForFunction(() => document.querySelector('output[aria-label="Valores locais"]')?.textContent === 'number:1');

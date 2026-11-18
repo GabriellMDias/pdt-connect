@@ -136,6 +136,32 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.waitForSelector('[data-example="multiselect"] button[aria-expanded="false"]');
     });
 
+    await t.test('MultiSelect native bulk actions accept Enter and Space without selecting the highlighted option', async () => {
+      const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
+      await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Selecionar todas');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'vazia');
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'vazia');
+    });
+
+    await t.test('MultiSelect native clear action accepts Enter and Space with the whole selection', async () => {
+      const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
+      await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
+      await click(page, 'Selecionar todas'); await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await page.focus('input[aria-label="Buscar Seleção local sintética"]');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Limpar seleção');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'vazia');
+      await click(page, 'Selecionar todas'); await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      await page.focus('input[aria-label="Buscar Seleção local sintética"]');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'vazia');
+    });
+
     await t.test('MultiSelect remote pages preserve cached selection, virtualize rows and expose retry and limits', async () => {
       const popup = '.MuiPopover-root';
       const list = '[role="listbox"][aria-label="Seleção remota sintética"]';
@@ -644,6 +670,37 @@ test('MultiSelect availability follows current props without resetting controlle
       await output(page, 'Mudanças de seleção', '0');
       await output(page, 'Valores controlados', 'number:9001');
     });
+    for (const portal of [false, true]) {
+      await t.test(`remote menu actions preserve selection through keyboard load and retry (${portal ? 'portal' : 'inline'})`, async () => {
+        await page.evaluate(portal => { window.multiSelectStateFixture.setPortal(portal); window.multiSelectStateFixture.setRemote(true); }, portal);
+        await (await page.waitForSelector(trigger)).focus(); await page.keyboard.press('Enter');
+        await page.waitForSelector(search);
+        await page.keyboard.press('ArrowDown');
+        await (await page.waitForSelector('button::-p-text(Carregar mais)')).focus();
+        await page.keyboard.press(portal ? 'Space' : 'Enter');
+        await output(page, 'Consultas controladas', '1');
+        await output(page, 'Mudanças de seleção', '0'); await output(page, 'Valores controlados', 'number:9001');
+        await page.waitForSelector('[role="status"]');
+        await page.evaluate(() => window.multiSelectStateFixture.failLoad());
+        await page.waitForSelector('[role="alert"]');
+        await (await page.waitForSelector('button::-p-text(Tentar novamente)')).focus();
+        await page.keyboard.press(portal ? 'Enter' : 'Space');
+        await output(page, 'Consultas controladas', '2');
+        await output(page, 'Mudanças de seleção', '0'); await output(page, 'Valores controlados', 'number:9001');
+        await page.evaluate(() => window.multiSelectStateFixture.completeLoad());
+        await output(page, 'Opções controladas', '240');
+        await page.waitForSelector(list + ' [role="option"]');
+        assert.equal(await page.$('[role="alert"]'), null);
+        await page.focus(search);
+        await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+        await page.waitForFunction(() => document.activeElement?.textContent === 'Selecionar todas');
+        await page.keyboard.press('Space'); await output(page, 'Mudanças de seleção', '1');
+        assert.equal(await page.$eval('output[aria-label="Valores controlados"]', output => output.textContent.split(',').length), 241);
+        await page.keyboard.press('Enter'); await output(page, 'Mudanças de seleção', '2');
+        await output(page, 'Valores controlados', 'string:9001');
+        await output(page, 'Consultas controladas', '2');
+      });
+    }
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }
 });

@@ -53,6 +53,8 @@ O botão informa `aria-haspopup=listbox` e `aria-expanded`. A lista usa `aria-mu
 
 Enter, Espaço ou seta para baixo no gatilho abrem o menu. A busca recebe foco quando presente. No menu, setas mudam o destaque e podem posicionar a janela virtual; Enter/Espaço ativam uma linha habilitada quando o evento não vem do input. Enter no input não seleciona. Escape fecha; no modo inline, clique fora também fecha. O Popover MUI trata o fechamento externo e a restauração de foco na composição testada.
 
+Os botões de selecionar/desmarcar lote, limpar, carregar mais e tentar novamente mantêm a ativação nativa por Enter/Espaço. O handler do menu reconhece esses botões, inclusive quando o evento vem de um descendente, e entrega a ativação ao próprio controle. Assim, a tecla executa o callback do botão em foco em vez de ativar a opção destacada. A regra se aplica aos modos inline e portal. Lotes continuam com a semântica local/remota descrita acima; carga/retry preservam a seleção controlada.
+
 O destaque por setas não move o foco DOM nem usa `aria-activedescendant`. Setas não pulam linhas desabilitadas; sua ativação é recusada. O modo inline não restaura foco explicitamente ao fechar. A evolução de foco e leitor de tela requer mudança própria e testes de compatibilidade; o bloqueio ao desativar já cobre os dois modos de montagem.
 
 ## Consumo e verificação
@@ -62,3 +64,5 @@ Os [seletores de lojas](../api/stores.md#seletores-web) e o [seletor de centros]
 `pnpm test:components` verifica tipos e interações no Chromium com React, MUI e CSS reais. A demonstração compartilha a montagem com o portal isolado, usa apenas estado sintético e tem rede bloqueada nos testes. A prova não certifica leitor de tela, contraste ou o fluxo HTTP de cada consumidor. [Evidência](../validation/2026-11-17-multi-select.md) · [Plano](../implementation-plan.md#próximos-incrementos-de-documentação)
 
 Três cenários da [fixture de estado](../../apps/web/test/components/multi-select-state.fixture.tsx), separada das demonstrações do portal, alteram `disabled` com a busca/menu em uso. Verificam seleção/query preservadas no modo inline e carga, erro e retry no portal virtualizado. O protocolo privado só muda props externas ou conclui I/O sintética; as ações usam cliques/teclas reais. A fixture é excluída do build do produto. [Evidência da desativação](../validation/2026-11-17-multi-select-disabled.md)
+
+Dois cenários do exemplo verificam Enter/Espaço nos lotes e na limpeza. Dois adicionais na mesma fixture de estado exercitam carga, falha/retry e lote remoto por teclado, um inline e outro em portal, com virtualização. Conferem o número de callbacks e a preservação de um ID fora das páginas carregadas. O portal também verifica lote e limpeza por teclado no iframe. Isso verifica o despacho das ações; cancelamento, deduplicação e concorrência continuam com o consumidor. [Evidência das ações](../validation/2026-11-18-multi-select-actions.md)
