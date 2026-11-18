@@ -341,6 +341,29 @@ test('registered Web examples run in isolated previews from the component catalo
     const frame = await preview.contentFrame();
     await frame.waitForSelector('[data-pdt-component-examples] [data-example]');
     assert.equal(await frame.$$eval('[data-example]', examples => examples.length), 1);
+    if (id === 'ConfirmModalExample') {
+      await frame.click('button::-p-text(Abrir exclusão sintética)');
+      await frame.click('[role="dialog"] button::-p-text(Excluir)');
+      await frame.waitForSelector('[role="dialog"] button:disabled');
+      assert.equal(await frame.$eval('output[aria-label="Tentativas de confirmação"]', output => output.textContent), '1');
+      await frame.click('button::-p-text(Falhar confirmação sintética)');
+      await frame.waitForFunction(() => document.querySelector('output[aria-label="Resposta de confirmação"]')?.textContent.startsWith('Falha sintética'));
+      await frame.click('[role="dialog"] button::-p-text(Excluir)');
+      await frame.click('button::-p-text(Concluir confirmação sintética)');
+      await frame.waitForSelector('[role="dialog"]', { hidden: true });
+      await frame.waitForFunction(() => document.querySelector('output[aria-label="Efeitos confirmados"]')?.textContent === '1');
+    }
+    if (id === 'NotificationDetailsExample') {
+      await frame.click('button::-p-text(Abrir sem destinatário)');
+      assert.equal(await frame.$('[role="dialog"]'), null);
+      await frame.click('button::-p-text(Ver aviso sintético)');
+      await frame.waitForSelector('[role="dialog"] h2');
+      assert.equal(await frame.$eval('[role="dialog"] h2', heading => heading.textContent), 'Aviso sintético <b>literal</b>');
+      const close = await frame.waitForSelector('[role="dialog"] button[aria-label="Fechar"]');
+      await close.focus(); await page.keyboard.press('Enter');
+      await frame.waitForSelector('[role="dialog"]', { hidden: true });
+      assert.equal(await frame.$eval('output[aria-label="Leitura do aviso"]', output => output.textContent), 'Não lida');
+    }
     if (id === 'MultiSelectExample') {
       const trigger = await frame.waitForSelector('button[aria-label="Seleção local sintética"]');
       await trigger.focus(); await page.keyboard.press('Enter');

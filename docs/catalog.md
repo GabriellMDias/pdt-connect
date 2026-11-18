@@ -4,6 +4,8 @@ Use este índice para encontrar a orientação da área. O [índice de engenhari
 
 Consulte também [documentação viva](living-documentation.md), [referência dos bancos](references/database/README.md), [componentes](components/README.md) e [contratos da API](api/README.md).
 
+Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia confirmações, detalhes e áreas de trabalho; a Web mantém seus contratos e exemplos verificáveis.
+
 ## Dados e integrações
 
 | Assunto | Área responsável | Referência |

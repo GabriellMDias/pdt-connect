@@ -471,26 +471,44 @@
       "owner": "Web",
       "scope": "shared",
       "summary": "Confirmação reutilizável de ações.",
-      "usage": "O consumidor decide a ação, o estado pendente e a mensagem; não inicia operação apenas ao abrir.",
+      "usage": "O consumidor controla open, loading, callbacks e efeito; abrir ou cancelar não confirma. Defaults Confirmar/Cancelar e tom primary; danger muda a cor. loading bloqueia os três botões e o backdrop. Confira o guia docs/components/dialogs.md antes de substituir ConfirmDialog do GridForm.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "Fechado não monta; aberto exibe título e mensagem como texto com quebras de linha.",
+        "Cancelar, Fechar e mousedown direto no backdrop chamam onCancel; interação no conteúdo não fecha.",
+        "Durante loading, confirmar/cancelar/fechar e backdrop ficam bloqueados. O consumidor encerra loading e decide fechar no sucesso ou manter aberto para retry."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Há role dialog e aria-modal; o ícone tem nome Fechar e os demais botões têm seus textos. A implementação não associa título/descrição ao dialog nem coordena foco inicial, confinamento, restauração ou Escape. Não assumir as garantias MUI de WorkspaceDialog/ConfirmDialog. O exemplo verifica ativação nativa por teclado e loading; auditoria de foco/leitor de tela permanece pendente.",
       "exports": [
         "ConfirmModal"
+      ],
+      "examples": [
+        {
+          "label": "Confirmação, cancelamento, resposta pendente e retry sintéticos",
+          "source": "apps/web/test/components/confirm-modal.example.tsx",
+          "export": "ConfirmModalExample"
+        }
       ]
     },
     "apps/web/src/components/modals/NotificationDetailsModal.tsx": {
       "owner": "Web",
       "scope": "application",
       "summary": "Detalhamento de uma notificação do usuário.",
-      "usage": "Preserve leitura, navegação e tratamento de conteúdo do domínio de notificações.",
+      "usage": "Passe NotificationRecipient já carregado e controle open/onClose no consumidor. Exibe somente título, createdAt e mensagem; não marca leitura, consulta API ou navega a partir de data. Usado por Layout e NotificationsPage. Contrato em docs/api/notifications.md; composição em docs/components/dialogs.md.",
       "states": [
-        "Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor."
+        "open false ou item null não montam o dialog, mesmo com open true e item ausente.",
+        "Data válida usa toLocaleString do navegador; data inválida preserva o texto. Título e mensagem são texto, sem interpretar HTML; mensagem mantém quebras de linha.",
+        "Fechar e mousedown direto no backdrop chamam onClose; interação no conteúdo não fecha. Não oferece estados próprios de loading/erro."
       ],
-      "accessibility": "Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.",
+      "accessibility": "Há role dialog e aria-modal e botão Fechar nomeado; o título não está associado por aria-labelledby. Não há coordenação própria de Escape, foco inicial, confinamento ou restauração. O exemplo verifica teclado no botão de fechamento, texto e viewport estreita; não certifica leitor de tela ou conteúdo arbitrariamente longo.",
       "exports": [
         "NotificationDetailsModal"
+      ],
+      "examples": [
+        {
+          "label": "Detalhes sem efeitos, ausência de item e data legada",
+          "source": "apps/web/test/components/notification-details.example.tsx",
+          "export": "NotificationDetailsExample"
+        }
       ]
     },
     "apps/web/src/components/modals/ScreenPermissionsModal.tsx": {

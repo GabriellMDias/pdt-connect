@@ -285,6 +285,98 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Seleção única sintética');
     });
 
+    await t.test('ConfirmModal cancellation never confirms and only the direct backdrop dismisses', async () => {
+      assert.equal(await page.$('[role="dialog"]'), null);
+      await click(page, 'Abrir confirmação padrão');
+      await output(page, 'Tentativas de confirmação', '0'); await output(page, 'Efeitos confirmados', '0');
+      assert.ok(await page.$('button::-p-text(Confirmar)'));
+      const message = await page.$eval('[role="dialog"] p', node => ({ text: node.textContent, whiteSpace: getComputedStyle(node).whiteSpace }));
+      assert.deepEqual(message, { text: 'Texto <strong>literal</strong>.\nSegunda linha da confirmação.', whiteSpace: 'pre-line' });
+      assert.equal(await page.$('[role="dialog"] strong'), null);
+      await page.click('[role="dialog"] h2');
+      assert.ok(await page.$('[role="dialog"]'));
+      await click(page, 'Cancelar'); await output(page, 'Cancelamentos de confirmação', '1');
+      await click(page, 'Abrir confirmação padrão'); await click(page, 'Fechar');
+      await output(page, 'Cancelamentos de confirmação', '2');
+      await click(page, 'Abrir confirmação padrão');
+      await page.click('[role="dialog"]', { offset: { x: 3, y: 3 } });
+      await output(page, 'Cancelamentos de confirmação', '3');
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await output(page, 'Tentativas de confirmação', '0'); await output(page, 'Efeitos confirmados', '0');
+    });
+
+    await t.test('ConfirmModal keyboard activation blocks pending interactions and leaves retry to the consumer', async () => {
+      await click(page, 'Abrir confirmação padrão');
+      const confirm = await page.waitForSelector('::-p-aria([name="Confirmar"][role="button"])');
+      await confirm.focus(); await page.keyboard.press('Enter');
+      await output(page, 'Tentativas de confirmação', '1');
+      await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] button')].every(button => button.disabled));
+      for (const button of await page.$$('[role="dialog"] button')) await button.click();
+      await page.keyboard.press('Enter');
+      await page.click('[role="dialog"]', { offset: { x: 3, y: 3 } });
+      await output(page, 'Tentativas de confirmação', '1'); await output(page, 'Efeitos confirmados', '0');
+      await output(page, 'Cancelamentos de confirmação', '0'); assert.ok(await page.$('[role="dialog"]'));
+      await click(page, 'Falhar confirmação sintética');
+      await output(page, 'Resposta de confirmação', 'Falha sintética; confirme novamente para tentar outra vez.');
+      await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] button')].every(button => !button.disabled));
+      await click(page, 'Confirmar'); await output(page, 'Tentativas de confirmação', '2');
+      await click(page, 'Concluir confirmação sintética');
+      await page.waitForSelector('[role="dialog"]', { hidden: true }); await output(page, 'Efeitos confirmados', '1');
+    });
+
+    await t.test('ConfirmModal keeps the destructive label disabled until the consumer completes the effect', async () => {
+      await click(page, 'Abrir exclusão sintética'); await click(page, 'Excluir');
+      const confirm = await page.waitForSelector('::-p-aria([name="Excluindo..."][role="button"])');
+      assert.equal(await confirm.evaluate(button => button.disabled), true);
+      await confirm.click(); await output(page, 'Tentativas de confirmação', '1');
+      await click(page, 'Concluir confirmação sintética');
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await output(page, 'Efeitos confirmados', '1'); await output(page, 'Cancelamentos de confirmação', '0');
+    });
+
+    await t.test('notification details handle missing recipients and render plain text without changing read state', async () => {
+      assert.equal(await page.$('[role="dialog"]'), null);
+      await click(page, 'Abrir sem destinatário'); assert.equal(await page.$('[role="dialog"]'), null);
+      await click(page, 'Ver aviso sintético');
+      const dialog = await page.waitForSelector('[role="dialog"]');
+      assert.equal(await dialog.$eval('h2', node => node.textContent), 'Aviso sintético <b>literal</b>');
+      assert.equal(await dialog.$('b,strong'), null);
+      assert.match(await dialog.evaluate(node => node.textContent), /Mensagem <strong>literal<\/strong>\.\nSegunda linha do aviso\./);
+      assert.equal(await dialog.$eval('p.whitespace-pre-line', node => getComputedStyle(node).whiteSpace), 'pre-line');
+      const displayedDate = await page.evaluate(() => new Date('2026-11-18T12:30:00.000Z').toLocaleString());
+      assert.ok((await dialog.evaluate(node => node.textContent)).includes(displayedDate));
+      assert.equal((await dialog.evaluate(node => node.textContent)).includes('synthetic-only'), false);
+      await output(page, 'Leitura do aviso', 'Não lida'); await output(page, 'Fechamentos de detalhes', '0');
+    });
+
+    await t.test('notification details preserve invalid dates and close by the button keyboard or direct backdrop', async () => {
+      await click(page, 'Ver aviso com data inválida');
+      await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.textContent.includes('data legada inválida'));
+      await page.click('[role="dialog"] h2'); await output(page, 'Fechamentos de detalhes', '0');
+      const close = await page.waitForSelector('button[aria-label="Fechar"]');
+      await close.focus(); await page.keyboard.press('Space'); await output(page, 'Fechamentos de detalhes', '1');
+      await page.waitForSelector('[role="dialog"]', { hidden: true });
+      await click(page, 'Ver aviso sintético');
+      await page.click('[role="dialog"]', { offset: { x: 3, y: 3 } });
+      await output(page, 'Fechamentos de detalhes', '2'); await output(page, 'Leitura do aviso', 'Não lida');
+    });
+
+    await t.test('confirmation and notification examples fit a narrow viewport with PDT light and dark surfaces', async () => {
+      await page.setViewport({ width: 390, height: 844 });
+      const fits = async () => {
+        await page.waitForFunction(() => {
+          const rect = document.querySelector('[role="dialog"] > div')?.getBoundingClientRect();
+          return rect && rect.x >= 15.5 && rect.right <= innerWidth - 15.5 && rect.y >= 0 && rect.bottom <= innerHeight;
+        });
+      };
+      await click(page, 'Abrir confirmação padrão'); await fits(); await click(page, 'Cancelar');
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+      await click(page, 'Ver aviso sintético'); await fits();
+      const target = path.resolve(__dirname, '../../../.temp/pdt-connect-local/living-modal-examples.png');
+      fs.mkdirSync(path.dirname(target), { recursive: true }); await page.screenshot({ path: target });
+      await click(page, 'Fechar'); await output(page, 'Fechamentos de detalhes', '1');
+    });
+
     await t.test('dialog names itself, restores focus and respects busy/nested close restrictions', async () => {
       await click(page, 'Abrir área de exemplo');
       await page.waitForSelector('::-p-aria([name="Área sintética"][role="dialog"])');

@@ -1864,11 +1864,11 @@ Confirmação reutilizável de ações.
 
 [Fonte](../../../apps/web/src/components/modals/ConfirmModal.tsx) · Exports: `ConfirmModal` · Responsável: **Web** · Escopo: **shared**.
 
-O consumidor decide a ação, o estado pendente e a mensagem; não inicia operação apenas ao abrir.
+O consumidor controla open, loading, callbacks e efeito; abrir ou cancelar não confirma. Defaults Confirmar/Cancelar e tom primary; danger muda a cor. loading bloqueia os três botões e o backdrop. Confira o guia docs/components/dialogs.md antes de substituir ConfirmDialog do GridForm.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Há role dialog e aria-modal; o ícone tem nome Fechar e os demais botões têm seus textos. A implementação não associa título/descrição ao dialog nem coordena foco inicial, confinamento, restauração ou Escape. Não assumir as garantias MUI de WorkspaceDialog/ConfirmDialog. O exemplo verifica ativação nativa por teclado e loading; auditoria de foco/leitor de tela permanece pendente.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Fechado não monta; aberto exibe título e mensagem como texto com quebras de linha. Cancelar, Fechar e mousedown direto no backdrop chamam onCancel; interação no conteúdo não fecha. Durante loading, confirmar/cancelar/fechar e backdrop ficam bloqueados. O consumidor encerra loading e decide fechar no sucesso ou manter aberto para retry.
 
 ### Tipos e assinatura da fonte
 
@@ -1900,17 +1900,93 @@ ConfirmModal({
 }: ConfirmModalProps)
 ```
 
+### Confirmação, cancelamento, resposta pendente e retry sintéticos
+
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/confirm-modal.example.tsx) · Export: `ConfirmModalExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
+
+```tsx
+import { useState } from "react";
+import ConfirmModal from "../../src/components/modals/ConfirmModal";
+
+export function ConfirmModalExample() {
+  const [mode, setMode] = useState<"primary" | "danger" | null>(null);
+  const [pending, setPending] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [effects, setEffects] = useState(0);
+  const [cancellations, setCancellations] = useState(0);
+  const [error, setError] = useState("");
+
+  function open(tone: "primary" | "danger") {
+    setError("");
+    setMode(tone);
+  }
+  function finish(succeeded: boolean) {
+    setPending(false);
+    if (succeeded) {
+      setEffects((value) => value + 1);
+      setMode(null);
+    } else {
+      setError("Falha sintética; confirme novamente para tentar outra vez.");
+    }
+  }
+
+  return (
+    <section>
+      <p>A resposta é controlada pelos botões sintéticos, sem API.</p>
+      <button type="button" onClick={() => open("primary")}>
+        Abrir confirmação padrão
+      </button>
+      <button type="button" onClick={() => open("danger")}>
+        Abrir exclusão sintética
+      </button>
+      <output aria-label="Tentativas de confirmação">{attempts}</output>
+      <output aria-label="Efeitos confirmados">{effects}</output>
+      <output aria-label="Cancelamentos de confirmação">{cancellations}</output>
+      <output aria-label="Resposta de confirmação">{error || "Sem falha"}</output>
+      {pending && (
+        <div className="fixed bottom-4 right-4 z-[80] space-x-2 bg-white p-3 text-black"
+          role="group" aria-label="Resposta sintética da confirmação">
+          <button type="button" onClick={() => finish(true)}>
+            Concluir confirmação sintética
+          </button>
+          <button type="button" onClick={() => finish(false)}>
+            Falhar confirmação sintética
+          </button>
+        </div>
+      )}
+      <ConfirmModal
+        open={mode !== null}
+        title="Confirmar ação sintética"
+        message={"Texto <strong>literal</strong>.\nSegunda linha da confirmação."}
+        confirmTone={mode ?? "primary"}
+        confirmLabel={mode === "danger" ? pending ? "Excluindo..." : "Excluir" : undefined}
+        loading={pending}
+        onCancel={() => {
+          setCancellations((value) => value + 1);
+          setMode(null);
+        }}
+        onConfirm={() => {
+          setAttempts((value) => value + 1);
+          setError("");
+          setPending(true);
+        }}
+      />
+    </section>
+  );
+}
+```
+
 ## NotificationDetailsModal
 
 Detalhamento de uma notificação do usuário.
 
 [Fonte](../../../apps/web/src/components/modals/NotificationDetailsModal.tsx) · Exports: `NotificationDetailsModal` · Responsável: **Web** · Escopo: **application**.
 
-Preserve leitura, navegação e tratamento de conteúdo do domínio de notificações.
+Passe NotificationRecipient já carregado e controle open/onClose no consumidor. Exibe somente título, createdAt e mensagem; não marca leitura, consulta API ou navega a partir de data. Usado por Layout e NotificationsPage. Contrato em docs/api/notifications.md; composição em docs/components/dialogs.md.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Há role dialog e aria-modal e botão Fechar nomeado; o título não está associado por aria-labelledby. Não há coordenação própria de Escape, foco inicial, confinamento ou restauração. O exemplo verifica teclado no botão de fechamento, texto e viewport estreita; não certifica leitor de tela ou conteúdo arbitrariamente longo.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: open false ou item null não montam o dialog, mesmo com open true e item ausente. Data válida usa toLocaleString do navegador; data inválida preserva o texto. Título e mensagem são texto, sem interpretar HTML; mensagem mantém quebras de linha. Fechar e mousedown direto no backdrop chamam onClose; interação no conteúdo não fecha. Não oferece estados próprios de loading/erro.
 
 ### Tipos e assinatura da fonte
 
@@ -1928,6 +2004,63 @@ NotificationDetailsModal({
   onClose,
   item,
 }: NotificationDetailsModalProps)
+```
+
+### Detalhes sem efeitos, ausência de item e data legada
+
+[Exemplo executável com estado e imports reais](../../../apps/web/test/components/notification-details.example.tsx) · Export: `NotificationDetailsExample`. Tipos: `pnpm test:components`. O Markdown apenas apresenta a fonte; não executa o exemplo.
+
+```tsx
+import { useState } from "react";
+import NotificationDetailsModal from "../../src/components/modals/NotificationDetailsModal";
+import type { NotificationRecipient } from "../../src/services/notifications";
+
+const recipient: NotificationRecipient = {
+  id: 901,
+  notificationId: 801,
+  userId: 501,
+  readAt: null,
+  notification: {
+    id: 801,
+    type: "synthetic",
+    title: "Aviso sintético <b>literal</b>",
+    message: "Mensagem <strong>literal</strong>.\nSegunda linha do aviso.",
+    data: { destination: "synthetic-only" },
+    createdAt: "2026-11-18T12:30:00.000Z",
+  },
+};
+
+export function NotificationDetailsExample() {
+  const [open, setOpen] = useState(false);
+  const [item, setItem] = useState<NotificationRecipient | null>(recipient);
+  const [closes, setCloses] = useState(0);
+  function show(value: NotificationRecipient | null) {
+    setItem(value);
+    setOpen(true);
+  }
+  return (
+    <section>
+      <p>Somente apresentação; abrir detalhes não marca leitura nem navega.</p>
+      <button type="button" onClick={() => show(recipient)}>
+        Ver aviso sintético
+      </button>
+      <button type="button" onClick={() => show(null)}>
+        Abrir sem destinatário
+      </button>
+      <button type="button" onClick={() => show({ ...recipient,
+        notification: { ...recipient.notification, createdAt: "data legada inválida" },
+      })}>
+        Ver aviso com data inválida
+      </button>
+      <output aria-label="Fechamentos de detalhes">{closes}</output>
+      <output aria-label="Leitura do aviso">{item?.readAt ?? "Não lida"}</output>
+      <NotificationDetailsModal open={open} item={item} onClose={() => {
+        setCloses((value) => value + 1);
+        setOpen(false);
+      }} />
+    </section>
+  );
+}
 ```
 
 ## ScreenPermissionsModal

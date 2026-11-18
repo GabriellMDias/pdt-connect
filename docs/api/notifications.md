@@ -49,3 +49,5 @@ Se `NOTIFICACOES_EMAIL_ATIVADO` estiver habilitado, o serviço inicia envio por 
 `pnpm test:contracts` verifica sete cenários HTTP com banco descartável, incluindo eventos SSE reais e cancelamento das conexões. O teste de exportação compila os schemas JSON e distingue a resposta SSE das respostas de erro JSON. O inventário AST também reconhece `@Sse` como GET, sem adicionar uma rota à aplicação. [Evidência](../validation/2026-11-18-notifications.md)
 
 A política de criação/revalidação segue a H-10. Validação de payload, retenção de conteúdo sem destinatário, coordenação/replay e homologação SMTP/Web ficam no [plano](../implementation-plan.md#próximos-incrementos-de-documentação), em mudanças próprias.
+
+O [guia das modais Web](../components/dialogs.md) descreve confirmação e apresentação dos detalhes. Seus exemplos testam componentes reais com estado sintético, sem substituir a prova HTTP/SSE ou certificar a jornada completa de notificações.

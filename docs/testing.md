@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Dezessete OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
-| `pnpm test:components` | Tipos e 44 cenários de navegador: 23 dos oito exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
+| `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -82,6 +82,8 @@ Sete cenários do [contrato de notificações](api/notifications.md) usam login,
 Os [exemplos verificáveis](components/README.md#exemplos-verificáveis) são consumidores reais dos componentes, com imports, estado local e props checados por TypeScript. Puppeteer usa React, MUI e o CSS PDT compilado pelo mesmo helper dos testes de dashboard; não substitui componentes, estilos nem callbacks por implementações paralelas. O carregamento de GIF/SVG é local/embutido. Requests de API ou destinos externos falham explicitamente.
 
 Cada cenário abre e fecha sua própria página, evitando que um modal deixado por uma falha contamine outros cenários. Cliques aguardam hit-testing, e nomes acessíveis de campos/dialog são consultados pela árvore de acessibilidade do Chromium. Estados de envio, input/select, política de fechamento do diálogo, loader, tabela, tema e viewport estreito são exercitados. A checagem de tipos pertence ao perfil Web; o navegador pertence à integração, onde a CI já seleciona Chrome. [Comandos](ci.md)
+
+Os exemplos de ConfirmModal e NotificationDetailsModal acrescentam seis cenários: cancelamento sem confirmação, bloqueio durante loading, falha/retry, ausência de item, texto/datas e fechamento. São consumidores reais com respostas locais explícitas, sem simular transporte ou efeitos de negócio. A prova delimita as diferenças de foco/Escape frente às implementações MUI e não as trata como acessibilidade completa. [Guia](components/dialogs.md) · [Evidência](validation/2026-11-18-living-modal-examples.md)
 
 A prova não usa banco e não substitui as jornadas HTTP/feature. Não é auditoria de acessibilidade completa nem teste de todas as tabelas ou diálogos do produto. [Evidência e limites](validation/2026-11-13-component-examples.md)
 
