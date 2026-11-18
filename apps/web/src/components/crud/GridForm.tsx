@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { IconButton, ConfirmDialog, EmptyState } from "./primitives";
 import ContentLoader from "../loading/ContentLoader";
 import PaginationBar from "../table/PaginationBar";
@@ -110,6 +110,7 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   const [deleteTarget, setDeleteTarget] = useState<{ row: T; id: Id } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
+  const rowKeyboardHelpId = useId();
   const [sortState, setSortState] = useState<SortState | null>(defaultSort);
 
   // menu Ações
@@ -238,6 +239,18 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
     if (!_canEdit(row)) return;
     setSelected(row);
     setMode("form");
+  }
+  function rowKeyDown(event: React.KeyboardEvent<HTMLTableRowElement>, row: T) {
+    if (
+      event.defaultPrevented || event.target !== event.currentTarget ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.nativeEvent.isComposing || loading || confirmOpen || deleteInFlight.current
+    ) return;
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    if (event.repeat) return;
+    setSelected(row);
+    if (event.key === "Enter") openEdit(row);
   }
   function cancelForm() {
     setSelected(undefined);
@@ -580,7 +593,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
             </div>
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
-              <table className="min-w-full text-sm text-neutral-700 dark:text-neutral-200">
+              <p id={rowKeyboardHelpId} className="sr-only">Use Tab para percorrer as linhas, Espaço para selecionar e Enter para editar quando permitido.</p>
+              <table aria-label={title || "Registros"} aria-describedby={rowKeyboardHelpId}
+                className="min-w-full text-sm text-neutral-700 dark:text-neutral-200">
                 <thead className="sticky top-0 z-10 bg-neutral-100 text-left text-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200">
                   <tr>
                     {columns.map((c) => {
@@ -630,12 +645,17 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
                       <tr
                         id={`row-${String(id)}`}
                         key={String(id)}
+                        tabIndex={0}
+                        aria-selected={isSelected}
+                        aria-describedby={rowKeyboardHelpId}
                         className={[
                           "cursor-pointer border-t border-neutral-200 dark:border-neutral-700",
                           "hover:bg-neutral-50 dark:hover:bg-neutral-800/70",
+                          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green",
                           isSelected ? "bg-pilar-green/10 ring-1 ring-pilar-green/40 dark:bg-pilar-green/20 dark:ring-pilar-green/50" : "",
                         ].join(" ")}
                         onClick={() => setSelected(row)}
+                        onKeyDown={(event) => rowKeyDown(event, row)}
                         onDoubleClick={() => (_canEdit(row) ? openEdit(row) : undefined)}
                       >
                         {columns.map((c) => {

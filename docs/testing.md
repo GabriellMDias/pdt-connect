@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Quatorze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
-| `pnpm test:components` | Tipos e 23 cenários de navegador: 17 dos oito exemplos Web, três de exclusão pendente e três de desativação do MultiSelect, sem API/banco |
+| `pnpm test:components` | Tipos e 27 cenários de navegador: 19 dos oito exemplos Web e oito nas fixtures de exclusão, desativação e teclado, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -82,6 +82,8 @@ A confirmação do [GridForm](components/grid-form.md#exclusão-e-acessibilidade
 Três cenários em `grid-form-delete.fixture.tsx` controlam Promises de exclusão/recarga e a prop do gate, com registros sintéticos. Os controles do diálogo continuam sendo acionados por cliques e teclado; o runner apenas conclui/rejeita o I/O sintético. Verificam uma chamada durante todo o intervalo, bloqueio de fechamento, preservação após falha, retry explícito e gate revogado depois da abertura. A fixture é checada por TypeScript e bloqueada no build de produto, sem integrar o catálogo de exemplos do portal. [Contrato e limites](components/grid-form.md#exclusão-e-acessibilidade) · [Evidência](validation/2026-11-17-grid-form-delete.md)
 
 O [exemplo GridForm](components/grid-form.md) acrescenta quatro cenários com o componente real: carga/falha/retry/vazio, criação e edição com Promise pendente e rejeitada, confirmação/cancelamento/erro de exclusão e gates por linha combinados com busca/ordenação e envio por teclado. Os callbacks usam dados em memória e controles explícitos para concluir ou rejeitar operações, sem relógio arbitrário para presumir a conclusão. O ensaio não comprova autorização HTTP, exportações nem acessibilidade da confirmação própria. [Evidência do GridForm](validation/2026-11-16-grid-form.md)
+
+Dois cenários do exemplo verificam Tab/Espaço/Enter, foco visível, estado selecionado e gates de linha/read-only. Dois da fixture `grid-form-keyboard.fixture.tsx` verificam 23 registros paginados, ordem/filtro e controles nativos dentro das células. Os eventos usam teclado real; o runner não altera tabIndex nem dispara os handlers da linha. A fixture tipada permanece fora do portal e do produto; o portal usa o exemplo existente para selecionar uma linha por teclado no iframe. Foco após abrir o formulário e após recarga/perda do gate continua fora desta prova. [Contrato](components/grid-form.md#exclusão-e-acessibilidade) · [Evidência](validation/2026-11-18-grid-form-keyboard.md)
 
 ## Transmissão Mobile e estoque
 

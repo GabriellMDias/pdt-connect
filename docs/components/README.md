@@ -38,7 +38,7 @@ Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use 
 | WorkspaceDialog | Nome acessível, foco/teclado, Escape, backdrop, busy e sinalização de contexto aninhado |
 | ContentLoader | Montagem condicional, status polite, imagem decorativa e área relativa |
 | SimpleTable | Vazio, loading, falha pertencente ao consumidor, ordenação e seleção local |
-| GridForm | CRUD, busca, ordenação, gates e foco da confirmação; uma fixture adicional verifica exclusão/recarga pendente e gate revogado |
+| GridForm | CRUD, busca, ordenação, gates, teclado nas linhas e confirmação; fixtures adicionais verificam exclusão pendente, gate revogado, paginação e controles dentro das células |
 
 Na entrada do componente em `components.docs.json`, use uma referência à fonte em vez de copiar o trecho:
 
@@ -53,7 +53,7 @@ Na entrada do componente em `components.docs.json`, use uma referência à fonte
 O formato `source`/`export` está habilitado para Web. O gerador aceita somente `test/components/*.example.tsx` do mesmo app, sem traversal ou symlink, com o export indicado e import direto do componente documentado. Ele lê a AST e o texto; não importa nem executa exemplos. `code` continua aceito para trechos estáticos legados, mas não pode coexistir com `source` e não implica checagem de tipos. Ampliar para clientes nativos exige primeiro seus checks e ambientes de execução.
 
 1. Edite a fonte TSX e mantenha o exemplo sem API, identidade real ou operação externa. Registre-o explicitamente em `apps/web/test/components.fixture.tsx`; metadados não viram código executável automaticamente.
-2. Rode `pnpm test:components` na raiz. O comando verifica tipos e 23 cenários de navegador: 17 dos oito exemplos, três da fixture de exclusão pendente e três da desativação do MultiSelect. Cada cenário recebe uma página nova; rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
+2. Rode `pnpm test:components` na raiz. O comando verifica tipos e 27 cenários de navegador: 19 dos oito exemplos, três da fixture de exclusão pendente, três da desativação do MultiSelect e dois da fixture de teclado. Cada cenário recebe uma página nova; rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
 3. Gere e valide a documentação. `validate:web` inclui os tipos; `validate:integration` inclui o navegador, usando os mesmos comandos na CI preparada. [Validação](../ci.md)
 
 Os exemplos cobrem os estados descritos acima. Avalie contraste, leitor de tela, fluxos remotos e exportação e virtualização da tabela no contexto consumidor. O exemplo de WorkspaceDialog testa `nestedDialog` com estado sintético. O [GridForm](grid-form.md#exclusão-e-acessibilidade) coordena exclusão/recarga e passa `busy` à confirmação MUI. Os exemplos Mobile e Display e as composições de feature usam suas validações próprias. [Decisão](../adr/0009-exemplos-ui-verificaveis.md)

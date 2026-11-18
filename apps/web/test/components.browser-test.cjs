@@ -416,6 +416,48 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await gridText('Beta por teclado');
     });
 
+    await t.test('GridForm keyboard separates focused and selected rows and opens the selected edit without submitting', async () => {
+      await readyGrid();
+      const table = await page.waitForSelector('::-p-aria([name="Cadastro sintético"][role="table"])');
+      const helpId = await table.evaluate(element => element.getAttribute('aria-describedby'));
+      assert.match(await page.$eval(grid + ' #row-1', row => document.getElementById(row.getAttribute('aria-describedby'))?.textContent), /Tab.*Espaço.*Enter/);
+      assert.equal(await page.$eval(grid + ' #row-1', row => row.getAttribute('aria-describedby')), helpId);
+      const focused = id => page.waitForFunction((selector, id) => document.activeElement === document.querySelector(selector + ' #row-' + id), {}, grid, id);
+      await page.focus(grid + ' th button'); await page.keyboard.press('Tab'); await focused(1);
+      assert.equal(await page.$$eval(grid + ' tbody tr[aria-selected="true"]', rows => rows.length), 0);
+      const style = await page.$eval(grid + ' #row-1', row => ({ width: getComputedStyle(row).outlineWidth, style: getComputedStyle(row).outlineStyle }));
+      assert.equal(style.width, '2px'); assert.equal(style.style, 'solid');
+      await page.keyboard.press('Space');
+      await page.waitForSelector(grid + ' #row-1[aria-selected="true"]');
+      assert.equal(await page.$(grid + ' form'), null);
+      await page.keyboard.press('Tab'); await focused(2);
+      assert.equal(await page.$eval(grid + ' #row-1', row => row.getAttribute('aria-selected')), 'true');
+      await page.keyboard.press('Space'); await page.waitForSelector(grid + ' #row-2[aria-selected="true"]');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift'); await focused(1);
+      await page.keyboard.press('Enter');
+      const input = await page.waitForSelector(grid + ' form input');
+      assert.equal(await input.evaluate(element => element.value), 'Beta sintético');
+      await output(page, 'Tentativas do cadastro', '0'); await output(page, 'Efeitos do cadastro', '0');
+    });
+
+    await t.test('GridForm keyboard selection respects protected rows and the current read-only gate', async () => {
+      await readyGrid();
+      const focused = id => page.waitForFunction((selector, id) => document.activeElement === document.querySelector(selector + ' #row-' + id), {}, grid, id);
+      await page.focus(grid + ' th button');
+      for (let index = 0; index < 3; index++) await page.keyboard.press('Tab');
+      await focused(3); await page.keyboard.press('Enter');
+      await page.waitForSelector(grid + ' #row-3[aria-selected="true"]');
+      assert.equal(await page.$(grid + ' form'), null);
+      assert.equal(await page.$eval(grid + ' button[title="Excluir"]', button => button.disabled), true);
+      await page.click(grid + ' input[type="checkbox"]');
+      await page.focus(grid + ' th button'); await page.keyboard.press('Tab'); await focused(1);
+      await page.keyboard.down('Control'); await page.keyboard.press('Enter'); await page.keyboard.up('Control');
+      assert.equal(await page.$eval(grid + ' #row-3', row => row.getAttribute('aria-selected')), 'true');
+      await page.keyboard.press('Enter'); await page.waitForSelector(grid + ' #row-1[aria-selected="true"]');
+      assert.equal(await page.$(grid + ' form'), null);
+      await output(page, 'Tentativas do cadastro', '0'); await output(page, 'Efeitos do cadastro', '0');
+    });
+
     await t.test('actual theme utilities and dialog geometry remain usable in a narrow viewport', async () => {
       const light = await page.$eval('[data-example="input"] input', (input) => getComputedStyle(input).backgroundColor);
       await page.evaluate(() => document.documentElement.classList.add('dark'));
@@ -430,6 +472,69 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    });
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+  } finally { await browser.close(); }
+});
+
+test('GridForm keyboard fixture preserves cell controls and rendered row order', { timeout: 120000 }, async t => {
+  const bundle = await bundleComponentExamples({ entryPoint: path.join(__dirname, 'components/grid-form-keyboard.fixture.tsx') });
+  const document = await componentExampleDocument();
+  const browser = await puppeteer.launch({ headless: true });
+  let page;
+  const errors = [], requests = [];
+  const focused = id => page.waitForFunction(id => document.activeElement === document.querySelector('#row-' + id), {}, id);
+  const enterRows = async id => { await page.focus('thead button:not(:disabled)'); await page.keyboard.press('Tab'); await focused(id); };
+  try {
+    t.beforeEach(async () => {
+      page = await browser.newPage();
+      await page.setViewport({ width: 1280, height: 1000 });
+      page.setDefaultTimeout(10000);
+      page.on('pageerror', error => errors.push(error.message));
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        if (/^(data:|about:)/.test(request.url())) return request.continue();
+        requests.push(request.url()); return request.abort();
+      });
+      await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>${document}</body></html>`);
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      await page.waitForSelector('#row-1');
+    });
+    t.afterEach(async () => { await page?.close(); });
+
+    await t.test('native button and input events inside a row keep their own keyboard behavior', async () => {
+      await enterRows(1);
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Detalhe sintético 1');
+      await page.keyboard.press('Enter'); await output(page, 'Ações da célula', '1');
+      await page.keyboard.press('Space'); await output(page, 'Ações da célula', '2');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Nota sintética 1');
+      await page.keyboard.type('nota'); await page.keyboard.press('Space'); await page.keyboard.press('Enter');
+      assert.equal(await page.$eval('input[aria-label="Nota sintética 1"]', input => input.value), 'nota ');
+      assert.equal(await page.$eval('main', element => element.textContent.includes('Registro em edição:')), false);
+      await output(page, 'Última edição fechada', 'nenhuma');
+      await output(page, 'Ações da célula', '2');
+    });
+
+    await t.test('tab visits only the current page and activation follows current sorting and filtering', async () => {
+      assert.equal(await page.$$eval('tbody tr[tabindex="0"]', rows => rows.length), 20);
+      await click(page, 'Próxima'); await page.waitForSelector('#row-21');
+      assert.equal(await page.$$eval('tbody tr[tabindex="0"]', rows => rows.length), 3);
+      assert.equal(await page.$('#row-1'), null);
+      await enterRows(21); await page.keyboard.press('Space'); await page.waitForSelector('#row-21[aria-selected="true"]');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.body.textContent.includes('Registro em edição: 21'));
+      await click(page, 'Fechar edição sintética'); await output(page, 'Última edição fechada', '21');
+      await page.waitForSelector('#row-21');
+      await page.click('thead button:not(:disabled)'); await page.click('thead button:not(:disabled)');
+      await page.waitForFunction(() => document.querySelector('tbody tr')?.id === 'row-23');
+      await enterRows(23); await page.keyboard.press('Space'); await page.waitForSelector('#row-23[aria-selected="true"]');
+      await (await page.waitForSelector('input[aria-label="Buscar"]')).type('Item 007');
+      await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 1 && !!document.querySelector('#row-7'));
+      await enterRows(7); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.body.textContent.includes('Registro em edição: 7'));
+      await output(page, 'Ações da célula', '0');
     });
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }

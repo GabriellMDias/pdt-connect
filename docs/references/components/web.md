@@ -327,9 +327,9 @@ Composição de CRUD com lista, formulário, ações e exportação.
 
 Use nos cadastros com fetchAll/createItem/updateItem/deleteItem estáveis; o componente também filtra localmente os registros por JSON. Passe o ID no onSubmit de edição e mantenha autorização na API. Consulte docs/components/grid-form.md.
 
-Acessibilidade: Toolbar usa botões com nome acessível e busca tem aria-label. A confirmação MUI tem título/descrição, foco inicial em Cancelar e ciclo de Tab. Durante exclusão/recarga, informa busy/status e bloqueia ações, Escape e backdrop. Linhas ainda dependem de clique/duplo clique; avaliar foco após recarga ou perda do gate e leitor de tela no consumidor.
+Acessibilidade: Tabela nomeada, instrução de teclado associada e linhas com foco visível e aria-selected. Enter/Espaço pertencem à linha somente quando ela recebe o evento diretamente, sem modificadores/IME/repetição; controles internos mantêm seus eventos. A confirmação MUI tem título/descrição, foco inicial em Cancelar e ciclo de Tab. Durante exclusão/recarga, informa busy/status e bloqueia ações, Escape e backdrop. Avaliar foco de formulário/recarga/perda do gate e leitor de tela no consumidor.
 
-Estados a verificar: Carga inicial, falha com Tentar novamente, busca e lista vazia. Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm. Seleção, edição por duplo clique e gates por linha. Exclusão fixa o alvo, revalida o gate e bloqueia repetição/fechamento até callback e recarga concluírem; falha permite retry explícito.
+Estados a verificar: Carga inicial, falha com Tentar novamente, busca e lista vazia. Criação/edição com envio pendente e erro preservando o formulário; submitting e maySubmit são aplicados pelo renderForm. Clique ou Espaço selecionam a linha; duplo clique ou Enter abrem edição quando permitida. Tab percorre linhas e controles da página renderizada; foco não muda sozinho a seleção. Exclusão fixa o alvo, revalida o gate e bloqueia repetição/fechamento até callback e recarga concluírem; falha permite retry explícito.
 
 ### Tipos e assinatura da fonte
 

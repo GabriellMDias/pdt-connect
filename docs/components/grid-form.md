@@ -19,7 +19,7 @@ A carga inicial e as mudanças de busca acionam `fetchAll` após debounce de 250
 
 Callbacks declarados novamente a cada render podem reiniciar o efeito de carga. Use funções estáveis e mantenha os dados/caches da feature fora da composição visual. O exemplo usa referências estáveis e dados sintéticos; não define um armazenamento para o produto.
 
-Clique seleciona uma linha e duplo clique abre a edição quando permitida. A navegação Anterior/Próximo segue a lista filtrada e ordenada. A exportação recebe essa lista inteira, incluindo páginas não exibidas. `exportFileName` e `exportTitle` controlam os nomes; confira os formatadores da feature antes de exportar dados reais.
+Clique ou Espaço selecionam uma linha; duplo clique ou Enter abrem a edição quando permitida. Tab percorre as linhas da página renderizada e os controles que elas contêm; receber foco sozinho não muda a seleção. A navegação Anterior/Próximo segue a lista filtrada e ordenada. A exportação recebe essa lista inteira, incluindo páginas não exibidas. `exportFileName` e `exportTitle` controlam os nomes; confira os formatadores da feature antes de exportar dados reais.
 
 ## Formulário e permissões
 
@@ -52,12 +52,18 @@ O `ConfirmDialog` usa o Dialog MUI já adotado na Web, mantendo as superfícies 
 
 O componente também é usado pela [confirmação de estorno do Consumo](../../apps/web/src/pages/estoque/consumo/ConsumoPage.tsx). Ele mantém o contrato `open`, título, mensagem, textos das ações e callbacks; não aplica regras de exclusão ou estorno. `WorkspaceDialog` continua sendo a composição de área de trabalho, com cabeçalho e contrato próprios. `IconButton` encaminha `autoFocus` nativo; na confirmação, esse recurso pertence à ação de cancelamento.
 
-A toolbar usa botões com nome acessível e a busca tem `aria-label="Buscar"`. O formulário da feature deve fornecer os nomes dos campos. As linhas atuais usam clique/duplo clique, sem seleção por teclado equivalente. Seleção por teclado e foco após recarga/perda do gate mantêm evolução própria no plano.
+A toolbar usa botões com nome acessível e a busca tem `aria-label="Buscar"`. A tabela recebe o título como nome acessível, com fallback “Registros”, e uma instrução associada às linhas. As linhas mantêm a semântica HTML de tabela, com `aria-selected` e foco visível. A especificação [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#row) admite o estado de seleção no papel de linha.
+
+Com a própria linha em foco, Espaço seleciona e Enter seleciona/abre a edição pelo gate vigente; uma linha protegida continua selecionável. Os atalhos não executam gravação ou exclusão. Eventos vindos de botões, inputs ou outros descendentes continuam com esses controles; modificadores, IME e repetição também não repetem a ação da linha. A ativação nativa de um botão ainda produz seu clique regular, preservando a propagação para a seleção da linha da composição existente. Durante carga/confirmação/exclusão pendente, o handler da linha recusa ativação. Busca, ordenação e paginação determinam as linhas montadas; não há salto automático entre páginas por teclas de seta.
+
+O formulário da feature deve fornecer nomes dos campos e definir seu foco inicial. Foco ao entrar no formulário e após recarga/perda do gate continua como evolução própria. A rodada não certifica leitor de tela nem a navegação de todas as composições de células do produto.
 
 ## Verificação
 
-`pnpm test:components` verifica tipos e seis cenários específicos do GridForm com React, MUI, CSS PDT e cliques reais: carga/falha/retry/vazio; criação e edição com envio pendente; exclusão cancelada, recusada e concluída; busca, ordenação e gates; foco/teclado da confirmação; tema e cancelamento por backdrop a 390 px. O host também serve o exemplo no portal isolado. [Exemplo original](../validation/2026-11-16-grid-form.md) · [Confirmação acessível](../validation/2026-11-17-confirm-dialog.md)
+`pnpm test:components` verifica tipos e oito cenários específicos do GridForm com React, MUI, CSS PDT e cliques/teclas reais: carga/falha/retry/vazio; criação e edição com envio pendente; exclusão cancelada, recusada e concluída; busca, ordenação e gates; foco/teclado da confirmação; tema e backdrop a 390 px; seleção por Tab/Espaço/Enter e gates de teclado. O host também serve o exemplo no portal isolado. [Exemplo original](../validation/2026-11-16-grid-form.md) · [Confirmação acessível](../validation/2026-11-17-confirm-dialog.md)
 
 Três cenários adicionais usam uma [fixture tipada de callbacks pendentes](../../apps/web/test/components/grid-form-delete.fixture.tsx), fora dos exemplos do portal. O runner conclui/rejeita a operação sintética e altera a prop do gate; as ações da interface usam cliques/teclado reais. Os testes conferem bloqueio até o fim da recarga, erro/retry e perda do gate depois de abrir o diálogo. A fixture e seu controlador de teste ficam fora do build do produto. [Evidência](../validation/2026-11-17-grid-form-delete.md)
 
 Os callbacks do exemplo são sintéticos. A prova cobre o foco da confirmação na composição do GridForm; não exercita a API, o estorno real do Consumo, o shell do produto, exportações, todos os tamanhos de página, ações extras ou concorrência de consultas, nem certifica leitor de tela ou contraste completo. Esses fluxos devem ser verificados nos consumidores e no [plano](../implementation-plan.md#próximos-incrementos-de-documentação).
+
+Dois cenários da [fixture de teclado](../../apps/web/test/components/grid-form-keyboard.fixture.tsx) acrescentam 23 registros, paginação, ordenação/busca e células com botão/input nativos. Conferem que os eventos dessas células continuam próprios e que a ativação usa a linha atualmente renderizada. A fixture tipada fica fora dos exemplos do portal e do artefato de produto. O portal verifica a seleção por teclado dentro do iframe do exemplo existente. [Evidência](../validation/2026-11-18-grid-form-keyboard.md)

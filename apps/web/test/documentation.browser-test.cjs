@@ -345,7 +345,11 @@ test('registered Web examples run in isolated previews from the component catalo
         .find(button => button.textContent === 'Concluir gravação sintética')?.disabled);
       await finishWrite.click();
       await frame.waitForFunction(() => document.querySelector('tbody #row-4')?.textContent.includes('Criado no portal'));
-      await frame.click('tbody #row-4');
+      await frame.focus('thead button:not(:disabled)');
+      for (let index = 0; index < 4; index++) await page.keyboard.press('Tab');
+      await frame.waitForFunction(() => document.activeElement === document.querySelector('tbody #row-4'));
+      await page.keyboard.press('Space');
+      await frame.waitForSelector('tbody #row-4[aria-selected="true"]');
       await frame.click('button[title="Excluir"]');
       await frame.waitForSelector('::-p-aria([name="Confirmar exclusão"][role="dialog"])');
       await frame.waitForFunction(() => document.activeElement?.getAttribute('title') === 'Cancelar');
