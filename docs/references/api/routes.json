@@ -3729,14 +3729,20 @@
           "method": "GET",
           "path": "/api/parameters",
           "handler": "list",
-          "summary": "",
-          "line": 17,
+          "summary": "Listar parâmetros e o valor efetivo opcional por loja",
+          "line": 21,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Get()",
+            "@ApiOperation({ summary: 'Listar parâmetros e o valor efetivo opcional por loja', description: 'Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE por tenantKey e depois GLOBAL; sem valor retorna null. Somente SMTP_PASSWORD e WEATHER_API_KEY são mascarados. JSON legado inválido pode causar 500.' })",
+            "@ApiQuery({ name: 'storeId', required: false, type: String, description: 'Convertido por Number sem DTO; zero, vazio e NaN seguem o fallback global. Não valida existência ou autorização da loja.' })",
+            "@ApiOkResponse({ type: ParameterListEntity, isArray: true })",
+            "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
+            "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: ParameterErrorEntity })",
             "@Permissions('parameters:consultar')"
           ],
           "parameters": [
@@ -3748,14 +3754,22 @@
           "method": "GET",
           "path": "/api/parameters/:code",
           "handler": "getOne",
-          "summary": "",
-          "line": 24,
+          "summary": "Consultar o valor efetivo de um parâmetro",
+          "line": 34,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Get(':code')",
+            "@ApiOperation({ summary: 'Consultar o valor efetivo de um parâmetro', description: 'Requer parameters:consultar ativa. Escolhe STORE por tenantKey e depois GLOBAL; definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.' })",
+            "@ApiParam({ name: 'code', type: String })",
+            "@ApiQuery({ name: 'storeId', required: false, type: String, description: 'Mesma conversão permissiva da listagem; o serviço não verifica escopo por loja do operador.' })",
+            "@ApiOkResponse({ type: ParameterEffectiveEntity })",
+            "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
+            "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
+            "@ApiNotFoundResponse({ type: ParameterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: ParameterErrorEntity })",
             "@Permissions('parameters:consultar')"
           ],
           "parameters": [
@@ -3768,14 +3782,22 @@
           "method": "PATCH",
           "path": "/api/parameters/:code",
           "handler": "patch",
-          "summary": "",
-          "line": 34,
+          "summary": "Gravar valor global ou override de um parâmetro existente",
+          "line": 52,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Patch(':code')",
+            "@ApiOperation({ summary: 'Gravar valor global ou override de um parâmetro existente', description: 'Requer parameters:editar ativa. GLOBAL recusa storeId e STORE o exige; BOTH aceita os dois. Upsert por definição/tenantKey, sem criar definições. Valor sempre chega como string; segredos reconhecidos retornam máscara. A máscara enviada preserva o registro existente, mas não cria um segredo novo.' })",
+            "@ApiParam({ name: 'code', type: String })",
+            "@ApiOkResponse({ type: ParameterEffectiveEntity })",
+            "@ApiBadRequestResponse({ type: ParameterErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
+            "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
+            "@ApiNotFoundResponse({ type: ParameterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: ParameterErrorEntity })",
             "@Permissions('parameters:editar')"
           ],
           "parameters": [
@@ -12548,6 +12570,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({ type: String, minLength: 1, description: 'Valor textual obrigatório; o serviço normaliza pelo tipo da definição. Para manter um segredo reconhecido já existente, envie a máscara de oito asteriscos.' })",
             "@IsString()",
             "@IsNotEmpty()"
           ]
@@ -12557,6 +12580,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: 'integer', nullable: true, description: 'Ausente ou null representa GLOBAL; inteiro representa STORE. O DTO não exige ID positivo nem converte strings numéricas.' })",
             "@IsOptional()",
             "@ValidateIf((o) => o.storeId !== undefined)",
             "@IsInt()"

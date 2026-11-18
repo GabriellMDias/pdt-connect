@@ -144,7 +144,7 @@
     "public.ParameterDefinition": {
       "owner": "API de Configuração",
       "description": "Contrato de um parâmetro: código, tipo, escopo e grupo.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "lifecycle": "Definições mantidas por migrations/seeds e serviços internos; as rotas de parameters só editam valores. Tipo e escopo orientam a conversão e a validação de gravação, sem impor CHECK físico aos valores históricos.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -152,7 +152,7 @@
           "classification": "INTERNAL"
         },
         "code": {
-          "description": "Código funcional usado nos contratos da aplicação.",
+          "description": "Código único e sensível a maiúsculas usado na consulta e edição do parâmetro.",
           "classification": "INTERNAL"
         },
         "description": {
@@ -160,17 +160,17 @@
           "classification": "INTERNAL"
         },
         "type": {
-          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "description": "STRING e DECIMAL mantêm texto; INT converte para número; BOOL é apresentado como string true/false; JSON é desserializado. A coluna value mantém o texto bruto.",
           "classification": "INTERNAL"
         },
         "scope": {
-          "description": "Escopo de configuração ou de sincronização no respectivo domínio.",
+          "description": "GLOBAL só aceita gravação sem loja; STORE exige storeId; BOTH aceita global e override. A leitura resolve tenantKey com fallback global independentemente deste discriminador.",
           "classification": "INTERNAL"
         },
         "groupId": {
-          "description": "Grupo de parâmetros ou de análise ao qual pertence o registro; consulte a relação física.",
+          "description": "Grupo de apresentação da definição; não participa da resolução do valor efetivo.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Definição sem grupo de apresentação; listAll retorna group e groupName nulos. A exclusão do grupo também desfaz o vínculo por SET NULL."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",
@@ -185,7 +185,7 @@
     "public.ParameterGroup": {
       "owner": "API de Configuração",
       "description": "Agrupamento de parâmetros da aplicação.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "lifecycle": "Agrupa definições para apresentação administrativa. A exclusão desfaz o vínculo opcional das definições; não remove seus valores configurados.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -209,8 +209,8 @@
     },
     "public.ParameterValue": {
       "owner": "API de Configuração",
-      "description": "Valor configurado de um parâmetro no escopo global/tenant/loja. Pode conter credenciais; não publicar valores.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "description": "Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.",
+      "lifecycle": "Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exclusão. Consumidores internos podem ler o valor bruto; as respostas administrativas mascaram somente os códigos reconhecidos pelo serviço.",
       "classification": "RESTRICTED",
       "columns": {
         "id": {
@@ -222,17 +222,16 @@
           "classification": "INTERNAL"
         },
         "storeId": {
-          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "description": "Vínculo físico opcional com Store. A resolução efetiva usa tenantKey, sem verificar a existência da loja consultada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço."
+          "nullMeaning": "Normalmente acompanha tenantKey GLOBAL. ON DELETE SET NULL também remove o vínculo de um override sem mudar tenantKey; NULL isolado não comprova que o valor passou a global."
         },
         "tenantKey": {
-          "description": "Chave do tenant quando o parâmetro usa esse escopo.",
-          "classification": "INTERNAL",
-          "nullMeaning": "Sem tenant específico para este valor de parâmetro."
+          "description": "Chave textual obrigatória GLOBAL ou STORE:<id>, usada para selecionar e fazer upsert do valor. Unicidade é por definitionId/tenantKey; não há CHECK de coerência com storeId.",
+          "classification": "INTERNAL"
         },
         "value": {
-          "description": "Valor JSON do parâmetro definido por definitionId; pode armazenar configuração de integração e segredos. Não publicar conteúdo.",
+          "description": "Texto bruto obrigatório normalizado conforme ParameterDefinition.type; apenas o tipo JSON contém texto JSON. Pode armazenar segredos, e o mascaramento da API não é criptografia da coluna. Não publicar conteúdo.",
           "classification": "RESTRICTED"
         }
       }

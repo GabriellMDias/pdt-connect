@@ -312,7 +312,7 @@
     "schema": "public",
     "name": "ParameterValue",
     "domain": "configuration",
-    "description": "Valor configurado de um parâmetro no escopo global/tenant/loja. Pode conter credenciais; não publicar valores.",
+    "description": "Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.",
     "owner": "API de Configuração",
     "classification": "RESTRICTED",
     "columnCount": 5,

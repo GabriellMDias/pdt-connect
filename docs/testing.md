@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Treze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Quatorze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 23 cenários de navegador: 17 dos oito exemplos Web, três de exclusão pendente e três de desativação do MultiSelect, sem API/banco |
@@ -162,6 +162,12 @@ Os testes conferem coerções numéricas, datas com/sem horário, nulls, campos 
 Os dez cenários HTTP verificam catálogo ativo, JWT/guards reais, leitura própria/administrativa, visão global/lojas, habilitação/repetição e revogação isolada por escopo. Incluem FKs, códigos inválidos/inativos/repetidos, nulls e campos ausentes no PATCH parcial. A fixture preserva as permissões criadas pelas migrations e usa dados sintéticos próprios para as asserções.
 
 Uma trigger recusa a segunda inserção do lote: o ensaio confere rollback integral no PostgreSQL e retry após remover a causa. A exportação OpenAPI ocorre com conexão/listen bloqueados, é determinística e rejeita o antigo schema de strings/array externo. O portal confere o link direto para o PATCH. A prova não cobre concorrência entre escritores, o conjunto de PATCHs paralelos do Salvar Web nem o cache Mobile em aparelho. [Contrato](api/permissions.md) · [Evidência](validation/2026-11-17-permissions.md)
+
+## Parâmetros da aplicação
+
+Os onze cenários HTTP usam autenticação, guards, serviço, Prisma e PostgreSQL reais. Conferem permissões independentes, fallback/query, tipos e JSON escalar/null, escrita por escopo, unicidade sequencial, máscara dos dois segredos reconhecidos e preservação após falha SQL. Exercitam também JSON legado inválido e a exclusão de loja que remove a FK sem mudar tenantKey. Não há chamadas a provedores nem valores de parâmetros reais.
+
+A exportação OpenAPI é determinística, com conexão/listen bloqueados. Seus schemas distinguem ausência de valor, JSON null, BOOL textual e o body textual obrigatório. O portal verifica a listagem e a explicação do mascaramento. A prova não cobre a jornada Web, precisão acima dos limites de Number ou concorrência de escritores. [Contrato](api/parameters.md) · [Evidência](validation/2026-11-18-parameters.md)
 
 ## Recuperação de backup
 

@@ -167,6 +167,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.equal(await permissionSchemas.evaluate(element => element.open), true);
   assert.match(await permissionSchemas.$eval('pre', element => element.textContent), /UserPermissionGrantEntity/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 3);
+  const parametersId = 'operacao-get/api/parameters';
+  await page.goto(base + '/docs/references/api/parameters.openapi.json#' + encodeURIComponent(parametersId));
+  await heading('Parâmetros da aplicação');
+  const parameters = await page.waitForSelector('[id="' + parametersId + '"][open]');
+  assert.match(await parameters.evaluate(element => element.textContent), /SMTP_PASSWORD e WEATHER_API_KEY/);
+  assert.match(await parameters.evaluate(element => element.textContent), /ParameterListEntity/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 3);
   const uploadId = 'operacao-post/api/display-updates/android/releases';
   await page.goto(base + '/docs/references/api/display-release.openapi.json#' + encodeURIComponent(uploadId));
   await heading('Releases do PDT Display');
@@ -367,8 +374,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 13);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 92);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 14);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 95);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

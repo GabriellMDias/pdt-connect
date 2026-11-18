@@ -56,7 +56,11 @@ As dez operações declaradas têm testes de acesso, roteamento, consulta/ediç�
 
 As três operações cobrem catálogo ativo, leitura própria/administrativa e atualização das concessões globais ou por loja. O ensaio verifica os guards, o formato agrupado, repetição, revogação e rollback do lote, incluindo os limites do DTO parcial. [Guia](permissions.md) · [OpenAPI](../references/api/permissions.openapi.json)
 
-Use `pnpm test:contracts` para os treze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de parâmetros da aplicação
+
+As três operações cobrem listagem, valor efetivo e edição global/por loja. O ensaio verifica tipos reais, fallback, máscara dos segredos reconhecidos, falhas de persistência e limites da query permissiva. O dicionário distingue texto bruto de JSON e o vínculo físico da chave de escopo. [Guia](parameters.md) · [OpenAPI](../references/api/parameters.openapi.json)
+
+Use `pnpm test:contracts` para os quatorze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -87,6 +91,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Cadastro, opções por permissão, seletores Web e importação de lojas | [Lojas](stores.md) |
 | Despesas e pré-despesas: acesso, roteamento, persistência e rateios | [Despesas](expenses.md) |
 | Catálogo e concessões de usuários: leitura própria, global e lojas | [Permissões](permissions.md) |
+| Parâmetros: tipos efetivos, fallback, escopo e segredos reconhecidos | [Parâmetros](parameters.md) |
 | Credencial, vínculo e revogação da TV | [Pareamento do Display](display-pairing.md) |
 | Configuração e revisões da tela enviadas à TV | [Configuração do Display](display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | [Administração do Display](display-admin.md) |

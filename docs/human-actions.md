@@ -63,5 +63,6 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 - [ ] **Alcance administrativo das permissões por loja.** Pendente · mantenedor e responsável pela administração de usuários.
 - Os guards de `GET /api/permissions` e `PATCH /api/permissions/:userId`, e a leitura administrativa de outro usuário, aceitam uma concessão ativa de consulta/edição associada a qualquer loja. Definir se essa administração deve continuar global ou ter alcance por loja, considerando os operadores existentes e a Web. Preservar a leitura das próprias concessões usada pela Web e pelo Mobile. Encerrar com a decisão e testes da política escolhida; validação do DTO e recuperação dos lotes ficam no plano técnico. [Contrato observado](api/permissions.md)
+- A prova de 2026-11-18 verificou o mesmo limite no cadastro de parâmetros: `parameters:consultar` e `parameters:editar` não restringem a loja consultada ou alterada. Incluir esse domínio na decisão de alcance administrativo, preservando os consumidores internos e a edição global autorizada. [Contrato de parâmetros](api/parameters.md)
 
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

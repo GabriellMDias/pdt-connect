@@ -99,16 +99,16 @@ Contrato de um parâmetro: código, tipo, escopo e grupo.
 
 Responsável: **API de Configuração** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+Definições mantidas por migrations/seeds e serviços internos; as rotas de parameters só editam valores. Tipo e escopo orientam a conversão e a validação de gravação, sem impor CHECK físico aos valores históricos.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"ParameterDefinition_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| code | text | não | — | — | INTERNAL | Código funcional usado nos contratos da aplicação. | Não aceita NULL. |
+| code | text | não | — | — | INTERNAL | Código único e sensível a maiúsculas usado na consulta e edição do parâmetro. | Não aceita NULL. |
 | description | text | não | — | — | INTERNAL | Descrição funcional apresentada ao usuário ou retornada pela origem. | Não aceita NULL. |
-| type | "ParameterType" | não | 'STRING'::"ParameterType" | — | INTERNAL | Discriminador do tipo do recurso no respectivo domínio. | Não aceita NULL. |
-| scope | "ParameterScope" | não | 'BOTH'::"ParameterScope" | — | INTERNAL | Escopo de configuração ou de sincronização no respectivo domínio. | Não aceita NULL. |
-| groupId | integer | sim | — | — | INTERNAL | Grupo de parâmetros ou de análise ao qual pertence o registro; consulte a relação física. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| type | "ParameterType" | não | 'STRING'::"ParameterType" | — | INTERNAL | STRING e DECIMAL mantêm texto; INT converte para número; BOOL é apresentado como string true/false; JSON é desserializado. A coluna value mantém o texto bruto. | Não aceita NULL. |
+| scope | "ParameterScope" | não | 'BOTH'::"ParameterScope" | — | INTERNAL | GLOBAL só aceita gravação sem loja; STORE exige storeId; BOTH aceita global e override. A leitura resolve tenantKey com fallback global independentemente deste discriminador. | Não aceita NULL. |
+| groupId | integer | sim | — | — | INTERNAL | Grupo de apresentação da definição; não participa da resolução do valor efetivo. | Definição sem grupo de apresentação; listAll retorna group e groupName nulos. A exclusão do grupo também desfaz o vínculo por SET NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 
@@ -125,7 +125,7 @@ Agrupamento de parâmetros da aplicação.
 
 Responsável: **API de Configuração** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+Agrupa definições para apresentação administrativa. A exclusão desfaz o vínculo opcional das definições; não remove seus valores configurados.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -142,19 +142,19 @@ Mantido pelos serviços administrativos e notificações. Parâmetros e artefato
 
 ## public.ParameterValue
 
-Valor configurado de um parâmetro no escopo global/tenant/loja. Pode conter credenciais; não publicar valores.
+Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.
 
 Responsável: **API de Configuração** · Classificação: **RESTRICTED** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exclusão. Consumidores internos podem ler o valor bruto; as respostas administrativas mascaram somente os códigos reconhecidos pelo serviço.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"ParameterValue_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | definitionId | integer | não | — | — | INTERNAL | Definição do parâmetro cujo valor está configurado. | Não aceita NULL. |
-| storeId | integer | sim | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço. |
-| tenantKey | text | não | — | — | INTERNAL | Chave do tenant quando o parâmetro usa esse escopo. | Não aceita NULL. |
-| value | text | não | — | — | RESTRICTED | Valor JSON do parâmetro definido por definitionId; pode armazenar configuração de integração e segredos. Não publicar conteúdo. | Não aceita NULL. |
+| storeId | integer | sim | — | — | INTERNAL | Vínculo físico opcional com Store. A resolução efetiva usa tenantKey, sem verificar a existência da loja consultada. | Normalmente acompanha tenantKey GLOBAL. ON DELETE SET NULL também remove o vínculo de um override sem mudar tenantKey; NULL isolado não comprova que o valor passou a global. |
+| tenantKey | text | não | — | — | INTERNAL | Chave textual obrigatória GLOBAL ou STORE:<id>, usada para selecionar e fazer upsert do valor. Unicidade é por definitionId/tenantKey; não há CHECK de coerência com storeId. | Não aceita NULL. |
+| value | text | não | — | — | RESTRICTED | Texto bruto obrigatório normalizado conforme ParameterDefinition.type; apenas o tipo JSON contém texto JSON. Pode armazenar segredos, e o mascaramento da API não é criptografia da coluna. Não publicar conteúdo. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de ParameterValue
 
