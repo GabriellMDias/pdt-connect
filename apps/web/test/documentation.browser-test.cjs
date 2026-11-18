@@ -352,7 +352,16 @@ test('registered Web examples run in isolated previews from the component catalo
       await page.keyboard.press('Tab');
       const description = await frame.waitForSelector('input[aria-label="Descrição do cadastro sintético"]');
       await frame.waitForFunction(element => document.activeElement === element, {}, description);
-      await description.type('Criado no portal');
+      await (await frame.waitForSelector('button::-p-text(Cancelar cadastro)')).click();
+      await frame.waitForFunction(() => document.activeElement === document.querySelector('section[aria-label="Grade: Cadastro sintético"]'));
+      await page.keyboard.press('Tab');
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar');
+      await (await frame.waitForSelector('button[aria-label="Incluir"]')).click();
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-labelledby') && document.activeElement.textContent.includes('Novo registro'));
+      await page.keyboard.press('Tab');
+      const freshDescription = await frame.waitForSelector('input[aria-label="Descrição do cadastro sintético"]');
+      await frame.waitForFunction(element => document.activeElement === element, {}, freshDescription);
+      await freshDescription.type('Criado no portal');
       await (await frame.waitForSelector('button[type="submit"]')).click();
       const finishWrite = await frame.waitForSelector('button::-p-text(Concluir gravação sintética)');
       await frame.waitForFunction(() => !Array.from(document.querySelectorAll('button'))

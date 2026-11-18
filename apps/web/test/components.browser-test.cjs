@@ -517,6 +517,10 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.waitForFunction(element => document.activeElement === element, {}, input);
       assert.equal(await input.evaluate(element => element.value), 'Beta sintético');
       await output(page, 'Tentativas do cadastro', '0'); await output(page, 'Efeitos do cadastro', '0');
+      await click(page, 'Cancelar cadastro');
+      await page.waitForFunction(() => document.activeElement === document.querySelector('section[aria-label="Grade: Cadastro sintético"]'));
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(selector => document.activeElement === document.querySelector(selector + ' input[aria-label="Buscar"]'), {}, grid);
     });
 
     await t.test('GridForm keyboard selection respects protected rows and the current read-only gate', async () => {
@@ -611,6 +615,58 @@ test('GridForm form focus follows user opening and preserves consumer focus', { 
       await page.waitForSelector('::-p-aria([name="Novo registro"][role="region"])');
       await page.waitForFunction(() => document.activeElement?.textContent === 'Montar formulário inicial');
       await output(page, 'Focos na região', '0'); await output(page, 'Mutações da fixture', '0');
+    });
+    const gridRegion = 'section[aria-label="Grade: Foco sintético"]';
+    const formInput = 'input[aria-label="Descrição de foco"]';
+    const outsideInput = 'input[aria-label="Controle externo"]';
+    await t.test('cancel returns focus to the named grid while an explicit consumer destination takes priority', async () => {
+      await click(page, 'Incluir'); await page.waitForSelector(formInput);
+      await click(page, 'Cancelar foco sintético'); await focused(gridRegion);
+      await page.keyboard.press('Tab'); await focused('input[aria-label="Buscar"]');
+      await page.focus('#row-1'); await page.keyboard.press('Enter');
+      await page.waitForSelector(formInput); await click(page, 'Cancelar foco sintético'); await focused(gridRegion);
+      await (await page.waitForSelector('::-p-aria([name="Foco externo ao cancelar"][role="checkbox"])')).click();
+      await click(page, 'Incluir'); await page.waitForSelector(formInput);
+      await click(page, 'Cancelar foco sintético'); await focused(outsideInput);
+      await (await page.waitForSelector('::-p-aria([name="Foco externo ao cancelar"][role="checkbox"])')).click();
+      await click(page, 'Montar formulário inicial');
+      await page.waitForSelector(formInput); await click(page, 'Cancelar foco sintético'); await focused(gridRegion);
+      await output(page, 'Mutações da fixture', '0'); await output(page, 'Tentativas da fixture', '0');
+    });
+    await t.test('create and edit return focus only after write and reload, while a rejected write preserves the form', async () => {
+      await click(page, 'Incluir'); await page.waitForSelector(formInput);
+      await page.type(formInput, 'Texto preservado');
+      await click(page, 'Salvar foco sintético'); await output(page, 'Fase da fixture', 'gravando');
+      assert.ok(await page.$(formInput + ':disabled')); assert.equal(await page.$(gridRegion), null);
+      await page.evaluate(() => window.gridFocusFixture.completeWrite());
+      await output(page, 'Fase da fixture', 'recarregando');
+      assert.ok(await page.$(formInput)); assert.equal(await page.$(gridRegion), null);
+      await page.evaluate(() => window.gridFocusFixture.completeReload()); await focused(gridRegion);
+      await output(page, 'Mutações da fixture', '1');
+      await page.focus('#row-1'); await page.keyboard.press('Enter'); await page.waitForSelector(formInput);
+      await click(page, 'Salvar foco sintético'); await output(page, 'Fase da fixture', 'gravando');
+      await page.evaluate(() => window.gridFocusFixture.failWrite());
+      await page.waitForSelector(formInput + ':enabled');
+      await page.waitForFunction(() => document.body.textContent.includes('Gravação de foco recusada'));
+      assert.equal(await page.$eval(formInput, input => input.value), 'Registro sintético');
+      assert.equal(await page.$(gridRegion), null); await output(page, 'Mutações da fixture', '1');
+      await click(page, 'Salvar foco sintético'); await output(page, 'Fase da fixture', 'gravando');
+      await page.evaluate(() => window.gridFocusFixture.completeWrite()); await output(page, 'Fase da fixture', 'recarregando');
+      await page.evaluate(() => window.gridFocusFixture.completeReload()); await focused(gridRegion);
+      await output(page, 'Mutações da fixture', '2'); await output(page, 'Tentativas da fixture', '3');
+    });
+    await t.test('focus moved outside during write or reload remains with that control after returning to the grid', async () => {
+      for (const phase of ['gravando', 'recarregando']) {
+        await click(page, 'Incluir'); await page.waitForSelector(formInput);
+        await click(page, 'Salvar foco sintético'); await output(page, 'Fase da fixture', 'gravando');
+        if (phase === 'gravando') await page.click(outsideInput);
+        await page.evaluate(() => window.gridFocusFixture.completeWrite()); await output(page, 'Fase da fixture', 'recarregando');
+        if (phase === 'recarregando') await page.click(outsideInput);
+        await page.evaluate(() => window.gridFocusFixture.completeReload());
+        await page.waitForSelector('#row-1'); await focused(outsideInput);
+        await page.keyboard.type('Continua aqui'); await focused(outsideInput);
+      }
+      await output(page, 'Mutações da fixture', '2'); await output(page, 'Tentativas da fixture', '2');
     });
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }

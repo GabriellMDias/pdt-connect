@@ -113,14 +113,17 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   const rowKeyboardHelpId = useId();
   const formTitleId = useId();
   const formRegionRef = useRef<HTMLElement | null>(null);
+  const gridRegionRef = useRef<HTMLElement | null>(null);
   const pendingFormFocus = useRef<Element | null>(null);
+  const pendingGridFocus = useRef<Element | null>(null);
   const [sortState, setSortState] = useState<SortState | null>(defaultSort);
 
   useEffect(() => {
-    const origin = pendingFormFocus.current;
+    const origin = mode === "form" ? pendingFormFocus.current : pendingGridFocus.current;
     pendingFormFocus.current = null;
-    if (mode !== "form" || !origin) return;
-    const region = formRegionRef.current;
+    pendingGridFocus.current = null;
+    if (!origin) return;
+    const region = mode === "form" ? formRegionRef.current : gridRegionRef.current;
     const active = document.activeElement;
     if (!region || region.contains(active)) return;
     if (active === origin || active === document.body || !active?.isConnected) region.focus();
@@ -240,8 +243,10 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   function toggleMode() {
     const mayToggle = _canCreate || (selected ? _canEdit(selected) : false);
     if (!mayToggle) return;
-    if (mode === "grid") pendingFormFocus.current = document.activeElement;
-    setMode((m) => (m === "grid" ? "form" : "grid"));
+    if (mode === "grid") {
+      pendingFormFocus.current = document.activeElement;
+      setMode("form");
+    } else returnToGrid();
   }
 
   function openCreate() {
@@ -268,9 +273,15 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
     setSelected(row);
     if (event.key === "Enter") openEdit(row);
   }
+  function returnToGrid() {
+    const active = document.activeElement;
+    pendingGridFocus.current = formRegionRef.current?.contains(active) ||
+      active === document.body || !active?.isConnected ? active ?? document.body : null;
+    setMode("grid");
+  }
   function cancelForm() {
     setSelected(undefined);
-    setMode("grid");
+    returnToGrid();
   }
 
   async function submitForm(payload: any, id?: Id) {
@@ -285,7 +296,7 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
         await createItem(payload as TCreate);
       }
       await load();
-      setMode("grid");
+      returnToGrid();
     } catch (e: any) {
       setError(String(e?.message ?? e));
     } finally {
@@ -472,7 +483,8 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       )}
 
       {mode === "grid" && (
-        <section className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden">
+        <section ref={gridRegionRef} tabIndex={-1} aria-label={`Grade: ${title || "Registros"}`}
+          className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green">
           {!hasInitialLoad && loading ? (
             <div className="relative min-h-[420px] flex-1 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
               <ContentLoader open label={`Carregando ${screenTitle.toLowerCase()}...`} />
