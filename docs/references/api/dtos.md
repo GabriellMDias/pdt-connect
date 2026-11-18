@@ -5925,10 +5925,10 @@ title: string;
 @ApiProperty()
 @IsString()
 message: string;
-@ApiProperty({ required: false, type: Object })
+@ApiProperty({ ...notificationDataSchema, required: false })
 @IsOptional()
 data?: Record<string, any>;
-@ApiProperty({ type: [Number] })
+@ApiProperty({ type: 'array', items: { type: 'integer' }, description: 'IDs dos destinatários; array vazio é aceito e duplicados chegam à restrição única do banco.' })
 @IsArray()
 @IsInt({ each: true })
 userIds: number[];

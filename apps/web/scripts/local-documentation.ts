@@ -195,6 +195,7 @@ function readCatalog(repository: string) {
       'parameters.openapi.json': 'Parâmetros da aplicação',
       'launcher-menu.openapi.json': 'Seções compartilhadas de menu',
       'account.openapi.json': 'Conta do próprio usuário',
+      'notifications.openapi.json': 'Notificações e eventos SSE',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

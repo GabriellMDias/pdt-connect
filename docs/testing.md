@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Dezesseis OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Dezessete OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 44 cenários de navegador: 23 dos oito exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -72,6 +72,10 @@ O [contrato das seções de menu](api/launcher-menu.md) acrescenta sete cenário
 ## Própria conta
 
 O [contrato de conta](api/account.md) acrescenta seis cenários HTTP com login, serializer, serviço, bcrypt e PostgreSQL 16 reais. Verifica perfil sem hash, identidade resolvida pelo guard, erros sem efeitos, troca de senha/versão, continuidade do JWT comum, repetição/espaços e rejeição SQL com retry. A fixture usa somente credenciais sintéticas; o ensaio não certifica sessões Mobile/integrações ou o modal Web completo. [Evidência](validation/2026-11-18-account.md)
+
+## Notificações e SSE
+
+Sete cenários do [contrato de notificações](api/notifications.md) usam login, serviço, Prisma/PostgreSQL reais e conexões SSE de loopback, com e-mail desativado no parâmetro da fixture. Verificam isolamento, paginação, JSON livre, rollback aninhado, leitura/exclusão e frames de eventos. O parser de teste observa a conexão real; um evento posterior funciona como barreira de ordenação para provar ausência de eventos de outro usuário e ausência de replay, sem espera arbitrária. Uma conexão aberta continua após desativação; uma nova é recusada. O ensaio não testa SMTP real ou espera o ping de 25 segundos. [Evidência](validation/2026-11-18-notifications.md)
 
 ## Exemplos de componentes Web
 

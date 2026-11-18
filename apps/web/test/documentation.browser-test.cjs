@@ -189,6 +189,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.match(await account.evaluate(element => element.textContent), /não invalida o JWT comum/);
   assert.match(await account.evaluate(element => element.textContent), /AccountPasswordEntity/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 2);
+  const notificationsId = 'operacao-get/api/notifications/stream';
+  await page.goto(base + '/docs/references/api/notifications.openapi.json#' + encodeURIComponent(notificationsId));
+  await heading('Notificações e eventos SSE');
+  const notifications = await page.waitForSelector('[id="' + notificationsId + '"][open]');
+  assert.match(await notifications.evaluate(element => element.textContent), /text\/event-stream/);
+  assert.match(await notifications.evaluate(element => element.textContent), /sem replay ou revalidação periódica/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 6);
   await page.goto(base + '/docs/references/api/display-release.openapi.json#' + encodeURIComponent(uploadId));
   await heading('Releases do PDT Display');
   const upload = await page.waitForSelector('[id="' + uploadId + '"][open]');
@@ -415,8 +422,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 16);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 101);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 17);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 107);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

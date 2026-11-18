@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **161 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **365 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **167 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -37,6 +37,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI das seções compartilhadas de menu](launcher-menu.openapi.json) — quatro operações com acesso global, hierarquia e bloqueio de exclusão por filhos e lançadores verificados em PostgreSQL descartável.
 
 [Contrato OpenAPI da própria conta](account.openapi.json) — duas operações com escopo da identidade, perfil sem hash e troca de senha com versão da credencial verificados em PostgreSQL descartável.
+
+[Contrato OpenAPI de notificações e SSE](notifications.openapi.json) — seis operações com identidade, paginação, leitura/exclusão de vínculos, criação atômica e eventos SSE verificadas em infraestrutura descartável.
 
 | Controller | Rotas |
 | --- | ---: |
@@ -95,7 +97,7 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 | [DisplayUpdatesPublicController](DisplayUpdatesPublicController.md) | 3 |
 | [MobileUpdatesAdminController](MobileUpdatesAdminController.md) | 4 |
 | [MobileUpdatesPublicController](MobileUpdatesPublicController.md) | 2 |
-| [NotificationsController](NotificationsController.md) | 5 |
+| [NotificationsController](NotificationsController.md) | 6 |
 | [ReportBuilderController](ReportBuilderController.md) | 15 |
 | [ReportLauncherAdminController](ReportLauncherAdminController.md) | 4 |
 | [ReportLaunchersController](ReportLaunchersController.md) | 1 |

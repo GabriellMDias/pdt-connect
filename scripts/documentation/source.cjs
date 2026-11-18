@@ -43,7 +43,7 @@ function collectApi() {
       const prefix = controller.arguments[0] ? literal(controller.arguments[0]) : '';
       const routes = [];
       for (const member of node.members.filter(ts.isMethodDeclaration)) {
-        const method = ['Get', 'Post', 'Put', 'Patch', 'Delete', 'Options', 'Head', 'All'].find((name) => decorator(member, name));
+        const method = ['Get', 'Post', 'Put', 'Patch', 'Delete', 'Options', 'Head', 'All', 'Sse'].find((name) => decorator(member, name));
         if (!method) continue;
         const route = decorator(member, method);
         const suffixes = route.arguments[0] ? literal(route.arguments[0]) : '';
@@ -56,7 +56,7 @@ function collectApi() {
         }
         for (const base of Array.isArray(prefix) ? prefix : [prefix]) {
           for (const suffix of Array.isArray(suffixes) ? suffixes : [suffixes]) routes.push({
-            method: method.toUpperCase(), path: '/'+[globalPrefix, base, suffix].filter(Boolean).join('/'),
+            method: method === 'Sse' ? 'GET' : method.toUpperCase(), path: '/'+[globalPrefix, base, suffix].filter(Boolean).join('/'),
             handler: member.name.getText(source), summary,
             line: source.getLineAndCharacterOfPosition(member.getStart(source)).line + 1,
             policy: [...decorators(node), ...decorators(member)].map((d) => d.getText(source)),

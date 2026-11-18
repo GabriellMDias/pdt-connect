@@ -68,7 +68,11 @@ Quatro operações cobrem consulta global, manutenção por qualquer uma das per
 
 Duas operações cobrem perfil da identidade autenticada e troca de senha. O ensaio verifica exclusão do hash na serialização, validação, escopo, versão da credencial, continuidade do JWT comum e recuperação de falha SQL. [Guia](account.md) · [OpenAPI](../references/api/account.openapi.json)
 
-Use `pnpm test:contracts` para os dezesseis contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável de notificações
+
+Seis operações cobrem criação, caixa paginada, leitura, exclusão de vínculo e stream SSE. O ensaio verifica isolamento por identidade, rollback de criação aninhada, JSON livre, eventos reais e limites de reconexão/revalidação. E-mail fica desativado na fixture. [Guia](notifications.md) · [OpenAPI](../references/api/notifications.openapi.json)
+
+Use `pnpm test:contracts` para os dezessete contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -86,6 +90,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | --- | --- |
 | Identidade e integrações internas | [Identidade](../integrations/identity.md) |
 | Perfil e troca de senha da própria identidade | [Conta do usuário](account.md) |
+| Caixa de notificações, leitura, exclusão e eventos por usuário | [Notificações e SSE](notifications.md) |
 | Login offline, dispositivo e sync Mobile | [Autenticação](../applications/mobile/device-authentication.md), [transmissão](../applications/mobile/background-transmission.md), [arquitetura Mobile](../applications/mobile/architecture.md) |
 | Administração de dispositivos Mobile pela Web | [Contrato, escopo, revisão e auditoria](mobile-device-administration.md) |
 | Registro, provisionamento e rotação Mobile | [Credenciais de dispositivo](mobile-device-credentials.md) |

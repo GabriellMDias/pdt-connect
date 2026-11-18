@@ -84,9 +84,9 @@
       }
     },
     "public.Notification": {
-      "owner": "API de Configuração",
-      "description": "Notificação de negócio com título, mensagem e dados de navegação.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "owner": "API e Web de Notificações",
+      "description": "Conteúdo compartilhado da notificação; a caixa de entrada é determinada pelos vínculos de destinatário.",
+      "lifecycle": "Criada junto aos destinatários por gravação aninhada. Excluir da caixa remove somente o vínculo do usuário, inclusive o último; o conteúdo permanece e não há expurgo automático nesse fluxo.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -94,11 +94,11 @@
           "classification": "INTERNAL"
         },
         "type": {
-          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "description": "Discriminador textual usado pelos consumidores; o DTO de criação exige string, sem enum ou tamanho mínimo.",
           "classification": "INTERNAL"
         },
         "title": {
-          "description": "Título apresentado no recurso, mensagem ou componente.",
+          "description": "Título apresentado ao destinatário; a criação HTTP aceita inclusive string vazia e não aplica trim.",
           "classification": "INTERNAL"
         },
         "message": {
@@ -106,9 +106,9 @@
           "classification": "INTERNAL"
         },
         "data": {
-          "description": "Conteúdo estruturado do resultado ou contexto de navegação da notificação.",
+          "description": "Payload JSON de contexto/navegação. A criação HTTP atual aceita objetos, arrays e escalares; a coluna não obriga formato de objeto.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Payload de contexto não informado. Omissão ou null na criação são retornados como null; não equivale a objeto vazio."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",
@@ -117,9 +117,9 @@
       }
     },
     "public.NotificationRecipient": {
-      "owner": "API de Configuração",
+      "owner": "API e Web de Notificações",
       "description": "Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "lifecycle": "Par notificação/usuário único, criado junto ao conteúdo. Marcar leitura altera só este vínculo; excluir da caixa o remove sem apagar conteúdo ou vínculos de outros destinatários.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -131,13 +131,13 @@
           "classification": "INTERNAL"
         },
         "userId": {
-          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "description": "Destinatário e dono do estado de leitura; listagem, leitura e exclusão usam a identidade do JWT, sem aceitar outro usuário como alvo.",
           "classification": "INTERNAL"
         },
         "readAt": {
           "description": "Instante da confirmação de leitura pelo destinatário.",
           "classification": "INTERNAL",
-          "nullMeaning": "Destinatário ainda não confirmou a leitura."
+          "nullMeaning": "Notificação não lida para esse usuário. Marcar como não lida também restaura NULL."
         }
       }
     },

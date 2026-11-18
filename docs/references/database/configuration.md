@@ -49,19 +49,19 @@ Mantido pelos serviços administrativos e notificações. Parâmetros e artefato
 
 ## public.Notification
 
-Notificação de negócio com título, mensagem e dados de navegação.
+Conteúdo compartilhado da notificação; a caixa de entrada é determinada pelos vínculos de destinatário.
 
-Responsável: **API de Configuração** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
+Responsável: **API e Web de Notificações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+Criada junto aos destinatários por gravação aninhada. Excluir da caixa remove somente o vínculo do usuário, inclusive o último; o conteúdo permanece e não há expurgo automático nesse fluxo.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"Notification_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| type | text | não | — | — | INTERNAL | Discriminador do tipo do recurso no respectivo domínio. | Não aceita NULL. |
-| title | text | não | — | — | INTERNAL | Título apresentado no recurso, mensagem ou componente. | Não aceita NULL. |
+| type | text | não | — | — | INTERNAL | Discriminador textual usado pelos consumidores; o DTO de criação exige string, sem enum ou tamanho mínimo. | Não aceita NULL. |
+| title | text | não | — | — | INTERNAL | Título apresentado ao destinatário; a criação HTTP aceita inclusive string vazia e não aplica trim. | Não aceita NULL. |
 | message | text | não | — | — | INTERNAL | Mensagem apresentada ao destinatário da notificação. | Não aceita NULL. |
-| data | jsonb | sim | — | — | INTERNAL | Conteúdo estruturado do resultado ou contexto de navegação da notificação. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| data | jsonb | sim | — | — | INTERNAL | Payload JSON de contexto/navegação. A criação HTTP atual aceita objetos, arrays e escalares; a coluna não obriga formato de objeto. | Payload de contexto não informado. Omissão ou null na criação são retornados como null; não equivale a objeto vazio. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de Notification
@@ -73,16 +73,16 @@ Mantido pelos serviços administrativos e notificações. Parâmetros e artefato
 
 Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.
 
-Responsável: **API de Configuração** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
+Responsável: **API e Web de Notificações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+Par notificação/usuário único, criado junto ao conteúdo. Marcar leitura altera só este vínculo; excluir da caixa o remove sem apagar conteúdo ou vínculos de outros destinatários.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"NotificationRecipient_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | notificationId | integer | não | — | — | INTERNAL | Notificação entregue ao destinatário. | Não aceita NULL. |
-| userId | integer | não | — | — | INTERNAL | Usuário associado ao registro ou à operação; consulte a relação física quando existir. | Não aceita NULL. |
-| readAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante da confirmação de leitura pelo destinatário. | Destinatário ainda não confirmou a leitura. |
+| userId | integer | não | — | — | INTERNAL | Destinatário e dono do estado de leitura; listagem, leitura e exclusão usam a identidade do JWT, sem aceitar outro usuário como alvo. | Não aceita NULL. |
+| readAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante da confirmação de leitura pelo destinatário. | Notificação não lida para esse usuário. Marcar como não lida também restaura NULL. |
 
 ### Chaves, restrições e índices de NotificationRecipient
 

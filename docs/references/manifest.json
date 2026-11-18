@@ -171,7 +171,7 @@
     },
     {
       "file": "docs/references/api/NotificationsController.md",
-      "sha256": "c6bd983f32024ee574c52c877d1aca91d8b53d94461cc589d2b55da060b1ba87"
+      "sha256": "233c4bc7ba1c08db99549a9b1057df038c14e37eb606f25d5ece7eff76488908"
     },
     {
       "file": "docs/references/api/OkrCompradoresController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "5f151ec72d187ffbdd1d8072cd7164072357d90628c62ca57954e8df8405885c"
+      "sha256": "75273bfefc6b2a2c8f0407cec7f59cdd134b7c59e62138417ec2683121b3fe45"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -291,7 +291,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "331fee9c38b1e460776f30d2942b5ad45db49599fe26fbd8a59e45a07210488a"
+      "sha256": "09063275fd88e1a7b51db03cf87a386c52d9be8a42419a5f66c3c4c7ad9389b5"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
@@ -310,6 +310,10 @@
       "sha256": "e3d40a6762409aeb7ceeff593ccf8f43e37cf71e8d4da70e926b6d7022d31488"
     },
     {
+      "file": "docs/references/api/notifications.openapi.json",
+      "sha256": "f78b2b8088e3aa00e9010ec4736be6b45d192fd18669ca28fdf61a02e28586df"
+    },
+    {
       "file": "docs/references/api/parameters.openapi.json",
       "sha256": "2be2a1b1a68a54647a428f49548b8c5ce64b26f2f8c13e6f7016a9aaf174b449"
     },
@@ -319,7 +323,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "1d19e6f929387930d67082f8c4eb9124d8691b760547205a927099c760dbbdda"
+      "sha256": "db42e3336a15b870a2e8fbabd6569df4b457d3ed8486d85dc76360c0fff9bb63"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -363,7 +367,7 @@
     },
     {
       "file": "docs/references/database/configuration.md",
-      "sha256": "1bd6ebba924b7dae0bd74adb50a7a189d3fbc579fefaa49c4ff0475e10b6c790"
+      "sha256": "d4ec4fbcca0a4c782dbad62338d6ac2eddf89d0cdf978aacb02f61ae863b0587"
     },
     {
       "file": "docs/references/database/dashboards.md",
@@ -415,7 +419,7 @@
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "c546cfb9130d28641b0bb254803a2f293dc50a110291f985704c0211052902ff"
+      "sha256": "920167c2a56040f57f693ba05c7a8fa5a3849e28a545dca00359d93e6135e2ff"
     }
   ]
 }

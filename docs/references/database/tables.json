@@ -256,8 +256,8 @@
     "schema": "public",
     "name": "Notification",
     "domain": "configuration",
-    "description": "Notificação de negócio com título, mensagem e dados de navegação.",
-    "owner": "API de Configuração",
+    "description": "Conteúdo compartilhado da notificação; a caixa de entrada é determinada pelos vínculos de destinatário.",
+    "owner": "API e Web de Notificações",
     "classification": "INTERNAL",
     "columnCount": 6,
     "reference": {
@@ -271,7 +271,7 @@
     "name": "NotificationRecipient",
     "domain": "configuration",
     "description": "Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.",
-    "owner": "API de Configuração",
+    "owner": "API e Web de Notificações",
     "classification": "INTERNAL",
     "columnCount": 4,
     "reference": {
