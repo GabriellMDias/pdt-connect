@@ -2681,7 +2681,7 @@ storeId?: number;
 
 ```ts
 class CreateUserPermissionDto  {
-@ApiProperty()
+@ApiProperty({ type: [String], description: 'Códigos ativos, sem repetição. O array vazio não altera concessões.' })
 @IsArray()
 @IsNotEmpty()
 permissionsCode: string[];
@@ -2689,7 +2689,7 @@ permissionsCode: string[];
 @IsBoolean()
 @IsNotEmpty()
 enable: boolean;
-@ApiPropertyOptional({ description: 'Omitido => global; número => por loja' })
+@ApiPropertyOptional({ type: 'integer', minimum: 1, nullable: true, description: 'Omitido ou null => global; inteiro positivo => por loja. Não valida useStorePermission.' })
 @IsOptional()
 @Type(() => Number)
 @IsInt()

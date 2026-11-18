@@ -1,14 +1,26 @@
 import { ApiProperty } from "@nestjs/swagger";
 
-interface UserPermissions {
-    userId: number,
-    permissions: string[]
+export class UserPermissionGrantEntity {
+    @ApiProperty()
+    code: string;
+
+    @ApiProperty()
+    global: boolean;
+
+    @ApiProperty({ type: 'array', items: { type: 'integer' } })
+    stores: number[];
+
+    @ApiProperty()
+    useStorePermission: boolean;
+
+    @ApiProperty()
+    groupPath: string;
 }
 
-export class UserPermissionEntity implements UserPermissions {
-    @ApiProperty()
+export class UserPermissionEntity {
+    @ApiProperty({ type: 'integer' })
     userId: number;
 
-    @ApiProperty()
-    permissions: string[];
+    @ApiProperty({ type: [UserPermissionGrantEntity] })
+    permissions: UserPermissionGrantEntity[];
 }

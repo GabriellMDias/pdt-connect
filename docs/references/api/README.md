@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **149 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **152 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -29,6 +29,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI de lojas](stores.openapi.json) — sete operações de cadastro, opções por permissão e importação VRMaster verificadas em PostgreSQL descartável.
 
 [Contrato OpenAPI de despesas e pré-despesas](expenses.openapi.json) — dez operações declaradas com acesso, roteamento, CRUD persistido e falhas de rateio verificados em PostgreSQL descartável.
+
+[Contrato OpenAPI de permissões de usuário](permissions.openapi.json) — três operações com catálogo ativo, leitura própria/administrativa, concessões globais/por loja e rollback do lote verificados em PostgreSQL descartável.
 
 | Controller | Rotas |
 | --- | ---: |

@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Doze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Treze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 23 cenários de navegador: 17 dos oito exemplos Web, três de exclusão pendente e três de desativação do MultiSelect, sem API/banco |
@@ -156,6 +156,12 @@ A importação é interrompida por trigger após uma nova loja confirmada e repe
 Os dez cenários HTTP usam autenticação, controller, serviço, Prisma e PostgreSQL 16 reais. Verificam o acesso global sem concessões nomeadas, a interceptação da listagem de pré-despesas pela rota de ID e a criação recusada pelo campo `apportionments`. Pais e rateios são comparados antes/depois das falhas. Para exercitar leitura, edição e exclusão, os registros são criados diretamente na fixture; isso não é prova de criação pelo HTTP.
 
 Os testes conferem coerções numéricas, datas com/sem horário, nulls, campos descartados, tipos inativos e exclusão recusada por rateio existente. Os schemas distinguem a consulta de despesa com loja expandida das outras respostas escalares. O portal verifica o link direto para a listagem bloqueada, junto da explicação do `400`. [Contrato](api/expenses.md) · [Evidência](validation/2026-11-17-expenses.md)
+
+## Permissões de usuário
+
+Os dez cenários HTTP verificam catálogo ativo, JWT/guards reais, leitura própria/administrativa, visão global/lojas, habilitação/repetição e revogação isolada por escopo. Incluem FKs, códigos inválidos/inativos/repetidos, nulls e campos ausentes no PATCH parcial. A fixture preserva as permissões criadas pelas migrations e usa dados sintéticos próprios para as asserções.
+
+Uma trigger recusa a segunda inserção do lote: o ensaio confere rollback integral no PostgreSQL e retry após remover a causa. A exportação OpenAPI ocorre com conexão/listen bloqueados, é determinística e rejeita o antigo schema de strings/array externo. O portal confere o link direto para o PATCH. A prova não cobre concorrência entre escritores, o conjunto de PATCHs paralelos do Salvar Web nem o cache Mobile em aparelho. [Contrato](api/permissions.md) · [Evidência](validation/2026-11-17-permissions.md)
 
 ## Recuperação de backup
 

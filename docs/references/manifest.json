@@ -183,11 +183,11 @@
     },
     {
       "file": "docs/references/api/PermissionsController.md",
-      "sha256": "13734461fe21cf88ba8415d8c066192ab9990ab33ad3d8412f0f669a118ce9c5"
+      "sha256": "a7a5c50dd3fd495b2a191d35eedcb87c83f517cd0d629681d808ccf591e2f865"
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "1c850a3543b3b86dd421f5aca6ef3d6deaf61f6165147ff62d8c01c9395b1854"
+      "sha256": "0ed5340a5ac3290d32eb2fa457bd0b45c199f3e77608aa1b77390e3fd2a5f9de"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -287,7 +287,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "827554605911d175e958b1b121daf96d949e1ebdee8f31846da8999c4f6b446a"
+      "sha256": "40f1783f328c54f1c1ee8587d8b4313cd0a7913bf88c23fe67709a3f7e752996"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
@@ -302,8 +302,12 @@
       "sha256": "e3d40a6762409aeb7ceeff593ccf8f43e37cf71e8d4da70e926b6d7022d31488"
     },
     {
+      "file": "docs/references/api/permissions.openapi.json",
+      "sha256": "e984587b665fc6556291e60fbe53c06abfdf6123019018e34c9080f126a7e314"
+    },
+    {
       "file": "docs/references/api/routes.json",
-      "sha256": "e9bed46c7cbf2f48913720b85e866746869e62f87492dc92c16d91622a4bd8f3"
+      "sha256": "9d7248fe6f7aa123cf6037efe3f3b63f6ff2936895f516dd35c4cf09bd443f20"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",

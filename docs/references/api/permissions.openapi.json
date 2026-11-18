@@ -1,0 +1,381 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/permissions": {
+      "get": {
+        "description": "Requer permissions:consultar ou permissions:editar. Ordena por código e resolve o grupo pelo prefixo quando ausente. A concessão administrativa não é limitada por loja neste guard.",
+        "operationId": "PermissionsController_findAllPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar o catálogo ativo de permissões",
+        "tags": [
+          "permissions"
+        ]
+      }
+    },
+    "/api/permissions/{userId}": {
+      "get": {
+        "description": "O próprio usuário e o usuário zero podem consultar; para outro usuário, requer permissions:consultar ou permissions:editar ativa. Agrupa global e lojas por código ativo. Usuário sem concessões ou inexistente retorna permissions vazio.",
+        "operationId": "PermissionsController_findPermissionsPerUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPermissionEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar concessões de um usuário",
+        "tags": [
+          "permissions"
+        ]
+      },
+      "patch": {
+        "description": "Requer permissions:editar. Aplica o lote em transação e retorna a visão agrupada com status 200. Omissão/null de storeId representa global. O DTO parcial aceita enable ausente/null como remoção; permissionsCode ausente/null causa 500. Não valida useStorePermission nem restringe o alcance administrativo por loja.",
+        "operationId": "PermissionsController_update",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserPermissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPermissionEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Habilitar ou remover concessões no escopo informado",
+        "tags": [
+          "permissions"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Catálogo ativo e concessões globais/por loja de usuários, com acesso e lote transacional.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "PermissionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "useStorePermission": {
+            "type": "boolean"
+          },
+          "groupPath": {
+            "type": "string",
+            "description": "Grupo persistido sem espaços externos ou fallback pelo prefixo do código."
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "STATIC",
+              "REPORT",
+              "DASHBOARD"
+            ]
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "label",
+          "useStorePermission",
+          "groupPath",
+          "sourceType",
+          "sourceId",
+          "active"
+        ]
+      },
+      "PermissionErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "UserPermissionGrantEntity": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "global": {
+            "type": "boolean"
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "useStorePermission": {
+            "type": "boolean"
+          },
+          "groupPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "global",
+          "stores",
+          "useStorePermission",
+          "groupPath"
+        ]
+      },
+      "UserPermissionEntity": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserPermissionGrantEntity"
+            }
+          }
+        },
+        "required": [
+          "userId",
+          "permissions"
+        ]
+      },
+      "UpdateUserPermissionDto": {
+        "type": "object",
+        "properties": {
+          "permissionsCode": {
+            "description": "Códigos ativos, sem repetição. O array vazio não altera concessões.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enable": {
+            "type": "boolean"
+          },
+          "storeId": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Omitido ou null => global; inteiro positivo => por loja. Não valida useStorePermission."
+          }
+        }
+      }
+    }
+  }
+}

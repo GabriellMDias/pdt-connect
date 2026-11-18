@@ -191,6 +191,7 @@ function readCatalog(repository: string) {
       'departments.openapi.json': 'Departamentos',
       'stores.openapi.json': 'Lojas',
       'expenses.openapi.json': 'Despesas e pré-despesas',
+      'permissions.openapi.json': 'Permissões de usuário',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

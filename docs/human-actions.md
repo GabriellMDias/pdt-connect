@@ -59,4 +59,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - [ ] **Consumidores e acesso de despesas e pré-despesas.** Pendente · mantenedor e responsável pelo Financeiro.
 - As rotas exigem JWT de usuário ativo e permitem leitura e escrita globais sem concessões nomeadas. Identificar clientes externos/anteriores e definir permissões e escopo de loja antes de alterar o acesso. A busca no monorepo não encontrou consumo direto nos três clientes. Encerrar com a decisão e testes de acesso entre lojas; as falhas técnicas de criação/rateio e roteamento ficam no plano de implementação. [Contrato observado](api/expenses.md)
 
+## H-09
+
+- [ ] **Alcance administrativo das permissões por loja.** Pendente · mantenedor e responsável pela administração de usuários.
+- Os guards de `GET /api/permissions` e `PATCH /api/permissions/:userId`, e a leitura administrativa de outro usuário, aceitam uma concessão ativa de consulta/edição associada a qualquer loja. Definir se essa administração deve continuar global ou ter alcance por loja, considerando os operadores existentes e a Web. Preservar a leitura das próprias concessões usada pela Web e pelo Mobile. Encerrar com a decisão e testes da política escolhida; validação do DTO e recuperação dos lotes ficam no plano técnico. [Contrato observado](api/permissions.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.
