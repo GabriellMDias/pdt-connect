@@ -70,6 +70,8 @@ export default function MultiSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<{ value: string; options: Option[] } | null>(null);
   // The Popover mounts after the parent's layout effect. Re-render when its viewport exists.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -97,6 +99,10 @@ export default function MultiSelect({
       (showValueInLabel && String(option.value).toLowerCase().includes(query.toLowerCase())),
     );
   }, [options, query, remote, showValueInLabel]);
+  useEffect(() => {
+    if (!menuOpen || pendingFocus.current?.options !== filtered)
+      pendingFocus.current = null;
+  }, [menuOpen, filtered]);
   const allEnabledValues = useMemo(
     () =>
       options
@@ -158,29 +164,33 @@ export default function MultiSelect({
       setOpen(false);
       return;
     }
-    const actionButton = event.target instanceof Element && event.target.closest('button:not([role="option"])');
-    if (actionButton && (event.key === "Enter" || event.key === " ")) return;
+    const button = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>("button")
+      : null;
+    // Buttons own Enter/Space activation; auxiliary controls also own their arrows.
+    if (button && button.getAttribute("role") !== "option") return;
     if (
-      event.target instanceof HTMLInputElement &&
-      !["ArrowDown", "ArrowUp"].includes(event.key)
-    )
-      return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const next = Math.max(
-        0,
-        Math.min(
-          filtered.length - 1,
-          activeIndex + (event.key === "ArrowDown" ? 1 : -1),
-        ),
-      );
-      setActiveIndex(next);
-      if (virtualized) virtual.scrollToIndex(next);
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      if (filtered[activeIndex] && !filtered[activeIndex].disabled)
-        toggle(filtered[activeIndex].value);
+      !["ArrowDown", "ArrowUp"].includes(event.key) ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.nativeEvent.isComposing
+    ) return;
+    event.preventDefault();
+    const pending = pendingFocus.current;
+    const current = pending?.options === filtered
+      ? filtered.findIndex(option => String(option.value) === pending.value)
+      : filtered.findIndex(option => optionRefs.current.get(String(option.value)) === button);
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    let next = current < 0 ? (step === 1 ? 0 : filtered.length - 1) : current + step;
+    while (next >= 0 && next < filtered.length && filtered[next].disabled) next += step;
+    if (next < 0 || next >= filtered.length) return;
+    const key = String(filtered[next].value);
+    pendingFocus.current = { value: key, options: filtered };
+    setActiveIndex(next);
+    if (virtualized) virtual.scrollToIndex(next);
+    const node = optionRefs.current.get(key);
+    if (node) {
+      pendingFocus.current = null;
+      node.focus({ preventScroll: virtualized });
     }
   }
   const label =
@@ -199,9 +209,20 @@ export default function MultiSelect({
     <button
       key={String(option.value)}
       type="button"
+      ref={(node) => {
+        const key = String(option.value);
+        if (node) optionRefs.current.set(key, node);
+        else optionRefs.current.delete(key);
+        const pending = pendingFocus.current;
+        if (node && pending?.value === key && pending.options === filtered && menuOpen && !disabled && !option.disabled) {
+          // A virtual row can only receive DOM focus after it mounts.
+          pendingFocus.current = null;
+          node.focus({ preventScroll: true });
+        }
+      }}
       disabled={disabled || option.disabled}
       style={style}
-      onMouseEnter={() => { if (!disabled) setActiveIndex(index); }}
+      onFocus={() => setActiveIndex(index)}
       onClick={() => toggle(option.value)}
       className={clsx(
         "flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-neutral-800 dark:text-neutral-100",
@@ -286,6 +307,7 @@ export default function MultiSelect({
             value={remote?.search ?? query}
             onChange={(event) => {
               if (disabled) return;
+              pendingFocus.current = null;
               setActiveIndex(-1);
               if (remote) remote.onSearch(event.target.value);
               else setQuery(event.target.value);
@@ -392,7 +414,7 @@ export default function MultiSelect({
           if (["ArrowDown", "Enter", " "].includes(event.key)) {
             event.preventDefault();
             setOpen(true);
-            setActiveIndex(0);
+            setActiveIndex(-1);
           }
         }}
         aria-label={ariaLabel}

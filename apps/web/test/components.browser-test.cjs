@@ -126,14 +126,37 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
       await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'number:1');
-      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Tab');
-      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:1,string:2');
-      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-      await output(page, 'Valores locais', 'string:1,string:2');
-      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Space');
-      await output(page, 'Valores locais', 'string:1,string:2,string:4');
+      const focused = label => page.waitForFunction(label => document.activeElement?.getAttribute('role') === 'option' && document.activeElement.textContent === label, {}, label);
+      await page.keyboard.press('ArrowDown'); await focused('Alfa');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'vazia');
+      await page.keyboard.press('ArrowDown'); await focused('Beta');
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'string:2');
+      await page.keyboard.press('ArrowDown'); await focused('Gama');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:2,string:4');
+      await page.keyboard.press('ArrowUp'); await focused('Beta');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:4');
+      await page.focus('input[aria-label="Buscar Seleção local sintética"]');
+      await page.keyboard.type('Indisponível');
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'string:4');
       await page.keyboard.press('Escape');
       await page.waitForSelector('[data-example="multiselect"] button[aria-expanded="false"]');
+    });
+
+    await t.test('MultiSelect activates the focused option after Tab even when the pointer hovers another row', async () => {
+      const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
+      await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Alfa');
+      await (await page.waitForSelector('::-p-aria([name="Beta"][role="option"])')).hover();
+      await page.keyboard.press('Enter'); await output(page, 'Valores locais', 'vazia');
+      await page.keyboard.press('ArrowDown');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Beta');
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'string:2');
+      await (await page.waitForSelector('::-p-aria([name="Gama"][role="option"])')).hover();
+      await page.keyboard.press('Space'); await output(page, 'Valores locais', 'vazia');
     });
 
     await t.test('MultiSelect native bulk actions accept Enter and Space without selecting the highlighted option', async () => {
@@ -763,6 +786,30 @@ test('MultiSelect availability follows current props without resetting controlle
         await page.keyboard.press('Enter'); await output(page, 'Mudanças de seleção', '2');
         await output(page, 'Valores controlados', 'string:9001');
         await output(page, 'Consultas controladas', '2');
+      });
+    }
+    for (const portal of [false, true]) {
+      await t.test(`virtual option focus crosses unmounted rows and resets with filtering (${portal ? 'portal' : 'inline'})`, async () => {
+        await page.evaluate(portal => { window.multiSelectStateFixture.setPortal(portal); window.multiSelectStateFixture.completeLoad(); }, portal);
+        await output(page, 'Opções controladas', '240');
+        await (await page.waitForSelector(trigger)).focus(); await page.keyboard.press('Enter');
+        await page.waitForFunction(search => document.activeElement === document.querySelector(search), {}, search);
+        const focused = label => page.waitForFunction(label => document.activeElement?.getAttribute('role') === 'option' && document.activeElement.textContent === label, {}, label);
+        await page.keyboard.press('ArrowUp'); await focused('Item sintético 240');
+        assert.ok(await page.$$eval(list + ' [role="option"]', rows => rows.length > 0 && rows.length < 240));
+        await page.keyboard.press('Enter'); await output(page, 'Valores controlados', 'string:9001,string:1240');
+        await page.keyboard.press('ArrowDown'); await focused('Item sintético 240');
+        await page.keyboard.press('ArrowUp'); await focused('Item sintético 239');
+        await page.keyboard.press('Space'); await output(page, 'Valores controlados', 'string:9001,string:1240,string:1239');
+        await page.focus(search); await page.keyboard.type('Item sintético 00');
+        await page.keyboard.press('ArrowDown'); await focused('Item sintético 001');
+        await page.keyboard.press('Enter'); await output(page, 'Valores controlados', 'string:9001,string:1240,string:1239,string:1001');
+        await page.focus(search); await page.keyboard.type('sem resultado');
+        await page.waitForFunction(list => document.querySelector(list)?.textContent.includes('Sem opções'), {}, list);
+        await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp');
+        await page.waitForFunction(search => document.activeElement === document.querySelector(search), {}, search);
+        await output(page, 'Mudanças de seleção', '3');
+        await output(page, 'Consultas controladas', '0');
       });
     }
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);

@@ -308,9 +308,10 @@
         "Remoto mostra loading, falha/retry, mais páginas e limite; virtualized reduz as linhas montadas e portal usa Popover MUI.",
         "disabled fecha o menu inline/portal e bloqueia seleção, busca e callbacks remotos sem limpar valores ou cancelar a consulta do consumidor; reabilitar não reabre o menu.",
         "Os botões de lote, limpeza, Carregar mais e retry usam Enter/Espaço nativos; o destaque das opções não intercepta essas ações. O consumidor mantém a coordenação dos callbacks remotos.",
+        "Setas movem o foco DOM entre opções habilitadas sem circular; opções virtualizadas recebem foco após montar. Busca sem resultados ou só com opções desabilitadas mantém o foco na busca.",
         "O exemplo verifica seleção local, busca, ações em lote, teclado, disabled, vazio, páginas, erro, retry, limite e seleção única."
       ],
-      "accessibility": "ariaLabel nomeia o botão, a busca e a listbox; linhas usam option/aria-selected. Enter/Espaço nos botões auxiliares executam sua ação, preservando o comportamento nativo. O destaque de teclado não tem aria-activedescendant e o modo inline não restaura foco explicitamente. Revise leitor de tela e foco no consumidor; os testes não certificam conformidade completa.",
+      "accessibility": "ariaLabel nomeia o botão, a busca e a listbox; linhas usam option/aria-selected. Setas movem o foco DOM, pulam opções desabilitadas e posicionam a janela virtual. Enter/Espaço ativam o botão focado, mesmo com o ponteiro sobre outra opção; Tab segue os controles montados. O modo inline não restaura foco explicitamente. Revise leitor de tela e foco no consumidor; os testes não certificam conformidade completa.",
       "exports": [
         "MultiSelect"
       ],
