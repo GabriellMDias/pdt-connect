@@ -111,7 +111,20 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
   const rowKeyboardHelpId = useId();
+  const formTitleId = useId();
+  const formRegionRef = useRef<HTMLElement | null>(null);
+  const pendingFormFocus = useRef<Element | null>(null);
   const [sortState, setSortState] = useState<SortState | null>(defaultSort);
+
+  useEffect(() => {
+    const origin = pendingFormFocus.current;
+    pendingFormFocus.current = null;
+    if (mode !== "form" || !origin) return;
+    const region = formRegionRef.current;
+    const active = document.activeElement;
+    if (!region || region.contains(active)) return;
+    if (active === origin || active === document.body || !active?.isConnected) region.focus();
+  }, [mode]);
 
   // menu Ações
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -227,16 +240,19 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   function toggleMode() {
     const mayToggle = _canCreate || (selected ? _canEdit(selected) : false);
     if (!mayToggle) return;
+    if (mode === "grid") pendingFormFocus.current = document.activeElement;
     setMode((m) => (m === "grid" ? "form" : "grid"));
   }
 
   function openCreate() {
     if (!_canCreate) return;
+    pendingFormFocus.current = document.activeElement;
     setSelected(undefined);
     setMode("form");
   }
   function openEdit(row: T) {
     if (!_canEdit(row)) return;
+    pendingFormFocus.current = document.activeElement;
     setSelected(row);
     setMode("form");
   }
@@ -697,8 +713,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       )}
 
       {mode === "form" && (
-        <section className="min-h-0 overflow-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
-          <h2 className="mb-4 text-lg font-semibold">
+        <section ref={formRegionRef} tabIndex={-1} aria-labelledby={formTitleId}
+          className="min-h-0 overflow-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green dark:border-neutral-700 dark:bg-neutral-900/35">
+          <h2 id={formTitleId} className="mb-4 text-lg font-semibold">
             {selected ? `Editar: ${String(idOf(selected))}` : "Novo registro"}
           </h2>
           {renderForm({

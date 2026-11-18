@@ -344,7 +344,11 @@ test('registered Web examples run in isolated previews from the component catalo
       await frame.waitForFunction(() => document.querySelectorAll('tbody tr').length === 3);
       const include = await frame.waitForSelector('button[aria-label="Incluir"]');
       await include.click();
+      const formRegion = await frame.waitForSelector('::-p-aria([name="Novo registro"][role="region"])');
+      await frame.waitForFunction(element => document.activeElement === element, {}, formRegion);
+      await page.keyboard.press('Tab');
       const description = await frame.waitForSelector('input[aria-label="Descrição do cadastro sintético"]');
+      await frame.waitForFunction(element => document.activeElement === element, {}, description);
       await description.type('Criado no portal');
       await (await frame.waitForSelector('button[type="submit"]')).click();
       const finishWrite = await frame.waitForSelector('button::-p-text(Concluir gravação sintética)');

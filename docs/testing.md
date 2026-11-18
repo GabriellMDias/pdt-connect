@@ -14,7 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | Quatorze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
-| `pnpm test:components` | Tipos e 31 cenários de navegador: 21 dos oito exemplos Web e dez nas fixtures de exclusão, estado do MultiSelect e teclado, sem API/banco |
+| `pnpm test:components` | Tipos e 34 cenários de navegador: 21 dos oito exemplos Web e 13 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -85,7 +85,9 @@ Três cenários em `grid-form-delete.fixture.tsx` controlam Promises de exclusã
 
 O [exemplo GridForm](components/grid-form.md) acrescenta quatro cenários com o componente real: carga/falha/retry/vazio, criação e edição com Promise pendente e rejeitada, confirmação/cancelamento/erro de exclusão e gates por linha combinados com busca/ordenação e envio por teclado. Os callbacks usam dados em memória e controles explícitos para concluir ou rejeitar operações, sem relógio arbitrário para presumir a conclusão. O ensaio não comprova autorização HTTP, exportações nem acessibilidade da confirmação própria. [Evidência do GridForm](validation/2026-11-16-grid-form.md)
 
-Dois cenários do exemplo verificam Tab/Espaço/Enter, foco visível, estado selecionado e gates de linha/read-only. Dois da fixture `grid-form-keyboard.fixture.tsx` verificam 23 registros paginados, ordem/filtro e controles nativos dentro das células. Os eventos usam teclado real; o runner não altera tabIndex nem dispara os handlers da linha. A fixture tipada permanece fora do portal e do produto; o portal usa o exemplo existente para selecionar uma linha por teclado no iframe. Foco após abrir o formulário e após recarga/perda do gate continua fora desta prova. [Contrato](components/grid-form.md#exclusão-e-acessibilidade) · [Evidência](validation/2026-11-18-grid-form-keyboard.md)
+Dois cenários do exemplo verificam Tab/Espaço/Enter, foco visível, estado selecionado e gates de linha/read-only. Dois da fixture `grid-form-keyboard.fixture.tsx` verificam 23 registros paginados, ordem/filtro e controles nativos dentro das células. Os eventos usam teclado real; o runner não altera tabIndex nem dispara os handlers da linha. A fixture tipada permanece fora do portal e do produto; o portal usa o exemplo existente para selecionar uma linha por teclado no iframe. [Contrato](components/grid-form.md#exclusão-e-acessibilidade) · [Evidência do teclado](validation/2026-11-18-grid-form-keyboard.md)
+
+Três cenários em `grid-form-focus.fixture.tsx` verificam o fallback na região nomeada ao criar/editar, Tab para o primeiro campo, prioridade de autofocus/foco externo e montagem direta sem solicitação de foco. O consumidor da fixture usa autofocus nativo ou layout effect próprio; o runner observa foco e contagem de mutações sem chamar o handler do GridForm. O portal confere o mesmo fallback no iframe. Foco ao retornar à grade, após recarga ou perda do gate mantém avaliação própria. [Evidência do foco](validation/2026-11-18-grid-form-focus.md)
 
 ## Transmissão Mobile e estoque
 

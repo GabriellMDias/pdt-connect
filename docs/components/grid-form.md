@@ -25,6 +25,10 @@ Clique ou Espaço selecionam uma linha; duplo clique ou Enter abrem a edição q
 
 `renderForm` recebe `initial`, `onCancel`, `onSubmit`, `submitting`, `isEdit` e `maySubmit`. O formulário é responsável por associar rótulos aos campos, validar sua entrada e aplicar os estados de bloqueio. Passe `initial.id` (ou a chave equivalente do domínio) como segundo argumento de `onSubmit` na edição: o `GridForm` escolhe criar ou atualizar pela presença desse argumento.
 
+Ao abrir por Incluir/Novo, alternância para formulário, duplo clique ou Enter na linha, o GridForm registra a origem do foco. O formulário é uma região nomeada pelo título “Novo registro” ou “Editar: ID”, com `tabIndex=-1`. Se o foco continuar na origem, cair no body ou perder seu elemento, a região recebe o foco após montar; Tab segue para o primeiro controle pela ordem nativa. O efeito acontece uma vez nessa transição, sem selecionar campos por query global.
+
+O consumidor pode aplicar `autoFocus` ou escolher outro controle. Se o foco já estiver dentro do formulário ou tiver sido movido para outro elemento, o fallback o preserva. Montar com `initialMode="form"` não solicita foco automaticamente. Formulários que carregam campos depois da abertura continuam responsáveis por seu foco específico; o fallback é a região, não uma busca por inputs.
+
 | Estado | Comportamento atual |
 | --- | --- |
 | Carga inicial pendente | Loader com status; a tabela e a toolbar ainda não aparecem. |
@@ -56,7 +60,7 @@ A toolbar usa botões com nome acessível e a busca tem `aria-label="Buscar"`. A
 
 Com a própria linha em foco, Espaço seleciona e Enter seleciona/abre a edição pelo gate vigente; uma linha protegida continua selecionável. Os atalhos não executam gravação ou exclusão. Eventos vindos de botões, inputs ou outros descendentes continuam com esses controles; modificadores, IME e repetição também não repetem a ação da linha. A ativação nativa de um botão ainda produz seu clique regular, preservando a propagação para a seleção da linha da composição existente. Durante carga/confirmação/exclusão pendente, o handler da linha recusa ativação. Busca, ordenação e paginação determinam as linhas montadas; não há salto automático entre páginas por teclas de seta.
 
-O formulário da feature deve fornecer nomes dos campos e definir seu foco inicial. Foco ao entrar no formulário e após recarga/perda do gate continua como evolução própria. A rodada não certifica leitor de tela nem a navegação de todas as composições de células do produto.
+O formulário da feature deve fornecer nomes dos campos e pode definir foco específico, com prioridade sobre o fallback descrito acima. Foco ao voltar à grade por cancelamento/gravação, após recarga ou perda do gate continua como evolução própria. A rodada não certifica leitor de tela nem a navegação de todas as composições de células do produto.
 
 ## Verificação
 
@@ -67,3 +71,5 @@ Três cenários adicionais usam uma [fixture tipada de callbacks pendentes](../.
 Os callbacks do exemplo são sintéticos. A prova cobre o foco da confirmação na composição do GridForm; não exercita a API, o estorno real do Consumo, o shell do produto, exportações, todos os tamanhos de página, ações extras ou concorrência de consultas, nem certifica leitor de tela ou contraste completo. Esses fluxos devem ser verificados nos consumidores e no [plano](../implementation-plan.md#próximos-incrementos-de-documentação).
 
 Dois cenários da [fixture de teclado](../../apps/web/test/components/grid-form-keyboard.fixture.tsx) acrescentam 23 registros, paginação, ordenação/busca e células com botão/input nativos. Conferem que os eventos dessas células continuam próprios e que a ativação usa a linha atualmente renderizada. A fixture tipada fica fora dos exemplos do portal e do artefato de produto. O portal verifica a seleção por teclado dentro do iframe do exemplo existente. [Evidência](../validation/2026-11-18-grid-form-keyboard.md)
+
+Três cenários da [fixture de foco](../../apps/web/test/components/grid-form-focus.fixture.tsx) verificam criação/edição com fallback, Tab até o primeiro campo, prioridade do autofocus e de foco externo escolhido pelo consumidor e montagem direta em formulário. Conferem ausência de mutações inesperadas. O exemplo vivo também verifica Enter seguido de foco na região/campo, e o portal percorre essa abertura no iframe. A fixture de foco é tipada e isolada do produto/portal. [Evidência](../validation/2026-11-18-grid-form-focus.md)

@@ -462,6 +462,10 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift'); await focused(1);
       await page.keyboard.press('Enter');
       const input = await page.waitForSelector(grid + ' form input');
+      const formRegion = await page.waitForSelector('::-p-aria([name="Editar: 1"][role="region"])');
+      await page.waitForFunction(element => document.activeElement === element, {}, formRegion);
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(element => document.activeElement === element, {}, input);
       assert.equal(await input.evaluate(element => element.value), 'Beta sintético');
       await output(page, 'Tentativas do cadastro', '0'); await output(page, 'Efeitos do cadastro', '0');
     });
@@ -498,6 +502,66 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    });
+    assert.deepEqual(errors, []); assert.deepEqual(requests, []);
+  } finally { await browser.close(); }
+});
+
+test('GridForm form focus follows user opening and preserves consumer focus', { timeout: 120000 }, async t => {
+  const bundle = await bundleComponentExamples({ entryPoint: path.join(__dirname, 'components/grid-form-focus.fixture.tsx') });
+  const document = await componentExampleDocument();
+  const browser = await puppeteer.launch({ headless: true });
+  let page;
+  const errors = [], requests = [];
+  const focused = selector => page.waitForFunction(selector => document.activeElement === document.querySelector(selector), {}, selector);
+  try {
+    t.beforeEach(async () => {
+      page = await browser.newPage();
+      await page.setViewport({ width: 1280, height: 1000 });
+      page.setDefaultTimeout(10000);
+      page.on('pageerror', error => errors.push(error.message));
+      await page.setRequestInterception(true);
+      page.on('request', request => {
+        if (/^(data:|about:)/.test(request.url())) return request.continue();
+        requests.push(request.url()); return request.abort();
+      });
+      await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body>${document}</body></html>`);
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      await page.waitForSelector('#row-1');
+    });
+    t.afterEach(async () => { await page?.close(); });
+
+    await t.test('opening create or edit focuses the named form region and Tab reaches the first field', async () => {
+      await click(page, 'Incluir');
+      const create = await page.waitForSelector('::-p-aria([name="Novo registro"][role="region"])');
+      await page.waitForFunction(element => document.activeElement === element, {}, create);
+      await page.keyboard.press('Tab'); await focused('input[aria-label="Descrição de foco"]');
+      await page.keyboard.type('Texto sem envio'); await output(page, 'Mutações da fixture', '0');
+      await click(page, 'Cancelar foco sintético'); await page.waitForSelector('#row-1');
+      await page.focus('#row-1'); await page.keyboard.press('Enter');
+      const edit = await page.waitForSelector('::-p-aria([name="Editar: 1"][role="region"])');
+      await page.waitForFunction(element => document.activeElement === element, {}, edit);
+      await page.keyboard.press('Tab'); await focused('input[aria-label="Descrição de foco"]');
+      assert.equal(await page.$eval('input[aria-label="Descrição de foco"]', input => input.value), 'Registro sintético');
+      await output(page, 'Focos na região', '2'); await output(page, 'Mutações da fixture', '0');
+    });
+
+    await t.test('consumer autofocus and an explicitly chosen outside control keep priority', async () => {
+      await (await page.waitForSelector('select[aria-label="Foco do consumidor"]')).select('field');
+      await click(page, 'Incluir'); await focused('input[aria-label="Descrição de foco"]');
+      await output(page, 'Focos na região', '0');
+      await click(page, 'Cancelar foco sintético'); await page.waitForSelector('#row-1');
+      await (await page.waitForSelector('select[aria-label="Foco do consumidor"]')).select('outside');
+      await click(page, 'Incluir'); await focused('input[aria-label="Controle externo"]');
+      await output(page, 'Focos na região', '0'); await output(page, 'Mutações da fixture', '0');
+    });
+
+    await t.test('mounting directly in form mode preserves the focus outside the new GridForm', async () => {
+      await click(page, 'Montar formulário inicial');
+      await page.waitForSelector('input[aria-label="Descrição de foco"]');
+      await page.waitForSelector('::-p-aria([name="Novo registro"][role="region"])');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Montar formulário inicial');
+      await output(page, 'Focos na região', '0'); await output(page, 'Mutações da fixture', '0');
     });
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }
