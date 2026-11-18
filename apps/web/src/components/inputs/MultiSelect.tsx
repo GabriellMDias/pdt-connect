@@ -120,11 +120,21 @@ export default function MultiSelect({
     overscan: 5,
     enabled: menuOpen && virtualized,
   });
+  function dismissMenu() {
+    pendingFocus.current = null;
+    const trigger = buttonRef.current;
+    // Restore inline focus only while the menu still owns it; MUI handles portals.
+    if (!portal && trigger?.isConnected && !trigger.disabled &&
+      menuRef.current?.contains(document.activeElement)) {
+      trigger.focus({ preventScroll: true });
+    }
+    setOpen(false);
+  }
   function toggle(next: string | number) {
     if (disabled) return;
     if (single) {
       onChange([next]);
-      setOpen(false);
+      dismissMenu();
       return;
     }
     const selection = new Set(selectedSet);
@@ -160,8 +170,9 @@ export default function MultiSelect({
   function menuKey(event: React.KeyboardEvent<HTMLDivElement>) {
     if (disabled) return;
     if (event.key === "Escape") {
+      event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
+      dismissMenu();
       return;
     }
     const button = event.target instanceof Element

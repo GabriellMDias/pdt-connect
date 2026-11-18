@@ -332,6 +332,9 @@ test('registered Web examples run in isolated previews from the component catalo
       await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Limpar seleção');
       await page.keyboard.press('Space');
       await frame.waitForFunction(() => document.querySelector('output[aria-label="Valores locais"]')?.textContent === 'vazia');
+      await page.keyboard.press('Escape');
+      await frame.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Seleção local sintética');
+      await frame.waitForSelector('[role="listbox"]', { hidden: true });
       await page.reload();
       const fresh = await (await page.waitForSelector('iframe[src="/docs/_preview/MultiSelectExample"]')).contentFrame();
       await fresh.waitForFunction(() => document.querySelector('output[aria-label="Valores locais"]')?.textContent === 'number:1');

@@ -159,6 +159,32 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.keyboard.press('Space'); await output(page, 'Valores locais', 'vazia');
     });
 
+    await t.test('MultiSelect inline dismissal restores the trigger without overriding an outside click', async () => {
+      const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
+      const focusedTrigger = () => page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Seleção local sintética');
+      await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.type('a'); await page.keyboard.press('Escape'); await focusedTrigger();
+      await page.waitForSelector('[data-example="multiselect"] [role="listbox"]', { hidden: true });
+      await page.keyboard.press('Enter');
+      const search = await page.waitForSelector('input[aria-label="Buscar Seleção local sintética"]');
+      assert.equal(await search.evaluate(input => input.value), 'a');
+      await page.keyboard.press('ArrowDown');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Alfa');
+      await page.keyboard.press('Escape'); await focusedTrigger();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Buscar Seleção local sintética');
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Limpar seleção');
+      await page.keyboard.press('Escape'); await focusedTrigger();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-example="multiselect"] [role="listbox"]');
+      await click(page, 'Alternar opções vazias');
+      await page.waitForSelector('[data-example="multiselect"] [role="listbox"]', { hidden: true });
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Alternar opções vazias');
+      await output(page, 'Valores locais', 'number:1');
+    });
+
     await t.test('MultiSelect native bulk actions accept Enter and Space without selecting the highlighted option', async () => {
       const trigger = await page.waitForSelector('button[aria-label="Seleção local sintética"]');
       await trigger.scrollIntoView(); await trigger.focus(); await page.keyboard.press('Enter');
@@ -812,6 +838,34 @@ test('MultiSelect availability follows current props without resetting controlle
         await output(page, 'Consultas controladas', '0');
       });
     }
+    for (const portal of [false, true]) {
+      await t.test(`single selection restores focus after native option activation (${portal ? 'portal' : 'inline'})`, async () => {
+        await page.evaluate(portal => { window.multiSelectStateFixture.setPortal(portal); window.multiSelectStateFixture.setSingle(true); }, portal);
+        for (const key of ['Enter', 'Space']) {
+          await (await page.waitForSelector(trigger)).focus(); await page.keyboard.press('Enter');
+          await page.waitForFunction(search => document.activeElement === document.querySelector(search), {}, search);
+          await page.keyboard.press('ArrowDown');
+          await page.waitForFunction(() => document.activeElement?.textContent === 'Item sintético 001');
+          await page.keyboard.press(key); await output(page, 'Valores controlados', 'number:1001');
+          await page.waitForSelector(trigger + '[aria-expanded="false"]');
+          await page.waitForSelector(list, { hidden: true });
+          await page.waitForFunction(trigger => document.activeElement === document.querySelector(trigger), {}, trigger);
+        }
+        await output(page, 'Mudanças de seleção', '2');
+        await output(page, 'Consultas controladas', '0');
+      });
+    }
+    await t.test('inline single selection preserves focus explicitly chosen by its consumer', async () => {
+      await page.evaluate(() => { window.multiSelectStateFixture.setSingle(true); window.multiSelectStateFixture.setMoveFocusOnChange(true); });
+      await (await page.waitForSelector(trigger)).focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(search => document.activeElement === document.querySelector(search), {}, search);
+      await page.keyboard.press('ArrowDown');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Item sintético 001');
+      await page.keyboard.press('Enter'); await output(page, 'Valores controlados', 'number:1001');
+      await page.waitForSelector(trigger + '[aria-expanded="false"]');
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Próxima ação sintética');
+      await output(page, 'Mudanças de seleção', '1');
+    });
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
   } finally { await browser.close(); }
 });

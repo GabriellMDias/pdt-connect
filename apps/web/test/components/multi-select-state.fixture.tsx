@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import MultiSelect, { type Option } from "../../src/components/inputs/MultiSelect";
 
@@ -13,6 +13,9 @@ export function MultiSelectStateFixture() {
   const [disabled, setDisabled] = useState(false);
   const [portal, setPortal] = useState(false);
   const [remote, setRemote] = useState(false);
+  const [single, setSingle] = useState(false);
+  const [moveFocusOnChange, setMoveFocusOnChange] = useState(false);
+  const nextAction = useRef<HTMLButtonElement>(null);
   const [value, setValue] = useState<Array<string | number>>([9001]);
   const [items, setItems] = useState(catalog.slice(0, 120));
   const [search, setSearch] = useState("");
@@ -28,7 +31,7 @@ export function MultiSelectStateFixture() {
   // Only external prop changes and synthetic I/O completion use this protocol.
   useEffect(() => {
     Object.assign(window, { multiSelectStateFixture: {
-      setDisabled, setPortal, setRemote,
+      setDisabled, setPortal, setRemote, setSingle, setMoveFocusOnChange,
       completeLoad: () => { setItems(catalog); setLoading(false); setError(""); },
       failLoad: () => { setLoading(false); setError("Falha sintética de opções"); },
     } });
@@ -39,15 +42,19 @@ export function MultiSelectStateFixture() {
     setRequests(current => current + 1); setLoading(true); setError("");
   }
   return <main>
-    <MultiSelect options={items} value={value} disabled={disabled} portal={portal} virtualized
+    <MultiSelect options={items} value={value} disabled={disabled} portal={portal} single={single} virtualized
       ariaLabel="Seleção controlada sintética" selectedLabels={{ "9001": "Item preservado" }}
-      onOpenChange={onOpenChange} onChange={next => { setValue(next); setChanges(current => current + 1); }}
+      onOpenChange={onOpenChange} onChange={next => {
+        setValue(next); setChanges(current => current + 1);
+        if (moveFocusOnChange) nextAction.current?.focus();
+      }}
       remote={remote ? {
         search, loading, error, hasMore: items.length < catalog.length,
         onSearch: next => { setSearch(next); setSearches(current => current + 1); },
         onLoadMore: () => { if (!loading && !error) request(); },
         onRetry: () => { if (!loading) request(); },
       } : undefined} />
+    <button type="button" ref={nextAction}>Próxima ação sintética</button>
     <output aria-label="Valores controlados">{describe(value)}</output>
     <output aria-label="Mudanças de seleção">{changes}</output>
     <output aria-label="Consultas controladas">{requests}</output>
