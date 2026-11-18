@@ -12,6 +12,7 @@ Consulte também [documentação viva](living-documentation.md), [referência do
 | Migrations e verificação de upgrade do banco principal | API e Operação | [Evolução do PostgreSQL](database/README.md#evolução-do-postgresql-da-api) |
 | Fontes, desenho, execução e publicação de relatórios | API e Web de Relatórios | [Report Builder](features/report-builder.md) |
 | Design e publicação de dashboards | API e Web de Dashboards | [Dashboard Builder](features/dashboard-builder.md) |
+| Seções compartilhadas e destinos de menu de relatórios/dashboards | API e Web de Relatórios e Dashboards | [Acesso, hierarquia e exclusão](api/launcher-menu.md) |
 | Configuração de vendas por centro de custo | API e Web de Dashboards | [Vendas detalhadas](features/sales-dashboard.md) |
 | Cadastro de centros de custo no PostgreSQL próprio | API Administrativa | [Contrato do CRUD](api/cost-centers.md) |
 | Cadastro e importação de departamentos | API Administrativa / Web da Curva ABC | [Hierarquia, acesso e integridade](api/departments.md) |

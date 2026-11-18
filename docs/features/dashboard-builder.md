@@ -182,6 +182,8 @@ Permissões dinâmicas usam a chave estável `dashboards:execute:<UUID>` e apare
 
 Keywords e presets são suportados pela API. Nesta fundação o editor de Launcher mantém esses valores existentes, mas não oferece formulário para criá-los. Não há editor de SQL nos Launchers.
 
+O [contrato compartilhado de seções de menu](../api/launcher-menu.md) registra destinos, permissões de manutenção, hierarquia e exclusão. A seção não substitui a autorização de execução do dashboard.
+
 ## Endpoints (prefixo `/api`)
 
 | Método | Caminho | Uso |

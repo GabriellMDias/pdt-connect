@@ -6782,14 +6782,18 @@
           "method": "GET",
           "path": "/api/launcher-menu/sections",
           "handler": "list",
-          "summary": "",
-          "line": 29,
+          "summary": "Listar as seções compartilhadas de relatórios e dashboards",
+          "line": 37,
           "policy": [
             "@ApiTags(\"launcher-menu\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"launcher-menu/sections\")",
-            "@Get()"
+            "@Get()",
+            "@ApiOperation({ summary: \"Listar as seções compartilhadas de relatórios e dashboards\", description: \"Requer JWT ativo, sem código adicional de consulta. Lista global ordenada por sortOrder e label, sem filtro por loja ou visibilidade dos lançadores.\" })",
+            "@ApiOkResponse({ type: LauncherMenuSectionEntity, isArray: true })"
           ],
           "parameters": [],
           "returnType": null
@@ -6798,15 +6802,21 @@
           "method": "POST",
           "path": "/api/launcher-menu/sections",
           "handler": "create",
-          "summary": "",
-          "line": 34,
+          "summary": "Criar uma seção compartilhada de menu",
+          "line": 44,
           "policy": [
             "@ApiTags(\"launcher-menu\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"launcher-menu/sections\")",
             "@Post()",
-            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")"
+            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")",
+            "@ApiOperation({ summary: \"Criar uma seção compartilhada de menu\", description: \"Requer reports:manter OU dashboards:manter; uma concessão ativa por loja também permite esta escrita global. Cria uma chave estável menu-section:UUID.\" })",
+            "@ApiCreatedResponse({ type: LauncherMenuSectionEntity })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })"
           ],
           "parameters": [
             "@Body() dto: CreateLauncherMenuSectionDto"
@@ -6817,15 +6827,23 @@
           "method": "PATCH",
           "path": "/api/launcher-menu/sections/:id",
           "handler": "update",
-          "summary": "",
-          "line": 40,
+          "summary": "Atualizar parcialmente uma seção e validar sua hierarquia",
+          "line": 54,
           "policy": [
             "@ApiTags(\"launcher-menu\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"launcher-menu/sections\")",
             "@Patch(\":id\")",
-            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")"
+            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")",
+            "@ApiOperation({ summary: \"Atualizar parcialmente uma seção e validar sua hierarquia\", description: \"Requer reports:manter OU dashboards:manter, com alcance global. Recusa pai inexistente, a própria seção e ciclos alcançados pela cadeia do novo pai. null em iconKey ou sortOrder chega a 500 na persistência atual.\" })",
+            "@ApiParam({ name: \"id\", format: \"uuid\" })",
+            "@ApiOkResponse({ type: LauncherMenuSectionEntity })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseUUIDPipe) id: string",
@@ -6837,15 +6855,24 @@
           "method": "DELETE",
           "path": "/api/launcher-menu/sections/:id",
           "handler": "remove",
-          "summary": "",
-          "line": 49,
+          "summary": "Excluir uma seção sem filhos ou lançadores vinculados",
+          "line": 69,
           "policy": [
             "@ApiTags(\"launcher-menu\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"launcher-menu/sections\")",
             "@Delete(\":id\")",
-            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")"
+            "@PermissionsAny(\"reports:manter\", \"dashboards:manter\")",
+            "@ApiOperation({ summary: \"Excluir uma seção sem filhos ou lançadores vinculados\", description: \"Requer reports:manter OU dashboards:manter, com alcance global. Retorna 409 se houver seção filha, relatório ou dashboard no destino, inclusive lançadores desabilitados. A checagem e a exclusão não formam uma transação.\" })",
+            "@ApiParam({ name: \"id\", format: \"uuid\" })",
+            "@ApiOkResponse({ type: LauncherMenuSectionDeletedEntity })",
+            "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
+            "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseUUIDPipe) id: string"
@@ -16781,6 +16808,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
+            "@ApiProperty({ maxLength: 160, description: \"Nome da seção; espaços nas pontas são removidos pelo serviço.\" })",
             "@IsString()",
             "@IsNotEmpty()",
             "@MaxLength(160)"
@@ -16791,6 +16819,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, maxLength: 100, description: \"Chave estática ou de seção existente; ausente, null ou vazia cria na raiz.\" })",
             "@IsOptional()",
             "@IsString()",
             "@MaxLength(100)"
@@ -16801,6 +16830,7 @@
           "type": "(typeof REPORT_LAUNCHER_ICON_KEYS)[number]",
           "optional": false,
           "decorators": [
+            "@ApiProperty({ enum: REPORT_LAUNCHER_ICON_KEYS })",
             "@IsIn(REPORT_LAUNCHER_ICON_KEYS)"
           ]
         },
@@ -16809,6 +16839,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
+            "@ApiProperty({ type: \"integer\", minimum: -10_000, maximum: 10_000 })",
             "@IsInt()",
             "@Min(-10_000)",
             "@Max(10_000)"
@@ -16822,7 +16853,40 @@
       "heritage": [
         "extends PartialType(\n  CreateLauncherMenuSectionDto,\n)"
       ],
-      "fields": []
+      "fields": [
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, maxLength: 160, description: \"Ausente ou null preserva o nome; texto só com espaços é recusado.\" })"
+          ]
+        },
+        {
+          "name": "parentMenuKey",
+          "type": "string | null",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, maxLength: 100, description: \"Ausente preserva o pai; null ou vazia move para a raiz.\" })"
+          ]
+        },
+        {
+          "name": "iconKey",
+          "type": "(typeof REPORT_LAUNCHER_ICON_KEYS)[number]",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: String, nullable: true, enum: [...REPORT_LAUNCHER_ICON_KEYS, null], description: \"null passa pela validação parcial, mas a persistência atual retorna 500.\" })"
+          ]
+        },
+        {
+          "name": "sortOrder",
+          "type": "number",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: \"integer\", nullable: true, minimum: -10_000, maximum: 10_000, description: \"null passa pela validação parcial, mas a persistência atual retorna 500.\" })"
+          ]
+        }
+      ]
     },
     {
       "file": "apps/api/src/mobile-device/dto/list-mobile-device-audit-events.query.dto.ts",

@@ -60,7 +60,11 @@ As três operações cobrem catálogo ativo, leitura própria/administrativa e a
 
 As três operações cobrem listagem, valor efetivo e edição global/por loja. O ensaio verifica tipos reais, fallback, máscara dos segredos reconhecidos, falhas de persistência e limites da query permissiva. O dicionário distingue texto bruto de JSON e o vínculo físico da chave de escopo. [Guia](parameters.md) · [OpenAPI](../references/api/parameters.openapi.json)
 
-Use `pnpm test:contracts` para os quatorze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+## Contrato verificável das seções compartilhadas de menu
+
+Quatro operações cobrem consulta global, manutenção por qualquer uma das permissões de relatórios/dashboards, hierarquia e exclusão com vínculos. O ensaio verifica também nulls do PATCH, dados legados e lançadores desabilitados. [Guia](launcher-menu.md) · [OpenAPI](../references/api/launcher-menu.openapi.json)
+
+Use `pnpm test:contracts` para os quinze contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 
@@ -81,6 +85,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Administração de dispositivos Mobile pela Web | [Contrato, escopo, revisão e auditoria](mobile-device-administration.md) |
 | Registro, provisionamento e rotação Mobile | [Credenciais de dispositivo](mobile-device-credentials.md) |
 | Relatórios e dashboards | [Report Builder](../features/report-builder.md), [Dashboard Builder](../features/dashboard-builder.md) |
+| Seções compartilhadas e destinos de menu | [Seções de menu](launcher-menu.md) |
 | Metadados e introspecção | [Dicionário de Dados](../database/data-dictionary.md) |
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |

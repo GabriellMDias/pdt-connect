@@ -204,6 +204,8 @@ O seletor inclui os grupos estáticos do menu em todos os níveis, como **Config
 
 Deep link: `/reports/run/:launcherId`.
 
+O [contrato compartilhado de seções](../api/launcher-menu.md) registra consulta, manutenção, hierarquia e exclusão, com prova HTTP/PostgreSQL. A visibilidade e a execução dos Launchers continuam com o domínio de relatórios.
+
 ## Permissões
 
 Permissões estáticas:

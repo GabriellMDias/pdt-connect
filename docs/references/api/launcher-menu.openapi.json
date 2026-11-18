@@ -1,0 +1,516 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/launcher-menu/sections": {
+      "get": {
+        "description": "Requer JWT ativo, sem código adicional de consulta. Lista global ordenada por sortOrder e label, sem filtro por loja ou visibilidade dos lançadores.",
+        "operationId": "LauncherMenuController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LauncherMenuSectionEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar as seções compartilhadas de relatórios e dashboards",
+        "tags": [
+          "launcher-menu"
+        ]
+      },
+      "post": {
+        "description": "Requer reports:manter OU dashboards:manter; uma concessão ativa por loja também permite esta escrita global. Cria uma chave estável menu-section:UUID.",
+        "operationId": "LauncherMenuController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLauncherMenuSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LauncherMenuSectionEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar uma seção compartilhada de menu",
+        "tags": [
+          "launcher-menu"
+        ]
+      }
+    },
+    "/api/launcher-menu/sections/{id}": {
+      "patch": {
+        "description": "Requer reports:manter OU dashboards:manter, com alcance global. Recusa pai inexistente, a própria seção e ciclos alcançados pela cadeia do novo pai. null em iconKey ou sortOrder chega a 500 na persistência atual.",
+        "operationId": "LauncherMenuController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLauncherMenuSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LauncherMenuSectionEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar parcialmente uma seção e validar sua hierarquia",
+        "tags": [
+          "launcher-menu"
+        ]
+      },
+      "delete": {
+        "description": "Requer reports:manter OU dashboards:manter, com alcance global. Retorna 409 se houver seção filha, relatório ou dashboard no destino, inclusive lançadores desabilitados. A checagem e a exclusão não formam uma transação.",
+        "operationId": "LauncherMenuController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LauncherMenuSectionDeletedEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Excluir uma seção sem filhos ou lançadores vinculados",
+        "tags": [
+          "launcher-menu"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Seções compartilhadas de menu, autorização, hierarquia e exclusão com vínculos.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CostCenterErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "LauncherMenuSectionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "description": "Chave estável menu-section:UUID usada pelos destinos dinâmicos."
+          },
+          "parentMenuKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "iconKey": {
+            "type": "string",
+            "description": "Texto persistido; a lista também pode conter valores legados fora do catálogo de criação."
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "parentMenuKey",
+          "label",
+          "iconKey",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateLauncherMenuSectionDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Nome da seção; espaços nas pontas são removidos pelo serviço."
+          },
+          "parentMenuKey": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Chave estática ou de seção existente; ausente, null ou vazia cria na raiz."
+          },
+          "iconKey": {
+            "type": "string",
+            "enum": [
+              "assessment",
+              "description",
+              "table-chart",
+              "analytics",
+              "receipt-long",
+              "query-stats"
+            ]
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "label",
+          "iconKey",
+          "sortOrder"
+        ]
+      },
+      "UpdateLauncherMenuSectionDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ausente ou null preserva o nome; texto só com espaços é recusado.",
+            "nullable": true
+          },
+          "parentMenuKey": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Ausente preserva o pai; null ou vazia move para a raiz."
+          },
+          "iconKey": {
+            "type": "string",
+            "enum": [
+              "assessment",
+              "description",
+              "table-chart",
+              "analytics",
+              "receipt-long",
+              "query-stats",
+              null
+            ],
+            "nullable": true,
+            "description": "null passa pela validação parcial, mas a persistência atual retorna 500."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "null passa pela validação parcial, mas a persistência atual retorna 500."
+          }
+        }
+      },
+      "LauncherMenuSectionDeletedEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "deleted"
+        ]
+      }
+    }
+  }
+}

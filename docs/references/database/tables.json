@@ -396,8 +396,8 @@
     "schema": "public",
     "name": "LauncherMenuSection",
     "domain": "dashboards",
-    "description": "Seção reutilizável da árvore de menu dos atalhos publicados.",
-    "owner": "API e Web de Dashboards",
+    "description": "Seção compartilhada da árvore de destinos de relatórios e dashboards; a consulta retorna todas as seções ao usuário autenticado.",
+    "owner": "API e Web de Relatórios e Dashboards",
     "classification": "INTERNAL",
     "columnCount": 8,
     "reference": {

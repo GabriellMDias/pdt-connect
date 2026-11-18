@@ -160,20 +160,20 @@ Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respe
 
 ## public.LauncherMenuSection
 
-Seção reutilizável da árvore de menu dos atalhos publicados.
+Seção compartilhada da árvore de destinos de relatórios e dashboards; a consulta retorna todas as seções ao usuário autenticado.
 
-Responsável: **API e Web de Dashboards** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/dashboards.json).
+Responsável: **API e Web de Relatórios e Dashboards** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/dashboards.json).
 
-Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.
+Mantida por launcher-menu/sections com reports:manter ou dashboards:manter. A exclusão recusa filhos e lançadores vinculados, inclusive desabilitados; as chaves de pai são vínculos lógicos sem FK.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| key | text | não | — | — | INTERNAL | Chave lógica estável usada para identificar a configuração. | Não aceita NULL. |
-| parentMenuKey | text | sim | — | — | INTERNAL | Chave da seção pai do atalho ou agrupamento do menu. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| label | text | não | — | — | INTERNAL | Rótulo amigável usado na interface. | Não aceita NULL. |
-| iconKey | text | não | 'assessment'::text | — | INTERNAL | Identificador do ícone previsto pelo catálogo da interface. | Não aceita NULL. |
-| sortOrder | integer | não | 0 | — | INTERNAL | Ordem de apresentação ou processamento dentro do agrupamento pai. | Não aceita NULL. |
+| id | uuid | não | — | sim | INTERNAL | UUID da seção; a criação HTTP gera o identificador e a chave menu-section:UUID. | Não aceita NULL. |
+| key | text | não | — | — | INTERNAL | Chave única e estável menu-section:UUID, referenciada por seções filhas e lançadores de relatórios/dashboards; o PATCH não a altera. | Não aceita NULL. |
+| parentMenuKey | text | sim | — | — | INTERNAL | Chave de destino estático ou de outra LauncherMenuSection. O serviço valida existência e ciclos na mudança de pai; não há FK física para essa coluna. | Seção na raiz do menu, sem agrupamento pai. Na escrita HTTP, null ou texto vazio escolhe a raiz; omitir no PATCH preserva o pai. |
+| label | text | não | — | — | INTERNAL | Nome mostrado no menu; a escrita HTTP remove espaços das pontas, recusa texto vazio e limita a entrada a 160 caracteres. | Não aceita NULL. |
+| iconKey | text | não | 'assessment'::text | — | INTERNAL | Chave textual de ícone. A escrita HTTP valida o catálogo de seis ícones; a coluna não é enum e pode conter texto legado fora desse catálogo. | Não aceita NULL. |
+| sortOrder | integer | não | 0 | — | INTERNAL | Inteiro de ordenação; a listagem ordena por este valor e depois pelo nome. A escrita HTTP aceita de -10000 a 10000; o banco não impõe esse intervalo. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 

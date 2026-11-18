@@ -193,6 +193,7 @@ function readCatalog(repository: string) {
       'expenses.openapi.json': 'Despesas e pré-despesas',
       'permissions.openapi.json': 'Permissões de usuário',
       'parameters.openapi.json': 'Parâmetros da aplicação',
+      'launcher-menu.openapi.json': 'Seções compartilhadas de menu',
     }
     const entry: DocumentationEntry = {
       to: routeFor(file), file: 'docs/' + file, group: 'Contratos OpenAPI', kind: 'openapi',

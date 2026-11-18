@@ -139,7 +139,7 @@
     },
     {
       "file": "docs/references/api/LauncherMenuController.md",
-      "sha256": "bfe03444c7d0534b2e05deef60265ee028f56fa9223ccfb6a43c0a462915be49"
+      "sha256": "638e48ece203c82d5d5203162d5b9771859323cc4ddc8f2d3fdc4a5e4d2c9799"
     },
     {
       "file": "docs/references/api/MobileDeviceAdminController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "8287603ea0a9e8a4ca10a7385e034275cd37dad7a6d1df473ebe91cda09a5fcd"
+      "sha256": "a1c3cea05051ae1c22a4d9d4dc3dd64faa3dacb0f57b76d5e12b152bc20eaa1f"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -287,11 +287,15 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "e42f9fd0d9716d6d5871b805e53ea25ffaaa966c290ba09987589235a5d52de6"
+      "sha256": "31eadaa53f99c97acd95db4442018a35cfa8de2d67208e7e3ace0c344edff111"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
       "sha256": "7fafa0709ffd03bca42ab067671be55ae9586db242a47c303f8aacd16d5ca5ff"
+    },
+    {
+      "file": "docs/references/api/launcher-menu.openapi.json",
+      "sha256": "c36da82ebb95c6fb0362c5695328df2be87abcb6b948e0e5ebc7901fe8bd4181"
     },
     {
       "file": "docs/references/api/mobile-device-admin.openapi.json",
@@ -311,7 +315,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "3e605ce0fc9046fe20d9daaff4ac9b6fd763a6cd7683adf82317d2b87c5f8a62"
+      "sha256": "e2e29c6a5cdfcd45b6b88b0b23523fcdbe52d0c3f235633d4a483c1f602b7c6f"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -359,7 +363,7 @@
     },
     {
       "file": "docs/references/database/dashboards.md",
-      "sha256": "1e7c88e19af6e194b64527a58366a3b7161a73475fbb5591e8fc39ea940c237d"
+      "sha256": "0ca93586b0c13160ba294c2f0c549bf96d32c38d9d40b8f8297d192cd0dda667"
     },
     {
       "file": "docs/references/database/dictionary.md",
@@ -407,7 +411,7 @@
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "689cd125af4ca0f0dcd36fd84745067f0dcc9ed668e42faea5466f1908bc362d"
+      "sha256": "c546cfb9130d28641b0bb254803a2f293dc50a110291f985704c0211052902ff"
     }
   ]
 }

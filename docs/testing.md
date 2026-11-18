@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Quatorze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Quinze OpenAPI parciais e sondas de saúde. Verifica respostas JSON por schema, arquivos por bytes/headers e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 44 cenários de navegador: 23 dos oito exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -64,6 +64,10 @@ A prova não inclui registro/refresh de credencial do coletor, sync no ERP, apar
 ## Credenciais de dispositivo Mobile
 
 O [contrato de registro e rotação](api/mobile-device-credentials.md) possui nove cenários HTTP com serviços reais e PostgreSQL descartável. A suíte verifica escopo de operador, validação, reemissão, expiração, reuso de refresh, JWT de dispositivo e configurações públicas. Duas requisições simultâneas ao endpoint de rotação comprovam um único sucessor e o bloqueio da família reutilizada. Os testes consultam as tabelas e a auditoria para conferir a ausência do material secreto em texto puro. [Evidência e limites](validation/2026-11-13-mobile-device-credentials.md)
+
+## Seções compartilhadas de menu
+
+O [contrato das seções de menu](api/launcher-menu.md) acrescenta sete cenários HTTP com login, guards, serviço e PostgreSQL 16 reais. Verifica consulta por JWT, manutenção por permissões alternativas, alcance global, chaves, ordenação, DTOs/nulls, hierarquia, dados legados e exclusão bloqueada por filhos e lançadores desabilitados. A exportação Swagger é determinística e não abre conexões. A prova não executa relatórios/dashboards nem comprova integridade concorrente entre checagem e exclusão. [Evidência](validation/2026-11-18-launcher-menu.md)
 
 ## Exemplos de componentes Web
 

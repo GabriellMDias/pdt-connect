@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **155 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **364 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **159 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -33,6 +33,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI de permissões de usuário](permissions.openapi.json) — três operações com catálogo ativo, leitura própria/administrativa, concessões globais/por loja e rollback do lote verificados em PostgreSQL descartável.
 
 [Contrato OpenAPI de parâmetros da aplicação](parameters.openapi.json) — três operações com tipos efetivos, fallback global/loja, escrita por escopo e mascaramento dos segredos reconhecidos verificados em PostgreSQL descartável.
+
+[Contrato OpenAPI das seções compartilhadas de menu](launcher-menu.openapi.json) — quatro operações com acesso global, hierarquia e bloqueio de exclusão por filhos e lançadores verificados em PostgreSQL descartável.
 
 | Controller | Rotas |
 | --- | ---: |
