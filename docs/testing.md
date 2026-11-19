@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | 21 OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -160,6 +160,10 @@ Seis cenários HTTP verificam as 12 operações com Multer real, arquivos efême
 ## Listas de produtos vinculadas ao Display
 
 Seis cenários HTTP cobrem as concessões, disponibilidade, vínculo, ordem, atividade e desvinculação da lista. Os testes usam Prisma e PostgreSQL reais e verificam o serviço de snapshot, incluindo a revisão independente e o filtro de listas e vínculos ativos. As listas vazias do cenário de snapshot dispensam acesso a ERP e imagens. [Contrato](api/display-product-listing-assignments.md) · [Evidência](validation/2026-11-19-display-product-assignment.md)
+
+## Cadastro de listas de produtos do Display
+
+Seis cenários HTTP cobrem 12 rotas. O PostgreSQL descartável abriga o PDT e um banco ERP sintético separado, com role de leitura para o SQL real. Os testes verificam indisponibilidade após seleção, falha de leitura, confirmação e rollback na troca de loja, restrição de exclusão e prévia com arquivo em cache local. [Contrato](api/display-product-listing-catalog.md) · [Evidência](validation/2026-11-19-display-product-catalog.md)
 
 ## Releases do PDT Display
 

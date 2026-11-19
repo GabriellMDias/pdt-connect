@@ -258,18 +258,18 @@ Mantido pela administração de Display e pelos protocolos do dispositivo. Telem
 
 ## public.DisplayProductListing
 
-Listagem de produtos de uma loja para apresentação na TV.
+Cadastro local de uma lista de produtos no contexto de uma loja do PDT e do VRMaster.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+Criado e editado na administração de Display. A troca de loja com itens exige confirmação e remove a seleção na mesma transação. A exclusão exige ausência de vínculos com telas e apaga os itens em cascata.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
-| description | text | não | — | — | INTERNAL | Descrição funcional apresentada ao usuário ou retornada pela origem. | Não aceita NULL. |
-| status | "DisplayProductListingStatus" | não | 'ACTIVE'::"DisplayProductListingStatus" | — | INTERNAL | Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo. | Não aceita NULL. |
+| storeId | integer | não | — | — | INTERNAL | Loja do cadastro PDT usada para buscar preços, produtos ativos e imagens no contexto da lista. | Não aceita NULL. |
+| description | text | não | — | — | INTERNAL | Nome da lista informado na administração e usado na busca por trecho. | Não aceita NULL. |
+| status | "DisplayProductListingStatus" | não | 'ACTIVE'::"DisplayProductListingStatus" | — | INTERNAL | Situação do catálogo. O snapshot de produtos da TV exige lista ativa e vínculo ativo. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 
@@ -313,17 +313,17 @@ A administração cria vínculos para listas ativas e mantém sua ordem por Disp
 
 ## public.DisplayProductListingItem
 
-Produto e destaque dentro de uma listagem; a chave composta impede duplicações.
+Seleção local de um produto do VRMaster e seu destaque dentro de uma lista. A chave composta impede duplicações.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+A administração inclui produtos ativos na loja. O item permanece selecionado se ficar indisponível no ERP. A remoção direta, a troca de loja confirmada e a exclusão da lista apagam a seleção.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| listingId | uuid | não | — | sim | INTERNAL | Listagem de produtos que contém o item ou atribuição. | Não aceita NULL. |
-| productId | integer | não | — | sim | INTERNAL | Código do produto na origem ERP, mantido no contexto da loja. | Não aceita NULL. |
-| highlight | boolean | não | false | — | INTERNAL | Indica produto em destaque na apresentação da listagem. | Não aceita NULL. |
+| listingId | uuid | não | — | sim | INTERNAL | Lista que contém o item e determina a loja consultada no VRMaster. | Não aceita NULL. |
+| productId | integer | não | — | sim | INTERNAL | Código do produto no VRMaster. A referência entre bancos é lógica, sem chave estrangeira. | Não aceita NULL. |
+| highlight | boolean | não | false | — | INTERNAL | Preferência de destaque na lista. Ativar exige imagem disponível no momento da edição. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de DisplayProductListingItem
 

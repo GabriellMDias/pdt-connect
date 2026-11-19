@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **365 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **197 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **365 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **209 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -21,6 +21,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI do catálogo de mídias e playlists do Display](display-media.openapi.json) — doze operações de upload, prévia, catálogo e ordem de itens verificadas com PostgreSQL e arquivos descartáveis.
 
 [Contrato OpenAPI das listas de produtos vinculadas ao Display](display-product-listing-assignment.openapi.json) — seis operações de consulta, disponibilidade, ordem e vínculo verificadas com PostgreSQL descartável.
+
+[Contrato OpenAPI do cadastro de listas de produtos do Display](display-product-listing-catalog.openapi.json) — doze operações de cadastro, consulta ao ERP, seleção, prévia e destaque verificadas com PostgreSQL descartável.
 
 [Contrato OpenAPI de releases do PDT Display](display-release.openapi.json) — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.
 

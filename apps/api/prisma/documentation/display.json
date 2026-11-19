@@ -416,9 +416,9 @@
       }
     },
     "public.DisplayProductListing": {
-      "owner": "API e PDT Display",
-      "description": "Listagem de produtos de uma loja para apresentação na TV.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "owner": "API de Display e Web de Configurações",
+      "description": "Cadastro local de uma lista de produtos no contexto de uma loja do PDT e do VRMaster.",
+      "lifecycle": "Criado e editado na administração de Display. A troca de loja com itens exige confirmação e remove a seleção na mesma transação. A exclusão exige ausência de vínculos com telas e apaga os itens em cascata.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -426,15 +426,15 @@
           "classification": "INTERNAL"
         },
         "storeId": {
-          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "description": "Loja do cadastro PDT usada para buscar preços, produtos ativos e imagens no contexto da lista.",
           "classification": "INTERNAL"
         },
         "description": {
-          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "description": "Nome da lista informado na administração e usado na busca por trecho.",
           "classification": "INTERNAL"
         },
         "status": {
-          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "description": "Situação do catálogo. O snapshot de produtos da TV exige lista ativa e vínculo ativo.",
           "classification": "INTERNAL"
         },
         "createdAt": {
@@ -484,21 +484,21 @@
       }
     },
     "public.DisplayProductListingItem": {
-      "owner": "API e PDT Display",
-      "description": "Produto e destaque dentro de uma listagem; a chave composta impede duplicações.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "owner": "API de Display e Web de Configurações",
+      "description": "Seleção local de um produto do VRMaster e seu destaque dentro de uma lista. A chave composta impede duplicações.",
+      "lifecycle": "A administração inclui produtos ativos na loja. O item permanece selecionado se ficar indisponível no ERP. A remoção direta, a troca de loja confirmada e a exclusão da lista apagam a seleção.",
       "classification": "INTERNAL",
       "columns": {
         "listingId": {
-          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "description": "Lista que contém o item e determina a loja consultada no VRMaster.",
           "classification": "INTERNAL"
         },
         "productId": {
-          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "description": "Código do produto no VRMaster. A referência entre bancos é lógica, sem chave estrangeira.",
           "classification": "INTERNAL"
         },
         "highlight": {
-          "description": "Indica produto em destaque na apresentação da listagem.",
+          "description": "Preferência de destaque na lista. Ativar exige imagem disponível no momento da edição.",
           "classification": "INTERNAL"
         }
       }

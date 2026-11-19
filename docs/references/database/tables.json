@@ -550,8 +550,8 @@
     "schema": "public",
     "name": "DisplayProductListing",
     "domain": "display",
-    "description": "Listagem de produtos de uma loja para apresentação na TV.",
-    "owner": "API e PDT Display",
+    "description": "Cadastro local de uma lista de produtos no contexto de uma loja do PDT e do VRMaster.",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 6,
     "reference": {
@@ -578,8 +578,8 @@
     "schema": "public",
     "name": "DisplayProductListingItem",
     "domain": "display",
-    "description": "Produto e destaque dentro de uma listagem; a chave composta impede duplicações.",
-    "owner": "API e PDT Display",
+    "description": "Seleção local de um produto do VRMaster e seu destaque dentro de uma lista. A chave composta impede duplicações.",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 3,
     "reference": {

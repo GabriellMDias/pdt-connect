@@ -2,7 +2,7 @@ import { ApiProperty, PickType } from "@nestjs/swagger";
 import { DisplayProductListingStatus } from "@prisma/client";
 import { StoreEntity } from "src/config/stores/entities/store.entity";
 
-class DisplayProductListingStoreEntity extends PickType(StoreEntity, [
+export class DisplayProductListingStoreEntity extends PickType(StoreEntity, [
   "id",
   "description",
   "storeName",

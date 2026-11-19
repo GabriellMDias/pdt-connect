@@ -4400,7 +4400,13 @@ merchandisingPaths?: string[];
 
 ```ts
 class ProductListingItemsBatchDto  {
-@ApiProperty({ type: [Number], maxItems: 1000 })
+@ApiProperty({
+    type: "array",
+    items: { type: "integer", minimum: 1, maximum: 2_147_483_647 },
+    minItems: 1,
+    maxItems: 1000,
+    uniqueItems: true,
+  })
 @Transform(({ value }) => parseProductIds(value))
 @IsArray()
 @ArrayMinSize(1)

@@ -50,6 +50,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Vínculos, agendamento e ordem de playlists | API de Display e Web de Configurações | [Playlists associadas](api/display-playlists.md) |
 | Upload, prévia, catálogo de mídia e itens de playlists | API de Display e Web de Configurações | [Catálogo de mídias e playlists](api/display-media.md) |
 | Disponibilidade, atividade e ordem das listas de produtos por tela | API de Display e Web de Configurações | [Listas de produtos vinculadas](api/display-product-listing-assignments.md) |
+| Cadastro de listas, filtros de produtos no ERP, seleção e destaque | API de Display e Web de Configurações | [Cadastro de listas de produtos](api/display-product-listing-catalog.md) |
 | Manifesto, downloads e autorização do conteúdo da TV | API de Display e PDT Display | [Entrega de conteúdo](api/display-content.md) |
 | Localização, provedor e caches de clima da TV | API de Display e PDT Display | [Clima no PDT Display](api/display-weather.md) |
 | Programação offline, cache de produtos e recuperação de downloads | PDT Display | [Continuidade de conteúdo](applications/display/content-continuity.md) |

@@ -1,6 +1,6 @@
 # Listas de produtos vinculadas ao Display
 
-A Web vincula listas de produtos existentes ao Display lógico. A lista tem loja e situação próprias. O vínculo define sua posição e sua atividade naquela tela. A entrega à TV consulta os vínculos elegíveis e gera uma revisão própria de produtos. [OpenAPI](../references/api/display-product-listing-assignment.openapi.json) · [Dicionário](../references/database/display.md#publicdisplayproductlistingassignment) · [Entrega à TV](display-content.md)
+A Web vincula listas de produtos existentes ao Display lógico. A lista tem loja e situação próprias. O vínculo define sua posição e sua atividade naquela tela. A entrega à TV consulta os vínculos elegíveis e gera uma revisão própria de produtos. [Cadastro das listas](display-product-listing-catalog.md) · [OpenAPI](../references/api/display-product-listing-assignment.openapi.json) · [Dicionário](../references/database/display.md#publicdisplayproductlistingassignment) · [Entrega à TV](display-content.md)
 
 ## Operações e concessões
 

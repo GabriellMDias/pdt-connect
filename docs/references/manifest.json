@@ -103,7 +103,7 @@
     },
     {
       "file": "docs/references/api/DisplayProductListingController.md",
-      "sha256": "eccccfbe20871a6f5721e25e059bd024f91d175f0db52abfac7c93044e66f290"
+      "sha256": "13d53d4fca5e1015b4becf79c067f0286bac7fa63aa57d7e4ddd655a98587cb5"
     },
     {
       "file": "docs/references/api/DisplayUpdatesAdminController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "e4582c2b9fdc50bc24e964d5099d4fd4a48b72ca752db38b438751ac767cacce"
+      "sha256": "197f17cf8dd1fe03701b534466b68d180e22f6247a40c3dd37533265a24e5281"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -298,12 +298,16 @@
       "sha256": "4e6e36e208496b59f5b2105855c996b4918e4f8a85938f2375d877dee0ed0cd8"
     },
     {
+      "file": "docs/references/api/display-product-listing-catalog.openapi.json",
+      "sha256": "e1f7d73a7a1b40e02fca56f2555f5f93d95d186086437bbc2c16a00355b8018f"
+    },
+    {
       "file": "docs/references/api/display-release.openapi.json",
       "sha256": "264398b7eaa244784fca026d3e72b1183d011bbccedbf8eefaed1a384276b1b1"
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "8f3f161f1c160bf680b61816a9c32cd9db260eeac18fb8ff380ba85b97cdd56f"
+      "sha256": "a2426174f1569a1576d484be0f078f192c793dbadfa49675a25f0fe96da0bce7"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
@@ -339,7 +343,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "604ad84b6a1ae0e2c9e1d8aa30f95a31bf3f1368a7f091544e0c548f644ec638"
+      "sha256": "1142d736c9fe8bcf8a26d87be5b8ae52ce8f0fd5dae7911d66b1d2e8e6a9426d"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -399,7 +403,7 @@
     },
     {
       "file": "docs/references/database/display.md",
-      "sha256": "15bac96b60995a52fb8ff02708972b431fe4183c46ba84ecb1902c801727a4bc"
+      "sha256": "aca211b7992965a1c71adedf6ba3237b9019d06c81f26d3182a1d40ee8432bb0"
     },
     {
       "file": "docs/references/database/enums.md",
@@ -435,7 +439,7 @@
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "d7e2c94f2ec46053dd8e0a8a46183fb7fcec99e4318ff5d96a621d5780c92139"
+      "sha256": "0bb50c12dc6cbf62b4939e371e67d8fa9367831b3074963d5ec3e0e422e4c88b"
     }
   ]
 }
