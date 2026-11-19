@@ -23,6 +23,8 @@ Mudanças são agrupadas por centro. Com uma linha mensal existente, o serviço 
 
 A gravação e a auditoria usam a mesma transação. A trilha tem uma entrada por campo alterado, com valor anterior, novo valor e autor. O valor anterior é nulo quando a linha foi criada. A repetição sequencial do mesmo lote não gera novas entradas. Uma duplicidade detectada durante o lote ou uma falha na auditoria reverte os valores e as entradas já gravadas naquela transação. [Tabela de valores](../references/database/finance.md#publicmonthlyresult) · [Tabela de auditoria](../references/database/finance.md#publicmonthlyresultmanualeditlog)
 
+PUTs para a mesma loja e competência passam pelo mesmo bloqueio transacional do PostgreSQL antes de ler as linhas mensais. Depois que a primeira transação termina, a segunda lê os valores já confirmados. Se repetir um valor, o item conta em `skippedChanges`. Se alterar o campo, a auditoria usa o valor confirmado como `previousValue`. A chave usa a competência normalizada, por isso `2026-10` e `2026-10-31` concorrem entre si. Outras lojas e competências usam chaves próprias. A coordenação se aplica às chamadas de ajuste manual. [Regressão de concorrência](../validation/2026-11-19-daily-result-edit-concurrency.md)
+
 ## Efeito na situação mensal
 
 O ajuste pode salvar valores em competência explicitamente consolidada e preserva o registro de situação. O recibo marca `affectedConsolidationInference` quando cria ao menos uma linha mensal. Na ausência de situação explícita, essa linha pode fazer a consulta de situação devolver **Consolidado** por inferência. [Contrato de consolidação](daily-result-consolidation.md#consulta-e-estorno) · [Evidência](../validation/2026-11-19-daily-result-edit-values.md)

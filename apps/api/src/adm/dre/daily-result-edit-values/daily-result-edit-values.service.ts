@@ -3,6 +3,7 @@ import {
   DailyResultLineConfig,
   DailyResultLineSourceType,
   MonthlyResult,
+  Prisma,
 } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { GetDailyResultEditValuesQueryDto } from './dto/get-daily-result-edit-values.query.dto';
@@ -159,6 +160,7 @@ export class DailyResultEditValuesService {
     userId?: number | null,
   ) {
     const month = this.parseMonth(dto.month);
+    const monthKey = this.monthToDateString(month);
     const nextMonth = this.addMonths(month, 1);
     const [store, lines] = await Promise.all([
       this.prisma.store.findUnique({
@@ -185,8 +187,12 @@ export class DailyResultEditValuesService {
     await this.ensureCostCentersExist(normalizedChanges);
 
     const changesByCostCenter = this.groupChangesByCostCenter(normalizedChanges);
+    const lockKey = `daily-result-edit-values:${dto.storeId}:${monthKey}`;
 
     const result = await this.prisma.$transaction(async (tx) => {
+      // Serialize manual edits before reading monthly rows and previous values.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text`;
+
       const appliedChanges: Array<{
         monthlyResultId: number;
         costCenterId: number;
@@ -277,7 +283,7 @@ export class DailyResultEditValuesService {
       }
 
       return {
-        month: this.monthToDateString(month),
+        month: monthKey,
         storeId: dto.storeId,
         sourceModel: 'MonthlyResult',
         createdRows,
@@ -287,7 +293,7 @@ export class DailyResultEditValuesService {
         createsMonthlyResultWhenMissing: true,
         affectedConsolidationInference: createdRows > 0,
       };
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 
     return result;
   }

@@ -192,7 +192,7 @@ Cinco cenários HTTP verificam integração fiscal incompleta, simulação somen
 
 ## Ajustes manuais do Resultado Diário
 
-Seis cenários HTTP com Prisma e PostgreSQL 16 verificam as concessões, as células calculadas, o efeito de registros ausentes ou duplicados, a auditoria e a situação mensal inferida. Uma restrição temporária na tabela de auditoria força uma falha após gravar valores, comprovando o rollback do lote. [Contrato](api/daily-result-edit-values.md) · [Evidência](validation/2026-11-19-daily-result-edit-values.md)
+Sete cenários HTTP com Prisma e PostgreSQL 16 verificam as concessões, as células calculadas, o efeito de registros ausentes ou duplicados, a auditoria e a situação mensal inferida. Uma restrição temporária na tabela de auditoria força uma falha após gravar valores, comprovando o rollback do lote. O cenário concorrente observa os bloqueios no PostgreSQL e confere uma única linha criada, o valor anterior correto na auditoria e a conclusão de um PUT para outra loja durante a espera. [Contrato](api/daily-result-edit-values.md) · [Concorrência](validation/2026-11-19-daily-result-edit-concurrency.md) · [Cobertura original](validation/2026-11-19-daily-result-edit-values.md)
 
 ## Detalhamento do Resultado Diário
 

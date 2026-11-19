@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { setTimeout: delay } = require('node:timers/promises');
 const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { createAuthenticatedApplication, fixtureEnvironment, seedUsers } = require('./support/authenticated-application.cjs');
@@ -17,6 +18,19 @@ const emptyStoreId = 8112;
 const [center, emptyCenter, duplicatedCenter] = [8211, 8212, 8213];
 const competence = { month: '2026-10', storeId };
 const month = new Date('2026-10-01');
+
+async function waitForBlockedEdits(client, expected) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const { rows: [activity] } = await client.query(`
+      SELECT COUNT(*)::int AS count FROM pg_stat_activity
+      WHERE datname = current_database() AND usename = 'pdt_runtime'
+        AND wait_event_type = 'Lock' AND cardinality(pg_blocking_pids(pid)) > 0
+    `);
+    if (activity.count === expected) return;
+    await delay(25);
+  }
+  assert.fail(`expected ${expected} blocked edits in PostgreSQL`);
+}
 
 async function seed(prisma) {
   const seeded = await seedUsers(prisma, ['reader', 'operator', 'menuOnly']);
@@ -236,6 +250,59 @@ test('manual monthly result adjustments preserve their HTTP, audit and status co
           const inferred = await statusFor(emptyStoreId);
           assert.deepEqual([inferred.status, inferred.source], ['CONSOLIDATED', 'INFERRED_FROM_MONTHLY_RESULT']);
           assert.equal(await prisma.monthlyResultConsolidation.count({ where: { storeId: emptyStoreId } }), 0);
+        });
+
+        await t.test('overlapping PUTs create one new row and audit the committed previous value', async () => {
+          const client = fixture.client;
+          const scope = { ...competence, storeId: emptyStoreId };
+          const gross = { costCenterId: emptyCenter, field: 'recBruta', value: 44 };
+          const deal = { costCenterId: emptyCenter, field: 'recCom', value: 6.25 };
+          await client.query(`
+            CREATE FUNCTION synthetic_block_edit_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              PERFORM pg_advisory_xact_lock(821221);
+              RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER synthetic_block_edit_insert BEFORE INSERT ON "MonthlyResult"
+            FOR EACH ROW WHEN (NEW."storeId" = ${emptyStoreId} AND NEW."costCenterId" = ${emptyCenter}
+              AND NEW.date = TIMESTAMP '2026-10-01')
+            EXECUTE FUNCTION synthetic_block_edit_insert();
+          `);
+
+          const pending = [];
+          const start = (changes, target) => {
+            const operation = save(changes, 200, target);
+            pending.push(operation);
+            operation.catch(() => {});
+          };
+          await client.query('SELECT pg_advisory_lock(821221)');
+          try {
+            start([gross, deal], scope);
+            await waitForBlockedEdits(client, 1);
+            start([gross, { ...deal, value: 12.5 }], { ...scope, month: '2026-10-31' });
+            await waitForBlockedEdits(client, 2);
+            const separate = await save([{ ...firstChange, value: 126.5 }]);
+            assert.equal(separate.updatedRows, 1);
+          } finally {
+            await client.query('SELECT pg_advisory_unlock(821221)');
+            await Promise.allSettled(pending);
+            await client.query('DROP TRIGGER synthetic_block_edit_insert ON "MonthlyResult"');
+            await client.query('DROP FUNCTION synthetic_block_edit_insert()');
+          }
+
+          const [first, second] = await Promise.all(pending);
+          const rows = await prisma.monthlyResult.findMany({ where: { storeId: scope.storeId, costCenterId: emptyCenter, date: month } });
+          assert.equal(rows.length, 1);
+          assert.deepEqual([rows[0].recBruta, rows[0].recCom], [44, 12.5]);
+          assert.deepEqual([first.createdRows, first.updatedRows, first.skippedChanges], [1, 0, 0]);
+          assert.deepEqual([second.createdRows, second.updatedRows, second.skippedChanges], [0, 1, 1]);
+          const history = (await audit()).filter(log => log.storeId === scope.storeId && log.costCenterId === emptyCenter);
+          assert.deepEqual(history.map(log => [log.monthlyResultId, log.field, log.previousValue, log.newValue]), [
+            [rows[0].id, 'recBruta', null, 44],
+            [rows[0].id, 'recCom', null, 6.25],
+            [rows[0].id, 'recCom', 6.25, 12.5],
+          ]);
         });
       } finally {
         await system.close();
