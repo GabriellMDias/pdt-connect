@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Dezoito OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | 19 OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -148,6 +148,10 @@ A consulta de clima usa um segundo servidor HTTP de loopback para simular o prov
 O diagnóstico administrativo percorre o heartbeat pelo cliente da TV, a persistência do snapshot e as consultas reais do cliente Web. Verifica `displays:consultar`, IDs físicos e lógicos, estados sem observação e após desvínculo, limites de armazenamento, precisão dos bytes e ausência de segredos nas duas respostas. [Contrato](api/display-admin.md) · [Evidência](validation/2026-11-16-display-admin.md)
 
 Os testes de cadastro, configuração e pareamento também validam as respostas administrativas contra o OpenAPI. A exclusão usa um trigger sintético no PostgreSQL descartável para falhar ao apagar o cadastro e verificar rollback dos registros dependentes. A repetição pelo cliente HTTP da Web verifica contagens, preservação do catálogo e revogação da credencial da TV. [Evidência](validation/2026-11-16-display-admin-writes.md)
+
+## Playlists associadas ao Display
+
+Seis cenários HTTP cobrem guard, validação de agenda, escopo, ordenação, revisões, rollback e dois pedidos concorrentes de associação. Prisma e PostgreSQL executam os locks e as restrições reais. O ensaio dedicado de posições em PGlite continua como regressão complementar. [Contrato](api/display-playlists.md) · [Evidência](validation/2026-11-19-display-playlists.md)
 
 ## Releases do PDT Display
 

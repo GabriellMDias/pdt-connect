@@ -509,7 +509,7 @@
     "name": "DisplayMediaPlaylistAssignment",
     "domain": "display",
     "description": "Atribuição de playlist a Display, com ordem, ativação e agenda no horário local configurado.",
-    "owner": "API e PDT Display",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 15,
     "reference": {

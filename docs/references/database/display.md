@@ -161,25 +161,25 @@ Mantido pela administração de Display e pelos protocolos do dispositivo. Telem
 
 Atribuição de playlist a Display, com ordem, ativação e agenda no horário local configurado.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+Vínculo criado pela administração para um Display lógico. Criação, edição, ativação, ordenação e remoção incrementam as duas revisões na transação. Desvincular preserva a playlist e suas mídias.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | displayId | uuid | não | — | — | INTERNAL | Display lógico ao qual o dispositivo ou conteúdo está associado. | Não aceita NULL. |
 | playlistId | uuid | não | — | — | INTERNAL | Playlist de mídia associada ao item ou atribuição. | Não aceita NULL. |
-| position | integer | não | — | — | INTERNAL | Posição ordenada no conjunto; a constraint física define os limites aceitos. | Não aceita NULL. |
-| active | boolean | não | true | — | INTERNAL | Indica se o registro está ativo para uso funcional. | Não aceita NULL. |
+| position | integer | não | — | — | INTERNAL | Posição não negativa e única por Display. A criação acrescenta ao fim. Reordenar e desvincular compactam as posições a partir de zero. | Não aceita NULL. |
+| active | boolean | não | true | — | INTERNAL | Habilita o vínculo para consumo pela TV, sujeito ao agendamento. A listagem administrativa inclui vínculos inativos. | Não aceita NULL. |
 | scheduleType | "DisplayPlaylistScheduleType" | não | — | — | INTERNAL | Modalidade do agendamento; as configurações dependem do tipo escolhido. | Não aceita NULL. |
-| specificStartLocal | character varying(16) | sim | — | — | INTERNAL | Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| specificEndLocal | character varying(16) | sim | — | — | INTERNAL | Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| weekdays | integer[] | não | ARRAY[]::integer[] | — | INTERNAL | Dias da semana habilitados para a agenda recorrente. | Não aceita NULL. |
-| dailyStartTime | character(5) | sim | — | — | INTERNAL | Horário local de início/fim da janela diária da agenda. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| dailyEndTime | character(5) | sim | — | — | INTERNAL | Horário local de início/fim da janela diária da agenda. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| validFromLocalDate | character(10) | sim | — | — | INTERNAL | Datas locais que limitam a vigência da agenda recorrente. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| validUntilLocalDate | character(10) | sim | — | — | INTERNAL | Datas locais que limitam a vigência da agenda recorrente. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| specificStartLocal | character varying(16) | sim | — | — | INTERNAL | Início inclusivo do período específico, no formato YYYY-MM-DDTHH:mm e no fuso do Display. | O vínculo usa agenda recorrente, sem início específico. |
+| specificEndLocal | character varying(16) | sim | — | — | INTERNAL | Fim exclusivo do período específico, no formato YYYY-MM-DDTHH:mm e no fuso do Display. | O vínculo usa agenda recorrente, sem fim específico. |
+| weekdays | integer[] | não | ARRAY[]::integer[] | — | INTERNAL | Dias ISO de 1 (segunda-feira) a 7 (domingo). A API ordena os dias sem duplicatas. Período específico usa array vazio. | Não aceita NULL. |
+| dailyStartTime | character(5) | sim | — | — | INTERNAL | Início local da janela recorrente, em HH:mm. | Recorrência sem janela diária ou período específico. O fim também é nulo. |
+| dailyEndTime | character(5) | sim | — | — | INTERNAL | Fim local exclusivo da janela, em HH:mm. Se anterior ao início, a janela cruza a meia-noite. | Recorrência sem janela diária ou período específico. O início também é nulo. |
+| validFromLocalDate | character(10) | sim | — | — | INTERNAL | Primeira data local inclusiva da recorrência com vigência, em YYYY-MM-DD. | Recorrência sem vigência ou período específico. |
+| validUntilLocalDate | character(10) | sim | — | — | INTERNAL | Última data local inclusiva da recorrência com vigência, considerando o início da ocorrência. | Recorrência sem vigência ou período específico. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 

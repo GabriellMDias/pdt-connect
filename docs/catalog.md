@@ -47,6 +47,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Pareamento, credencial e revogação da TV | API de Display e PDT Display | [Contrato e homologação do pareamento](api/display-pairing.md) |
 | Configuração, revisões e leitura autenticada da tela | API de Display, Web de Configurações e PDT Display | [Configuração enviada à TV](api/display-configuration.md) |
 | Cadastro, vínculo, exclusão e diagnóstico do Display | API de Display e Web de Configurações | [Administração do Display](api/display-admin.md) |
+| Vínculos, agendamento e ordem de playlists | API de Display e Web de Configurações | [Playlists associadas](api/display-playlists.md) |
 | Manifesto, downloads e autorização do conteúdo da TV | API de Display e PDT Display | [Entrega de conteúdo](api/display-content.md) |
 | Localização, provedor e caches de clima da TV | API de Display e PDT Display | [Clima no PDT Display](api/display-weather.md) |
 | Programação offline, cache de produtos e recuperação de downloads | PDT Display | [Continuidade de conteúdo](applications/display/content-continuity.md) |

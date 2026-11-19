@@ -21,6 +21,8 @@ Uma tela nova começa com revisão de configuração e conteúdo `1`, lista a ca
 
 ## Edição pela Web
 
+A gestão de associações e agendamentos usa um contrato próprio. Cada mutação nessa coleção também atualiza as revisões de configuração e conteúdo. [Playlists associadas](display-playlists.md)
+
 O [formulário de configuração](../../apps/web/src/pages/configuracoes/displays/DisplayDetailsPage.tsx) envia `PATCH /api/displays/:id` com JWT de operador e `displays:editar`. A concessão é global no serviço atual. A loja selecionada não cria um escopo de autorização por loja para essas rotas.
 
 Apesar do verbo PATCH, nome, tempos, tema, quatro flags e `expectedConfigurationRevision` são obrigatórios no [DTO](../../apps/api/src/display/dto/update-display-configuration.dto.ts). Loja, localização e rodapé omitidos são gravados como `null`. Consumidores devem enviar o formulário completo para preservar esses valores. O pipe global remove campos extras e aplica as conversões/normalizações declaradas; enviar `timeZone` ou revisões de saída no body não substitui o cálculo do serviço.

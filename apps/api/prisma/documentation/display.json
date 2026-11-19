@@ -266,9 +266,9 @@
       }
     },
     "public.DisplayMediaPlaylistAssignment": {
-      "owner": "API e PDT Display",
+      "owner": "API de Display e Web de Configurações",
       "description": "Atribuição de playlist a Display, com ordem, ativação e agenda no horário local configurado.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "lifecycle": "Vínculo criado pela administração para um Display lógico. Criação, edição, ativação, ordenação e remoção incrementam as duas revisões na transação. Desvincular preserva a playlist e suas mídias.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -284,11 +284,11 @@
           "classification": "INTERNAL"
         },
         "position": {
-          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "description": "Posição não negativa e única por Display. A criação acrescenta ao fim. Reordenar e desvincular compactam as posições a partir de zero.",
           "classification": "INTERNAL"
         },
         "active": {
-          "description": "Indica se o registro está ativo para uso funcional.",
+          "description": "Habilita o vínculo para consumo pela TV, sujeito ao agendamento. A listagem administrativa inclui vínculos inativos.",
           "classification": "INTERNAL"
         },
         "scheduleType": {
@@ -296,38 +296,38 @@
           "classification": "INTERNAL"
         },
         "specificStartLocal": {
-          "description": "Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display.",
+          "description": "Início inclusivo do período específico, no formato YYYY-MM-DDTHH:mm e no fuso do Display.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "O vínculo usa agenda recorrente, sem início específico."
         },
         "specificEndLocal": {
-          "description": "Data/hora local de início/fim da atribuição específica, interpretada no fuso do Display.",
+          "description": "Fim exclusivo do período específico, no formato YYYY-MM-DDTHH:mm e no fuso do Display.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "O vínculo usa agenda recorrente, sem fim específico."
         },
         "weekdays": {
-          "description": "Dias da semana habilitados para a agenda recorrente.",
+          "description": "Dias ISO de 1 (segunda-feira) a 7 (domingo). A API ordena os dias sem duplicatas. Período específico usa array vazio.",
           "classification": "INTERNAL"
         },
         "dailyStartTime": {
-          "description": "Horário local de início/fim da janela diária da agenda.",
+          "description": "Início local da janela recorrente, em HH:mm.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Recorrência sem janela diária ou período específico. O fim também é nulo."
         },
         "dailyEndTime": {
-          "description": "Horário local de início/fim da janela diária da agenda.",
+          "description": "Fim local exclusivo da janela, em HH:mm. Se anterior ao início, a janela cruza a meia-noite.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Recorrência sem janela diária ou período específico. O início também é nulo."
         },
         "validFromLocalDate": {
-          "description": "Datas locais que limitam a vigência da agenda recorrente.",
+          "description": "Primeira data local inclusiva da recorrência com vigência, em YYYY-MM-DD.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Recorrência sem vigência ou período específico."
         },
         "validUntilLocalDate": {
-          "description": "Datas locais que limitam a vigência da agenda recorrente.",
+          "description": "Última data local inclusiva da recorrência com vigência, considerando o início da ocorrência.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Recorrência sem vigência ou período específico."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",

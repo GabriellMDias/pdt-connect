@@ -168,6 +168,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/mobile-device-credential.openapi.json', 'Contrato OpenAPI das credenciais de dispositivo Mobile')+' — cinco operações de provisionamento, registro, rotação e metadados, verificadas em HTTP e PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — oito operações de pareamento, heartbeat, configuração, conteúdo e clima. Respostas JSON, arquivos e autorização verificados com clientes reais e infraestrutura descartável.\n\n';
   text += link(index, 'docs/references/api/display-admin.openapi.json', 'Contrato OpenAPI da administração do Display')+' — cadastro, configuração, pareamento, exclusão e diagnóstico com permissões de operador.\n\n';
+  text += link(index, 'docs/references/api/display-playlist.openapi.json', 'Contrato OpenAPI das playlists associadas ao Display')+' — seis operações de agendamento, ordem e vínculo verificadas com PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/display-release.openapi.json', 'Contrato OpenAPI de releases do PDT Display')+' — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.\n\n';
   text += link(index, 'docs/references/api/mobile-release.openapi.json', 'Contrato OpenAPI de releases do PDT Mobile')+' — seis operações de publicação e download, verificadas com PostgreSQL, arquivos descartáveis e o cliente de metadados Mobile.\n\n';
   text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
@@ -217,6 +218,8 @@ async function generate() {
   outputs['docs/references/api/display-device.openapi.json'] = json(await displayDeviceOpenApi());
   const { displayAdminOpenApi } = require('../../apps/api/scripts/display-admin-openapi.cjs');
   outputs['docs/references/api/display-admin.openapi.json'] = json(await displayAdminOpenApi());
+  const { displayPlaylistOpenApi } = require('../../apps/api/scripts/display-playlist-openapi.cjs');
+  outputs['docs/references/api/display-playlist.openapi.json'] = json(await displayPlaylistOpenApi());
   const { displayReleaseOpenApi } = require('../../apps/api/scripts/display-release-openapi.cjs');
   outputs['docs/references/api/display-release.openapi.json'] = json(await displayReleaseOpenApi());
   const { mobileReleaseOpenApi } = require('../../apps/api/scripts/mobile-release-openapi.cjs');

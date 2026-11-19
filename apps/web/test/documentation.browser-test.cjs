@@ -221,6 +221,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   const deletion = await page.waitForSelector('[id="' + deleteId + '"][open]');
   assert.match(await deletion.evaluate(element => element.textContent), /displays:editar/);
   assert.match(await deletion.evaluate(element => element.textContent), /removedDevices/);
+  const playlistOrderId = 'operacao-patch/api/displays/{displayId}/playlists/order';
+  await page.goto(base + '/docs/references/api/display-playlist.openapi.json#' + encodeURIComponent(playlistOrderId));
+  await heading('Playlists associadas ao Display');
+  const playlistOrder = await page.waitForSelector('[id="' + playlistOrderId + '"][open]');
+  assert.match(await playlistOrder.evaluate(element => element.textContent), /inclusive os inativos/);
+  assert.match(await playlistOrder.evaluate(element => element.textContent), /ReorderDisplayPlaylistAssignmentsDto/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 6);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
 });
@@ -452,8 +459,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 18);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 113);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 19);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 119);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

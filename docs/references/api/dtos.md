@@ -4496,11 +4496,11 @@ clearProductsOnStoreChange?: boolean;
 ```ts
 class CreateDisplayPlaylistAssignmentDto  {
 @IsUUID()
-@ApiProperty()
+@ApiProperty({ format: "uuid" })
 playlistId: string;
 @IsOptional()
 @IsBoolean()
-@ApiPropertyOptional({ default: true })
+@ApiPropertyOptional({ type: Boolean, default: true, nullable: true })
 active?: boolean;
 @ValidateNested()
 @Type(() => DisplayPlaylistScheduleDto)
@@ -4689,11 +4689,11 @@ class DisplayPlaylistScheduleDto  {
 type: DisplayPlaylistScheduleType;
 @IsOptional()
 @Matches(LOCAL_DATE_TIME_PATTERN)
-@ApiPropertyOptional({ example: "2026-09-06T12:00" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_DATE_TIME_PATTERN.source, example: "2026-09-06T12:00" })
 specificStartLocal?: string;
 @IsOptional()
 @Matches(LOCAL_DATE_TIME_PATTERN)
-@ApiPropertyOptional({ example: "2026-09-09T15:00" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_DATE_TIME_PATTERN.source, example: "2026-09-09T15:00" })
 specificEndLocal?: string;
 @IsOptional()
 @IsArray()
@@ -4704,25 +4704,31 @@ specificEndLocal?: string;
 @Min(1, { each: true })
 @Max(7, { each: true })
 @ApiPropertyOptional({
+    type: "array",
+    items: { type: "integer", minimum: 1, maximum: 7 },
+    nullable: true,
+    minItems: 1,
+    maxItems: 7,
+    uniqueItems: true,
     example: [1, 3, 5],
     description: "ISO: 1=segunda, 7=domingo",
   })
 weekdays?: number[];
 @IsOptional()
 @Matches(LOCAL_TIME_PATTERN)
-@ApiPropertyOptional({ example: "08:00" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_TIME_PATTERN.source, example: "08:00" })
 dailyStartTime?: string;
 @IsOptional()
 @Matches(LOCAL_TIME_PATTERN)
-@ApiPropertyOptional({ example: "18:00" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_TIME_PATTERN.source, example: "18:00" })
 dailyEndTime?: string;
 @IsOptional()
 @Matches(LOCAL_DATE_PATTERN)
-@ApiPropertyOptional({ example: "2026-09-06" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_DATE_PATTERN.source, example: "2026-09-06" })
 validFromLocalDate?: string;
 @IsOptional()
 @Matches(LOCAL_DATE_PATTERN)
-@ApiPropertyOptional({ example: "2026-09-30" })
+@ApiPropertyOptional({ type: String, nullable: true, pattern: LOCAL_DATE_PATTERN.source, example: "2026-09-30" })
 validUntilLocalDate?: string;
 }
 ```
@@ -4819,7 +4825,13 @@ class ReorderDisplayPlaylistAssignmentsDto  {
 @ArrayMinSize(1)
 @ArrayUnique()
 @IsUUID("4", { each: true })
-@ApiProperty({ type: [String] })
+@ApiProperty({
+    type: "array",
+    items: { type: "string", format: "uuid" },
+    minItems: 1,
+    uniqueItems: true,
+    description: "UUIDs v4 de todas as associações atuais na ordem desejada.",
+  })
 assignmentIds: string[];
 }
 ```
