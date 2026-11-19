@@ -56,6 +56,10 @@ Quatro operações cobrem simulação, confirmação, situação e estorno por l
 
 Duas operações cobrem a matriz de valores por centro de custo e a gravação com auditoria. O ensaio prova rollback, repetição e o efeito de uma linha criada na situação mensal inferida. [Contrato](daily-result-edit-values.md) · [OpenAPI](../references/api/daily-result-edit-values.openapi.json)
 
+## Contrato verificável do detalhamento do Resultado Diário
+
+Duas rotas cobrem a consulta por linha e a rota fixa de receita bruta. O ensaio verifica a seleção da fonte por loja e competência, os filtros e o rateio em um ERP de leitura. [Contrato](result-line-details.md) · [OpenAPI](../references/api/result-line-details.openapi.json)
+
 ## Contrato verificável de releases do PDT Display
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)

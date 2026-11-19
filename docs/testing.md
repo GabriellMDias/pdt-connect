@@ -194,6 +194,10 @@ Cinco cenários HTTP verificam integração fiscal incompleta, simulação somen
 
 Seis cenários HTTP com Prisma e PostgreSQL 16 verificam as concessões, as células calculadas, o efeito de registros ausentes ou duplicados, a auditoria e a situação mensal inferida. Uma restrição temporária na tabela de auditoria força uma falha após gravar valores, comprovando o rollback do lote. [Contrato](api/daily-result-edit-values.md) · [Evidência](validation/2026-11-19-daily-result-edit-values.md)
 
+## Detalhamento do Resultado Diário
+
+Seis cenários HTTP cobrem a rota fixa e a parametrizada, a escolha mensal da fonte, a precedência do estorno, rateios, termos negativos, exclusões e a falha de leitura do ERP. A fixture combina a situação gravada no PostgreSQL do PDT, SQL contábil real em ERP sintético e valores operacionais controlados pelo teste. [Contrato](api/result-line-details.md) · [Evidência](validation/2026-11-19-result-line-details.md)
+
 ## Comparativo de vendas
 
 O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)

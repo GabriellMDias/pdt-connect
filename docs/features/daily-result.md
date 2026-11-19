@@ -21,7 +21,7 @@ A configuração fica em `DailyResultLineConfig.sourceConfig`. O exemplo usa um 
 
 Ao simular ou consolidar o mês, o Connect exclui as contas no SQL antes de somar débitos, créditos e saldo e antes de distribuir ajustes. Linhas com a mesma lista de exceções compartilham a consulta parametrizada. As três estratégias de consolidação mantêm suas regras de rateio, arredondamento e destino por loja. A prévia informa os códigos excluídos nos avisos e o detalhe contábil aplica a mesma regra. Os cálculos operacionais do Resultado Diário ainda não consolidado, como notas e vendas, conservam suas próprias fontes e filtros.
 
-Um mês já consolidado conserva os valores gravados. Para aplicar uma regra nova a esse mês, estorne e consolide novamente. Como o detalhe contábil lê os parâmetros atuais, reconsolide antes de conferir um fechamento anterior com regras alteradas. [Consolidação e estorno](../api/daily-result-consolidation.md)
+Um mês já consolidado conserva os valores gravados. Para aplicar uma regra nova a esse mês, estorne e consolide novamente. Como o detalhe contábil lê os parâmetros atuais, reconsolide antes de conferir um fechamento anterior com regras alteradas. [Consolidação e estorno](../api/daily-result-consolidation.md) · [Detalhamento](../api/result-line-details.md)
 
 ## Persistência e restauração
 

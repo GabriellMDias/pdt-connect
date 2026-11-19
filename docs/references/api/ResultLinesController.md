@@ -6,48 +6,53 @@
 
 ## GET /api/dre/result-lines/recBruta/details
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar detalhes da receita bruta
 
-Handler: `getRecBrutaDetails` (linha 16).
+Handler: `getRecBrutaDetails` (linha 32).
 
 ```ts
 @Controller('dre/result-lines')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Get('recBruta/details')
 @Permissions('dre:consultar')
-@ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })
-@ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })
-@ApiQuery({ name: 'storeIds', required: false, example: '1,5' })
-@ApiQuery({ name: 'storeId', required: false, example: '1,5' })
-@ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })
-@ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })
-@ApiOkResponse({ description: 'Detalhamento controlado da linha recBruta' })
+@ApiOperation({
+    summary: 'Consultar detalhes da receita bruta',
+    description: 'Rota fixa compatível com o caminho parametrizado para recBruta.',
+  })
+@ApiOkResponse({ type: ResultLineDetailsEntity })
 getRecBrutaDetails(@Query(new ValidationPipe({ transform: true }))
     dto: GetRecBrutaDetailsQueryDto)
 ```
 
 ## GET /api/dre/result-lines/:lineId/details
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar detalhes contábeis ou operacionais de uma linha
 
-Handler: `getLineDetails` (linha 32).
+Handler: `getLineDetails` (linha 46).
 
 ```ts
 @Controller('dre/result-lines')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Get(':lineId/details')
 @Permissions('dre:consultar')
-@ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })
-@ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })
-@ApiQuery({ name: 'storeIds', required: false, example: '1,5' })
-@ApiQuery({ name: 'storeId', required: false, example: '1,5' })
-@ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })
-@ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })
-@ApiOkResponse({ description: 'Detalhamento controlado de linha do Resultado Diario' })
+@ApiOperation({
+    summary: 'Consultar detalhes contábeis ou operacionais de uma linha',
+    description: 'Seleciona a fonte por loja e competência, com detalhe contábil para as linhas de despesa suportadas.',
+  })
+@ApiParam({ name: 'lineId', type: String, example: 'recCom' })
+@ApiOkResponse({ type: ResultLineDetailsEntity })
 getLineDetails(@Param('lineId') lineId: string, @Query(new ValidationPipe({ transform: true }))
     dto: GetRecBrutaDetailsQueryDto)
 ```

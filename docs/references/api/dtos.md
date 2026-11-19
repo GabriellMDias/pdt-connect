@@ -1010,34 +1010,34 @@ notes?: string;
 
 ```ts
 class GetRecBrutaDetailsQueryDto  {
-@ApiProperty({ example: '2026-03-01' })
+@ApiProperty({ example: '2026-03-01', description: 'Data ISO inicial, inclusive. A consulta usa somente o dia informado.' })
 @IsDateString()
 initialDate: string;
-@ApiProperty({ example: '2026-03-31' })
+@ApiProperty({ example: '2026-03-31', description: 'Data ISO final, inclusive. A consulta usa somente o dia informado.' })
 @IsDateString()
 finalDate: string;
-@ApiPropertyOptional({ type: [Number], example: [1, 5] })
+@ApiPropertyOptional({ type: [Number], example: [1, 5], description: 'IDs de loja em lista ou separados por vírgulas. Informe ao menos um ID positivo em storeIds ou storeId.' })
 @IsOptional()
 @IsArray()
 @ArrayNotEmpty()
 @IsNumber({}, { each: true })
 @Transform(({ value }) => parseNumberArray(value))
 storeIds?: number[];
-@ApiPropertyOptional({ type: [Number], example: [1, 5] })
+@ApiPropertyOptional({ type: [Number], example: [1, 5], description: 'Nome legado, combinado com storeIds.' })
 @IsOptional()
 @IsArray()
 @ArrayNotEmpty()
 @IsNumber({}, { each: true })
 @Transform(({ value }) => parseNumberArray(value))
 storeId?: number[];
-@ApiPropertyOptional({ type: [Number], example: [3, 8, 9] })
+@ApiPropertyOptional({ type: [Number], example: [3, 8, 9], description: 'IDs de centros de custo em lista ou separados por vírgulas.' })
 @IsOptional()
 @IsArray()
 @ArrayNotEmpty()
 @IsNumber({}, { each: true })
 @Transform(({ value }) => parseNumberArray(value))
 costCenterIds?: number[];
-@ApiPropertyOptional({ type: [Number], example: [3, 8, 9] })
+@ApiPropertyOptional({ type: [Number], example: [3, 8, 9], description: 'Nome legado, combinado com costCenterIds.' })
 @IsOptional()
 @IsArray()
 @ArrayNotEmpty()

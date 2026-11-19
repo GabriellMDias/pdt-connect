@@ -1,27 +1,41 @@
 import { Controller, Get, Param, Query, UseGuards, ValidationPipe } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { Permissions } from 'src/auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import { GetRecBrutaDetailsQueryDto } from './dto/get-rec-bruta-details.query.dto';
 import { ResultLinesService } from './result-lines.service';
+import { DailyResultConfigErrorEntity } from '../daily-result-config/entities/daily-result-line-config.entity';
+import { ResultLineDetailsEntity } from './result-lines.contract';
 
 @Controller('dre/result-lines')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 export class ResultLinesController {
   constructor(private readonly service: ResultLinesService) {}
 
   @Get('recBruta/details')
   @Permissions('dre:consultar')
-  @ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })
-  @ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })
-  @ApiQuery({ name: 'storeIds', required: false, example: '1,5' })
-  @ApiQuery({ name: 'storeId', required: false, example: '1,5' })
-  @ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })
-  @ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })
-  @ApiOkResponse({ description: 'Detalhamento controlado da linha recBruta' })
+  @ApiOperation({
+    summary: 'Consultar detalhes da receita bruta',
+    description: 'Rota fixa compatível com o caminho parametrizado para recBruta.',
+  })
+  @ApiOkResponse({ type: ResultLineDetailsEntity })
   getRecBrutaDetails(
     @Query(new ValidationPipe({ transform: true }))
     dto: GetRecBrutaDetailsQueryDto,
@@ -31,13 +45,12 @@ export class ResultLinesController {
 
   @Get(':lineId/details')
   @Permissions('dre:consultar')
-  @ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })
-  @ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })
-  @ApiQuery({ name: 'storeIds', required: false, example: '1,5' })
-  @ApiQuery({ name: 'storeId', required: false, example: '1,5' })
-  @ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })
-  @ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })
-  @ApiOkResponse({ description: 'Detalhamento controlado de linha do Resultado Diario' })
+  @ApiOperation({
+    summary: 'Consultar detalhes contábeis ou operacionais de uma linha',
+    description: 'Seleciona a fonte por loja e competência, com detalhe contábil para as linhas de despesa suportadas.',
+  })
+  @ApiParam({ name: 'lineId', type: String, example: 'recCom' })
+  @ApiOkResponse({ type: ResultLineDetailsEntity })
   getLineDetails(
     @Param('lineId') lineId: string,
     @Query(new ValidationPipe({ transform: true }))

@@ -1326,22 +1326,21 @@
           "method": "GET",
           "path": "/api/dre/result-lines/recBruta/details",
           "handler": "getRecBrutaDetails",
-          "summary": "",
-          "line": 16,
+          "summary": "Consultar detalhes da receita bruta",
+          "line": 32,
           "policy": [
             "@Controller('dre/result-lines')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get('recBruta/details')",
             "@Permissions('dre:consultar')",
-            "@ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })",
-            "@ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })",
-            "@ApiQuery({ name: 'storeIds', required: false, example: '1,5' })",
-            "@ApiQuery({ name: 'storeId', required: false, example: '1,5' })",
-            "@ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })",
-            "@ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })",
-            "@ApiOkResponse({ description: 'Detalhamento controlado da linha recBruta' })"
+            "@ApiOperation({\n    summary: 'Consultar detalhes da receita bruta',\n    description: 'Rota fixa compatível com o caminho parametrizado para recBruta.',\n  })",
+            "@ApiOkResponse({ type: ResultLineDetailsEntity })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true }))\n    dto: GetRecBrutaDetailsQueryDto"
@@ -1352,22 +1351,22 @@
           "method": "GET",
           "path": "/api/dre/result-lines/:lineId/details",
           "handler": "getLineDetails",
-          "summary": "",
-          "line": 32,
+          "summary": "Consultar detalhes contábeis ou operacionais de uma linha",
+          "line": 46,
           "policy": [
             "@Controller('dre/result-lines')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get(':lineId/details')",
             "@Permissions('dre:consultar')",
-            "@ApiQuery({ name: 'initialDate', required: true, example: '2026-03-01' })",
-            "@ApiQuery({ name: 'finalDate', required: true, example: '2026-03-31' })",
-            "@ApiQuery({ name: 'storeIds', required: false, example: '1,5' })",
-            "@ApiQuery({ name: 'storeId', required: false, example: '1,5' })",
-            "@ApiQuery({ name: 'costCenterIds', required: false, example: '3,8,9' })",
-            "@ApiQuery({ name: 'costCenterId', required: false, example: '3,8,9' })",
-            "@ApiOkResponse({ description: 'Detalhamento controlado de linha do Resultado Diario' })"
+            "@ApiOperation({\n    summary: 'Consultar detalhes contábeis ou operacionais de uma linha',\n    description: 'Seleciona a fonte por loja e competência, com detalhe contábil para as linhas de despesa suportadas.',\n  })",
+            "@ApiParam({ name: 'lineId', type: String, example: 'recCom' })",
+            "@ApiOkResponse({ type: ResultLineDetailsEntity })"
           ],
           "parameters": [
             "@Param('lineId') lineId: string",
@@ -10578,7 +10577,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-03-01' })",
+            "@ApiProperty({ example: '2026-03-01', description: 'Data ISO inicial, inclusive. A consulta usa somente o dia informado.' })",
             "@IsDateString()"
           ]
         },
@@ -10587,7 +10586,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-03-31' })",
+            "@ApiProperty({ example: '2026-03-31', description: 'Data ISO final, inclusive. A consulta usa somente o dia informado.' })",
             "@IsDateString()"
           ]
         },
@@ -10596,7 +10595,7 @@
           "type": "number[]",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ type: [Number], example: [1, 5] })",
+            "@ApiPropertyOptional({ type: [Number], example: [1, 5], description: 'IDs de loja em lista ou separados por vírgulas. Informe ao menos um ID positivo em storeIds ou storeId.' })",
             "@IsOptional()",
             "@IsArray()",
             "@ArrayNotEmpty()",
@@ -10609,7 +10608,7 @@
           "type": "number[]",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ type: [Number], example: [1, 5] })",
+            "@ApiPropertyOptional({ type: [Number], example: [1, 5], description: 'Nome legado, combinado com storeIds.' })",
             "@IsOptional()",
             "@IsArray()",
             "@ArrayNotEmpty()",
@@ -10622,7 +10621,7 @@
           "type": "number[]",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ type: [Number], example: [3, 8, 9] })",
+            "@ApiPropertyOptional({ type: [Number], example: [3, 8, 9], description: 'IDs de centros de custo em lista ou separados por vírgulas.' })",
             "@IsOptional()",
             "@IsArray()",
             "@ArrayNotEmpty()",
@@ -10635,7 +10634,7 @@
           "type": "number[]",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ type: [Number], example: [3, 8, 9] })",
+            "@ApiPropertyOptional({ type: [Number], example: [3, 8, 9], description: 'Nome legado, combinado com costCenterIds.' })",
             "@IsOptional()",
             "@IsArray()",
             "@ArrayNotEmpty()",
