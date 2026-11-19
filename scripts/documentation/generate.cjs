@@ -169,6 +169,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/display-device.openapi.json', 'Contrato OpenAPI do dispositivo Display')+' — oito operações de pareamento, heartbeat, configuração, conteúdo e clima. Respostas JSON, arquivos e autorização verificados com clientes reais e infraestrutura descartável.\n\n';
   text += link(index, 'docs/references/api/display-admin.openapi.json', 'Contrato OpenAPI da administração do Display')+' — cadastro, configuração, pareamento, exclusão e diagnóstico com permissões de operador.\n\n';
   text += link(index, 'docs/references/api/display-release.openapi.json', 'Contrato OpenAPI de releases do PDT Display')+' — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.\n\n';
+  text += link(index, 'docs/references/api/mobile-release.openapi.json', 'Contrato OpenAPI de releases do PDT Mobile')+' — seis operações de publicação e download, verificadas com PostgreSQL, arquivos descartáveis e o cliente de metadados Mobile.\n\n';
   text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
   text += link(index, 'docs/references/api/cost-center-comparative.openapi.json', 'Contrato OpenAPI do comparativo de vendas por centro de custo')+' — períodos, percentuais, agrupamento e acesso verificados com SQL real e ERP descartável.\n\n';
   text += link(index, 'docs/references/api/snk-api.openapi.json', 'Contrato OpenAPI do executor SQL Sankhya')+' — validação, sessões e conversão dos resultados verificadas com parâmetros reais da fixture e provedor em loopback.\n\n';
@@ -218,6 +219,8 @@ async function generate() {
   outputs['docs/references/api/display-admin.openapi.json'] = json(await displayAdminOpenApi());
   const { displayReleaseOpenApi } = require('../../apps/api/scripts/display-release-openapi.cjs');
   outputs['docs/references/api/display-release.openapi.json'] = json(await displayReleaseOpenApi());
+  const { mobileReleaseOpenApi } = require('../../apps/api/scripts/mobile-release-openapi.cjs');
+  outputs['docs/references/api/mobile-release.openapi.json'] = json(await mobileReleaseOpenApi());
   const { costCentersOpenApi } = require('../../apps/api/scripts/cost-centers-openapi.cjs');
   outputs['docs/references/api/cost-centers.openapi.json'] = json(await costCentersOpenApi());
   const { costCenterComparativeOpenApi } = require('../../apps/api/scripts/cost-center-comparative-openapi.cjs');

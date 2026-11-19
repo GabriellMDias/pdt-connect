@@ -159,11 +159,11 @@
     },
     {
       "file": "docs/references/api/MobileUpdatesAdminController.md",
-      "sha256": "a17e86d5426d51ace48fd4ba97bfec3fc9513f478a4f4a49c1d4f0481fc09ff8"
+      "sha256": "6c01e9a27cb3bdf13181d9a43bcc3dfaa17141a389f0468a9b4ab38478d274eb"
     },
     {
       "file": "docs/references/api/MobileUpdatesPublicController.md",
-      "sha256": "4abcd63065fd26e97d50531b7c2b85837890c6b9e93012b1cc205004e0977664"
+      "sha256": "7289ea70f2910d31955de64e4a1907987be619e177f7c68c1d990b7a86a894ac"
     },
     {
       "file": "docs/references/api/MonthlyResultConsolidationsController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "75273bfefc6b2a2c8f0407cec7f59cdd134b7c59e62138417ec2683121b3fe45"
+      "sha256": "c9fb8147d74bee4f5b318fb107fa1d4a2c802479a6da9b7fbf2756b02e711a3a"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -287,7 +287,7 @@
     },
     {
       "file": "docs/references/api/display-release.openapi.json",
-      "sha256": "f3398b4d7215d71967e1313595f7401c73b30311e95eb5290ac754847904f9d3"
+      "sha256": "264398b7eaa244784fca026d3e72b1183d011bbccedbf8eefaed1a384276b1b1"
     },
     {
       "file": "docs/references/api/dtos.md",
@@ -310,6 +310,10 @@
       "sha256": "e3d40a6762409aeb7ceeff593ccf8f43e37cf71e8d4da70e926b6d7022d31488"
     },
     {
+      "file": "docs/references/api/mobile-release.openapi.json",
+      "sha256": "dfbfbe43871689dbe53aab363032cdac8c179a3e8e20ff261f8c427cdc560d40"
+    },
+    {
       "file": "docs/references/api/notifications.openapi.json",
       "sha256": "f78b2b8088e3aa00e9010ec4736be6b45d192fd18669ca28fdf61a02e28586df"
     },
@@ -323,7 +327,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "db42e3336a15b870a2e8fbabd6569df4b457d3ed8486d85dc76360c0fff9bb63"
+      "sha256": "bce94582bb66c5dca91c388a23e224554cf445c64cd535070caf5765d9cd2388"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -367,7 +371,7 @@
     },
     {
       "file": "docs/references/database/configuration.md",
-      "sha256": "d4ec4fbcca0a4c782dbad62338d6ac2eddf89d0cdf978aacb02f61ae863b0587"
+      "sha256": "f88a6d3a8a1e987bcc2c042cf3a41754fa5048ee35ac8df6249ac50d660d84c2"
     },
     {
       "file": "docs/references/database/dashboards.md",
@@ -419,7 +423,7 @@
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "920167c2a56040f57f693ba05c7a8fa5a3849e28a545dca00359d93e6135e2ff"
+      "sha256": "139fe605996dfe7510442aa83fe9e0bfa68d0cff90653f523aa99032ae16510d"
     }
   ]
 }

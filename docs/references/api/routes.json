@@ -7666,16 +7666,19 @@
           "method": "GET",
           "path": "/api/mobile-updates/android/releases",
           "handler": "listAndroidReleases",
-          "summary": "",
-          "line": 71,
+          "summary": "Listar releases Android do PDT Mobile, inclusive rascunhos",
+          "line": 91,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: AndroidReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"mobile-updates/android\")",
             "@Get(\"releases\")",
             "@PermissionsAny(\n    \"mobile-releases:consultar\",\n    \"mobile-releases:publicar\",\n    \"mobile-releases:baixar\",\n  )",
-            "@ApiOkResponse({ type: Object, isArray: true })"
+            "@ApiOperation({\n    summary: \"Listar releases Android do PDT Mobile, inclusive rascunhos\",\n    description: \"Ordena por build decrescente. Requer mobile-releases:consultar, mobile-releases:publicar ou mobile-releases:baixar.\",\n  })",
+            "@ApiOkResponse({ type: MobileAdminReleaseEntity, isArray: true })"
           ],
           "parameters": [
             "@Req() req: any"
@@ -7686,18 +7689,26 @@
           "method": "POST",
           "path": "/api/mobile-updates/android/releases",
           "handler": "uploadAndroidRelease",
-          "summary": "",
-          "line": 82,
+          "summary": "Enviar APK para o canal Android do PDT Mobile",
+          "line": 106,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: AndroidReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"mobile-updates/android\")",
             "@Post(\"releases\")",
+            "@ApiOperation({\n    summary: \"Enviar APK para o canal Android do PDT Mobile\",\n    description: \"Requer mobile-releases:publicar. O build deve ser único no canal. publishNow publica e destaca a release. O preflight Android é responsável pela validação da assinatura e do versionCode do arquivo.\",\n  })",
+            "@ApiCreatedResponse({ type: MobileAdminReleaseEntity })",
+            "@ApiBadRequestResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiConflictResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiPayloadTooLargeResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: AndroidReleaseErrorEntity })",
             "@Permissions(\"mobile-releases:publicar\")",
             "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: tempApkStorage(),\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_MOBILE),\n      },\n    }),\n  )",
             "@ApiConsumes(\"multipart/form-data\")",
-            "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.1\" },\n        buildNumber: { type: \"integer\", example: 10201 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
+            "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.1\", maxLength: 32 },\n        buildNumber: { type: \"integer\", example: 10201, minimum: 1 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
           ],
           "parameters": [
             "@UploadedFile() file: Express.Multer.File",
@@ -7710,16 +7721,22 @@
           "method": "PATCH",
           "path": "/api/mobile-updates/android/releases/:id",
           "handler": "updateAndroidRelease",
-          "summary": "",
-          "line": 124,
+          "summary": "Alterar publicação, destaque, exigência ou changelog do PDT Mobile",
+          "line": 157,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: AndroidReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"mobile-updates/android\")",
             "@Patch(\"releases/:id\")",
             "@Permissions(\"mobile-releases:publicar\")",
-            "@ApiOkResponse({ type: Object })"
+            "@ApiOperation({\n    summary: \"Alterar publicação, destaque, exigência ou changelog do PDT Mobile\",\n    description: \"Requer mobile-releases:publicar. Despublicar remove o destaque e limpa publishedAt. Remover o destaque não promove outra linha automaticamente.\",\n  })",
+            "@ApiParam({ name: \"id\", schema: { type: \"integer\" } })",
+            "@ApiOkResponse({ type: MobileAdminReleaseEntity })",
+            "@ApiBadRequestResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseIntPipe) id: number",
@@ -7732,14 +7749,26 @@
           "method": "GET",
           "path": "/api/mobile-updates/android/releases/:id/download",
           "handler": "downloadAndroidRelease",
-          "summary": "",
-          "line": 135,
+          "summary": "Baixar APK do PDT Mobile pela administração, inclusive rascunho",
+          "line": 175,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiForbiddenResponse({ type: AndroidReleaseErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"mobile-updates/android\")",
             "@Get(\"releases/:id/download\")",
+            "@ApiOperation({\n    summary: \"Baixar APK do PDT Mobile pela administração, inclusive rascunho\",\n    description: \"Requer mobile-releases:consultar, mobile-releases:publicar ou mobile-releases:baixar.\",\n  })",
+            "@ApiParam({ name: \"id\", schema: { type: \"integer\" } })",
+            "@ApiHeader({ name: \"Range\", required: false })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false })",
+            "@ApiOkResponse(mobileApkResponse)",
+            "@ApiResponse(mobileApkPartialResponse)",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiBadRequestResponse({ type: AndroidReleaseErrorEntity })",
+            "@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })",
             "@PermissionsAny(\n    \"mobile-releases:consultar\",\n    \"mobile-releases:publicar\",\n    \"mobile-releases:baixar\",\n  )"
           ],
           "parameters": [
@@ -7758,13 +7787,15 @@
           "method": "GET",
           "path": "/api/mobile-updates/android/latest",
           "handler": "getLatestAndroidRelease",
-          "summary": "",
-          "line": 15,
+          "summary": "Consultar a release Android publicada que o PDT Mobile recebe",
+          "line": 28,
           "policy": [
             "@ApiTags(\"mobile-updates-public\")",
             "@Controller(\"mobile-updates/android\")",
             "@Get(\"latest\")",
-            "@ApiOkResponse({ type: Object })"
+            "@ApiOperation({\n    summary: \"Consultar a release Android publicada que o PDT Mobile recebe\",\n    description: \"A seleção prioriza destaque, data de publicação, build e data de criação, em ordem decrescente. O downloadUrl aponta para latest/download e pode resolver outra publicação se o canal mudar.\",\n  })",
+            "@ApiOkResponse({ type: MobileLatestReleaseEntity })",
+            "@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })"
           ],
           "parameters": [
             "@Req() req: any"
@@ -7775,12 +7806,20 @@
           "method": "GET",
           "path": "/api/mobile-updates/android/latest/download",
           "handler": "downloadLatestAndroidRelease",
-          "summary": "",
-          "line": 21,
+          "summary": "Baixar a APK atualmente selecionada para o PDT Mobile",
+          "line": 39,
           "policy": [
             "@ApiTags(\"mobile-updates-public\")",
             "@Controller(\"mobile-updates/android\")",
-            "@Get(\"latest/download\")"
+            "@Get(\"latest/download\")",
+            "@ApiOperation({\n    summary: \"Baixar a APK atualmente selecionada para o PDT Mobile\",\n    description: \"Resolve a publicação a cada chamada. Usa o download do Express e aceita intervalo e validação condicional.\",\n  })",
+            "@ApiHeader({ name: \"Range\", required: false })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false })",
+            "@ApiOkResponse(mobileApkResponse)",
+            "@ApiResponse(mobileApkPartialResponse)",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })"
           ],
           "parameters": [
             "@Res() res: Response"

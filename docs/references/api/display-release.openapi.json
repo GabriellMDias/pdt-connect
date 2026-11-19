@@ -873,12 +873,6 @@
       "DisplayAdminReleaseEntity": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "enum": [
-              "pdt-display"
-            ]
-          },
           "platform": {
             "type": "string",
             "enum": [
@@ -951,10 +945,15 @@
           "createdByUserName": {
             "type": "string",
             "nullable": true
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "pdt-display"
+            ]
           }
         },
         "required": [
-          "product",
           "platform",
           "versionName",
           "buildNumber",
@@ -974,18 +973,13 @@
           "mimeType",
           "latestDownloadUrl",
           "createdByUserId",
-          "createdByUserName"
+          "createdByUserName",
+          "product"
         ]
       },
       "DisplayDeviceReleaseEntity": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "enum": [
-              "pdt-display"
-            ]
-          },
           "platform": {
             "type": "string",
             "enum": [
@@ -1025,13 +1019,18 @@
           "required": {
             "type": "boolean"
           },
+          "product": {
+            "type": "string",
+            "enum": [
+              "pdt-display"
+            ]
+          },
           "serverTime": {
             "type": "string",
             "format": "date-time"
           }
         },
         "required": [
-          "product",
           "platform",
           "versionName",
           "buildNumber",
@@ -1042,18 +1041,13 @@
           "sha256",
           "downloadUrl",
           "required",
+          "product",
           "serverTime"
         ]
       },
       "DisplayLatestReleaseEntity": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "enum": [
-              "pdt-display"
-            ]
-          },
           "platform": {
             "type": "string",
             "enum": [
@@ -1092,10 +1086,15 @@
           },
           "required": {
             "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "pdt-display"
+            ]
           }
         },
         "required": [
-          "product",
           "platform",
           "versionName",
           "buildNumber",
@@ -1105,7 +1104,8 @@
           "fileSizeBytes",
           "sha256",
           "downloadUrl",
-          "required"
+          "required",
+          "product"
         ]
       },
       "DisplayReleaseErrorEntity": {

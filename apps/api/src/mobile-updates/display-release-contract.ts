@@ -1,40 +1,16 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty } from "@nestjs/swagger";
+import {
+  AndroidAdminReleaseEntity,
+  AndroidLatestReleaseEntity,
+  AndroidReleaseErrorEntity,
+  apkAttachmentContent,
+  apkAttachmentHeaders,
+  apkRangeHeaders,
+} from "./android-release-contract";
 
-class DisplayReleaseArtifactEntity {
+export class DisplayLatestReleaseEntity extends AndroidLatestReleaseEntity {
   @ApiProperty({ type: String, enum: ["pdt-display"] })
   product!: "pdt-display";
-
-  @ApiProperty({ type: String, enum: ["android"] })
-  platform!: "android";
-
-  @ApiProperty()
-  versionName!: string;
-
-  @ApiProperty({ type: "integer" })
-  buildNumber!: number;
-
-  @ApiProperty({ type: "integer", description: "Mesmo valor de buildNumber." })
-  versionCode!: number;
-
-  @ApiProperty({ type: String, nullable: true })
-  changelog!: string | null;
-
-  @ApiProperty({ type: String, format: "date-time", nullable: true })
-  publishedAt!: string | null;
-
-  @ApiProperty({ type: "integer" })
-  fileSizeBytes!: number;
-
-  @ApiProperty({ pattern: "^[a-f0-9]{64}$" })
-  sha256!: string;
-
-  @ApiProperty({ format: "uri" })
-  downloadUrl!: string;
-}
-
-export class DisplayLatestReleaseEntity extends DisplayReleaseArtifactEntity {
-  @ApiProperty()
-  required!: boolean;
 }
 
 export class DisplayDeviceReleaseEntity extends DisplayLatestReleaseEntity {
@@ -42,80 +18,26 @@ export class DisplayDeviceReleaseEntity extends DisplayLatestReleaseEntity {
   serverTime!: string;
 }
 
-export class DisplayAdminReleaseEntity extends DisplayReleaseArtifactEntity {
-  @ApiProperty({ type: "integer" })
-  id!: number;
-
-  @ApiProperty()
-  isPublished!: boolean;
-
-  @ApiProperty()
-  isLatest!: boolean;
-
-  @ApiProperty()
-  isRequired!: boolean;
-
-  @ApiProperty({ format: "date-time" })
-  createdAt!: string;
-
-  @ApiProperty()
-  originalFilename!: string;
-
-  @ApiProperty()
-  downloadFilename!: string;
-
-  @ApiProperty()
-  mimeType!: string;
-
-  @ApiProperty({ format: "uri" })
-  latestDownloadUrl!: string;
-
-  @ApiProperty({ type: "integer", nullable: true })
-  createdByUserId!: number | null;
-
-  @ApiProperty({ type: String, nullable: true })
-  createdByUserName!: string | null;
+export class DisplayAdminReleaseEntity extends AndroidAdminReleaseEntity {
+  @ApiProperty({ type: String, enum: ["pdt-display"] })
+  product!: "pdt-display";
 }
 
-export class DisplayReleaseErrorEntity {
-  @ApiProperty({
-    oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
-  })
-  message!: string | string[];
+export class DisplayReleaseErrorEntity extends AndroidReleaseErrorEntity {}
 
-  @ApiPropertyOptional({ type: "integer" })
-  statusCode?: number;
-
-  @ApiPropertyOptional()
-  error?: string;
-
-  @ApiPropertyOptional()
-  code?: string;
-}
-
-export const displayApkContent = Object.fromEntries(
-  ["application/vnd.android.package-archive", "application/zip", "application/octet-stream"].map(
-    (type) => [type, { schema: { type: "string", format: "binary" } }],
-  ),
-);
-
-export const adminDisplayApkContent = {
-  "application/vnd.android.package-archive": displayApkContent["application/vnd.android.package-archive"],
+export const displayApkContent = {
+  ...apkAttachmentContent,
+  "application/zip": { schema: { type: "string", format: "binary" } },
+  "application/octet-stream": { schema: { type: "string", format: "binary" } },
 };
 
-export const displayApkAttachmentHeaders = {
-  "Content-Disposition": { schema: { type: "string" } },
-  "Content-Length": { schema: { type: "integer" } },
-};
-
-export const displayApkRangeHeaders = {
-  ...displayApkAttachmentHeaders,
-  "Content-Range": { schema: { type: "string" } },
-};
+export const adminDisplayApkContent = apkAttachmentContent;
+export const displayApkAttachmentHeaders = apkAttachmentHeaders;
+export const displayApkRangeHeaders = apkRangeHeaders;
 
 export function publicDisplayApkHeaders(cacheControl: string) {
   return {
-    ...displayApkAttachmentHeaders,
+    ...apkAttachmentHeaders,
     ETag: { schema: { type: "string", pattern: '^"[a-f0-9]{64}"$' } },
     "Cache-Control": { schema: { type: "string", enum: [cacheControl] } },
   };

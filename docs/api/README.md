@@ -32,6 +32,10 @@ O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro loc
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)
 
+## Contrato verificável de releases do PDT Mobile
+
+Seis operações cobrem envio, manutenção, seleção da release publicada e downloads. O ensaio verifica permissões, prioridade de destaque, rollback, bytes e consumo de metadados pelo cliente Mobile. [Contrato](mobile-releases.md) · [OpenAPI](../references/api/mobile-release.openapi.json)
+
 ## Contrato verificável do comparativo de vendas
 
 A consulta da Gestão a Vista tem OpenAPI próprio e teste HTTP com SQL real. O ensaio verifica filtros, acesso, agrupamento, períodos, percentuais e calendário em PostgreSQL descartável. [Contrato](cost-center-comparative.md) · [OpenAPI](../references/api/cost-center-comparative.openapi.json)
@@ -72,7 +76,7 @@ Duas operações cobrem perfil da identidade autenticada e troca de senha. O ens
 
 Seis operações cobrem criação, caixa paginada, leitura, exclusão de vínculo e stream SSE. O ensaio verifica isolamento por identidade, rollback de criação aninhada, JSON livre, eventos reais e limites de reconexão/revalidação. E-mail fica desativado na fixture. [Guia](notifications.md) · [OpenAPI](../references/api/notifications.openapi.json)
 
-Use `pnpm test:contracts` para os dezessete contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+Use `pnpm test:contracts` para os dezoito contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 

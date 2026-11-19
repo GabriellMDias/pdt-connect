@@ -451,6 +451,9 @@ Revise o SHA-256 e tamanho mostrados pelo build. Marque como mais recente ou
 obrigatória somente após teste de atualização. Nenhum comando desta tarefa faz
 upload automático.
 
+A prioridade de publicação, as permissões e a diferença entre download por ID
+e download da release atual estão no [contrato da API](../../api/mobile-releases.md).
+
 ## 20. EAS Build como alternativa
 
 O fluxo anterior permanece disponível:

@@ -185,6 +185,7 @@ function readCatalog(repository: string) {
       'display-device.openapi.json': 'Dispositivo Display',
       'display-admin.openapi.json': 'Administração do Display',
       'display-release.openapi.json': 'Releases do PDT Display',
+      'mobile-release.openapi.json': 'Releases do PDT Mobile',
       'cost-centers.openapi.json': 'Centros de custo',
       'cost-center-comparative.openapi.json': 'Comparativo de vendas por centro de custo',
       'snk-api.openapi.json': 'Executor SQL Sankhya',

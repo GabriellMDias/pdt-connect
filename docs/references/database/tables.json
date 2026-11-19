@@ -243,7 +243,7 @@
     "name": "MobileAppRelease",
     "domain": "configuration",
     "description": "Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.",
-    "owner": "API de Configuração",
+    "owner": "API de Releases, Web de Configuração e Operação",
     "classification": "INTERNAL",
     "columnCount": 18,
     "reference": {

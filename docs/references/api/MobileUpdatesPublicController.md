@@ -6,27 +6,43 @@
 
 ## GET /api/mobile-updates/android/latest
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar a release Android publicada que o PDT Mobile recebe
 
-Handler: `getLatestAndroidRelease` (linha 15).
+Handler: `getLatestAndroidRelease` (linha 28).
 
 ```ts
 @ApiTags("mobile-updates-public")
 @Controller("mobile-updates/android")
 @Get("latest")
-@ApiOkResponse({ type: Object })
+@ApiOperation({
+    summary: "Consultar a release Android publicada que o PDT Mobile recebe",
+    description: "A seleção prioriza destaque, data de publicação, build e data de criação, em ordem decrescente. O downloadUrl aponta para latest/download e pode resolver outra publicação se o canal mudar.",
+  })
+@ApiOkResponse({ type: MobileLatestReleaseEntity })
+@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })
 getLatestAndroidRelease(@Req() req: any)
 ```
 
 ## GET /api/mobile-updates/android/latest/download
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Baixar a APK atualmente selecionada para o PDT Mobile
 
-Handler: `downloadLatestAndroidRelease` (linha 21).
+Handler: `downloadLatestAndroidRelease` (linha 39).
 
 ```ts
 @ApiTags("mobile-updates-public")
 @Controller("mobile-updates/android")
 @Get("latest/download")
+@ApiOperation({
+    summary: "Baixar a APK atualmente selecionada para o PDT Mobile",
+    description: "Resolve a publicação a cada chamada. Usa o download do Express e aceita intervalo e validação condicional.",
+  })
+@ApiHeader({ name: "Range", required: false })
+@ApiHeader({ name: "If-None-Match", required: false })
+@ApiOkResponse(mobileApkResponse)
+@ApiResponse(mobileApkPartialResponse)
+@ApiResponse({ status: 304, description: "Arquivo inalterado na validação condicional." })
+@ApiResponse({ status: 416, description: "Intervalo fora do arquivo." })
+@ApiNotFoundResponse({ type: AndroidReleaseErrorEntity })
 downloadLatestAndroidRelease(@Res() res: Response)
 ```

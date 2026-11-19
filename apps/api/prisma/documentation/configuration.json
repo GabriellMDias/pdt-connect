@@ -1,9 +1,9 @@
 {
   "tables": {
     "public.MobileAppRelease": {
-      "owner": "API de Configuração",
+      "owner": "API de Releases, Web de Configuração e Operação",
       "description": "Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.",
-      "lifecycle": "Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.",
+      "lifecycle": "O upload associa um arquivo persistente à release. Administra publicação e destaque por produto e plataforma. Display admite exclusão pela API e tenta remover o arquivo após apagar a linha. Inclua registros e arquivos no backup.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -19,7 +19,7 @@
           "classification": "INTERNAL"
         },
         "buildNumber": {
-          "description": "versionCode Android usado para comparar e ordenar atualizações.",
+          "description": "Número informado na publicação e serializado também como versionCode, único por produto e plataforma. Confira no preflight se coincide com o APK.",
           "classification": "INTERNAL"
         },
         "storagePath": {
@@ -35,7 +35,7 @@
           "classification": "INTERNAL"
         },
         "mimeType": {
-          "description": "Tipo MIME do arquivo ou artefato.",
+          "description": "Tipo MIME registrado no upload. Os downloads via Express podem derivar o Content-Type do nome/extensão da APK.",
           "classification": "INTERNAL"
         },
         "fileSizeBytes": {
@@ -49,14 +49,14 @@
         "changelog": {
           "description": "Descrição das alterações disponibilizadas na release.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Sem notas de versão. O serviço normaliza texto vazio ou composto só de espaços para null."
         },
         "isPublished": {
           "description": "Indica disponibilidade pública no fluxo autorizado de distribuição do aplicativo.",
           "classification": "INTERNAL"
         },
         "isLatest": {
-          "description": "Marca a release corrente dentro do produto/plataforma.",
+          "description": "Marca destaque dentro do produto e plataforma. Mobile prioriza a marca na seleção pública. Display consulta o maior build publicado.",
           "classification": "INTERNAL"
         },
         "isRequired": {
@@ -66,7 +66,7 @@
         "publishedAt": {
           "description": "Instante de publicação do recurso ou artefato.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Sem publicação vigente registrada. Despublicar limpa o instante; publicar de novo atribui outra data."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",

@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | Dezessete OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | Dezoito OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -76,6 +76,10 @@ O [contrato de conta](api/account.md) acrescenta seis cenários HTTP com login, 
 ## Notificações e SSE
 
 Sete cenários do [contrato de notificações](api/notifications.md) usam login, serviço, Prisma/PostgreSQL reais e conexões SSE de loopback, com e-mail desativado no parâmetro da fixture. Verificam isolamento, paginação, JSON livre, rollback aninhado, leitura/exclusão e frames de eventos. O parser de teste observa a conexão real; um evento posterior funciona como barreira de ordenação para provar ausência de eventos de outro usuário e ausência de replay, sem espera arbitrária. Uma conexão aberta continua após desativação; uma nova é recusada. O ensaio não testa SMTP real ou espera o ping de 25 segundos. [Evidência](validation/2026-11-18-notifications.md)
+
+## Releases Android do Mobile
+
+Seis cenários verificam as rotas administrativas e públicas com Multer, JWT, PostgreSQL e arquivos reais em ambiente descartável. O cliente Mobile consulta os metadados em loopback. A verificação cobre destaque, fallback por data, mudança de bytes entre chamadas a `latest`, intervalos do Express e falha após mover o arquivo. A homologação de assinatura e instalação requer APK e aparelho próprios. [Contrato](api/mobile-releases.md) · [Evidência](validation/2026-11-19-mobile-releases.md)
 
 ## Exemplos de componentes Web
 

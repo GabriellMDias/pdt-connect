@@ -1,0 +1,803 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/mobile-updates/android/releases": {
+      "get": {
+        "description": "Ordena por build decrescente. Requer mobile-releases:consultar, mobile-releases:publicar ou mobile-releases:baixar.",
+        "operationId": "MobileUpdatesAdminController_listAndroidReleases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobileAdminReleaseEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar releases Android do PDT Mobile, inclusive rascunhos",
+        "tags": [
+          "mobile-updates-admin"
+        ]
+      },
+      "post": {
+        "description": "Requer mobile-releases:publicar. O build deve ser único no canal. publishNow publica e destaca a release. O preflight Android é responsável pela validação da assinatura e do versionCode do arquivo.",
+        "operationId": "MobileUpdatesAdminController_uploadAndroidRelease",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "versionName": {
+                    "type": "string",
+                    "example": "1.2.1",
+                    "maxLength": 32
+                  },
+                  "buildNumber": {
+                    "type": "integer",
+                    "example": 10201,
+                    "minimum": 1
+                  },
+                  "changelog": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "publishNow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "file",
+                  "versionName",
+                  "buildNumber"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileAdminReleaseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enviar APK para o canal Android do PDT Mobile",
+        "tags": [
+          "mobile-updates-admin"
+        ]
+      }
+    },
+    "/api/mobile-updates/android/releases/{id}": {
+      "patch": {
+        "description": "Requer mobile-releases:publicar. Despublicar remove o destaque e limpa publishedAt. Remover o destaque não promove outra linha automaticamente.",
+        "operationId": "MobileUpdatesAdminController_updateAndroidRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMobileReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileAdminReleaseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Alterar publicação, destaque, exigência ou changelog do PDT Mobile",
+        "tags": [
+          "mobile-updates-admin"
+        ]
+      }
+    },
+    "/api/mobile-updates/android/releases/{id}/download": {
+      "get": {
+        "description": "Requer mobile-releases:consultar, mobile-releases:publicar ou mobile-releases:baixar.",
+        "operationId": "MobileUpdatesAdminController_downloadAndroidRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.android.package-archive": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Validador fraco do arquivo gerado pelo Express."
+              }
+            },
+            "description": ""
+          },
+          "206": {
+            "content": {
+              "application/vnd.android.package-archive": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Validador fraco do arquivo gerado pelo Express."
+              }
+            },
+            "description": "Intervalo de bytes da APK."
+          },
+          "304": {
+            "description": "Arquivo inalterado na validação condicional."
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Intervalo fora do arquivo."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Baixar APK do PDT Mobile pela administração, inclusive rascunho",
+        "tags": [
+          "mobile-updates-admin"
+        ]
+      }
+    },
+    "/api/mobile-updates/android/latest": {
+      "get": {
+        "description": "A seleção prioriza destaque, data de publicação, build e data de criação, em ordem decrescente. O downloadUrl aponta para latest/download e pode resolver outra publicação se o canal mudar.",
+        "operationId": "MobileUpdatesPublicController_getLatestAndroidRelease",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileLatestReleaseEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Consultar a release Android publicada que o PDT Mobile recebe",
+        "tags": [
+          "mobile-updates-public"
+        ]
+      }
+    },
+    "/api/mobile-updates/android/latest/download": {
+      "get": {
+        "description": "Resolve a publicação a cada chamada. Usa o download do Express e aceita intervalo e validação condicional.",
+        "operationId": "MobileUpdatesPublicController_downloadLatestAndroidRelease",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.android.package-archive": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Validador fraco do arquivo gerado pelo Express."
+              }
+            },
+            "description": ""
+          },
+          "206": {
+            "content": {
+              "application/vnd.android.package-archive": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Validador fraco do arquivo gerado pelo Express."
+              }
+            },
+            "description": "Intervalo de bytes da APK."
+          },
+          "304": {
+            "description": "Arquivo inalterado na validação condicional."
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidReleaseErrorEntity"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Intervalo fora do arquivo."
+          }
+        },
+        "summary": "Baixar a APK atualmente selecionada para o PDT Mobile",
+        "tags": [
+          "mobile-updates-public"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Publicação e distribuição de APKs do PDT Mobile.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "AndroidReleaseErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "MobileAdminReleaseEntity": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android"
+            ]
+          },
+          "versionName": {
+            "type": "string"
+          },
+          "buildNumber": {
+            "type": "integer"
+          },
+          "versionCode": {
+            "type": "integer",
+            "description": "Mesmo valor de buildNumber."
+          },
+          "changelog": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fileSizeBytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "isLatest": {
+            "type": "boolean"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "downloadFilename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "latestDownloadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "createdByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "createdByUserName": {
+            "type": "string",
+            "nullable": true
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "pdt-mobile"
+            ]
+          }
+        },
+        "required": [
+          "platform",
+          "versionName",
+          "buildNumber",
+          "versionCode",
+          "changelog",
+          "publishedAt",
+          "fileSizeBytes",
+          "sha256",
+          "downloadUrl",
+          "id",
+          "isPublished",
+          "isLatest",
+          "isRequired",
+          "createdAt",
+          "originalFilename",
+          "downloadFilename",
+          "mimeType",
+          "latestDownloadUrl",
+          "createdByUserId",
+          "createdByUserName",
+          "product"
+        ]
+      },
+      "UpdateMobileReleaseDto": {
+        "type": "object",
+        "properties": {
+          "changelog": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublished": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "isLatest": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "isRequired": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "MobileLatestReleaseEntity": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android"
+            ]
+          },
+          "versionName": {
+            "type": "string"
+          },
+          "buildNumber": {
+            "type": "integer"
+          },
+          "versionCode": {
+            "type": "integer",
+            "description": "Mesmo valor de buildNumber."
+          },
+          "changelog": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fileSizeBytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "pdt-mobile"
+            ]
+          }
+        },
+        "required": [
+          "platform",
+          "versionName",
+          "buildNumber",
+          "versionCode",
+          "changelog",
+          "publishedAt",
+          "fileSizeBytes",
+          "sha256",
+          "downloadUrl",
+          "required",
+          "product"
+        ]
+      }
+    }
+  }
+}

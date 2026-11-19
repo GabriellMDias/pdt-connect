@@ -202,6 +202,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.match(await upload.evaluate(element => element.textContent), /multipart\/form-data/);
   assert.match(await upload.evaluate(element => element.textContent), /display-releases:publicar/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 9);
+  const mobileReleaseId = 'operacao-get/api/mobile-updates/android/latest';
+  await page.goto(base + '/docs/references/api/mobile-release.openapi.json#' + encodeURIComponent(mobileReleaseId));
+  await heading('Releases do PDT Mobile');
+  const mobileRelease = await page.waitForSelector('[id="' + mobileReleaseId + '"][open]');
+  assert.match(await mobileRelease.evaluate(element => element.textContent), /prioriza destaque, data de publicação/);
+  assert.match(await mobileRelease.evaluate(element => element.textContent), /MobileLatestReleaseEntity/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 6);
   const detailId = 'operacao-get/api/displays/{id}';
   await page.goto(base + '/docs/references/api/display-admin.openapi.json#' + encodeURIComponent(detailId));
   await heading('Administração do Display');
@@ -445,8 +452,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 17);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 107);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 18);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 113);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

@@ -13,27 +13,27 @@
 
 Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.
 
-Responsável: **API de Configuração** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
+Responsável: **API de Releases, Web de Configuração e Operação** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Mantido pelos serviços administrativos e notificações. Parâmetros e artefatos seguem seus escopos e fluxos de publicação; não presumir que podem ser recriados pelo seed.
+O upload associa um arquivo persistente à release. Administra publicação e destaque por produto e plataforma. Display admite exclusão pela API e tenta remover o arquivo após apagar a linha. Inclua registros e arquivos no backup.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"MobileAppRelease_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | platform | "MobileAppPlatform" | não | — | — | INTERNAL | Plataforma à qual pertence o dispositivo ou artefato distribuído. | Não aceita NULL. |
 | versionName | text | não | — | — | INTERNAL | Versão semântica do aplicativo no artefato Android. | Não aceita NULL. |
-| buildNumber | integer | não | — | — | INTERNAL | versionCode Android usado para comparar e ordenar atualizações. | Não aceita NULL. |
+| buildNumber | integer | não | — | — | INTERNAL | Número informado na publicação e serializado também como versionCode, único por produto e plataforma. Confira no preflight se coincide com o APK. | Não aceita NULL. |
 | storagePath | text | não | — | — | INTERNAL | Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo. | Não aceita NULL. |
 | downloadFilename | text | não | — | — | INTERNAL | Nome sugerido ao cliente no download do artefato. | Não aceita NULL. |
 | originalFilename | text | não | — | — | INTERNAL | Nome original do arquivo enviado à aplicação. | Não aceita NULL. |
-| mimeType | text | não | — | — | INTERNAL | Tipo MIME do arquivo ou artefato. | Não aceita NULL. |
+| mimeType | text | não | — | — | INTERNAL | Tipo MIME registrado no upload. Os downloads via Express podem derivar o Content-Type do nome/extensão da APK. | Não aceita NULL. |
 | fileSizeBytes | bigint | não | — | — | INTERNAL | Tamanho do arquivo em bytes. | Não aceita NULL. |
 | sha256 | text | não | — | — | INTERNAL | Hash SHA-256 do conteúdo usado na verificação de integridade. | Não aceita NULL. |
-| changelog | text | sim | — | — | INTERNAL | Descrição das alterações disponibilizadas na release. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| changelog | text | sim | — | — | INTERNAL | Descrição das alterações disponibilizadas na release. | Sem notas de versão. O serviço normaliza texto vazio ou composto só de espaços para null. |
 | isPublished | boolean | não | false | — | INTERNAL | Indica disponibilidade pública no fluxo autorizado de distribuição do aplicativo. | Não aceita NULL. |
-| isLatest | boolean | não | false | — | INTERNAL | Marca a release corrente dentro do produto/plataforma. | Não aceita NULL. |
+| isLatest | boolean | não | false | — | INTERNAL | Marca destaque dentro do produto e plataforma. Mobile prioriza a marca na seleção pública. Display consulta o maior build publicado. | Não aceita NULL. |
 | isRequired | boolean | não | false | — | INTERNAL | Indica atualização obrigatória segundo o contrato de distribuição. | Não aceita NULL. |
-| publishedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante de publicação do recurso ou artefato. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| publishedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante de publicação do recurso ou artefato. | Sem publicação vigente registrada. Despublicar limpa o instante; publicar de novo atribui outra data. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | createdByUserId | integer | sim | — | — | INTERNAL | Usuário que criou a configuração, versão ou artefato. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
 | product | "AppReleaseProduct" | não | 'PDT_MOBILE'::"AppReleaseProduct" | — | INTERNAL | Produto de destino do artefato: Mobile ou Display. | Não aceita NULL. |

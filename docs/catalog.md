@@ -59,7 +59,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Backup criptografado, Google Drive e recuperação | API de Backup e Operação | [Backup e restauração](operations/backup-restore.md) |
 | Saúde do processo da API e acesso ao PostgreSQL principal | API e Operação | [Saúde da API](operations/api-health.md) |
 | Versão do monorepo e contadores de build | Mantenedor e responsáveis pelas releases | [Versionamento](operations/versioning.md) |
-| Build, assinatura, atualização e publicação do Mobile | PDT Mobile e Operação | [Build Android local](applications/mobile/android-build.md) |
+| Build, assinatura, atualização e publicação do Mobile | PDT Mobile, API de Releases e Operação | [Build Android local](applications/mobile/android-build.md), [contrato HTTP](api/mobile-releases.md) |
 | Build, assinatura, atualização e publicação do Display | PDT Display, API de Releases e Operação | [Guia operacional](operations/display-releases.md), [contrato HTTP](api/display-releases.md) |
 
 ## Auditorias, diagnósticos e planos anteriores
