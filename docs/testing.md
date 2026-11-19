@@ -200,7 +200,7 @@ Seis cenários HTTP cobrem a rota fixa e a parametrizada, a escolha mensal da fo
 
 ## Apuração do Resultado Diário
 
-Seis cenários HTTP conferem permissões, intervalos parciais, estimativas de embalagem e despesas, distribuição do centro `0`, precedência do estorno e leitura direta dos valores gravados. A fixture usa Prisma e as cinco consultas operacionais reais em um segundo PostgreSQL. O teste revoga a leitura de vendas para provar a falha na apuração e a disponibilidade da consulta gravada. [Contrato](api/dre-results.md) · [Evidência](validation/2026-11-19-dre-results.md)
+Sete cenários HTTP conferem permissões, intervalos parciais, estimativas de embalagem e despesas, distribuição do centro `0`, precedência do estorno e leitura direta dos valores gravados. A fixture usa Prisma e as cinco consultas operacionais reais em um segundo PostgreSQL. Um registro estornado à meia-noite UTC do primeiro dia do mês fica fora do histórico de embalagem em `America/Sao_Paulo` e em `UTC`. O teste revoga a leitura de vendas para provar a falha na apuração e a disponibilidade da consulta gravada. [Contrato](api/dre-results.md) · [Regressão](validation/2026-11-19-dre-packaging-timezone.md) · [Cobertura original](validation/2026-11-19-dre-results.md)
 
 ## Comparativo de vendas
 

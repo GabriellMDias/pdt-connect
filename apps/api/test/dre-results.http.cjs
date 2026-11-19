@@ -48,7 +48,7 @@ async function seed(prisma) {
   });
   await prisma.monthlyResult.createMany({ data: [
     closed(mainStore, '2026-09-29', septemberClose),
-    closed(mainStore, october.initialDate, { recBruta: 900 }),
+    closed(mainStore, october.initialDate, { recBruta: 900 }), // reversed result at midnight UTC
     closed(otherStore, '2026-10-03', { recBruta: 700 }),
     closed(otherStore, '2026-08-01', { recBruta: 100, despesaPessoal: -999 }),
     closed(8703, '2026-10-01', { recBruta: 9000 }),
@@ -76,7 +76,8 @@ test('DRE totals use the saved PDT values and real operational SQL over authenti
     await fixture.migrate();
     const erp = await fixture.createDatabase('dre_ops');
     await erp.client.query(await readFile(path.join(__dirname, 'support/dre-operational.sql'), 'utf8'));
-    await withEnvironment({ ...fixtureEnvironment(fixture), PG_DATABASE_DATABASE: erp.database, TZ: 'UTC' }, async () => {
+    await withEnvironment({ ...fixtureEnvironment(fixture), PG_DATABASE_DATABASE: erp.database, TZ: 'America/Sao_Paulo' }, async () => {
+      assert.equal(new Date(2026, 9, 1).toISOString(), '2026-10-01T03:00:00.000Z');
       const system = await createAuthenticatedApplication({
         controllers: [DreController], providers: [DreService, DreCostCenterSalesService, ParametersService], seed,
       });
@@ -132,6 +133,15 @@ test('DRE totals use the saved PDT values and real operational SQL over authenti
             octoberOperational[1],
           ]);
           assert.deepEqual(await get('unified', { ...october, storeId: otherStore, finalDate: '2026-10-02' }), []);
+        });
+
+        await t.test('the packaging projection also uses the previous month in UTC', async () => {
+          await withEnvironment({ TZ: 'UTC' }, async () => {
+            const [operational] = await get('not-consolidated-dre', { ...october, costCenterId: dryGoods });
+            const [unified] = await get('unified', { ...mixed, costCenterId: dryGoods });
+            assert.equal(operational.data.embalagem, -10);
+            assert.equal(unified.data.embalagem, -41);
+          });
         });
 
         await t.test('the direct saved read ignores close status and the unified read leaves rows and statuses unchanged', async () => {

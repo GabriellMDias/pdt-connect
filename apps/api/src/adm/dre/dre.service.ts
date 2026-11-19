@@ -314,9 +314,8 @@ export class DreService {
   }
 
   /**
-   * Regra: se o período NÃO inclui o último dia do mês final (logo não há lançamento de embalagem no mês),
-   * somar ao resultado a fração (dias_no_período_deste_mês / dias_do_mês) * embalagem_do_último_mês_consolidado.
-   * A embalagem consolidada é usada com sinal negativo (custo) e arredondada a 2 casas.
+   * Em período parcial, usa a última data anterior ao mês final para projetar
+   * o custo de embalagem dos centros com histórico proporcionalmente ao recorte.
    */
   async getPackagingCost(getPackagingCostDto: GetPackagingCostQueryDto) {
     const { storeId, initialDate, finalDate, costCenterId } = getPackagingCostDto;
@@ -372,9 +371,9 @@ export class DreService {
         const fraction = Math.max(0, Math.min(1, daysThisPeriodInEndMonth / dim));
 
         if (fraction > 0) {
-          // 3) Busca o último mês consolidado ANTERIOR ao mês final do filtro
-          const beforeEndMonth = this.startOfMonth(end);
-          const lastConsolidated = await this.prisma.monthlyResult.findFirst({
+          // A competência de MonthlyResult começa à meia-noite UTC.
+          const beforeEndMonth = this.toPrismaDate(endMonthStart);
+          const lastHistoricalResult = await this.prisma.monthlyResult.findFirst({
             where: {
               storeId: { in: getPackagingCostDto.storeId },
               date: { lt: beforeEndMonth },
@@ -383,13 +382,13 @@ export class DreService {
             select: { date: true },
           });
 
-          if (lastConsolidated?.date) {
+          if (lastHistoricalResult) {
             const lastMonthData = await this.prisma.monthlyResult.groupBy({
               by: ['costCenterId'],
               _sum: { embalagem: true },
               where: {
                 storeId: { in: getPackagingCostDto.storeId },
-                date: lastConsolidated.date,
+                date: lastHistoricalResult.date,
               },
             });
 
