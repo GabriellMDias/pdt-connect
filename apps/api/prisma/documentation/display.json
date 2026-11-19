@@ -448,9 +448,9 @@
       }
     },
     "public.DisplayProductListingAssignment": {
-      "owner": "API e PDT Display",
+      "owner": "API de Display e Web de Configurações",
       "description": "Atribuição ordenada de uma listagem de produtos a um Display.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "lifecycle": "A administração cria vínculos para listas ativas e mantém sua ordem por Display. Desvincular preserva a lista e seus itens. O snapshot de produtos reflete os vínculos elegíveis em revisão própria.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -462,15 +462,15 @@
           "classification": "INTERNAL"
         },
         "listingId": {
-          "description": "Listagem de produtos que contém o item ou atribuição.",
+          "description": "Lista vinculada à tela. Pode pertencer a outra loja e aparecer em outros Displays.",
           "classification": "INTERNAL"
         },
         "position": {
-          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "description": "Posição única por Display. Reordenar e remover usam posições negativas na transação e depois compactam a partir de zero.",
           "classification": "INTERNAL"
         },
         "active": {
-          "description": "Indica se o registro está ativo para uso funcional.",
+          "description": "Atividade do vínculo, independente da situação da lista. O snapshot considera somente vínculos ativos cujas listas também estão ativas.",
           "classification": "INTERNAL"
         },
         "createdAt": {

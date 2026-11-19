@@ -235,6 +235,13 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   assert.match(await mediaPreview.evaluate(element => element.textContent), /private, max-age=3600/);
   assert.match(await mediaPreview.evaluate(element => element.textContent), /"format": "binary"/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 12);
+  const availableId = 'operacao-get/api/displays/{displayId}/product-listings/available';
+  await page.goto(base + '/docs/references/api/display-product-listing-assignment.openapi.json#' + encodeURIComponent(availableId));
+  await heading('Listas de produtos vinculadas ao Display');
+  const availableOperation = await page.waitForSelector('[id="' + availableId + '"][open]');
+  assert.match(await availableOperation.evaluate(element => element.textContent), /display-product-listings:consultar/);
+  assert.match(await availableOperation.evaluate(element => element.textContent), /DisplayAvailableProductListingsEntity/);
+  assert.equal(await page.$$eval('.docs-method', methods => methods.length), 6);
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);
 });
@@ -466,8 +473,8 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 20);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 131);
+  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 21);
+  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 137);
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);

@@ -4520,11 +4520,11 @@ schedule: DisplayPlaylistScheduleDto;
 ```ts
 class CreateDisplayProductListingAssignmentDto  {
 @IsUUID()
-@ApiProperty()
+@ApiProperty({ format: "uuid" })
 listingId: string;
 @IsOptional()
 @IsBoolean()
-@ApiPropertyOptional({ default: true })
+@ApiPropertyOptional({ type: Boolean, default: true, nullable: true })
 active?: boolean;
 }
 ```
@@ -4771,7 +4771,7 @@ class LinkDisplayDto extends LookupDisplayPairingDto {
 
 ```ts
 class ListAvailableDisplayProductListingsQueryDto  {
-@ApiPropertyOptional()
+@ApiPropertyOptional({ maxLength: 160, description: "Trecho da descrição, sem distinção entre maiúsculas e minúsculas." })
 @IsOptional()
 @Transform(({ value }) =>
     typeof value === "string" ? value.trim() || undefined : value,
@@ -4779,13 +4779,13 @@ class ListAvailableDisplayProductListingsQueryDto  {
 @IsString()
 @MaxLength(160)
 description?: string;
-@ApiPropertyOptional({ default: 1 })
+@ApiPropertyOptional({ type: "integer", minimum: 1, default: 1 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
 @Min(1)
 page: number;
-@ApiPropertyOptional({ default: 10, maximum: 50 })
+@ApiPropertyOptional({ type: "integer", minimum: 1, default: 10, maximum: 50 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
@@ -4850,7 +4850,13 @@ class ReorderDisplayProductListingAssignmentsDto  {
 @ArrayMinSize(1)
 @ArrayUnique()
 @IsUUID("4", { each: true })
-@ApiProperty({ type: [String] })
+@ApiProperty({
+    type: "array",
+    items: { type: "string", format: "uuid" },
+    minItems: 1,
+    uniqueItems: true,
+    description: "UUIDs v4 de todos os vínculos atuais na ordem desejada.",
+  })
 assignmentIds: string[];
 }
 ```

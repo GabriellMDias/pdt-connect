@@ -286,17 +286,17 @@ Mantido pela administração de Display e pelos protocolos do dispositivo. Telem
 
 Atribuição ordenada de uma listagem de produtos a um Display.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+A administração cria vínculos para listas ativas e mantém sua ordem por Display. Desvincular preserva a lista e seus itens. O snapshot de produtos reflete os vínculos elegíveis em revisão própria.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | displayId | uuid | não | — | — | INTERNAL | Display lógico ao qual o dispositivo ou conteúdo está associado. | Não aceita NULL. |
-| listingId | uuid | não | — | — | INTERNAL | Listagem de produtos que contém o item ou atribuição. | Não aceita NULL. |
-| position | integer | não | — | — | INTERNAL | Posição ordenada no conjunto; a constraint física define os limites aceitos. | Não aceita NULL. |
-| active | boolean | não | true | — | INTERNAL | Indica se o registro está ativo para uso funcional. | Não aceita NULL. |
+| listingId | uuid | não | — | — | INTERNAL | Lista vinculada à tela. Pode pertencer a outra loja e aparecer em outros Displays. | Não aceita NULL. |
+| position | integer | não | — | — | INTERNAL | Posição única por Display. Reordenar e remover usam posições negativas na transação e depois compactam a partir de zero. | Não aceita NULL. |
+| active | boolean | não | true | — | INTERNAL | Atividade do vínculo, independente da situação da lista. O snapshot considera somente vínculos ativos cujas listas também estão ativas. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 

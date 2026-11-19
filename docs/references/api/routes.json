@@ -6356,15 +6356,23 @@
           "method": "GET",
           "path": "/api/displays/:displayId/product-listings",
           "handler": "list",
-          "summary": "",
-          "line": 32,
+          "summary": "Listar vínculos de listas de produtos do Display",
+          "line": 58,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Get()",
-            "@Permissions(\"displays:consultar\")"
+            "@Permissions(\"displays:consultar\")",
+            "@ApiOperation({ summary: \"Listar vínculos de listas de produtos do Display\", description: \"Requer displays:consultar. Inclui a situação atual da lista, os vínculos inativos e a contagem de destaques.\" })",
+            "@ApiOkResponse({ type: DisplayProductListingsEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string"
@@ -6375,15 +6383,23 @@
           "method": "GET",
           "path": "/api/displays/:displayId/product-listings/available",
           "handler": "listAvailable",
-          "summary": "",
-          "line": 38,
+          "summary": "Consultar listas de produtos disponíveis para vínculo",
+          "line": 66,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Get(\"available\")",
-            "@Permissions(\"displays:consultar\", \"display-product-listings:consultar\")"
+            "@Permissions(\"displays:consultar\", \"display-product-listings:consultar\")",
+            "@ApiOperation({ summary: \"Consultar listas de produtos disponíveis para vínculo\", description: \"Requer displays:consultar e display-product-listings:consultar. Lista somente ativas ainda não vinculadas à tela e admite listas de outras lojas.\" })",
+            "@ApiOkResponse({ type: DisplayAvailableProductListingsEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string",
@@ -6395,15 +6411,24 @@
           "method": "POST",
           "path": "/api/displays/:displayId/product-listings",
           "handler": "create",
-          "summary": "",
-          "line": 47,
+          "summary": "Vincular lista de produtos ativa ao Display",
+          "line": 77,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Post()",
-            "@Permissions(\"displays:editar\", \"display-product-listings:consultar\")"
+            "@Permissions(\"displays:editar\", \"display-product-listings:consultar\")",
+            "@ApiOperation({ summary: \"Vincular lista de produtos ativa ao Display\", description: \"Requer displays:editar e display-product-listings:consultar. Acrescenta ao fim e ativa o vínculo por padrão.\" })",
+            "@ApiCreatedResponse({ type: DisplayProductListingsEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string",
@@ -6415,15 +6440,23 @@
           "method": "PATCH",
           "path": "/api/displays/:displayId/product-listings/order",
           "handler": "reorder",
-          "summary": "",
-          "line": 56,
+          "summary": "Reordenar os vínculos de listas de produtos do Display",
+          "line": 89,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Patch(\"order\")",
-            "@Permissions(\"displays:editar\")"
+            "@Permissions(\"displays:editar\")",
+            "@ApiOperation({ summary: \"Reordenar os vínculos de listas de produtos do Display\", description: \"Requer displays:editar. Envie todos os IDs atuais da tela, inclusive vínculos inativos, exatamente uma vez.\" })",
+            "@ApiOkResponse({ type: DisplayProductListingsEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string",
@@ -6435,15 +6468,24 @@
           "method": "PATCH",
           "path": "/api/displays/:displayId/product-listings/:assignmentId/active",
           "handler": "toggle",
-          "summary": "",
-          "line": 65,
+          "summary": "Alterar a atividade de um vínculo de lista de produtos",
+          "line": 100,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Patch(\":assignmentId/active\")",
-            "@Permissions(\"displays:editar\")"
+            "@Permissions(\"displays:editar\")",
+            "@ApiOperation({ summary: \"Alterar a atividade de um vínculo de lista de produtos\", description: \"Requer displays:editar. A atividade do vínculo é independente da situação da lista no catálogo.\" })",
+            "@ApiParam(assignmentIdParameter)",
+            "@ApiOkResponse({ type: DisplayProductListingsEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string",
@@ -6456,15 +6498,24 @@
           "method": "DELETE",
           "path": "/api/displays/:displayId/product-listings/:assignmentId",
           "handler": "remove",
-          "summary": "",
-          "line": 75,
+          "summary": "Desvincular uma lista de produtos do Display",
+          "line": 113,
           "policy": [
             "@ApiTags(\"display-product-listings\")",
             "@ApiBearerAuth()",
+            "@ApiParam({ name: \"displayId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"displays/:displayId/product-listings\")",
             "@Delete(\":assignmentId\")",
-            "@Permissions(\"displays:editar\")"
+            "@Permissions(\"displays:editar\")",
+            "@ApiOperation({ summary: \"Desvincular uma lista de produtos do Display\", description: \"Requer displays:editar. Preserva a lista e seus produtos e compacta a ordem dos vínculos restantes.\" })",
+            "@ApiParam(assignmentIdParameter)",
+            "@ApiOkResponse({ type: DisplayProductListingsEntity })"
           ],
           "parameters": [
             "@Param(\"displayId\", new ParseUUIDPipe()) displayId: string",
@@ -16029,7 +16080,7 @@
           "optional": false,
           "decorators": [
             "@IsUUID()",
-            "@ApiProperty()"
+            "@ApiProperty({ format: \"uuid\" })"
           ]
         },
         {
@@ -16039,7 +16090,7 @@
           "decorators": [
             "@IsOptional()",
             "@IsBoolean()",
-            "@ApiPropertyOptional({ default: true })"
+            "@ApiPropertyOptional({ type: Boolean, default: true, nullable: true })"
           ]
         }
       ]
@@ -16334,7 +16385,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional()",
+            "@ApiPropertyOptional({ maxLength: 160, description: \"Trecho da descrição, sem distinção entre maiúsculas e minúsculas.\" })",
             "@IsOptional()",
             "@Transform(({ value }) =>\n    typeof value === \"string\" ? value.trim() || undefined : value,\n  )",
             "@IsString()",
@@ -16346,7 +16397,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 1 })",
+            "@ApiPropertyOptional({ type: \"integer\", minimum: 1, default: 1 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -16358,7 +16409,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 10, maximum: 50 })",
+            "@ApiPropertyOptional({ type: \"integer\", minimum: 1, default: 10, maximum: 50 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -16420,7 +16471,7 @@
             "@ArrayMinSize(1)",
             "@ArrayUnique()",
             "@IsUUID(\"4\", { each: true })",
-            "@ApiProperty({ type: [String] })"
+            "@ApiProperty({\n    type: \"array\",\n    items: { type: \"string\", format: \"uuid\" },\n    minItems: 1,\n    uniqueItems: true,\n    description: \"UUIDs v4 de todos os vínculos atuais na ordem desejada.\",\n  })"
           ]
         }
       ]

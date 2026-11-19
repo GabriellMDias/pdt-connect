@@ -32,6 +32,10 @@ Seis operações cobrem consulta, associação, agenda, atividade, ordem e desvi
 
 Doze operações cobrem uploads, consulta, prévia binária, metadados de playlists e ordem dos itens. O ensaio verifica permissões, deduplicação, recuperação de arquivo ausente e atualizações das revisões de conteúdo. [Contrato](display-media.md) · [OpenAPI](../references/api/display-media.openapi.json)
 
+## Contrato verificável das listas de produtos vinculadas ao Display
+
+Seis operações cobrem consulta, disponibilidade, vínculo, ordem, atividade e desvinculação. O ensaio verifica concessões combinadas, lojas, rollback e a revisão independente do snapshot de produtos. [Contrato](display-product-listing-assignments.md) · [OpenAPI](../references/api/display-product-listing-assignment.openapi.json)
+
 ## Contrato verificável do cadastro de centros de custo
 
 O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro local, manutenção de rateio e importações VRMaster/Sankhya, incluindo acesso, integridade referencial e efeitos parciais. [OpenAPI](../references/api/cost-centers.openapi.json) · [Cadastro](cost-centers.md) · [Tipos de rateio](cost-center-types.md) · [Importações ERP](cost-center-imports.md)
@@ -84,7 +88,7 @@ Duas operações cobrem perfil da identidade autenticada e troca de senha. O ens
 
 Seis operações cobrem criação, caixa paginada, leitura, exclusão de vínculo e stream SSE. O ensaio verifica isolamento por identidade, rollback de criação aninhada, JSON livre, eventos reais e limites de reconexão/revalidação. E-mail fica desativado na fixture. [Guia](notifications.md) · [OpenAPI](../references/api/notifications.openapi.json)
 
-Use `pnpm test:contracts` para os 20 contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+Use `pnpm test:contracts` para os 21 contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 

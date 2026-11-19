@@ -565,7 +565,7 @@
     "name": "DisplayProductListingAssignment",
     "domain": "display",
     "description": "Atribuição ordenada de uma listagem de produtos a um Display.",
-    "owner": "API e PDT Display",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 7,
     "reference": {

@@ -11,7 +11,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | Comando | Evidência |
 | --- | --- |
 | `pnpm test:api --runInBand` | Suíte unitária existente da API, sem iniciar o AppModule |
-| `pnpm test:contracts` | 20 OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
+| `pnpm test:contracts` | 21 OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
@@ -156,6 +156,10 @@ Seis cenários HTTP cobrem guard, validação de agenda, escopo, ordenação, re
 ## Catálogo de mídias e playlists
 
 Seis cenários HTTP verificam as 12 operações com Multer real, arquivos efêmeros e PostgreSQL. Cobrem permissões, limites de upload, deduplicação, prévia por bytes com intervalos e revalidação, paginação, ordem dos itens, rollback e exclusão com vínculos. [Contrato](api/display-media.md) · [Evidência](validation/2026-11-19-display-media.md)
+
+## Listas de produtos vinculadas ao Display
+
+Seis cenários HTTP cobrem as concessões, disponibilidade, vínculo, ordem, atividade e desvinculação da lista. Os testes usam Prisma e PostgreSQL reais e verificam o serviço de snapshot, incluindo a revisão independente e o filtro de listas e vínculos ativos. As listas vazias do cenário de snapshot dispensam acesso a ERP e imagens. [Contrato](api/display-product-listing-assignments.md) · [Evidência](validation/2026-11-19-display-product-assignment.md)
 
 ## Releases do PDT Display
 

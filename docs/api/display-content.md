@@ -27,6 +27,8 @@ O manifesto completo inclui associações de playlists ordenadas por posição e
 
 Produtos vêm das associações ativas com listagens `ACTIVE`. O [serviço de snapshot](../../apps/api/src/display-product-listing/display-product-snapshot.service.ts) consulta o banco próprio e o ERP pelos adapters existentes. Preços normal, oferta e Connect são textos decimais anuláveis; a revisão inclui o conteúdo resolvido. Datas de geração, revisão da programação e hash de produtos têm finalidades próprias. O cache de listagem usa `DISPLAY_PRODUCT_SNAPSHOT_CACHE_TTL_SECONDS` (padrão 90 s); os testes invalidam explicitamente esse cache ao preparar uma atualização do ERP.
 
+As rotas administrativas de vínculo gerenciam atividade e ordem por tela. O ensaio de contrato verifica o efeito dessas mudanças no hash de produtos. [Listas vinculadas ao Display](display-product-listing-assignments.md)
+
 Os downloads no manifesto são caminhos relativos à base `/api`, sempre autenticados. As respostas não incluem caminhos físicos de armazenamento, tokens ou credenciais externas. A leitura de programação e a geração de produtos não formam uma transação distribuída entre bancos. A prova local desta rodada não cobre todos os entrelaçamentos de publicação concorrente.
 
 ## Mídia e imagem de produto
