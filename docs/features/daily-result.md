@@ -34,6 +34,7 @@ Na tela, **Restaurar seed padrão** substitui os parâmetros das linhas padrão,
 ```powershell
 pnpm --filter "./apps/api" run test:dre
 pnpm --filter "./apps/web" run test:resultado-diario
+pnpm test:journey:daily-result
 ```
 
-O ensaio SQL de apuração usa PostgreSQL em memória e dados sintéticos. Cobre exceções, rateio, soma e subtração de DREs, as três estratégias, detalhamento e gravação do resultado. O teste de navegador usa o formulário, o seletor e a tabela da feature com dados sintéticos. A suíte HTTP tem prova própria da configuração, do seed e da leitura no ERP. [Validação](../testing.md#cadastro-do-resultado-diário)
+O ensaio SQL de apuração usa PostgreSQL em memória e dados sintéticos. Cobre exceções, rateio, soma e subtração de DREs, as três estratégias, detalhamento e gravação do resultado. O teste de navegador da feature usa o formulário, o seletor e a tabela com dados sintéticos. A jornada de fechamento liga a página à API e ao PostgreSQL descartável. [Cadastro](../testing.md#cadastro-do-resultado-diário) · [Consolidação](../testing.md#consolidação-do-resultado-diário)

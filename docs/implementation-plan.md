@@ -18,7 +18,7 @@ A entrega local reúne instruções por aplicação, workspace pnpm, documentaç
 
 A confirmação remota da CI e a política de checks ficam na H-01. A distribuição interna do portal e chamadas à API dependem da H-02. A homologação em aparelhos e ambientes representativos segue a H-03. A H-04 se aplica quando houver um destino operacional de diagnósticos.
 
-A expansão dos contratos, os exemplos UI, a auditoria de acessibilidade e as tecnologias candidatas seguem por risco e benefício. Os testes registram o comportamento vigente, inclusive falhas legadas e limites de cada prova.
+A expansão dos contratos, os exemplos UI, a auditoria de acessibilidade e as tecnologias candidatas seguem por risco e benefício. O perfil de integração já inclui jornadas Web com API real para o Dicionário e o fechamento mensal. Os testes registram o comportamento vigente, incluindo falhas legadas e limites de cada prova. [Jornada do Resultado Diário](validation/2026-11-19-daily-result-journey.md)
 
 ## Tecnologias para avaliação futura
 

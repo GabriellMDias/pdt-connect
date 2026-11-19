@@ -38,6 +38,7 @@ module.exports = {
     ['Database upgrade from the published API baseline', ['run', 'test:database:upgrade']],
     ['PostgreSQL 16 schema parity', ['run', 'docs:postgres16']],
     ['Dictionary browser/API journey', ['run', 'test:journey:dictionary']],
+    ['Daily result browser/API journey', ['run', 'test:journey:daily-result']],
     ['Shared Web component examples', app('web', 'test:components:browser')],
     ['Documentation portal browser journeys', app('web', 'test:documentation')],
     ['Documentation product build isolation', app('web', 'test:documentation:build')],

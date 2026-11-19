@@ -59,6 +59,7 @@
     "test:mobile-sync:postgres": "pnpm --filter ./apps/api run test:mobile-sync:postgres",
     "test:database:upgrade": "node --test apps/api/test/database-upgrade.test.cjs",
     "test:journey:dictionary": "node scripts/testing/dictionary-journey.cjs",
+    "test:journey:daily-result": "node scripts/testing/daily-result-journey.cjs",
     "test:components": "pnpm --filter ./apps/web run test:components",
     "test:display:continuity": "node --test apps/pdt-display/test/content-continuity.test.cjs",
     "validate": "node scripts/validation/run.cjs",

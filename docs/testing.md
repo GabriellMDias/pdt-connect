@@ -6,7 +6,7 @@ A entrada geral agora é `pnpm validate`, com [perfis de CI reproduzíveis](ci.m
 
 ## Comandos na raiz
 
-Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. Docker deve estar disponível para contratos HTTP e jornada. Chromium é o binário administrado pelo Puppeteer já usado nos testes Web; se ausente, a jornada falha com o pré-requisito correspondente.
+Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. Docker deve estar disponível para contratos HTTP e jornadas com API. Os testes Web usam o Chromium administrado pelo Puppeteer ou o binário selecionado pelo runner.
 
 | Comando | Evidência |
 | --- | --- |
@@ -14,6 +14,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm test:contracts` | OpenAPI parciais e sondas de saúde. Verifica JSON por schema, arquivos por bytes/headers, frames SSE e efeitos em infraestrutura descartável |
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
+| `pnpm test:journey:daily-result` | Jornada de fechamento mensal com a página real, permissões, pendência fiscal, confirmação, recarga e estorno no PostgreSQL |
 | `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
@@ -185,7 +186,9 @@ O contrato HTTP cobre concessões, configuração por tipo de linha, desativaç�
 
 ## Consolidação do Resultado Diário
 
-Cinco cenários HTTP verificam integração fiscal incompleta, simulação somente leitura, precedência da situação explícita, estorno sem apagar valores e reconsolidação com novas exceções. A fixture usa PostgreSQL 16 para Prisma e o SQL fiscal e contábil do VRMaster. Os valores da apuração operacional são sintéticos. [Contrato](api/daily-result-consolidation.md) · [Evidência](validation/2026-11-19-daily-result-consolidation.md)
+Cinco cenários HTTP verificam integração fiscal incompleta, simulação somente leitura, precedência da situação explícita, estorno sem apagar valores e reconsolidação com novas exceções. A fixture usa PostgreSQL 16 para Prisma e o SQL fiscal e contábil do VRMaster. Os valores da apuração operacional são sintéticos. [Contrato](api/daily-result-consolidation.md) · [Evidência HTTP](validation/2026-11-19-daily-result-consolidation.md)
+
+`pnpm test:journey:daily-result` usa a mesma base e o host de navegador compartilhado com o Dicionário. Monta a página e seus modais com o CSS do produto e o provedor real de autenticação. O shell é fornecido pelo teste. A jornada verifica o acesso de consulta, a recuperação da pendência fiscal, o cancelamento sem escrita, a confirmação e o estorno após recargas da página. Em falha, a captura sintética fica em `.temp/daily-result-journey.png`. O perfil de integração executa a jornada. [Evidência de navegador](validation/2026-11-19-daily-result-journey.md)
 
 ## Comparativo de vendas
 
