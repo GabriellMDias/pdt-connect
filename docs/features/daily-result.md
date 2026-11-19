@@ -23,6 +23,8 @@ Ao simular ou consolidar o mês, o Connect exclui as contas no SQL antes de soma
 
 Um mês já consolidado conserva os valores gravados. Para aplicar uma regra nova a esse mês, estorne e consolide novamente. Como o detalhe contábil lê os parâmetros atuais, reconsolide antes de conferir um fechamento anterior com regras alteradas. [Consolidação e estorno](../api/daily-result-consolidation.md) · [Detalhamento](../api/result-line-details.md)
 
+A consulta da tela combina valores gravados e apuração operacional por loja e competência. Para conferir a origem dos totais e o efeito de um intervalo parcial, consulte as regras da [API de apuração](../api/dre-results.md).
+
 ## Persistência e restauração
 
 Ordem, estilos, visibilidade, vínculos e exceções são gravados na tabela `DailyResultLineConfig`. Ao trocar de servidor, inclua essa tabela no backup. O Docker executa `prisma db seed` na inicialização da API. O seed atual preserva esses ajustes, inclusive em linhas desativadas, e repõe somente as chaves padrão ausentes.

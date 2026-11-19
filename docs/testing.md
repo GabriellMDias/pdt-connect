@@ -198,6 +198,10 @@ Seis cenários HTTP com Prisma e PostgreSQL 16 verificam as concessões, as cél
 
 Seis cenários HTTP cobrem a rota fixa e a parametrizada, a escolha mensal da fonte, a precedência do estorno, rateios, termos negativos, exclusões e a falha de leitura do ERP. A fixture combina a situação gravada no PostgreSQL do PDT, SQL contábil real em ERP sintético e valores operacionais controlados pelo teste. [Contrato](api/result-line-details.md) · [Evidência](validation/2026-11-19-result-line-details.md)
 
+## Apuração do Resultado Diário
+
+Seis cenários HTTP conferem permissões, intervalos parciais, estimativas de embalagem e despesas, distribuição do centro `0`, precedência do estorno e leitura direta dos valores gravados. A fixture usa Prisma e as cinco consultas operacionais reais em um segundo PostgreSQL. O teste revoga a leitura de vendas para provar a falha na apuração e a disponibilidade da consulta gravada. [Contrato](api/dre-results.md) · [Evidência](validation/2026-11-19-dre-results.md)
+
 ## Comparativo de vendas
 
 O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)

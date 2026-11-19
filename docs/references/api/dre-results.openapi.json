@@ -1,0 +1,492 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/dre/consolidated-dre": {
+      "get": {
+        "description": "Soma os valores de MonthlyResult no intervalo por centro de custo, independentemente da situação do fechamento.",
+        "operationId": "DreController_getConsolidatedDre",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "query",
+            "description": "IDs de loja",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                1,
+                2,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterId",
+            "required": false,
+            "in": "query",
+            "description": "IDs de centro de custo",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                3
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-10-26",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DreByCostCenterEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar totais gravados do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/not-consolidated-dre": {
+      "get": {
+        "description": "Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.",
+        "operationId": "DreController_getNotConsolidatedDre",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "query",
+            "description": "IDs de loja",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                1,
+                2,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterId",
+            "required": false,
+            "in": "query",
+            "description": "IDs de centro de custo",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                3
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-10-26",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DreByCostCenterEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apurar totais operacionais do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/unified": {
+      "get": {
+        "description": "Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.",
+        "operationId": "DreController_getUnified",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "query",
+            "description": "IDs de loja",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                1,
+                2,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterId",
+            "required": false,
+            "in": "query",
+            "description": "IDs de centro de custo",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "example": [
+                3
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-05-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2025-10-26",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DreByCostCenterEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o Resultado Diário por centro de custo",
+        "tags": [
+          "dre"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Consultas agregadas do Resultado Diário por centro de custo.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DreByCostCenterEntity": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "number"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DreEntity"
+          }
+        },
+        "required": [
+          "costCenterId",
+          "data"
+        ]
+      },
+      "DreEntity": {
+        "type": "object",
+        "properties": {
+          "recBruta": {
+            "type": "number"
+          },
+          "devolucao": {
+            "type": "number"
+          },
+          "imposto": {
+            "type": "number"
+          },
+          "custo": {
+            "type": "number"
+          },
+          "embalagem": {
+            "type": "number"
+          },
+          "quebra": {
+            "type": "number"
+          },
+          "recCom": {
+            "type": "number"
+          },
+          "despesaPessoal": {
+            "type": "number"
+          },
+          "despesaPessoalRat": {
+            "type": "number"
+          },
+          "despesaOperacional": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "recBruta",
+          "devolucao",
+          "imposto",
+          "custo",
+          "embalagem",
+          "quebra",
+          "recCom",
+          "despesaPessoal",
+          "despesaPessoalRat",
+          "despesaOperacional"
+        ]
+      },
+      "DailyResultConfigErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      }
+    }
+  }
+}

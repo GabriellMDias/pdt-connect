@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, UseGuards, ValidationPipe } from '@nestjs/common';
 import { DreService } from './dre.service';
-import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiExtraModels, ApiOkResponse, ApiQuery, ApiTags, getSchemaPath } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiExtraModels, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import StoreSalesEntity from './entities/store-sales.entity';
 import { GetStoresSalesQueryDto } from './dto/get-store-sales.query.dto';
 import CostCenterSaleEntity from './entities/cost-center-sales.entity';
@@ -22,6 +22,7 @@ import LossAndComsumptionEntity from './entities/get-loss-and-comsumption.entity
 import CommercialRevenueEntity from './entities/get-commercial-revenue.entity';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import { Permissions } from 'src/auth/decorators/permissions.decorator';
+import { DailyResultConfigErrorEntity } from './daily-result-config/entities/daily-result-line-config.entity';
 
 @Controller('dre')
 @ApiTags('dre')
@@ -117,7 +118,15 @@ export class DreController {
   @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
   @Get('consolidated-dre')
   @Permissions("dre:consultar")
+  @ApiOperation({
+    summary: 'Consultar totais gravados do Resultado Diário',
+    description: 'Soma os valores de MonthlyResult no intervalo por centro de custo, independentemente da situação do fechamento.',
+  })
   @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+  @ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+  @ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+  @ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+  @ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
   async getConsolidatedDre(
     @Query(new ValidationPipe({ transform: true })) dto: GetConsolidatedDreQueryDto,
   ) {
@@ -140,16 +149,21 @@ export class DreController {
     }));
   }
 
-  // Documenta query params para o Swagger UI
   @ApiQuery({ name: 'storeId', required: true, type: Number, isArray: true, style: 'form', explode: true, example: [1, 2, 5] })
   @ApiQuery({ name: 'costCenterId', required: false, type: Number, isArray: true, style: 'form', explode: true, example: [3] })
   @ApiQuery({ name: 'initialDate', required: true, type: String, example: '2025-05-01' })
   @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
   @Get('not-consolidated-dre')
   @Permissions("dre:consultar")
-  @ApiOkResponse({
-    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },
+  @ApiOperation({
+    summary: 'Apurar totais operacionais do Resultado Diário',
+    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.',
   })
+  @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+  @ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+  @ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+  @ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+  @ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
   getNotConsolidatedDre(
     @Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto,
   ) {
@@ -162,9 +176,15 @@ export class DreController {
   @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
   @Get('unified')
   @Permissions("dre:consultar")
-  @ApiOkResponse({
-    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },
+  @ApiOperation({
+    summary: 'Consultar o Resultado Diário por centro de custo',
+    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.',
   })
+  @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+  @ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+  @ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+  @ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+  @ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
   getUnified(
     @Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto,
   ) {

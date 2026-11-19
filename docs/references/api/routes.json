@@ -931,7 +931,7 @@
           "path": "/api/dre/store-sales",
           "handler": "getStoresSales",
           "summary": "",
-          "line": 34,
+          "line": 35,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -956,7 +956,7 @@
           "path": "/api/dre/cost-center-sales",
           "handler": "getCostCenterSales",
           "summary": "",
-          "line": 47,
+          "line": 48,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -981,7 +981,7 @@
           "path": "/api/dre/coupon-return",
           "handler": "getCouponReturn",
           "summary": "",
-          "line": 61,
+          "line": 62,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1006,7 +1006,7 @@
           "path": "/api/dre/packaging-cost",
           "handler": "getPackagingCost",
           "summary": "",
-          "line": 74,
+          "line": 75,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1031,7 +1031,7 @@
           "path": "/api/dre/loss-and-consumption",
           "handler": "getLossAndConsumption",
           "summary": "",
-          "line": 87,
+          "line": 88,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1057,7 +1057,7 @@
           "path": "/api/dre/commercial-revenue",
           "handler": "getCommercialRevenue",
           "summary": "",
-          "line": 101,
+          "line": 102,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1081,8 +1081,8 @@
           "method": "GET",
           "path": "/api/dre/consolidated-dre",
           "handler": "getConsolidatedDre",
-          "summary": "",
-          "line": 114,
+          "summary": "Consultar totais gravados do Resultado Diário",
+          "line": 115,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1095,7 +1095,12 @@
             "@ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })",
             "@Get('consolidated-dre')",
             "@Permissions(\"dre:consultar\")",
-            "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })"
+            "@ApiOperation({\n    summary: 'Consultar totais gravados do Resultado Diário',\n    description: 'Soma os valores de MonthlyResult no intervalo por centro de custo, independentemente da situação do fechamento.',\n  })",
+            "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true })) dto: GetConsolidatedDreQueryDto"
@@ -1106,8 +1111,8 @@
           "method": "GET",
           "path": "/api/dre/not-consolidated-dre",
           "handler": "getNotConsolidatedDre",
-          "summary": "",
-          "line": 144,
+          "summary": "Apurar totais operacionais do Resultado Diário",
+          "line": 152,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1120,7 +1125,12 @@
             "@ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })",
             "@Get('not-consolidated-dre')",
             "@Permissions(\"dre:consultar\")",
-            "@ApiOkResponse({\n    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },\n  })"
+            "@ApiOperation({\n    summary: 'Apurar totais operacionais do Resultado Diário',\n    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.',\n  })",
+            "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto"
@@ -1131,8 +1141,8 @@
           "method": "GET",
           "path": "/api/dre/unified",
           "handler": "getUnified",
-          "summary": "",
-          "line": 159,
+          "summary": "Consultar o Resultado Diário por centro de custo",
+          "line": 173,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1145,7 +1155,12 @@
             "@ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })",
             "@Get('unified')",
             "@Permissions(\"dre:consultar\")",
-            "@ApiOkResponse({\n    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },\n  })"
+            "@ApiOperation({\n    summary: 'Consultar o Resultado Diário por centro de custo',\n    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.',\n  })",
+            "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto"
@@ -1157,7 +1172,7 @@
           "path": "/api/dre",
           "handler": "create",
           "summary": "",
-          "line": 174,
+          "line": 194,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1179,7 +1194,7 @@
           "path": "/api/dre",
           "handler": "findAll",
           "summary": "",
-          "line": 182,
+          "line": 202,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1198,7 +1213,7 @@
           "path": "/api/dre/:id",
           "handler": "findOne",
           "summary": "",
-          "line": 189,
+          "line": 209,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1219,7 +1234,7 @@
           "path": "/api/dre/:id",
           "handler": "update",
           "summary": "",
-          "line": 202,
+          "line": 222,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",
@@ -1241,7 +1256,7 @@
           "path": "/api/dre/:id",
           "handler": "remove",
           "summary": "",
-          "line": 209,
+          "line": 229,
           "policy": [
             "@Controller('dre')",
             "@ApiTags('dre')",

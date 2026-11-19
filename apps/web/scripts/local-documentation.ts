@@ -192,6 +192,7 @@ function readCatalog(repository: string) {
       'daily-result-consolidation.openapi.json': 'Consolidação do Resultado Diário',
       'daily-result-edit-values.openapi.json': 'Ajustes manuais do Resultado Diário',
       'result-line-details.openapi.json': 'Detalhamento do Resultado Diário',
+      'dre-results.openapi.json': 'Apuração do Resultado Diário',
       'display-release.openapi.json': 'Releases do PDT Display',
       'mobile-release.openapi.json': 'Releases do PDT Mobile',
       'cost-centers.openapi.json': 'Centros de custo',

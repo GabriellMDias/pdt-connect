@@ -32,6 +32,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Situação mensal, checagem fiscal, consolidação e estorno | API e Web de Resultado Diário | [Contrato de consolidação](api/daily-result-consolidation.md) |
 | Matriz de edição e auditoria de valores mensais | API e Web de Resultado Diário | [Ajustes manuais](api/daily-result-edit-values.md) |
 | Detalhe de linhas, filtros de centros e fontes por competência | API e Web de Resultado Diário | [Detalhamento](api/result-line-details.md) |
+| Apuração operacional, valores gravados e consulta por competência | API de Resultado Diário | [Apuração](api/dre-results.md) |
 | Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
 
 ## Componentes e clientes

@@ -8,7 +8,7 @@
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getStoresSales` (linha 34).
+Handler: `getStoresSales` (linha 35).
 
 ```ts
 @Controller('dre')
@@ -30,7 +30,7 @@ getStoresSales(@Query(new ValidationPipe({ transform: true })) dto: GetStoresSal
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCostCenterSales` (linha 47).
+Handler: `getCostCenterSales` (linha 48).
 
 ```ts
 @Controller('dre')
@@ -52,7 +52,7 @@ getCostCenterSales(@Query(new ValidationPipe({ transform: true })) dto: GetCostC
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCouponReturn` (linha 61).
+Handler: `getCouponReturn` (linha 62).
 
 ```ts
 @Controller('dre')
@@ -74,7 +74,7 @@ getCouponReturn(@Query(new ValidationPipe({ transform: true })) dto: GetCouponRe
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getPackagingCost` (linha 74).
+Handler: `getPackagingCost` (linha 75).
 
 ```ts
 @Controller('dre')
@@ -96,7 +96,7 @@ getPackagingCost(@Query(new ValidationPipe({ transform: true })) dto: GetPackagi
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getLossAndConsumption` (linha 87).
+Handler: `getLossAndConsumption` (linha 88).
 
 ```ts
 @Controller('dre')
@@ -119,7 +119,7 @@ getLossAndConsumption(@Query(new ValidationPipe({ transform: true })) dto: GetLo
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `getCommercialRevenue` (linha 101).
+Handler: `getCommercialRevenue` (linha 102).
 
 ```ts
 @Controller('dre')
@@ -139,9 +139,9 @@ getCommercialRevenue(@Query(new ValidationPipe({ transform: true })) dto: GetCom
 
 ## GET /api/dre/consolidated-dre
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar totais gravados do Resultado Diário
 
-Handler: `getConsolidatedDre` (linha 114).
+Handler: `getConsolidatedDre` (linha 115).
 
 ```ts
 @Controller('dre')
@@ -155,15 +155,23 @@ Handler: `getConsolidatedDre` (linha 114).
 @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
 @Get('consolidated-dre')
 @Permissions("dre:consultar")
+@ApiOperation({
+    summary: 'Consultar totais gravados do Resultado Diário',
+    description: 'Soma os valores de MonthlyResult no intervalo por centro de custo, independentemente da situação do fechamento.',
+  })
 @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 getConsolidatedDre(@Query(new ValidationPipe({ transform: true })) dto: GetConsolidatedDreQueryDto)
 ```
 
 ## GET /api/dre/not-consolidated-dre
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Apurar totais operacionais do Resultado Diário
 
-Handler: `getNotConsolidatedDre` (linha 144).
+Handler: `getNotConsolidatedDre` (linha 152).
 
 ```ts
 @Controller('dre')
@@ -177,17 +185,23 @@ Handler: `getNotConsolidatedDre` (linha 144).
 @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
 @Get('not-consolidated-dre')
 @Permissions("dre:consultar")
-@ApiOkResponse({
-    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },
+@ApiOperation({
+    summary: 'Apurar totais operacionais do Resultado Diário',
+    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.',
   })
+@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 getNotConsolidatedDre(@Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto)
 ```
 
 ## GET /api/dre/unified
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar o Resultado Diário por centro de custo
 
-Handler: `getUnified` (linha 159).
+Handler: `getUnified` (linha 173).
 
 ```ts
 @Controller('dre')
@@ -201,9 +215,15 @@ Handler: `getUnified` (linha 159).
 @ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })
 @Get('unified')
 @Permissions("dre:consultar")
-@ApiOkResponse({
-    schema: { type: 'array', items: { $ref: getSchemaPath(DreByCostCenterEntity) } },
+@ApiOperation({
+    summary: 'Consultar o Resultado Diário por centro de custo',
+    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.',
   })
+@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 getUnified(@Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidatedDreQueryDto)
 ```
 
@@ -211,7 +231,7 @@ getUnified(@Query(new ValidationPipe({ transform: true })) dto: GetNotConsolidat
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `create` (linha 174).
+Handler: `create` (linha 194).
 
 ```ts
 @Controller('dre')
@@ -230,7 +250,7 @@ create(@Body() createMonthlyResultDto: CreateMonthlyResultDto[])
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `findAll` (linha 182).
+Handler: `findAll` (linha 202).
 
 ```ts
 @Controller('dre')
@@ -248,7 +268,7 @@ findAll()
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `findOne` (linha 189).
+Handler: `findOne` (linha 209).
 
 ```ts
 @Controller('dre')
@@ -266,7 +286,7 @@ findOne(@Param('id', ParseIntPipe) id: number)
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `update` (linha 202).
+Handler: `update` (linha 222).
 
 ```ts
 @Controller('dre')
@@ -284,7 +304,7 @@ update(@Param('id', ParseIntPipe) id: number, @Body() updateMonthlyResultDto: Up
 
 Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
 
-Handler: `remove` (linha 209).
+Handler: `remove` (linha 229).
 
 ```ts
 @Controller('dre')
