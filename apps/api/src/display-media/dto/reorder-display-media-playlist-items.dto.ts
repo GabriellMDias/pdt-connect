@@ -3,8 +3,10 @@ import { ArrayNotEmpty, ArrayUnique, IsArray, IsUUID } from "class-validator";
 
 export class ReorderDisplayMediaPlaylistItemsDto {
   @ApiProperty({
-    type: [String],
-    format: "uuid",
+    type: "array",
+    items: { type: "string", format: "uuid" },
+    minItems: 1,
+    uniqueItems: true,
     description:
       "Todos os IDs dos itens da playlist, exatamente uma vez, na ordem desejada.",
   })

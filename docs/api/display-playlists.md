@@ -1,6 +1,6 @@
 # Playlists associadas ao Display
 
-A Web associa playlists existentes ao Display lógico. A associação tem ordem, indicador de atividade e agenda próprios. A mesma playlist pode participar de vários Displays. Este contrato trata os vínculos. A TV obtém programação e arquivos pelo contrato de conteúdo. [OpenAPI](../references/api/display-playlist.openapi.json) · [Dicionário](../references/database/display.md#publicdisplaymediaplaylistassignment) · [Conteúdo da TV](display-content.md)
+A Web associa playlists existentes ao Display lógico. A associação tem ordem, indicador de atividade e agenda próprios. A mesma playlist pode participar de vários Displays. Este contrato trata os vínculos. A TV obtém programação e arquivos pelo contrato de conteúdo. [OpenAPI](../references/api/display-playlist.openapi.json) · [Dicionário](../references/database/display.md#publicdisplaymediaplaylistassignment) · [Catálogo de mídias e playlists](display-media.md) · [Conteúdo da TV](display-content.md)
 
 ## Operações
 

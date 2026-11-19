@@ -5241,11 +5241,15 @@
           "method": "POST",
           "path": "/api/display-media/images",
           "handler": "uploadImage",
-          "summary": "",
-          "line": 67,
+          "summary": "Enviar imagem ao catálogo do Display",
+          "line": 96,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
@@ -5253,7 +5257,10 @@
             "@Permissions(\"display-media:gerenciar\")",
             "@UseInterceptors(FileInterceptor(\"file\"))",
             "@ApiConsumes(\"multipart/form-data\")",
-            "@ApiBody(FILE_UPLOAD_BODY)"
+            "@ApiBody(FILE_UPLOAD_BODY)",
+            "@ApiOperation({ summary: \"Enviar imagem ao catálogo do Display\", description: \"Requer display-media:gerenciar. Aceita JPEG, PNG e WebP. O SHA-256 identifica conteúdo repetido.\" })",
+            "@ApiCreatedResponse({ type: DisplayMediaEntity })",
+            "@ApiPayloadTooLargeResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@UploadedFile() file: Express.Multer.File | undefined"
@@ -5264,11 +5271,15 @@
           "method": "POST",
           "path": "/api/display-media/videos",
           "handler": "uploadVideo",
-          "summary": "",
-          "line": 76,
+          "summary": "Enviar vídeo ao catálogo do Display",
+          "line": 108,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
@@ -5276,7 +5287,10 @@
             "@Permissions(\"display-media:gerenciar\")",
             "@UseInterceptors(FileInterceptor(\"file\"))",
             "@ApiConsumes(\"multipart/form-data\")",
-            "@ApiBody(FILE_UPLOAD_BODY)"
+            "@ApiBody(FILE_UPLOAD_BODY)",
+            "@ApiOperation({ summary: \"Enviar vídeo ao catálogo do Display\", description: \"Requer display-media:gerenciar. Aceita MP4 e WebM. A validação examina MIME, extensão e assinatura inicial.\" })",
+            "@ApiCreatedResponse({ type: DisplayMediaEntity })",
+            "@ApiPayloadTooLargeResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@UploadedFile() file: Express.Multer.File | undefined"
@@ -5287,16 +5301,22 @@
           "method": "GET",
           "path": "/api/display-media",
           "handler": "listMedia",
-          "summary": "",
-          "line": 85,
+          "summary": "Listar mídias por tipo e página",
+          "line": 120,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Get()",
-            "@Permissions(\"display-media:consultar\")"
+            "@Permissions(\"display-media:consultar\")",
+            "@ApiOperation({ summary: \"Listar mídias por tipo e página\", description: \"Requer display-media:consultar. Ordena pela criação e pelo ID, ambos em ordem decrescente.\" })",
+            "@ApiOkResponse({ type: DisplayMediaListEntity })"
           ],
           "parameters": [
             "@Query() query: ListDisplayMediaQueryDto"
@@ -5307,16 +5327,29 @@
           "method": "GET",
           "path": "/api/display-media/:id/content",
           "handler": "getMediaContent",
-          "summary": "",
-          "line": 91,
+          "summary": "Abrir o arquivo da mídia para prévia",
+          "line": 128,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Get(\":id/content\")",
-            "@Permissions(\"display-media:consultar\")"
+            "@Permissions(\"display-media:consultar\")",
+            "@ApiOperation({ summary: \"Abrir o arquivo da mídia para prévia\", description: \"Requer display-media:consultar. A resposta usa cache privado e o MIME registrado. A ausência do registro ou do arquivo retorna 404.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiHeader({ name: \"Range\", required: false })",
+            "@ApiHeader({ name: \"If-None-Match\", required: false })",
+            "@ApiOkResponse(displayMediaContentResponse)",
+            "@ApiResponse(displayMediaPartialContentResponse)",
+            "@ApiResponse({ status: 304, description: \"Arquivo inalterado na validação condicional.\" })",
+            "@ApiResponse({ status: 416, description: \"Intervalo fora do arquivo.\" })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) mediaId: string",
@@ -5328,16 +5361,22 @@
           "method": "POST",
           "path": "/api/display-media/playlists",
           "handler": "createPlaylist",
-          "summary": "",
-          "line": 113,
+          "summary": "Criar playlist vazia no catálogo",
+          "line": 159,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Post(\"playlists\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Criar playlist vazia no catálogo\", description: \"Requer display-media:gerenciar. O tempo padrão de exibição é 10 segundos.\" })",
+            "@ApiCreatedResponse({ type: DisplayMediaPlaylistEntity })"
           ],
           "parameters": [
             "@Body() dto: CreateDisplayMediaPlaylistDto"
@@ -5348,16 +5387,22 @@
           "method": "GET",
           "path": "/api/display-media/playlists",
           "handler": "listPlaylists",
-          "summary": "",
-          "line": 119,
+          "summary": "Listar resumos das playlists por página",
+          "line": 167,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Get(\"playlists\")",
-            "@Permissions(\"display-media:consultar\")"
+            "@Permissions(\"display-media:consultar\")",
+            "@ApiOperation({ summary: \"Listar resumos das playlists por página\", description: \"Requer display-media:consultar. Retorna a contagem de itens por playlist e ordena pela última atualização.\" })",
+            "@ApiOkResponse({ type: DisplayMediaPlaylistListEntity })"
           ],
           "parameters": [
             "@Query() query: ListDisplayMediaPlaylistsQueryDto"
@@ -5368,16 +5413,24 @@
           "method": "GET",
           "path": "/api/display-media/playlists/:id",
           "handler": "getPlaylist",
-          "summary": "",
-          "line": 125,
+          "summary": "Consultar playlist e os itens na ordem atual",
+          "line": 175,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Get(\"playlists/:id\")",
-            "@Permissions(\"display-media:consultar\")"
+            "@Permissions(\"display-media:consultar\")",
+            "@ApiOperation({ summary: \"Consultar playlist e os itens na ordem atual\", description: \"Requer display-media:consultar.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiOkResponse({ type: DisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string"
@@ -5388,16 +5441,24 @@
           "method": "PATCH",
           "path": "/api/display-media/playlists/:id",
           "handler": "updatePlaylist",
-          "summary": "",
-          "line": 131,
+          "summary": "Editar título ou duração padrão da playlist",
+          "line": 185,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Patch(\"playlists/:id\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Editar título ou duração padrão da playlist\", description: \"Requer display-media:gerenciar. A edição incrementa a revisão de conteúdo dos Displays associados.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiOkResponse({ type: DisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string",
@@ -5409,16 +5470,25 @@
           "method": "DELETE",
           "path": "/api/display-media/playlists/:id",
           "handler": "deletePlaylist",
-          "summary": "",
-          "line": 140,
+          "summary": "Excluir playlist sem associações a Displays",
+          "line": 198,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Delete(\"playlists/:id\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Excluir playlist sem associações a Displays\", description: \"Requer display-media:gerenciar. Apaga os itens da playlist e preserva as mídias. Um vínculo ativo ou inativo impede a exclusão.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiOkResponse({ type: DeletedDisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiConflictResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string"
@@ -5429,16 +5499,24 @@
           "method": "POST",
           "path": "/api/display-media/playlists/:id/items",
           "handler": "addPlaylistItem",
-          "summary": "",
-          "line": 146,
+          "summary": "Acrescentar uma mídia ao fim da playlist",
+          "line": 209,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Post(\"playlists/:id/items\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Acrescentar uma mídia ao fim da playlist\", description: \"Requer display-media:gerenciar. Uma mídia pode aparecer em mais de um item.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiCreatedResponse({ type: DisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string",
@@ -5450,16 +5528,25 @@
           "method": "DELETE",
           "path": "/api/display-media/playlists/:id/items/:itemId",
           "handler": "removePlaylistItem",
-          "summary": "",
-          "line": 155,
+          "summary": "Retirar item da playlist e compactar suas posições",
+          "line": 222,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Delete(\"playlists/:id/items/:itemId\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Retirar item da playlist e compactar suas posições\", description: \"Requer display-media:gerenciar. A mídia continua no catálogo.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiParam({ name: \"itemId\", schema: { type: \"string\", format: \"uuid\" } })",
+            "@ApiOkResponse({ type: DisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string",
@@ -5471,16 +5558,24 @@
           "method": "PATCH",
           "path": "/api/display-media/playlists/:id/items/order",
           "handler": "reorderPlaylistItems",
-          "summary": "",
-          "line": 164,
+          "summary": "Reordenar todos os itens da playlist",
+          "line": 236,
           "policy": [
             "@ApiTags(\"display-media\")",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiForbiddenResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiBadRequestResponse({ type: DisplayPairingErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DisplayPairingErrorEntity })",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@UsePipes(\n  new ValidationPipe({\n    transform: true,\n    whitelist: true,\n    forbidNonWhitelisted: true,\n  }),\n)",
             "@Controller(\"display-media\")",
             "@Patch(\"playlists/:id/items/order\")",
-            "@Permissions(\"display-media:gerenciar\")"
+            "@Permissions(\"display-media:gerenciar\")",
+            "@ApiOperation({ summary: \"Reordenar todos os itens da playlist\", description: \"Requer display-media:gerenciar. Envie todos os IDs de itens da playlist exatamente uma vez.\" })",
+            "@ApiParam(idParameter)",
+            "@ApiOkResponse({ type: DisplayMediaPlaylistEntity })",
+            "@ApiNotFoundResponse({ type: DisplayPairingErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", new ParseUUIDPipe()) playlistId: string",
@@ -15324,7 +15419,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: \"Ofertas da semana\" })",
+            "@ApiProperty({ example: \"Ofertas da semana\", minLength: 1, maxLength: 160 })",
             "@Transform(({ value }) => (typeof value === \"string\" ? value.trim() : value))",
             "@IsString()",
             "@MinLength(1)",
@@ -15336,7 +15431,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiProperty({\n    default: DISPLAY_MEDIA_DEFAULT_PLAYLIST_SECONDS,\n    minimum: 1,\n    maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,\n  })",
+            "@ApiPropertyOptional({\n    type: \"integer\",\n    default: DISPLAY_MEDIA_DEFAULT_PLAYLIST_SECONDS,\n    minimum: 1,\n    maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,\n  })",
             "@Type(() => Number)",
             "@IsInt()",
             "@Min(1)",
@@ -15355,7 +15450,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 1 })",
+            "@ApiPropertyOptional({ type: \"integer\", default: 1, minimum: 1 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -15367,7 +15462,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 20, maximum: 100 })",
+            "@ApiPropertyOptional({ type: \"integer\", default: 20, minimum: 1, maximum: 100 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -15397,7 +15492,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 1 })",
+            "@ApiPropertyOptional({ type: \"integer\", default: 1, minimum: 1 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -15409,7 +15504,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ default: 50, maximum: 100 })",
+            "@ApiPropertyOptional({ type: \"integer\", default: 50, minimum: 1, maximum: 100 })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",
@@ -15429,7 +15524,7 @@
           "type": "string[]",
           "optional": false,
           "decorators": [
-            "@ApiProperty({\n    type: [String],\n    format: \"uuid\",\n    description:\n      \"Todos os IDs dos itens da playlist, exatamente uma vez, na ordem desejada.\",\n  })",
+            "@ApiProperty({\n    type: \"array\",\n    items: { type: \"string\", format: \"uuid\" },\n    minItems: 1,\n    uniqueItems: true,\n    description:\n      \"Todos os IDs dos itens da playlist, exatamente uma vez, na ordem desejada.\",\n  })",
             "@IsArray()",
             "@ArrayNotEmpty()",
             "@ArrayUnique()",
@@ -15448,7 +15543,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ example: \"Ofertas do fim de semana\" })",
+            "@ApiPropertyOptional({ example: \"Ofertas do fim de semana\", minLength: 1, maxLength: 160 })",
             "@IsOptional()",
             "@Transform(({ value }) => (typeof value === \"string\" ? value.trim() : value))",
             "@IsString()",
@@ -15461,7 +15556,7 @@
           "type": "number",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({\n    minimum: 1,\n    maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,\n  })",
+            "@ApiPropertyOptional({\n    type: \"integer\",\n    minimum: 1,\n    maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,\n  })",
             "@IsOptional()",
             "@Type(() => Number)",
             "@IsInt()",

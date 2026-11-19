@@ -104,22 +104,22 @@ Mantido pela administração de Display e pelos protocolos do dispositivo. Telem
 
 Metadados dos arquivos de imagem/vídeo persistidos no armazenamento central. A tabela não contém os bytes.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+O upload grava o objeto no armazenamento e cria ou reaproveita a linha pelo SHA-256. Remover itens ou playlists preserva a linha e o arquivo.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| originalName | text | não | — | — | INTERNAL | Nome original do arquivo enviado à aplicação. | Não aceita NULL. |
+| originalName | text | não | — | — | INTERNAL | Nome sanitizado do primeiro upload registrado para o hash, apresentado na prévia do catálogo. | Não aceita NULL. |
 | type | "DisplayMediaType" | não | — | — | INTERNAL | Discriminador do tipo do recurso no respectivo domínio. | Não aceita NULL. |
 | mimeType | text | não | — | — | INTERNAL | Tipo MIME do arquivo ou artefato. | Não aceita NULL. |
-| sizeBytes | bigint | não | — | — | INTERNAL | Tamanho do arquivo em bytes. | Não aceita NULL. |
-| sha256 | character(64) | não | — | — | INTERNAL | Hash SHA-256 do conteúdo usado na verificação de integridade. | Não aceita NULL. |
+| sizeBytes | bigint | não | — | — | INTERNAL | Tamanho positivo medido no arquivo de upload. O catálogo serializa a contagem como texto decimal. | Não aceita NULL. |
+| sha256 | character(64) | não | — | — | INTERNAL | SHA-256 dos bytes. Identifica a mídia na deduplicação do upload e compõe a chave do objeto. | Não aceita NULL. |
 | storageKey | text | não | — | — | INTERNAL | Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo. | Não aceita NULL. |
-| widthPixels | integer | sim | — | — | INTERNAL | Dimensão da mídia em pixels. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| heightPixels | integer | sim | — | — | INTERNAL | Dimensão da mídia em pixels. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| durationSeconds | double precision | sim | — | — | INTERNAL | Duração da mídia em segundos, quando informada. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| widthPixels | integer | sim | — | — | INTERNAL | Dimensão da mídia em pixels. | Largura não aferida. O upload atual valida assinatura inicial e não extrai dimensões. |
+| heightPixels | integer | sim | — | — | INTERNAL | Dimensão da mídia em pixels. | Altura não aferida. O upload atual valida assinatura inicial e não extrai dimensões. |
+| durationSeconds | double precision | sim | — | — | INTERNAL | Duração da mídia em segundos, quando informada. | Duração não aferida ou não aplicável. O upload atual não mede duração. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de DisplayMedia
@@ -137,9 +137,9 @@ Mantido pela administração de Display e pelos protocolos do dispositivo. Telem
 
 Playlist de mídia com título e duração padrão para imagens.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+Criada vazia. Edições de metadados e itens incrementam a revisão de conteúdo dos Displays associados. A exclusão exige ausência de vínculos e remove os itens, preservando as mídias.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -201,16 +201,16 @@ Vínculo criado pela administração para um Display lógico. Criação, ediçã
 
 Mídia e posição ordenada dentro de uma playlist.
 
-Responsável: **API e PDT Display** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
+Responsável: **API de Display e Web de Configurações** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/display.json).
 
-Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.
+Acrescentado ao fim da playlist. Pode repetir uma mídia já presente. A remoção de item ou da playlist preserva a mídia.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | uuid | não | — | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | playlistId | uuid | não | — | — | INTERNAL | Playlist de mídia associada ao item ou atribuição. | Não aceita NULL. |
 | mediaId | uuid | não | — | — | INTERNAL | Arquivo de mídia associado ao item da playlist. | Não aceita NULL. |
-| position | integer | não | — | — | INTERNAL | Posição ordenada no conjunto; a constraint física define os limites aceitos. | Não aceita NULL. |
+| position | integer | não | — | — | INTERNAL | Posição única na playlist. Reordenar e remover usam valores negativos durante a transação, depois compactam a ordem desde zero. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de DisplayMediaPlaylistItem

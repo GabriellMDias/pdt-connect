@@ -4102,13 +4102,14 @@ mediaId: string;
 
 ```ts
 class CreateDisplayMediaPlaylistDto  {
-@ApiProperty({ example: "Ofertas da semana" })
+@ApiProperty({ example: "Ofertas da semana", minLength: 1, maxLength: 160 })
 @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
 @IsString()
 @MinLength(1)
 @MaxLength(160)
 title: string;
-@ApiProperty({
+@ApiPropertyOptional({
+    type: "integer",
     default: DISPLAY_MEDIA_DEFAULT_PLAYLIST_SECONDS,
     minimum: 1,
     maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,
@@ -4127,13 +4128,13 @@ defaultDisplaySeconds: number;
 
 ```ts
 class ListDisplayMediaPlaylistsQueryDto  {
-@ApiPropertyOptional({ default: 1 })
+@ApiPropertyOptional({ type: "integer", default: 1, minimum: 1 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
 @Min(1)
 page: number;
-@ApiPropertyOptional({ default: 20, maximum: 100 })
+@ApiPropertyOptional({ type: "integer", default: 20, minimum: 1, maximum: 100 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
@@ -4153,13 +4154,13 @@ class ListDisplayMediaQueryDto  {
 @IsOptional()
 @IsEnum(DisplayMediaType)
 type?: DisplayMediaType;
-@ApiPropertyOptional({ default: 1 })
+@ApiPropertyOptional({ type: "integer", default: 1, minimum: 1 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
 @Min(1)
 page: number;
-@ApiPropertyOptional({ default: 50, maximum: 100 })
+@ApiPropertyOptional({ type: "integer", default: 50, minimum: 1, maximum: 100 })
 @IsOptional()
 @Type(() => Number)
 @IsInt()
@@ -4176,8 +4177,10 @@ pageSize: number;
 ```ts
 class ReorderDisplayMediaPlaylistItemsDto  {
 @ApiProperty({
-    type: [String],
-    format: "uuid",
+    type: "array",
+    items: { type: "string", format: "uuid" },
+    minItems: 1,
+    uniqueItems: true,
     description:
       "Todos os IDs dos itens da playlist, exatamente uma vez, na ordem desejada.",
   })
@@ -4195,7 +4198,7 @@ itemIds: string[];
 
 ```ts
 class UpdateDisplayMediaPlaylistDto  {
-@ApiPropertyOptional({ example: "Ofertas do fim de semana" })
+@ApiPropertyOptional({ example: "Ofertas do fim de semana", minLength: 1, maxLength: 160 })
 @IsOptional()
 @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
 @IsString()
@@ -4203,6 +4206,7 @@ class UpdateDisplayMediaPlaylistDto  {
 @MaxLength(160)
 title?: string;
 @ApiPropertyOptional({
+    type: "integer",
     minimum: 1,
     maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,
   })

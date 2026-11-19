@@ -481,7 +481,7 @@
     "name": "DisplayMedia",
     "domain": "display",
     "description": "Metadados dos arquivos de imagem/vídeo persistidos no armazenamento central. A tabela não contém os bytes.",
-    "owner": "API e PDT Display",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 11,
     "reference": {
@@ -495,7 +495,7 @@
     "name": "DisplayMediaPlaylist",
     "domain": "display",
     "description": "Playlist de mídia com título e duração padrão para imagens.",
-    "owner": "API e PDT Display",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 5,
     "reference": {
@@ -523,7 +523,7 @@
     "name": "DisplayMediaPlaylistItem",
     "domain": "display",
     "description": "Mídia e posição ordenada dentro de uma playlist.",
-    "owner": "API e PDT Display",
+    "owner": "API de Display e Web de Configurações",
     "classification": "INTERNAL",
     "columnCount": 5,
     "reference": {

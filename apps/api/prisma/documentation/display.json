@@ -183,9 +183,9 @@
       }
     },
     "public.DisplayMedia": {
-      "owner": "API e PDT Display",
+      "owner": "API de Display e Web de Configurações",
       "description": "Metadados dos arquivos de imagem/vídeo persistidos no armazenamento central. A tabela não contém os bytes.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "lifecycle": "O upload grava o objeto no armazenamento e cria ou reaproveita a linha pelo SHA-256. Remover itens ou playlists preserva a linha e o arquivo.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -193,7 +193,7 @@
           "classification": "INTERNAL"
         },
         "originalName": {
-          "description": "Nome original do arquivo enviado à aplicação.",
+          "description": "Nome sanitizado do primeiro upload registrado para o hash, apresentado na prévia do catálogo.",
           "classification": "INTERNAL"
         },
         "type": {
@@ -205,11 +205,11 @@
           "classification": "INTERNAL"
         },
         "sizeBytes": {
-          "description": "Tamanho do arquivo em bytes.",
+          "description": "Tamanho positivo medido no arquivo de upload. O catálogo serializa a contagem como texto decimal.",
           "classification": "INTERNAL"
         },
         "sha256": {
-          "description": "Hash SHA-256 do conteúdo usado na verificação de integridade.",
+          "description": "SHA-256 dos bytes. Identifica a mídia na deduplicação do upload e compõe a chave do objeto.",
           "classification": "INTERNAL"
         },
         "storageKey": {
@@ -219,17 +219,17 @@
         "widthPixels": {
           "description": "Dimensão da mídia em pixels.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Largura não aferida. O upload atual valida assinatura inicial e não extrai dimensões."
         },
         "heightPixels": {
           "description": "Dimensão da mídia em pixels.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Altura não aferida. O upload atual valida assinatura inicial e não extrai dimensões."
         },
         "durationSeconds": {
           "description": "Duração da mídia em segundos, quando informada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Duração não aferida ou não aplicável. O upload atual não mede duração."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",
@@ -238,9 +238,9 @@
       }
     },
     "public.DisplayMediaPlaylist": {
-      "owner": "API e PDT Display",
+      "owner": "API de Display e Web de Configurações",
       "description": "Playlist de mídia com título e duração padrão para imagens.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "lifecycle": "Criada vazia. Edições de metadados e itens incrementam a revisão de conteúdo dos Displays associados. A exclusão exige ausência de vínculos e remove os itens, preservando as mídias.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -340,9 +340,9 @@
       }
     },
     "public.DisplayMediaPlaylistItem": {
-      "owner": "API e PDT Display",
+      "owner": "API de Display e Web de Configurações",
       "description": "Mídia e posição ordenada dentro de uma playlist.",
-      "lifecycle": "Mantido pela administração de Display e pelos protocolos do dispositivo. Telemetria reflete a última observação; arquivos e referências devem seguir o serviço de armazenamento.",
+      "lifecycle": "Acrescentado ao fim da playlist. Pode repetir uma mídia já presente. A remoção de item ou da playlist preserva a mídia.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -358,7 +358,7 @@
           "classification": "INTERNAL"
         },
         "position": {
-          "description": "Posição ordenada no conjunto; a constraint física define os limites aceitos.",
+          "description": "Posição única na playlist. Reordenar e remover usam valores negativos durante a transação, depois compactam a ordem desde zero.",
           "classification": "INTERNAL"
         },
         "createdAt": {

@@ -28,6 +28,10 @@ As oito operações cobrem listagem, diagnóstico, cadastro, configuração, par
 
 Seis operações cobrem consulta, associação, agenda, atividade, ordem e desvinculação. A prova verifica autorização, posições, revisões e rollback com Prisma e PostgreSQL reais. [Contrato](display-playlists.md) · [OpenAPI](../references/api/display-playlist.openapi.json)
 
+## Contrato verificável do catálogo de mídias do Display
+
+Doze operações cobrem uploads, consulta, prévia binária, metadados de playlists e ordem dos itens. O ensaio verifica permissões, deduplicação, recuperação de arquivo ausente e atualizações das revisões de conteúdo. [Contrato](display-media.md) · [OpenAPI](../references/api/display-media.openapi.json)
+
 ## Contrato verificável do cadastro de centros de custo
 
 O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro local, manutenção de rateio e importações VRMaster/Sankhya, incluindo acesso, integridade referencial e efeitos parciais. [OpenAPI](../references/api/cost-centers.openapi.json) · [Cadastro](cost-centers.md) · [Tipos de rateio](cost-center-types.md) · [Importações ERP](cost-center-imports.md)
@@ -80,7 +84,7 @@ Duas operações cobrem perfil da identidade autenticada e troca de senha. O ens
 
 Seis operações cobrem criação, caixa paginada, leitura, exclusão de vínculo e stream SSE. O ensaio verifica isolamento por identidade, rollback de criação aninhada, JSON livre, eventos reais e limites de reconexão/revalidação. E-mail fica desativado na fixture. [Guia](notifications.md) · [OpenAPI](../references/api/notifications.openapi.json)
 
-Use `pnpm test:contracts` para os 19 contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
+Use `pnpm test:contracts` para os 20 contratos parciais e as sondas de saúde. `pnpm test:journey:dictionary` testa os componentes Web do Dicionário ligados à API real. Ambos usam fixtures descartáveis. [Isolamento e limites da evidência](../testing.md)
 
 ## Confiabilidade da transmissão Mobile
 

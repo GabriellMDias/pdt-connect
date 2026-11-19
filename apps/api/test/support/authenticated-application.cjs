@@ -17,9 +17,9 @@ const { configureHttp } = require('../../src/http/configure-http');
 const { PrismaClientExceptionFilter } = require('../../src/db/prisma-client-exception/prisma-client-exception.filter');
 const bcrypt = require('bcrypt');
 
-async function createAuthenticatedApplication({ controllers, providers, seed }) {
+async function createAuthenticatedApplication({ controllers, providers, seed, imports = [] }) {
   const module = await Test.createTestingModule({
-    imports: [PassportModule, JwtModule.register({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '5m' } })],
+    imports: [PassportModule, JwtModule.register({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '5m' } }), ...imports],
     controllers: [AuthController, ...controllers],
     providers: [PrismaService, PgService, AuthService, UsersService, JwtStrategy, ...providers,
       { provide: ConfigService, useValue: new ConfigService({ JWT_SECRET: process.env.JWT_SECRET }) }],
