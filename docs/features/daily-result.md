@@ -1,55 +1,12 @@
-# Resultado Diario: excecoes de contas do VRMaster
+# Resultado Diário
 
-## Configuracao
+## Exceções de contas do VRMaster
 
-Em `/configuracoes/cadastro/resultado-diario`, edite a linha do Connect e use
-**Contas contabeis a desconsiderar no VRMaster**, abaixo dos vinculos DRE VRMaster.
-O seletor existente do PDT permite buscar pelo codigo ou pela descricao das contas
-dos DREs vinculados. A lista vazia considera todas as contas, como antes.
+Em `/configuracoes/cadastro/resultado-diario`, edite uma linha de **Campo Direto**. Em **Contas contábeis a desconsiderar no VRMaster**, abaixo dos vínculos DRE VRMaster, busque por código ou descrição das contas dos DREs vinculados. Deixe a lista vazia para considerar todas as contas.
 
-Para o caso de **RECEITAS COMERCIAIS**, mantenha o vinculo com
-**OUTRAS RECEITAS OPERACIONAIS**, selecione **3435** e **3430** e salve. A regra vale
-para todos os DREs vinculados a essa linha do Connect, inclusive os termos que
-subtraem valores. Outra linha pode usar o mesmo DRE sem essas excecoes.
+Para o caso de **RECEITAS COMERCIAIS**, mantenha o vínculo com **OUTRAS RECEITAS OPERACIONAIS**, selecione as contas **3435** e **3430** e salve. A regra vale para todos os DREs vinculados a essa linha do Connect, inclusive termos com subtração e vínculos dos grupos de conciliação. Cada linha tem sua própria lista de exceções. Se uma conta ou vínculo sair do VRMaster, a configuração salva continua visível por código. Para retirar uma exceção, limpe a seleção e salve.
 
-Ao simular/consolidar o mes, o Connect desconsidera os lancamentos dessas contas
-antes de somar debitos, creditos e saldo e antes de distribuir os ajustes entre
-centros de custo. A previa informa os codigos desconsiderados nos avisos. O detalhe
-contabil usa a mesma regra. As consultas ao VRMaster sao somente de leitura.
-
-Um mes ja consolidado continua com seus valores gravados. Para aplicar uma nova
-regra a esse mes, estorne a consolidacao e consolide novamente. O detalhamento
-contabil consulta os parametros atuais; por isso, refaca a consolidacao antes de
-conferir um fechamento anterior com parametros alterados.
-
-Se uma conta ou vinculo for removido do VRMaster, a excecao salva permanece visivel
-por codigo e pode ser removida. Nao ha exclusao silenciosa das excecoes ao trocar
-os DREs vinculados. Para voltar ao comportamento original, limpe o seletor e salve.
-A acao **Restaurar seed padrao** substitui os parametros da linha, incluindo suas
-excecoes personalizadas.
-
-## Persistencia ao reiniciar ou trocar de servidor
-
-A ordem e os demais parametros deste cadastro ficam na tabela
-`DailyResultLineConfig` do banco PostgreSQL do Connect. Ao migrar a aplicacao,
-o backup/restauracao precisa incluir essa tabela.
-
-O Docker executa `prisma db seed` a cada inicializacao da API. O modulo
-`daily-result-config` deve criar apenas as linhas padrao que ainda nao existem,
-preservando integralmente as linhas ja cadastradas, inclusive ordem, vinculos,
-excecoes, estilos e linhas desativadas. Isso tambem vale ao executar o seed
-manualmente pelo terminal. Apenas a acao explicita **Restaurar seed padrao**
-da tela substitui as configuracoes das linhas padrao existentes.
-
-Antes desta correcao, o seed automatico sobrescrevia esses parametros a cada
-execucao, mesmo com o banco restaurado corretamente. A correcao previne novas
-sobrescritas; para recuperar uma ordem ja perdida, e necessario reconfigurar
-as linhas ou recuperar a configuracao de um backup anterior ao seed.
-
-## Contrato e alcance
-
-As excecoes sao codigos de `contacontabilfiscal.id` salvos no JSON ja existente de
-`DailyResultLineConfig.sourceConfig`, sem migracao de schema:
+A configuração fica em `DailyResultLineConfig.sourceConfig`. O exemplo usa um ID ilustrativo para o DRE correspondente no VRMaster.
 
 ```json
 {
@@ -60,35 +17,23 @@ As excecoes sao codigos de `contacontabilfiscal.id` salvos no JSON ja existente 
 }
 ```
 
-O ID 6 acima e ilustrativo; use o DRE correspondente no seu VRMaster. Os codigos
-das contas precisam ser numeros inteiros positivos compativeis com PostgreSQL
-`int`. O backend valida a lista ao salvar e ao consultar. A configuracao usa a
-permissao existente `dre:configurar-dre`. O endpoint existente
-`GET /api/dre/daily-result-config/vrmaster-dre-options` inclui `accounts` com os
-codigos e descricoes de cada DRE, sem expor lancamentos no cadastro.
+## Efeito na apuração
 
-A consolidacao agrupa linhas com listas de excecoes iguais, reutilizando uma
-consulta parametrizada por grupo. O filtro atua no SQL antes do `SUM`, preservando
-a granularidade de arredondamento, os percentuais e as lojas de destino dos rateios.
-As tres estrategias existentes de consolidacao e os vinculos legados continuam
-utilizando o mesmo fluxo. As excecoes tambem valem para vinculos obtidos dos grupos
-de conciliacao.
+Ao simular ou consolidar o mês, o Connect exclui as contas no SQL antes de somar débitos, créditos e saldo e antes de distribuir ajustes. Linhas com a mesma lista de exceções compartilham a consulta parametrizada. As três estratégias de consolidação mantêm suas regras de rateio, arredondamento e destino por loja. A prévia informa os códigos excluídos nos avisos e o detalhe contábil aplica a mesma regra. Os cálculos operacionais do Resultado Diário ainda não consolidado, como notas e vendas, conservam suas próprias fontes e filtros.
 
-A regra ajusta a referencia contabil do VRMaster usada na consolidacao. As fontes
-operacionais do resultado diario ainda nao consolidado mantem seus calculos
-existentes; a lista nao e um filtro generico sobre notas, vendas ou lancamentos
-manuais do Connect.
+Um mês já consolidado conserva os valores gravados. Para aplicar uma regra nova a esse mês, estorne e consolide novamente. Como o detalhe contábil lê os parâmetros atuais, reconsolide antes de conferir um fechamento anterior com regras alteradas.
 
-## Validacao local
+## Persistência e restauração
+
+Ordem, estilos, visibilidade, vínculos e exceções são gravados na tabela `DailyResultLineConfig`. Ao trocar de servidor, inclua essa tabela no backup. O Docker executa `prisma db seed` na inicialização da API. O seed atual preserva esses ajustes, inclusive em linhas desativadas, e repõe somente as chaves padrão ausentes.
+
+Na tela, **Restaurar seed padrão** substitui os parâmetros das linhas padrão, inclusive suas exceções personalizadas. Para recuperar uma configuração já sobrescrita pelo seed antigo, reconfigure as linhas ou recupere os parâmetros de um backup anterior. [Contrato de configuração](../api/daily-result-config.md#inicialização-e-restauração-explícita)
+
+## Validação local
 
 ```powershell
 pnpm --filter "./apps/api" run test:dre
 pnpm --filter "./apps/web" run test:resultado-diario
 ```
 
-O teste SQL usa PostgreSQL isolado em memoria com dados sinteticos. Cobre contas
-com e sem centro de custo, rateio entre lojas, mais de um DRE, operacoes de
-soma/subtracao, excecoes diferentes para o mesmo DRE, as tres estrategias,
-detalhamento, arredondamento e persistencia do resultado filtrado na confirmacao.
-O teste de navegador exercita o formulario e o seletor reais com dados sinteticos,
-incluindo busca, salvamento/reabertura e remocao das excecoes.
+O ensaio SQL de apuração usa PostgreSQL em memória e dados sintéticos. Cobre exceções, rateio, soma e subtração de DREs, as três estratégias, detalhamento e gravação do resultado. O teste de navegador usa o formulário, o seletor e a tabela da feature com dados sintéticos. A suíte HTTP tem prova própria da configuração, do seed e da leitura no ERP. [Validação](../testing.md#cadastro-do-resultado-diário)

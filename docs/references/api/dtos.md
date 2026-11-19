@@ -403,21 +403,21 @@ class UpdateDepartmentDto extends PartialType(CreateDepartmentDto) {
 
 ```ts
 class CreateDailyResultLineConfigDto  {
-@ApiProperty({ example: 'recBruta' })
+@ApiProperty({ example: 'recBruta', minLength: 1 })
 @IsString()
 @IsNotEmpty()
 lineId: string;
-@ApiProperty({ example: 'RECEITA BRUTA DE VENDAS' })
+@ApiProperty({ example: 'RECEITA BRUTA DE VENDAS', minLength: 1 })
 @IsString()
 @IsNotEmpty()
 label: string;
-@ApiProperty({ example: 1 })
+@ApiProperty({ type: 'integer', example: 1 })
 @IsInt()
 order: number;
 @ApiProperty({ enum: DailyResultLineSourceType })
 @IsEnum(DailyResultLineSourceType)
 sourceType: DailyResultLineSourceType;
-@ApiPropertyOptional({ enum: DailyResultLineFormat, nullable: true })
+@ApiPropertyOptional(dailyResultFormat)
 @IsOptional()
 @IsEnum(DailyResultLineFormat)
 format?: DailyResultLineFormat | null;
@@ -434,6 +434,7 @@ bold?: boolean;
 @IsBoolean()
 shade?: boolean;
 @ApiPropertyOptional({
+    ...dailyResultJson,
     example: {
       sourceField: 'recBruta',
       distributionStrategy: 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT',
@@ -441,37 +442,36 @@ shade?: boolean;
       vrExcludedAccountIds: [3435, 3430],
     },
     description:
-      'vrExcludedAccountIds: codigos de contacontabilfiscal desconsiderados somente nesta linha do Connect, em todos os DREs vinculados.',
-    nullable: true,
+      'vrExcludedAccountIds contém os códigos de contas ignorados nesta linha em todos os DREs vinculados.',
   })
 @IsOptional()
 sourceConfig?: unknown;
 @ApiPropertyOptional({
+    ...dailyResultJson,
     example: { terms: [{ lineKey: 'recBruta', multiplier: 1 }] },
-    nullable: true,
   })
 @IsOptional()
 calculationConfig?: unknown;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional(dailyResultJson)
 @IsOptional()
 styleConfig?: unknown;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional({ type: 'integer', nullable: true })
 @IsOptional()
 @IsInt()
 vrDreId?: number | null;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional({ type: 'integer', nullable: true })
 @IsOptional()
 @IsInt()
 vrDreItemId?: number | null;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional({ type: String, nullable: true })
 @IsOptional()
 @IsString()
 vrDreType?: string | null;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional({ type: String, nullable: true })
 @IsOptional()
 @IsString()
 vrDreTotalizationType?: string | null;
-@ApiPropertyOptional({ nullable: true })
+@ApiPropertyOptional(dailyResultJson)
 @IsOptional()
 detailConfig?: unknown;
 @ApiPropertyOptional({ default: true })

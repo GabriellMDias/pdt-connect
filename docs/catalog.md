@@ -28,7 +28,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Importações de centros e tipos de rateio do VRMaster e do Sankhya | API Administrativa / Web Financeiro | [Acesso, ordem das gravações e falhas](api/cost-center-imports.md) |
 | Comparativo de vendas da Gestão a Vista | API Administrativa / Web de Gestão a Vista | [Períodos, agrupamento, indicadores e acesso](api/cost-center-comparative.md) |
 | Sessões e execução SQL pela integração Sankhya | API de Integrações | [Entrada, conversões, erros e acesso](api/sankhya-query.md) |
-| Exceções de contas na DRE do VRMaster | API e Web de Resultado Diário | [Resultado Diário](features/daily-result.md) |
+| Exceções de contas, configuração e restauração das linhas do Resultado Diário | API e Web de Resultado Diário | [Uso e apuração](features/daily-result.md) · [Contrato do cadastro](api/daily-result-config.md) |
 | Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
 
 ## Componentes e clientes

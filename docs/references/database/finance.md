@@ -164,28 +164,28 @@ Linhas configuráveis do Resultado Diário: origem, cálculo, estilo, detalhes e
 
 Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+Mantido pelo cadastro do Resultado Diário. A desativação também oculta a linha. O seed de inicialização repõe chaves padrão ausentes e preserva as existentes. A restauração explícita reaplica os valores padrão em uma transação.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"DailyResultLineConfig_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| lineId | text | não | — | — | INTERNAL | Chave lógica da linha do Resultado Diário. | Não aceita NULL. |
+| lineId | text | não | — | — | INTERNAL | Chave lógica única usada nas referências entre linhas e para identificar os padrões no seed. | Não aceita NULL. |
 | label | text | não | — | — | INTERNAL | Rótulo amigável usado na interface. | Não aceita NULL. |
-| order | integer | não | — | — | INTERNAL | Ordem de apresentação ou processamento dentro do agrupamento pai. | Não aceita NULL. |
-| sourceType | "DailyResultLineSourceType" | não | — | — | INTERNAL | Tipo de origem usado para obter o valor ou identificar o proprietário dinâmico. | Não aceita NULL. |
-| format | "DailyResultLineFormat" | sim | — | — | INTERNAL | Formato de apresentação ou exportação configurado. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| order | integer | não | — | — | INTERNAL | Posição na listagem. A API ordena pelo ID da linha em caso de empate. | Não aceita NULL. |
+| sourceType | "DailyResultLineSourceType" | não | — | — | INTERNAL | Tipo que determina como a linha obtém o valor, calcula um agregado ou atua como grupo. | Não aceita NULL. |
+| format | "DailyResultLineFormat" | sim | — | — | INTERNAL | Formato monetário ou percentual das linhas de valor. | Grupo sem formato de linha de valor. |
 | visible | boolean | não | true | — | INTERNAL | Habilita a apresentação do campo ou linha; não concede autorização de acesso. | Não aceita NULL. |
 | bold | boolean | não | false | — | INTERNAL | Aplica destaque tipográfico à linha do Resultado Diário. | Não aceita NULL. |
 | shade | boolean | não | false | — | INTERNAL | Aplica fundo de destaque à linha do Resultado Diário. | Não aceita NULL. |
-| sourceConfig | jsonb | sim | — | — | INTERNAL | Configuração da fonte da linha, incluindo filtros específicos do domínio. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| calculationConfig | jsonb | sim | — | — | INTERNAL | Definição declarativa do cálculo da linha. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| sourceConfig | jsonb | sim | — | — | INTERNAL | Configuração da fonte. Em Campo Direto, inclui a origem, os termos da DRE ou grupos de conciliação e as exceções de contas do VRMaster. | Fonte sem configuração própria no JSON. A API serializa tanto SQL NULL quanto JSON null como null. |
+| calculationConfig | jsonb | sim | — | — | INTERNAL | Definição dos termos de soma ou das referências e totalização de participação. | Linha sem cálculo declarativo registrado. |
 | styleConfig | jsonb | sim | — | — | INTERNAL | Configuração visual da linha do Resultado Diário. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| vrDreId | integer | sim | — | — | INTERNAL | Identificador da DRE ou do item da DRE no VRMaster. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
-| vrDreItemId | integer | sim | — | — | INTERNAL | Identificador da DRE ou do item da DRE no VRMaster. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| vrDreId | integer | sim | — | — | INTERNAL | Identificador da DRE no VRMaster. Também atende o vínculo legado da linha de Campo Direto. | Sem DRE nesse campo. Termos ou grupos ainda podem estar em sourceConfig. |
+| vrDreItemId | integer | sim | — | — | INTERNAL | Identificador do item da DRE no VRMaster. | Sem item específico de DRE registrado. |
 | vrDreType | text | sim | — | — | INTERNAL | Tipo e regra de totalização da linha de DRE na origem. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
 | vrDreTotalizationType | text | sim | — | — | INTERNAL | Tipo e regra de totalização da linha de DRE na origem. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
 | detailConfig | jsonb | sim | — | — | INTERNAL | Configuração da consulta ou navegação de detalhamento da linha. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
-| active | boolean | não | true | — | INTERNAL | Indica se o registro está ativo para uso funcional. | Não aceita NULL. |
+| active | boolean | não | true | — | INTERNAL | Controla a inclusão na listagem padrão. A administração pode consultar linhas inativas explicitamente. | Não aceita NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 

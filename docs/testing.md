@@ -179,6 +179,10 @@ As importações ampliam essa estrutura ERP e exercitam o adapter real do Sankhy
 
 Uma FK inválida demonstra o rollback da edição local. Um CHECK temporário no ERP causa falha depois do commit PDT e de um primeiro item externo: a prova confere o estado parcial, conflito no POST repetido e convergência por PATCH depois de corrigir a causa. Outro cenário registra o item local cujo centro não tem correspondência ERP. O teste preserva essas fronteiras; coordenação distribuída e a homologação do ERP completo requerem trabalho próprio. [Evidência](validation/2026-11-16-cost-center-types.md)
 
+## Cadastro do Resultado Diário
+
+O contrato HTTP cobre concessões, configuração por tipo de linha, desativação lógica, opções da DRE em ERP sintético de leitura e rollback da restauração. O ensaio executa o módulo real de seed com a role PDT descartável para comprovar que a inicialização preserva a configuração existente. Apuração, exclusões contábeis e interface têm suítes próprias. [Contrato](api/daily-result-config.md) · [Evidência](validation/2026-11-19-daily-result-config.md) · [Validação da feature](features/daily-result.md#validação-local)
+
 ## Comparativo de vendas
 
 O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)

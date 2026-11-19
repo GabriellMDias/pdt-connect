@@ -241,7 +241,7 @@
     "public.DailyResultLineConfig": {
       "owner": "API de Financeiro e Resultado",
       "description": "Linhas configuráveis do Resultado Diário: origem, cálculo, estilo, detalhes e vínculo à DRE VRMaster.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "Mantido pelo cadastro do Resultado Diário. A desativação também oculta a linha. O seed de inicialização repõe chaves padrão ausentes e preserva as existentes. A restauração explícita reaplica os valores padrão em uma transação.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -249,7 +249,7 @@
           "classification": "INTERNAL"
         },
         "lineId": {
-          "description": "Chave lógica da linha do Resultado Diário.",
+          "description": "Chave lógica única usada nas referências entre linhas e para identificar os padrões no seed.",
           "classification": "INTERNAL"
         },
         "label": {
@@ -257,17 +257,17 @@
           "classification": "INTERNAL"
         },
         "order": {
-          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "description": "Posição na listagem. A API ordena pelo ID da linha em caso de empate.",
           "classification": "INTERNAL"
         },
         "sourceType": {
-          "description": "Tipo de origem usado para obter o valor ou identificar o proprietário dinâmico.",
+          "description": "Tipo que determina como a linha obtém o valor, calcula um agregado ou atua como grupo.",
           "classification": "INTERNAL"
         },
         "format": {
-          "description": "Formato de apresentação ou exportação configurado.",
+          "description": "Formato monetário ou percentual das linhas de valor.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Grupo sem formato de linha de valor."
         },
         "visible": {
           "description": "Habilita a apresentação do campo ou linha; não concede autorização de acesso.",
@@ -282,14 +282,14 @@
           "classification": "INTERNAL"
         },
         "sourceConfig": {
-          "description": "Configuração da fonte da linha, incluindo filtros específicos do domínio.",
+          "description": "Configuração da fonte. Em Campo Direto, inclui a origem, os termos da DRE ou grupos de conciliação e as exceções de contas do VRMaster.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Fonte sem configuração própria no JSON. A API serializa tanto SQL NULL quanto JSON null como null."
         },
         "calculationConfig": {
-          "description": "Definição declarativa do cálculo da linha.",
+          "description": "Definição dos termos de soma ou das referências e totalização de participação.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Linha sem cálculo declarativo registrado."
         },
         "styleConfig": {
           "description": "Configuração visual da linha do Resultado Diário.",
@@ -297,14 +297,14 @@
           "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
         },
         "vrDreId": {
-          "description": "Identificador da DRE ou do item da DRE no VRMaster.",
+          "description": "Identificador da DRE no VRMaster. Também atende o vínculo legado da linha de Campo Direto.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Sem DRE nesse campo. Termos ou grupos ainda podem estar em sourceConfig."
         },
         "vrDreItemId": {
-          "description": "Identificador da DRE ou do item da DRE no VRMaster.",
+          "description": "Identificador do item da DRE no VRMaster.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Sem item específico de DRE registrado."
         },
         "vrDreType": {
           "description": "Tipo e regra de totalização da linha de DRE na origem.",
@@ -322,7 +322,7 @@
           "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
         },
         "active": {
-          "description": "Indica se o registro está ativo para uso funcional.",
+          "description": "Controla a inclusão na listagem padrão. A administração pode consultar linhas inativas explicitamente.",
           "classification": "INTERNAL"
         },
         "createdAt": {

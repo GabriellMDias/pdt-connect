@@ -43,7 +43,7 @@
     },
     {
       "file": "docs/references/api/DailyResultConfigController.md",
-      "sha256": "6f916f34913fdc9f951799dd436b9ed9514fee98625b318d2fa62016ef4dcc63"
+      "sha256": "7b64cf554b7b84ba5c78d2b97181a497d77c68461ca76bf2a1799362ed5407e7"
     },
     {
       "file": "docs/references/api/DailyResultConsolidationController.md",
@@ -187,7 +187,7 @@
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "197f17cf8dd1fe03701b534466b68d180e22f6247a40c3dd37533265a24e5281"
+      "sha256": "18bfd8493f7f0133379141cf9e5d060776e7ff424c4052a025010d13bdd16b3a"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -270,6 +270,10 @@
       "sha256": "b9af11b83f86bf51ca942831e11f36e92282e186cbc988836d687f51acdd4eb1"
     },
     {
+      "file": "docs/references/api/daily-result-config.openapi.json",
+      "sha256": "7d578317d319e1fbac6a7151623a37d3d706f8709d2ddadd659df07cfef66130"
+    },
+    {
       "file": "docs/references/api/data-dictionary.openapi.json",
       "sha256": "2509d0a517742b85ee14acc94a4b6dbab908c9b5c6ecd17e760b883c720b6450"
     },
@@ -307,7 +311,7 @@
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "a2426174f1569a1576d484be0f078f192c793dbadfa49675a25f0fe96da0bce7"
+      "sha256": "3d339e3139c554ebf9d478dc1d504966f13de9d7f142c1b4d7c7c54343de2ee7"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
@@ -343,7 +347,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "1142d736c9fe8bcf8a26d87be5b8ae52ce8f0fd5dae7911d66b1d2e8e6a9426d"
+      "sha256": "5f9939efdefc2e42dc042d5e3c5631c5719721a46c7b74685a387a50705a04d9"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -411,7 +415,7 @@
     },
     {
       "file": "docs/references/database/finance.md",
-      "sha256": "70b3730f197f3880bade3c8db98d405b21c6589992e8daf39c70ba96b7759c1d"
+      "sha256": "4422d8a80b4a6dcabbfae6ced283c785c19d0fcc2aef63c99a32939ef847d04c"
     },
     {
       "file": "docs/references/database/identity.md",

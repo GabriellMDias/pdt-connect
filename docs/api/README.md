@@ -44,6 +44,10 @@ Doze operações cobrem cadastro, busca, hierarquia mercadológica, seleção, p
 
 O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro local, manutenção de rateio e importações VRMaster/Sankhya, incluindo acesso, integridade referencial e efeitos parciais. [OpenAPI](../references/api/cost-centers.openapi.json) · [Cadastro](cost-centers.md) · [Tipos de rateio](cost-center-types.md) · [Importações ERP](cost-center-imports.md)
 
+## Contrato verificável do cadastro do Resultado Diário
+
+Seis operações cobrem configuração, desativação, leitura de DREs e contas do VRMaster e restauração transacional. A prova executa o módulo de seed de inicialização e confirma a preservação das configurações. [Contrato](daily-result-config.md) · [OpenAPI](../references/api/daily-result-config.openapi.json)
+
 ## Contrato verificável de releases do PDT Display
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)

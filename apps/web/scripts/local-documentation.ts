@@ -188,6 +188,7 @@ function readCatalog(repository: string) {
       'display-media.openapi.json': 'Catálogo de mídias e playlists do Display',
       'display-product-listing-assignment.openapi.json': 'Listas de produtos vinculadas ao Display',
       'display-product-listing-catalog.openapi.json': 'Cadastro de listas de produtos do Display',
+      'daily-result-config.openapi.json': 'Cadastro do Resultado Diário',
       'display-release.openapi.json': 'Releases do PDT Display',
       'mobile-release.openapi.json': 'Releases do PDT Mobile',
       'cost-centers.openapi.json': 'Centros de custo',

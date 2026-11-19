@@ -651,15 +651,20 @@
           "method": "GET",
           "path": "/api/dre/daily-result-config",
           "handler": "findAll",
-          "summary": "",
-          "line": 34,
+          "summary": "Listar linhas configuradas do Resultado Diário",
+          "line": 51,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get()",
             "@Permissions(\"dre:configurar-dre\")",
+            "@ApiOperation({ summary: \"Listar linhas configuradas do Resultado Diário\" })",
+            "@ApiQuery({\n    name: \"includeInactive\",\n    required: false,\n    type: String,\n    example: \"true\",\n    description: \"Somente o texto true inclui linhas inativas.\",\n  })",
             "@ApiOkResponse({ type: DailyResultLineConfigEntity, isArray: true })"
           ],
           "parameters": [
@@ -671,15 +676,20 @@
           "method": "GET",
           "path": "/api/dre/daily-result-config/vrmaster-dre-options",
           "handler": "findVrMasterDreOptions",
-          "summary": "",
-          "line": 41,
+          "summary": "Consultar DREs e contas disponíveis no VRMaster",
+          "line": 66,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get(\"vrmaster-dre-options\")",
-            "@Permissions(\"dre:configurar-dre\")"
+            "@Permissions(\"dre:configurar-dre\")",
+            "@ApiOperation({ summary: \"Consultar DREs e contas disponíveis no VRMaster\" })",
+            "@ApiOkResponse({ type: [VrMasterDreOptionEntity] })"
           ],
           "parameters": [],
           "returnType": null
@@ -688,16 +698,22 @@
           "method": "POST",
           "path": "/api/dre/daily-result-config",
           "handler": "create",
-          "summary": "",
-          "line": 47,
+          "summary": "Cadastrar uma linha do Resultado Diário",
+          "line": 74,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Post()",
             "@Permissions(\"dre:configurar-dre\")",
-            "@ApiCreatedResponse({ type: DailyResultLineConfigEntity })"
+            "@ApiOperation({ summary: \"Cadastrar uma linha do Resultado Diário\" })",
+            "@ApiCreatedResponse({ type: DailyResultLineConfigEntity })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiConflictResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Body() dto: CreateDailyResultLineConfigDto"
@@ -708,15 +724,20 @@
           "method": "POST",
           "path": "/api/dre/daily-result-config/seed-default",
           "handler": "seedDefault",
-          "summary": "",
-          "line": 54,
+          "summary": "Restaurar as linhas padrão do Resultado Diário",
+          "line": 84,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Post(\"seed-default\")",
-            "@Permissions(\"dre:configurar-dre\")"
+            "@Permissions(\"dre:configurar-dre\")",
+            "@ApiOperation({\n    summary: \"Restaurar as linhas padrão do Resultado Diário\",\n    description: \"Reaplica os valores padrão às chaves conhecidas em uma transação e preserva as linhas customizadas.\",\n  })",
+            "@ApiCreatedResponse({ type: DailyResultDefaultsEntity })"
           ],
           "parameters": [],
           "returnType": null
@@ -725,16 +746,24 @@
           "method": "PATCH",
           "path": "/api/dre/daily-result-config/:id",
           "handler": "update",
-          "summary": "",
-          "line": 60,
+          "summary": "Editar parâmetros da linha do Resultado Diário",
+          "line": 95,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Patch(\":id\")",
             "@Permissions(\"dre:configurar-dre\")",
-            "@ApiOkResponse({ type: DailyResultLineConfigEntity })"
+            "@ApiOperation({ summary: \"Editar parâmetros da linha do Resultado Diário\" })",
+            "@ApiParam({ name: \"id\", schema: { type: \"integer\" } })",
+            "@ApiOkResponse({ type: DailyResultLineConfigEntity })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiNotFoundResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiConflictResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseIntPipe) id: number",
@@ -746,16 +775,23 @@
           "method": "DELETE",
           "path": "/api/dre/daily-result-config/:id",
           "handler": "remove",
-          "summary": "",
-          "line": 70,
+          "summary": "Desativar e ocultar uma linha do Resultado Diário",
+          "line": 110,
           "policy": [
             "@Controller(\"dre/daily-result-config\")",
             "@ApiTags(\"dre\")",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Delete(\":id\")",
             "@Permissions(\"dre:configurar-dre\")",
-            "@ApiOkResponse({ type: DailyResultLineConfigEntity })"
+            "@ApiOperation({ summary: \"Desativar e ocultar uma linha do Resultado Diário\" })",
+            "@ApiParam({ name: \"id\", schema: { type: \"integer\" } })",
+            "@ApiOkResponse({ type: DailyResultLineConfigEntity })",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiNotFoundResponse({ type: DailyResultConfigErrorEntity })"
           ],
           "parameters": [
             "@Param(\"id\", ParseIntPipe) id: number"
@@ -9560,7 +9596,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 'recBruta' })",
+            "@ApiProperty({ example: 'recBruta', minLength: 1 })",
             "@IsString()",
             "@IsNotEmpty()"
           ]
@@ -9570,7 +9606,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 'RECEITA BRUTA DE VENDAS' })",
+            "@ApiProperty({ example: 'RECEITA BRUTA DE VENDAS', minLength: 1 })",
             "@IsString()",
             "@IsNotEmpty()"
           ]
@@ -9580,7 +9616,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 1 })",
+            "@ApiProperty({ type: 'integer', example: 1 })",
             "@IsInt()"
           ]
         },
@@ -9598,7 +9634,7 @@
           "type": "DailyResultLineFormat | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ enum: DailyResultLineFormat, nullable: true })",
+            "@ApiPropertyOptional(dailyResultFormat)",
             "@IsOptional()",
             "@IsEnum(DailyResultLineFormat)"
           ]
@@ -9638,7 +9674,7 @@
           "type": "unknown",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({\n    example: {\n      sourceField: 'recBruta',\n      distributionStrategy: 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT',\n      vrDreTerms: [{ vrDreId: 6, multiplier: 1 }],\n      vrExcludedAccountIds: [3435, 3430],\n    },\n    description:\n      'vrExcludedAccountIds: codigos de contacontabilfiscal desconsiderados somente nesta linha do Connect, em todos os DREs vinculados.',\n    nullable: true,\n  })",
+            "@ApiPropertyOptional({\n    ...dailyResultJson,\n    example: {\n      sourceField: 'recBruta',\n      distributionStrategy: 'PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT',\n      vrDreTerms: [{ vrDreId: 6, multiplier: 1 }],\n      vrExcludedAccountIds: [3435, 3430],\n    },\n    description:\n      'vrExcludedAccountIds contém os códigos de contas ignorados nesta linha em todos os DREs vinculados.',\n  })",
             "@IsOptional()"
           ]
         },
@@ -9647,7 +9683,7 @@
           "type": "unknown",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({\n    example: { terms: [{ lineKey: 'recBruta', multiplier: 1 }] },\n    nullable: true,\n  })",
+            "@ApiPropertyOptional({\n    ...dailyResultJson,\n    example: { terms: [{ lineKey: 'recBruta', multiplier: 1 }] },\n  })",
             "@IsOptional()"
           ]
         },
@@ -9656,7 +9692,7 @@
           "type": "unknown",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional(dailyResultJson)",
             "@IsOptional()"
           ]
         },
@@ -9665,7 +9701,7 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional({ type: 'integer', nullable: true })",
             "@IsOptional()",
             "@IsInt()"
           ]
@@ -9675,7 +9711,7 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional({ type: 'integer', nullable: true })",
             "@IsOptional()",
             "@IsInt()"
           ]
@@ -9685,7 +9721,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional({ type: String, nullable: true })",
             "@IsOptional()",
             "@IsString()"
           ]
@@ -9695,7 +9731,7 @@
           "type": "string | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional({ type: String, nullable: true })",
             "@IsOptional()",
             "@IsString()"
           ]
@@ -9705,7 +9741,7 @@
           "type": "unknown",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ nullable: true })",
+            "@ApiPropertyOptional(dailyResultJson)",
             "@IsOptional()"
           ]
         },
