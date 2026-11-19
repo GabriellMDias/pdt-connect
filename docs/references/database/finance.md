@@ -294,14 +294,14 @@ Valores mensais por loja e centro de custo, usados na apuração do resultado.
 
 Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+A confirmação grava os valores por centro de custo junto à situação da competência. O estorno mantém as linhas mensais. A nova confirmação atualiza os centros recalculados na competência.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"MonthlyResult_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
 | costCenterId | integer | não | — | — | INTERNAL | Centro de custo associado à apuração ou distribuição. | Não aceita NULL. |
-| date | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Data de referência do lançamento ou apuração. | Não aceita NULL. |
+| date | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Data de referência do resultado. A confirmação padroniza para o primeiro dia do mês. Registros legados podem usar outro dia da competência. | Não aceita NULL. |
 | recBruta | double precision | não | — | — | INTERNAL | Receita bruta apurada para a loja/centro de custo no mês. | Não aceita NULL. |
 | devolucao | double precision | não | — | — | INTERNAL | Valor de devoluções usado no resultado mensal. | Não aceita NULL. |
 | imposto | double precision | não | — | — | INTERNAL | Valor de impostos usado no resultado mensal. | Não aceita NULL. |
@@ -322,23 +322,23 @@ Mantido pelos serviços de apuração, lançamentos e configuração financeira.
 
 ## public.MonthlyResultConsolidation
 
-Consolidação e eventual estorno do resultado por loja e mês. Preserva responsáveis e datas.
+Situação operacional, datas e responsáveis da consolidação mensal por loja e competência.
 
 Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+A confirmação atualiza a competência junto aos valores mensais. O estorno registra a mudança de situação e conserva os valores. Reconsolidar limpa os campos de estorno e atualiza a confirmação.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"MonthlyResultConsolidation_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
-| month | timestamp(3) without time zone | não | — | — | INTERNAL | Mês de competência da análise ou consolidação. | Não aceita NULL. |
-| status | "MonthlyResultConsolidationStatus" | não | 'NOT_CONSOLIDATED'::"MonthlyResultConsolidationStatus" | — | INTERNAL | Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo. | Não aceita NULL. |
-| consolidatedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante da consolidação da competência. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
-| consolidatedByUserId | integer | sim | — | — | INTERNAL | Usuário que confirmou a consolidação. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
-| reversedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante do estorno da consolidação. | A ação indicada por este campo ainda não ocorreu ou não foi registrada. |
-| reversedByUserId | integer | sim | — | — | INTERNAL | Usuário que confirmou o estorno. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
-| notes | text | sim | — | — | INTERNAL | Observações registradas na consolidação. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| month | timestamp(3) without time zone | não | — | — | INTERNAL | Competência normalizada para o primeiro dia do mês. Compõe a chave única com storeId. | Não aceita NULL. |
+| status | "MonthlyResultConsolidationStatus" | não | 'NOT_CONSOLIDATED'::"MonthlyResultConsolidationStatus" | — | INTERNAL | Situação explícita da competência. Prevalece sobre a inferência pela existência de linhas em MonthlyResult. | Não aceita NULL. |
+| consolidatedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante da consolidação da competência. | Sem confirmação explícita registrada, como no estorno de uma competência inferida de valores legados. |
+| consolidatedByUserId | integer | sim | — | — | INTERNAL | Usuário que confirmou a consolidação. | Confirmação sem operador gravado ou sem confirmação explícita. |
+| reversedAt | timestamp(3) without time zone | sim | — | — | INTERNAL | Instante do estorno da consolidação. | Sem estorno registrado na situação atual. A confirmação posterior limpa este campo. |
+| reversedByUserId | integer | sim | — | — | INTERNAL | Usuário que confirmou o estorno. | Sem operador de estorno registrado na situação atual. |
+| notes | text | sim | — | — | INTERNAL | Mensagem de confirmação ou observação informada no estorno. | Situação sem observação registrada. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 | updatedAt | timestamp(3) without time zone | não | — | — | INTERNAL | Instante da última atualização do registro. | Não aceita NULL. |
 

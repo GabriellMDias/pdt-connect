@@ -830,7 +830,7 @@
     "schema": "public",
     "name": "MonthlyResultConsolidation",
     "domain": "finance",
-    "description": "Consolidação e eventual estorno do resultado por loja e mês. Preserva responsáveis e datas.",
+    "description": "Situação operacional, datas e responsáveis da consolidação mensal por loja e competência.",
     "owner": "API de Financeiro e Resultado",
     "classification": "INTERNAL",
     "columnCount": 11,

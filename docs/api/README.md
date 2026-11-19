@@ -48,6 +48,10 @@ O OpenAPI reúne as 13 operações do controller. Os ensaios cobrem cadastro loc
 
 Seis operações cobrem configuração, desativação, leitura de DREs e contas do VRMaster e restauração transacional. A prova executa o módulo de seed de inicialização e confirma a preservação das configurações. [Contrato](daily-result-config.md) · [OpenAPI](../references/api/daily-result-config.openapi.json)
 
+## Contrato verificável da consolidação do Resultado Diário
+
+Quatro operações cobrem simulação, confirmação, situação e estorno por loja e mês. O ensaio usa SQL fiscal e contábil real em ERP sintético, verifica rollback e aplica novos parâmetros após o estorno. [Contrato](daily-result-consolidation.md) · [OpenAPI](../references/api/daily-result-consolidation.openapi.json)
+
 ## Contrato verificável de releases do PDT Display
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)

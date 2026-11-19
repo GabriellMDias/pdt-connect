@@ -808,17 +808,23 @@
           "method": "POST",
           "path": "/api/dre/consolidation/dry-run",
           "handler": "dryRun",
-          "summary": "",
-          "line": 30,
+          "summary": "Simular consolidação mensal do Resultado Diário",
+          "line": 56,
           "policy": [
             "@Controller('dre/consolidation')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiExtraModels(DailyResultConfigErrorEntity, FiscalConsolidationErrorEntity)",
+            "@ApiBadRequestResponse({\n  schema: {\n    oneOf: [\n      { $ref: getSchemaPath(DailyResultConfigErrorEntity) },\n      { $ref: getSchemaPath(FiscalConsolidationErrorEntity) },\n    ],\n  },\n})",
             "@Post('dry-run')",
             "@Permissions('dre:consolidar')",
             "@ApiBody({ type: DailyResultConsolidationDryRunDto })",
-            "@ApiOkResponse({ description: 'Dry-run da consolidação do Resultado Diário' })"
+            "@ApiOperation({ summary: 'Simular consolidação mensal do Resultado Diário' })",
+            "@ApiCreatedResponse({ type: DailyResultConsolidationPreviewEntity })"
           ],
           "parameters": [
             "@Body(new ValidationPipe({ transform: true }))\n    dto: DailyResultConsolidationDryRunDto"
@@ -829,18 +835,24 @@
           "method": "POST",
           "path": "/api/dre/consolidation/confirm",
           "handler": "confirm",
-          "summary": "",
-          "line": 41,
+          "summary": "Recalcular e confirmar consolidação mensal",
+          "line": 68,
           "policy": [
             "@Controller('dre/consolidation')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiExtraModels(DailyResultConfigErrorEntity, FiscalConsolidationErrorEntity)",
+            "@ApiBadRequestResponse({\n  schema: {\n    oneOf: [\n      { $ref: getSchemaPath(DailyResultConfigErrorEntity) },\n      { $ref: getSchemaPath(FiscalConsolidationErrorEntity) },\n    ],\n  },\n})",
             "@Post('confirm')",
             "@HttpCode(200)",
             "@Permissions('dre:consolidar')",
             "@ApiBody({ type: DailyResultConsolidationConfirmDto })",
-            "@ApiOkResponse({ description: 'Confirma e grava a consolidaÃ§Ã£o do Resultado DiÃ¡rio' })"
+            "@ApiOperation({\n    summary: 'Recalcular e confirmar consolidação mensal',\n    description: 'Grava valores mensais e situação explícita na mesma transação.',\n  })",
+            "@ApiOkResponse({ type: DailyResultConsolidationReceiptEntity })"
           ],
           "parameters": [
             "@Body(new ValidationPipe({ transform: true }))\n    dto: DailyResultConsolidationConfirmDto",
@@ -1245,16 +1257,21 @@
           "method": "GET",
           "path": "/api/dre/monthly-result-consolidations",
           "handler": "findStatuses",
-          "summary": "",
-          "line": 27,
+          "summary": "Consultar situação mensal das lojas",
+          "line": 46,
           "policy": [
             "@Controller('dre/monthly-result-consolidations')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get()",
             "@Permissions('dre:consultar')",
-            "@ApiOkResponse({ isArray: true })"
+            "@ApiOperation({ summary: 'Consultar situação mensal das lojas' })",
+            "@ApiOkResponse({ type: [MonthlyResultConsolidationStatusEntity] })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true }))\n    dto: GetMonthlyResultConsolidationsQueryDto"
@@ -1265,18 +1282,23 @@
           "method": "POST",
           "path": "/api/dre/monthly-result-consolidations/reverse",
           "handler": "reverse",
-          "summary": "",
-          "line": 37,
+          "summary": "Estornar a situação da consolidação mensal",
+          "line": 57,
           "policy": [
             "@Controller('dre/monthly-result-consolidations')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Post('reverse')",
             "@HttpCode(200)",
             "@Permissions('dre:consolidar')",
             "@ApiBody({ type: ReverseMonthlyResultConsolidationDto })",
-            "@ApiOkResponse({ description: 'Estorna o status operacional da consolidação mensal' })"
+            "@ApiOperation({\n    summary: 'Estornar a situação da consolidação mensal',\n    description: 'Preserva os valores mensais e registra o responsável pelo estorno.',\n  })",
+            "@ApiOkResponse({ type: MonthlyResultConsolidationReversalEntity })"
           ],
           "parameters": [
             "@Body(new ValidationPipe({ transform: true }))\n    dto: ReverseMonthlyResultConsolidationDto",
@@ -9783,7 +9805,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ example: '2026-03-01' })",
+            "@ApiProperty({ example: '2026-03', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$' })",
             "@Matches(/^\\d{4}-\\d{2}(-\\d{2})?$/)"
           ]
         },
@@ -9792,7 +9814,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiPropertyOptional({ example: 1 })",
+            "@ApiProperty({ type: 'integer', minimum: 0, example: 1 })",
             "@IsInt()",
             "@Min(0)",
             "@Type(() => Number)"
@@ -9803,7 +9825,7 @@
           "type": "string[]",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ example: ['recBruta'], type: [String] })",
+            "@ApiPropertyOptional({\n    type: String,\n    description: 'Aceita lista ou texto separado por vírgulas. A confirmação recalcula todas as linhas diretas.',\n    example: ['recBruta'],\n    oneOf: [{ type: 'array', minItems: 1, items: { type: 'string' } }, { type: 'string' }],\n  })",
             "@IsOptional()",
             "@IsArray()",
             "@ArrayNotEmpty()",
@@ -10472,7 +10494,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-01' })",
+            "@ApiProperty({ example: '2026-01', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$' })",
             "@Matches(/^\\d{4}-\\d{2}(-\\d{2})?$/)"
           ]
         },
@@ -10481,7 +10503,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-05' })",
+            "@ApiProperty({ example: '2026-05', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$' })",
             "@Matches(/^\\d{4}-\\d{2}(-\\d{2})?$/)"
           ]
         },
@@ -10490,7 +10512,7 @@
           "type": "number[]",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ type: [Number], example: [1, 2, 5] })",
+            "@ApiProperty({\n    type: [Number],\n    description: 'Aceita lista ou valores separados por vírgulas.',\n    example: [1, 2, 5],\n  })",
             "@IsArray()",
             "@ArrayNotEmpty()",
             "@IsNumber({}, { each: true })",
@@ -10509,7 +10531,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-03-01' })",
+            "@ApiProperty({ example: '2026-03', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$' })",
             "@Matches(/^\\d{4}-\\d{2}(-\\d{2})?$/)"
           ]
         },
@@ -10518,7 +10540,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 1 })",
+            "@ApiProperty({ type: 'integer', minimum: 0, example: 1 })",
             "@IsInt()",
             "@Min(0)",
             "@Type(() => Number)"
@@ -10529,7 +10551,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ example: 'Estorno solicitado pela conferência mensal' })",
+            "@ApiPropertyOptional({ nullable: true, example: 'Estorno solicitado pela conferência mensal' })",
             "@IsOptional()",
             "@IsString()"
           ]

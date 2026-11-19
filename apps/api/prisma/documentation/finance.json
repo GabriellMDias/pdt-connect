@@ -456,7 +456,7 @@
     "public.MonthlyResult": {
       "owner": "API de Financeiro e Resultado",
       "description": "Valores mensais por loja e centro de custo, usados na apuração do resultado.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "A confirmação grava os valores por centro de custo junto à situação da competência. O estorno mantém as linhas mensais. A nova confirmação atualiza os centros recalculados na competência.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -472,7 +472,7 @@
           "classification": "INTERNAL"
         },
         "date": {
-          "description": "Data de referência do lançamento ou apuração.",
+          "description": "Data de referência do resultado. A confirmação padroniza para o primeiro dia do mês. Registros legados podem usar outro dia da competência.",
           "classification": "INTERNAL"
         },
         "recBruta": {
@@ -519,8 +519,8 @@
     },
     "public.MonthlyResultConsolidation": {
       "owner": "API de Financeiro e Resultado",
-      "description": "Consolidação e eventual estorno do resultado por loja e mês. Preserva responsáveis e datas.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "description": "Situação operacional, datas e responsáveis da consolidação mensal por loja e competência.",
+      "lifecycle": "A confirmação atualiza a competência junto aos valores mensais. O estorno registra a mudança de situação e conserva os valores. Reconsolidar limpa os campos de estorno e atualiza a confirmação.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -532,37 +532,37 @@
           "classification": "INTERNAL"
         },
         "month": {
-          "description": "Mês de competência da análise ou consolidação.",
+          "description": "Competência normalizada para o primeiro dia do mês. Compõe a chave única com storeId.",
           "classification": "INTERNAL"
         },
         "status": {
-          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "description": "Situação explícita da competência. Prevalece sobre a inferência pela existência de linhas em MonthlyResult.",
           "classification": "INTERNAL"
         },
         "consolidatedAt": {
           "description": "Instante da consolidação da competência.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Sem confirmação explícita registrada, como no estorno de uma competência inferida de valores legados."
         },
         "consolidatedByUserId": {
           "description": "Usuário que confirmou a consolidação.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Confirmação sem operador gravado ou sem confirmação explícita."
         },
         "reversedAt": {
           "description": "Instante do estorno da consolidação.",
           "classification": "INTERNAL",
-          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+          "nullMeaning": "Sem estorno registrado na situação atual. A confirmação posterior limpa este campo."
         },
         "reversedByUserId": {
           "description": "Usuário que confirmou o estorno.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Sem operador de estorno registrado na situação atual."
         },
         "notes": {
-          "description": "Observações registradas na consolidação.",
+          "description": "Mensagem de confirmação ou observação informada no estorno.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "Situação sem observação registrada."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",

@@ -183,6 +183,10 @@ Uma FK inválida demonstra o rollback da edição local. Um CHECK temporário no
 
 O contrato HTTP cobre concessões, configuração por tipo de linha, desativação lógica, opções da DRE em ERP sintético de leitura e rollback da restauração. O ensaio executa o módulo real de seed com a role PDT descartável para comprovar que a inicialização preserva a configuração existente. Apuração, exclusões contábeis e interface têm suítes próprias. [Contrato](api/daily-result-config.md) · [Evidência](validation/2026-11-19-daily-result-config.md) · [Validação da feature](features/daily-result.md#validação-local)
 
+## Consolidação do Resultado Diário
+
+Cinco cenários HTTP verificam integração fiscal incompleta, simulação somente leitura, precedência da situação explícita, estorno sem apagar valores e reconsolidação com novas exceções. A fixture usa PostgreSQL 16 para Prisma e o SQL fiscal e contábil do VRMaster. Os valores da apuração operacional são sintéticos. [Contrato](api/daily-result-consolidation.md) · [Evidência](validation/2026-11-19-daily-result-consolidation.md)
+
 ## Comparativo de vendas
 
 O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)

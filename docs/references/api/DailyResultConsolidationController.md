@@ -6,39 +6,68 @@
 
 ## POST /api/dre/consolidation/dry-run
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Simular consolidação mensal do Resultado Diário
 
-Handler: `dryRun` (linha 30).
+Handler: `dryRun` (linha 56).
 
 ```ts
 @Controller('dre/consolidation')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
+@ApiExtraModels(DailyResultConfigErrorEntity, FiscalConsolidationErrorEntity)
+@ApiBadRequestResponse({
+  schema: {
+    oneOf: [
+      { $ref: getSchemaPath(DailyResultConfigErrorEntity) },
+      { $ref: getSchemaPath(FiscalConsolidationErrorEntity) },
+    ],
+  },
+})
 @Post('dry-run')
 @Permissions('dre:consolidar')
 @ApiBody({ type: DailyResultConsolidationDryRunDto })
-@ApiOkResponse({ description: 'Dry-run da consolidação do Resultado Diário' })
+@ApiOperation({ summary: 'Simular consolidação mensal do Resultado Diário' })
+@ApiCreatedResponse({ type: DailyResultConsolidationPreviewEntity })
 dryRun(@Body(new ValidationPipe({ transform: true }))
     dto: DailyResultConsolidationDryRunDto)
 ```
 
 ## POST /api/dre/consolidation/confirm
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Recalcular e confirmar consolidação mensal
 
-Handler: `confirm` (linha 41).
+Handler: `confirm` (linha 68).
 
 ```ts
 @Controller('dre/consolidation')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
+@ApiExtraModels(DailyResultConfigErrorEntity, FiscalConsolidationErrorEntity)
+@ApiBadRequestResponse({
+  schema: {
+    oneOf: [
+      { $ref: getSchemaPath(DailyResultConfigErrorEntity) },
+      { $ref: getSchemaPath(FiscalConsolidationErrorEntity) },
+    ],
+  },
+})
 @Post('confirm')
 @HttpCode(200)
 @Permissions('dre:consolidar')
 @ApiBody({ type: DailyResultConsolidationConfirmDto })
-@ApiOkResponse({ description: 'Confirma e grava a consolidaÃ§Ã£o do Resultado DiÃ¡rio' })
+@ApiOperation({
+    summary: 'Recalcular e confirmar consolidação mensal',
+    description: 'Grava valores mensais e situação explícita na mesma transação.',
+  })
+@ApiOkResponse({ type: DailyResultConsolidationReceiptEntity })
 confirm(@Body(new ValidationPipe({ transform: true }))
     dto: DailyResultConsolidationConfirmDto, @Req() req: any)
 ```

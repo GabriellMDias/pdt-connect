@@ -509,15 +509,20 @@ class DailyResultConsolidationConfirmDto extends DailyResultConsolidationDryRunD
 
 ```ts
 class DailyResultConsolidationDryRunDto  {
-@ApiPropertyOptional({ example: '2026-03-01' })
+@ApiProperty({ example: '2026-03', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
 @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
 month: string;
-@ApiPropertyOptional({ example: 1 })
+@ApiProperty({ type: 'integer', minimum: 0, example: 1 })
 @IsInt()
 @Min(0)
 @Type(() => Number)
 storeId: number;
-@ApiPropertyOptional({ example: ['recBruta'], type: [String] })
+@ApiPropertyOptional({
+    type: String,
+    description: 'Aceita lista ou texto separado por vírgulas. A confirmação recalcula todas as linhas diretas.',
+    example: ['recBruta'],
+    oneOf: [{ type: 'array', minItems: 1, items: { type: 'string' } }, { type: 'string' }],
+  })
 @IsOptional()
 @IsArray()
 @ArrayNotEmpty()
@@ -954,13 +959,17 @@ class UpdateMonthlyResultDto extends PartialType(CreateMonthlyResultDto) {
 
 ```ts
 class GetMonthlyResultConsolidationsQueryDto  {
-@ApiProperty({ example: '2026-01' })
+@ApiProperty({ example: '2026-01', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
 @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
 initialMonth: string;
-@ApiProperty({ example: '2026-05' })
+@ApiProperty({ example: '2026-05', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
 @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
 finalMonth: string;
-@ApiProperty({ type: [Number], example: [1, 2, 5] })
+@ApiProperty({
+    type: [Number],
+    description: 'Aceita lista ou valores separados por vírgulas.',
+    example: [1, 2, 5],
+  })
 @IsArray()
 @ArrayNotEmpty()
 @IsNumber({}, { each: true })
@@ -980,15 +989,15 @@ storeIds: number[];
 
 ```ts
 class ReverseMonthlyResultConsolidationDto  {
-@ApiProperty({ example: '2026-03-01' })
+@ApiProperty({ example: '2026-03', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
 @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
 month: string;
-@ApiProperty({ example: 1 })
+@ApiProperty({ type: 'integer', minimum: 0, example: 1 })
 @IsInt()
 @Min(0)
 @Type(() => Number)
 storeId: number;
-@ApiPropertyOptional({ example: 'Estorno solicitado pela conferência mensal' })
+@ApiPropertyOptional({ nullable: true, example: 'Estorno solicitado pela conferência mensal' })
 @IsOptional()
 @IsString()
 notes?: string;

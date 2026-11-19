@@ -8,15 +8,19 @@ import {
 } from 'class-validator';
 
 export class GetMonthlyResultConsolidationsQueryDto {
-  @ApiProperty({ example: '2026-01' })
+  @ApiProperty({ example: '2026-01', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
   @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
   initialMonth: string;
 
-  @ApiProperty({ example: '2026-05' })
+  @ApiProperty({ example: '2026-05', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
   @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
   finalMonth: string;
 
-  @ApiProperty({ type: [Number], example: [1, 2, 5] })
+  @ApiProperty({
+    type: [Number],
+    description: 'Aceita lista ou valores separados por vírgulas.',
+    example: [1, 2, 5],
+  })
   @IsArray()
   @ArrayNotEmpty()
   @IsNumber({}, { each: true })

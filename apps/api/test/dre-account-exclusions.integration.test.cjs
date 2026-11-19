@@ -1,5 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
 require('ts-node').register({ transpileOnly: true });
 require('tsconfig-paths/register');
 const { PGlite } = require('@electric-sql/pglite');
@@ -10,15 +12,8 @@ const { ResultLinesService } = require('../src/adm/dre/result-lines/result-lines
 test('DRE exceptions filter real accounting SQL before totals, allocation and details', async (t) => {
   const db = new PGlite();
   try {
+    await db.exec(await readFile(path.join(__dirname, 'support/dre-accounting.sql'), 'utf8'));
     await db.exec(`
-      CREATE SCHEMA contabilidade;
-      CREATE TABLE contabilidade.dre (id INT PRIMARY KEY, descricao TEXT, tipo INT, titulo BOOLEAN, ordem INT, tipototalizacao INT);
-      CREATE TABLE contabilidade.dreitem (id INT PRIMARY KEY, id_dre INT, id_contacontabilfiscal INT, id_dregrupo INT);
-      CREATE TABLE contacontabilfiscal (id INT PRIMARY KEY, descricao TEXT);
-      CREATE TABLE tipoorigemcontabilidade (id INT PRIMARY KEY, descricao TEXT);
-      CREATE TABLE contabilidade (id INT PRIMARY KEY, id_loja INT, "data" DATE, id_tipoorigemcontabilidade INT);
-      CREATE TABLE contabilidadelancamento (id INT PRIMARY KEY, id_contabilidade INT, id_contacontabilfiscal INT, valordebito NUMERIC, valorcredito NUMERIC, historico TEXT);
-      CREATE TABLE contabilidadelancamentocentrocusto (id_contabilidadelancamento INT, id_centrocusto INT, id_loja INT, percentual NUMERIC);
       INSERT INTO contabilidade.dre VALUES (6,'OUTRAS RECEITAS OPERACIONAIS',1,false,6,2),(7,'OUTRA LINHA',1,false,7,2),(8,'SEM CONTAS',2,true,8,1);
       INSERT INTO contacontabilfiscal VALUES (3400,'Receita permitida'),(3435,'Conta excluida A'),(3430,'Conta excluida B'),(3300,'Outro DRE');
       INSERT INTO contabilidade.dreitem VALUES (1,6,3400,null),(2,6,3435,null),(3,6,3430,null),(4,7,3300,null),(5,8,null,1);

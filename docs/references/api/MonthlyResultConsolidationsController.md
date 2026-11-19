@@ -6,38 +6,51 @@
 
 ## GET /api/dre/monthly-result-consolidations
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar situação mensal das lojas
 
-Handler: `findStatuses` (linha 27).
+Handler: `findStatuses` (linha 46).
 
 ```ts
 @Controller('dre/monthly-result-consolidations')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Get()
 @Permissions('dre:consultar')
-@ApiOkResponse({ isArray: true })
+@ApiOperation({ summary: 'Consultar situação mensal das lojas' })
+@ApiOkResponse({ type: [MonthlyResultConsolidationStatusEntity] })
 findStatuses(@Query(new ValidationPipe({ transform: true }))
     dto: GetMonthlyResultConsolidationsQueryDto)
 ```
 
 ## POST /api/dre/monthly-result-consolidations/reverse
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Estornar a situação da consolidação mensal
 
-Handler: `reverse` (linha 37).
+Handler: `reverse` (linha 57).
 
 ```ts
 @Controller('dre/monthly-result-consolidations')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Post('reverse')
 @HttpCode(200)
 @Permissions('dre:consolidar')
 @ApiBody({ type: ReverseMonthlyResultConsolidationDto })
-@ApiOkResponse({ description: 'Estorna o status operacional da consolidação mensal' })
+@ApiOperation({
+    summary: 'Estornar a situação da consolidação mensal',
+    description: 'Preserva os valores mensais e registra o responsável pelo estorno.',
+  })
+@ApiOkResponse({ type: MonthlyResultConsolidationReversalEntity })
 reverse(@Body(new ValidationPipe({ transform: true }))
     dto: ReverseMonthlyResultConsolidationDto, @Req() req: any)
 ```
