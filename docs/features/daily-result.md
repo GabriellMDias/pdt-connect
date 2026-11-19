@@ -29,6 +29,10 @@ Ordem, estilos, visibilidade, vínculos e exceções são gravados na tabela `Da
 
 Na tela, **Restaurar seed padrão** substitui os parâmetros das linhas padrão, inclusive suas exceções personalizadas. Para recuperar uma configuração já sobrescrita pelo seed antigo, reconfigure as linhas ou recupere os parâmetros de um backup anterior. [Contrato de configuração](../api/daily-result-config.md#inicialização-e-restauração-explícita)
 
+## Ajustes manuais
+
+Na tela **Resultado Diário**, abra **Ações** e selecione **Editar valores**. Escolha uma loja e uma competência antes de consultar a matriz. Os ajustes atuam em campos diretos por centro de custo. As células calculadas e o total ficam em leitura. O salvamento registra a trilha de alterações. A criação de um resultado mensal pode influenciar a situação exibida para a competência. [Permissões e efeitos da edição](../api/daily-result-edit-values.md)
+
 ## Validação local
 
 ```powershell

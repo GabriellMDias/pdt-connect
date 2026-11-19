@@ -70,4 +70,9 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 - [ ] **Criação de notificações e duração da autorização SSE.** Pendente · mantenedor e responsável pela identidade.
 - O POST atual aceita qualquer usuário autenticado e os IDs de destinatário informados, inclusive usuários inativos. O stream autentica ao abrir e não revalida uma conexão já estabelecida após desativação. Identificar consumidores da criação, definir se haverá concessão/escopo adicional e como encerrar streams revogados, preservando o EventSource da Web e os emissores internos. Encerrar com a política registrada e testes de compatibilidade. A documentação e as provas locais não dependem dessa decisão. [Contrato observado](api/notifications.md)
 
+## H-11
+
+- [ ] **Concessões dos ajustes manuais do Resultado Diário.** Pendente · mantenedor e responsável pelo Financeiro.
+- Identificar os perfis que consultam, ajustam valores e fecham a competência. Definir a política para exibir a ação e autorizar a gravação, considerando que a Web verifica `dre:editar-valores` e o PUT exige `dre:consolidar`. Encerrar com a decisão e testes de compatibilidade para os perfis afetados. [Contrato observado](api/daily-result-edit-values.md)
+
 Mantenha o ID ao atualizar uma ação. Registre a decisão ou evidência com data e link para o PR, ADR ou registro operacional. Para credenciais, registre apenas a finalidade, o nome da configuração e o local seguro indicado para provisionamento.

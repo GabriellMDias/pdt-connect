@@ -870,18 +870,23 @@
           "method": "GET",
           "path": "/api/dre/daily-result-edit-values",
           "handler": "findEditableValues",
-          "summary": "",
-          "line": 32,
+          "summary": "Consultar valores mensais editáveis por loja e competência",
+          "line": 43,
           "policy": [
             "@Controller('dre/daily-result-edit-values')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Get()",
             "@Permissions('dre:consultar')",
-            "@ApiQuery({ name: 'month', required: true, example: '2026-05' })",
-            "@ApiQuery({ name: 'storeId', required: true, type: Number, example: 1 })",
-            "@ApiOkResponse({ description: 'Daily result editable values for one month and store' })"
+            "@ApiOperation({ summary: 'Consultar valores mensais editáveis por loja e competência' })",
+            "@ApiQuery({ name: 'month', schema: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$', example: '2026-05' } })",
+            "@ApiQuery({ name: 'storeId', schema: { type: 'integer', minimum: 0, example: 1 } })",
+            "@ApiOkResponse({ type: DailyResultEditableValuesEntity })"
           ],
           "parameters": [
             "@Query(new ValidationPipe({ transform: true }))\n    dto: GetDailyResultEditValuesQueryDto"
@@ -892,17 +897,22 @@
           "method": "PUT",
           "path": "/api/dre/daily-result-edit-values",
           "handler": "updateEditableValues",
-          "summary": "",
-          "line": 44,
+          "summary": "Salvar ajustes manuais e registrar auditoria do resultado mensal",
+          "line": 56,
           "policy": [
             "@Controller('dre/daily-result-edit-values')",
             "@ApiTags('dre')",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@ApiBearerAuth()",
+            "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })",
             "@Put()",
             "@Permissions('dre:consolidar')",
+            "@ApiOperation({\n    summary: 'Salvar ajustes manuais e registrar auditoria do resultado mensal',\n    description: 'Grava os valores e a trilha de alterações na mesma transação.',\n  })",
             "@ApiBody({ type: UpdateDailyResultEditValuesDto })",
-            "@ApiOkResponse({ description: 'Manual direct-field edits saved to MonthlyResult' })"
+            "@ApiOkResponse({ type: DailyResultEditReceiptEntity })"
           ],
           "parameters": [
             "@Body(new ValidationPipe({ transform: true }))\n    dto: UpdateDailyResultEditValuesDto",
@@ -9871,7 +9881,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 3 })",
+            "@ApiProperty({ type: 'integer', minimum: 0, example: 3 })",
             "@IsInt()",
             "@Min(0)",
             "@Type(() => Number)"
@@ -9882,7 +9892,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ example: 'recBruta' })",
+            "@ApiPropertyOptional({ example: 'recBruta', nullable: true, description: 'Informe a linha configurada ou o campo direto.' })",
             "@IsOptional()",
             "@IsString()"
           ]
@@ -9892,7 +9902,7 @@
           "type": "string",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ example: 'recBruta' })",
+            "@ApiPropertyOptional({ example: 'recBruta', nullable: true, description: 'Campo direto editável. Quando reconhecido com lineId, deve corresponder à origem da linha.' })",
             "@IsOptional()",
             "@IsString()"
           ]
@@ -9919,7 +9929,7 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: '2026-05' })",
+            "@ApiProperty({ example: '2026-05', pattern: '^\\\\d{4}-\\\\d{2}(-\\\\d{2})?$' })",
             "@Matches(/^\\d{4}-\\d{2}(-\\d{2})?$/)"
           ]
         },
@@ -9928,7 +9938,7 @@
           "type": "number",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ example: 1 })",
+            "@ApiProperty({ type: 'integer', minimum: 0, example: 1 })",
             "@IsInt()",
             "@Min(0)",
             "@Type(() => Number)"
@@ -9939,7 +9949,7 @@
           "type": "DailyResultEditValueChangeDto[]",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ type: [DailyResultEditValueChangeDto] })",
+            "@ApiProperty({ type: [DailyResultEditValueChangeDto], minItems: 1 })",
             "@IsArray()",
             "@ArrayNotEmpty()",
             "@ValidateNested({ each: true })",

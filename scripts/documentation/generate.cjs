@@ -174,6 +174,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/display-product-listing-catalog.openapi.json', 'Contrato OpenAPI do cadastro de listas de produtos do Display')+' — doze operações de cadastro, consulta ao ERP, seleção, prévia e destaque verificadas com PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/daily-result-config.openapi.json', 'Contrato OpenAPI do cadastro do Resultado Diário')+' — seis operações de configuração, consulta contábil ao ERP e restauração verificadas com PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/daily-result-consolidation.openapi.json', 'Contrato OpenAPI da consolidação do Resultado Diário')+' — quatro operações de simulação, confirmação, situação e estorno verificadas com PostgreSQL descartável.\n\n';
+  text += link(index, 'docs/references/api/daily-result-edit-values.openapi.json', 'Contrato OpenAPI dos ajustes manuais do Resultado Diário')+' — consulta da matriz, gravação e auditoria verificadas com PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/display-release.openapi.json', 'Contrato OpenAPI de releases do PDT Display')+' — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.\n\n';
   text += link(index, 'docs/references/api/mobile-release.openapi.json', 'Contrato OpenAPI de releases do PDT Mobile')+' — seis operações de publicação e download, verificadas com PostgreSQL, arquivos descartáveis e o cliente de metadados Mobile.\n\n';
   text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
@@ -235,6 +236,8 @@ async function generate() {
   outputs['docs/references/api/daily-result-config.openapi.json'] = json(await dailyResultConfigOpenApi());
   const { dailyResultConsolidationOpenApi } = require('../../apps/api/scripts/daily-result-consolidation-openapi.cjs');
   outputs['docs/references/api/daily-result-consolidation.openapi.json'] = json(await dailyResultConsolidationOpenApi());
+  const { dailyResultEditValuesOpenApi } = require('../../apps/api/scripts/daily-result-edit-values-openapi.cjs');
+  outputs['docs/references/api/daily-result-edit-values.openapi.json'] = json(await dailyResultEditValuesOpenApi());
   const { displayReleaseOpenApi } = require('../../apps/api/scripts/display-release-openapi.cjs');
   outputs['docs/references/api/display-release.openapi.json'] = json(await displayReleaseOpenApi());
   const { mobileReleaseOpenApi } = require('../../apps/api/scripts/mobile-release-openapi.cjs');

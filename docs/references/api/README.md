@@ -2,7 +2,7 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
-Inventário estático: **63 controllers**, **365 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **219 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
+Inventário estático: **63 controllers**, **365 rotas declaradas**, **211 classes DTO** em arquivos `*.dto.ts`. **221 rotas** têm resumo `ApiOperation`. O prefixo `/api` vem do bootstrap. Guards/decorators são declarações do código, não prova de autorização efetiva de uma requisição.
 
 O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, executar providers de negócio, abrir portas ou conectar a serviços. O Swagger em `/api-docs` continua a referência interativa da aplicação executada. Esta lista não é uma especificação OpenAPI completa: retornos inferidos, tipos importados, interceptors, guards globais e validações de serviço precisam ser conferidos na fonte e nos testes HTTP.
 
@@ -27,6 +27,8 @@ O inventário lê AST TypeScript. A geração ocorre sem importar AppModule, exe
 [Contrato OpenAPI do cadastro do Resultado Diário](daily-result-config.openapi.json) — seis operações de configuração, consulta contábil ao ERP e restauração verificadas com PostgreSQL descartável.
 
 [Contrato OpenAPI da consolidação do Resultado Diário](daily-result-consolidation.openapi.json) — quatro operações de simulação, confirmação, situação e estorno verificadas com PostgreSQL descartável.
+
+[Contrato OpenAPI dos ajustes manuais do Resultado Diário](daily-result-edit-values.openapi.json) — consulta da matriz, gravação e auditoria verificadas com PostgreSQL descartável.
 
 [Contrato OpenAPI de releases do PDT Display](display-release.openapi.json) — nove operações de publicação, download e consulta autenticada pela TV, verificadas com PostgreSQL e arquivos descartáveis.
 

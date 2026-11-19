@@ -52,6 +52,10 @@ Seis operações cobrem configuração, desativação, leitura de DREs e contas 
 
 Quatro operações cobrem simulação, confirmação, situação e estorno por loja e mês. O ensaio usa SQL fiscal e contábil real em ERP sintético, verifica rollback e aplica novos parâmetros após o estorno. [Contrato](daily-result-consolidation.md) · [OpenAPI](../references/api/daily-result-consolidation.openapi.json)
 
+## Contrato verificável dos ajustes manuais do Resultado Diário
+
+Duas operações cobrem a matriz de valores por centro de custo e a gravação com auditoria. O ensaio prova rollback, repetição e o efeito de uma linha criada na situação mensal inferida. [Contrato](daily-result-edit-values.md) · [OpenAPI](../references/api/daily-result-edit-values.openapi.json)
+
 ## Contrato verificável de releases do PDT Display
 
 As nove operações de upload, publicação, exclusão, download e consulta pela TV têm schemas gerados e testes de permissões, persistência, bytes e cache. Os testes usam banco, pasta e APKs sintéticos e o cliente HTTP real da TV. [Contrato](display-releases.md) · [OpenAPI](../references/api/display-release.openapi.json)

@@ -30,6 +30,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Sessões e execução SQL pela integração Sankhya | API de Integrações | [Entrada, conversões, erros e acesso](api/sankhya-query.md) |
 | Exceções de contas, configuração e restauração das linhas do Resultado Diário | API e Web de Resultado Diário | [Uso e apuração](features/daily-result.md) · [Contrato do cadastro](api/daily-result-config.md) |
 | Situação mensal, checagem fiscal, consolidação e estorno | API e Web de Resultado Diário | [Contrato de consolidação](api/daily-result-consolidation.md) |
+| Matriz de edição e auditoria de valores mensais | API e Web de Resultado Diário | [Ajustes manuais](api/daily-result-edit-values.md) |
 | Identidade e autorização de integrações internas, incluindo IA-MNS | API de Identidade e Integrações | [Identidade PDT Connect](integrations/identity.md) |
 
 ## Componentes e clientes

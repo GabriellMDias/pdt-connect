@@ -294,7 +294,7 @@ Valores mensais por loja e centro de custo, usados na apuração do resultado.
 
 Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-A confirmação grava os valores por centro de custo junto à situação da competência. O estorno mantém as linhas mensais. A nova confirmação atualiza os centros recalculados na competência.
+A confirmação grava os valores junto à situação da competência. A edição manual grava mudanças diretas junto à sua auditoria. O estorno mantém as linhas mensais, e a nova confirmação atualiza os centros recalculados.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -359,19 +359,19 @@ Trilha de alterações manuais de um campo do resultado mensal, com valor anteri
 
 Responsável: **API de Financeiro e Resultado** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.
+O PUT de ajustes registra uma linha de auditoria por campo alterado na mesma transação do resultado. Repetir os mesmos valores não gera novos registros. A auditoria conserva os identificadores do momento da edição por referências lógicas.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"MonthlyResultManualEditLog_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| monthlyResultId | integer | sim | — | — | INTERNAL | Resultado mensal afetado pela edição manual. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
-| storeId | integer | não | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Não aceita NULL. |
+| monthlyResultId | integer | sim | — | — | INTERNAL | Identificador lógico da linha mensal criada ou atualizada pela edição. | Resultado afetado sem identificador na trilha. O PUT atual preenche o campo. |
+| storeId | integer | não | — | — | INTERNAL | Loja do valor mensal alterado. | Não aceita NULL. |
 | costCenterId | integer | não | — | — | INTERNAL | Centro de custo associado à apuração ou distribuição. | Não aceita NULL. |
-| month | timestamp(3) without time zone | não | — | — | INTERNAL | Mês de competência da análise ou consolidação. | Não aceita NULL. |
-| field | text | não | — | — | INTERNAL | Nome do campo alterado na edição manual. | Não aceita NULL. |
-| previousValue | double precision | sim | — | — | INTERNAL | Valor anterior à edição registrada. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
+| month | timestamp(3) without time zone | não | — | — | INTERNAL | Competência da edição, no primeiro dia do mês. | Não aceita NULL. |
+| field | text | não | — | — | INTERNAL | Nome do campo direto de MonthlyResult que foi gravado. | Não aceita NULL. |
+| previousValue | double precision | sim | — | — | INTERNAL | Valor anterior à edição registrada. | A edição criou a linha mensal. Uma linha já existente pode ter valor anterior zero. |
 | newValue | double precision | não | — | — | INTERNAL | Valor gravado pela edição registrada. | Não aceita NULL. |
-| userId | integer | sim | — | — | INTERNAL | Usuário associado ao registro ou à operação; consulte a relação física quando existir. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
+| userId | integer | sim | — | — | INTERNAL | Identificador lógico do usuário autenticado que aplicou o ajuste. | Trilha registrada sem autor identificado. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de MonthlyResultManualEditLog

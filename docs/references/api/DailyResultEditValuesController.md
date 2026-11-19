@@ -6,39 +6,52 @@
 
 ## GET /api/dre/daily-result-edit-values
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Consultar valores mensais editáveis por loja e competência
 
-Handler: `findEditableValues` (linha 32).
+Handler: `findEditableValues` (linha 43).
 
 ```ts
 @Controller('dre/daily-result-edit-values')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Get()
 @Permissions('dre:consultar')
-@ApiQuery({ name: 'month', required: true, example: '2026-05' })
-@ApiQuery({ name: 'storeId', required: true, type: Number, example: 1 })
-@ApiOkResponse({ description: 'Daily result editable values for one month and store' })
+@ApiOperation({ summary: 'Consultar valores mensais editáveis por loja e competência' })
+@ApiQuery({ name: 'month', schema: { type: 'string', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$', example: '2026-05' } })
+@ApiQuery({ name: 'storeId', schema: { type: 'integer', minimum: 0, example: 1 } })
+@ApiOkResponse({ type: DailyResultEditableValuesEntity })
 findEditableValues(@Query(new ValidationPipe({ transform: true }))
     dto: GetDailyResultEditValuesQueryDto)
 ```
 
 ## PUT /api/dre/daily-result-edit-values
 
-Sem resumo Swagger declarado; consulte o handler para a semântica de negócio.
+Salvar ajustes manuais e registrar auditoria do resultado mensal
 
-Handler: `updateEditableValues` (linha 44).
+Handler: `updateEditableValues` (linha 56).
 
 ```ts
 @Controller('dre/daily-result-edit-values')
 @ApiTags('dre')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
+@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
+@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })
+@ApiForbiddenResponse({ type: DailyResultConfigErrorEntity })
+@ApiInternalServerErrorResponse({ type: DailyResultConfigErrorEntity })
 @Put()
 @Permissions('dre:consolidar')
+@ApiOperation({
+    summary: 'Salvar ajustes manuais e registrar auditoria do resultado mensal',
+    description: 'Grava os valores e a trilha de alterações na mesma transação.',
+  })
 @ApiBody({ type: UpdateDailyResultEditValuesDto })
-@ApiOkResponse({ description: 'Manual direct-field edits saved to MonthlyResult' })
+@ApiOkResponse({ type: DailyResultEditReceiptEntity })
 updateEditableValues(@Body(new ValidationPipe({ transform: true }))
     dto: UpdateDailyResultEditValuesDto, @Req() req: any)
 ```

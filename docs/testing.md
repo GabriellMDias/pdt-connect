@@ -190,6 +190,10 @@ Cinco cenários HTTP verificam integração fiscal incompleta, simulação somen
 
 `pnpm test:journey:daily-result` usa a mesma base e o host de navegador compartilhado com o Dicionário. Monta a página e seus modais com o CSS do produto e o provedor real de autenticação. O shell é fornecido pelo teste. A jornada verifica o acesso de consulta, a recuperação da pendência fiscal, o cancelamento sem escrita, a confirmação e o estorno após recargas da página. Em falha, a captura sintética fica em `.temp/daily-result-journey.png`. O perfil de integração executa a jornada. [Evidência de navegador](validation/2026-11-19-daily-result-journey.md)
 
+## Ajustes manuais do Resultado Diário
+
+Seis cenários HTTP com Prisma e PostgreSQL 16 verificam as concessões, as células calculadas, o efeito de registros ausentes ou duplicados, a auditoria e a situação mensal inferida. Uma restrição temporária na tabela de auditoria força uma falha após gravar valores, comprovando o rollback do lote. [Contrato](api/daily-result-edit-values.md) · [Evidência](validation/2026-11-19-daily-result-edit-values.md)
+
 ## Comparativo de vendas
 
 O comparativo da Gestão a Vista usa o controller, o serviço e o SQL reais sobre um segundo PostgreSQL descartável. Os nove cenários HTTP conferem JWT, permissões, coerção dos filtros, acesso a lojas além da concessão, soma das vendas, agrupamento, indicadores, períodos completos, ano bissexto e transbordamento de mês. A role ERP possui somente leitura e as linhas das três tabelas são comparadas antes e depois das consultas. [Contrato](api/cost-center-comparative.md) · [Evidência](validation/2026-11-17-cost-center-comparative.md)

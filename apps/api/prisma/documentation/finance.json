@@ -456,7 +456,7 @@
     "public.MonthlyResult": {
       "owner": "API de Financeiro e Resultado",
       "description": "Valores mensais por loja e centro de custo, usados na apuração do resultado.",
-      "lifecycle": "A confirmação grava os valores por centro de custo junto à situação da competência. O estorno mantém as linhas mensais. A nova confirmação atualiza os centros recalculados na competência.",
+      "lifecycle": "A confirmação grava os valores junto à situação da competência. A edição manual grava mudanças diretas junto à sua auditoria. O estorno mantém as linhas mensais, e a nova confirmação atualiza os centros recalculados.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -577,7 +577,7 @@
     "public.MonthlyResultManualEditLog": {
       "owner": "API de Financeiro e Resultado",
       "description": "Trilha de alterações manuais de um campo do resultado mensal, com valor anterior, novo valor e autor.",
-      "lifecycle": "Mantido pelos serviços de apuração, lançamentos e configuração financeira. Consolidação e estorno seguem os fluxos do domínio; não excluir dados para refazer resultados sem revisão.",
+      "lifecycle": "O PUT de ajustes registra uma linha de auditoria por campo alterado na mesma transação do resultado. Repetir os mesmos valores não gera novos registros. A auditoria conserva os identificadores do momento da edição por referências lógicas.",
       "classification": "INTERNAL",
       "columns": {
         "id": {
@@ -585,12 +585,12 @@
           "classification": "INTERNAL"
         },
         "monthlyResultId": {
-          "description": "Resultado mensal afetado pela edição manual.",
+          "description": "Identificador lógico da linha mensal criada ou atualizada pela edição.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Resultado afetado sem identificador na trilha. O PUT atual preenche o campo."
         },
         "storeId": {
-          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "description": "Loja do valor mensal alterado.",
           "classification": "INTERNAL"
         },
         "costCenterId": {
@@ -598,26 +598,26 @@
           "classification": "INTERNAL"
         },
         "month": {
-          "description": "Mês de competência da análise ou consolidação.",
+          "description": "Competência da edição, no primeiro dia do mês.",
           "classification": "INTERNAL"
         },
         "field": {
-          "description": "Nome do campo alterado na edição manual.",
+          "description": "Nome do campo direto de MonthlyResult que foi gravado.",
           "classification": "INTERNAL"
         },
         "previousValue": {
           "description": "Valor anterior à edição registrada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+          "nullMeaning": "A edição criou a linha mensal. Uma linha já existente pode ter valor anterior zero."
         },
         "newValue": {
           "description": "Valor gravado pela edição registrada.",
           "classification": "INTERNAL"
         },
         "userId": {
-          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "description": "Identificador lógico do usuário autenticado que aplicou o ajuste.",
           "classification": "INTERNAL",
-          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+          "nullMeaning": "Trilha registrada sem autor identificado."
         },
         "createdAt": {
           "description": "Instante de criação do registro.",
