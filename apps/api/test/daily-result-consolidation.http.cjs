@@ -2,22 +2,60 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const request = require('supertest');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { waitForBlockedRuntimeTransactions } = require('./support/postgres-locks.cjs');
 const { dailyResultConsolidationOpenApi } = require('../scripts/daily-result-consolidation-openapi.cjs');
+const { dailyResultEditValuesOpenApi } = require('../scripts/daily-result-edit-values-openapi.cjs');
+const { DailyResultEditValuesController } = require('../src/adm/dre/daily-result-edit-values/daily-result-edit-values.controller');
+const { DailyResultEditValuesService } = require('../src/adm/dre/daily-result-edit-values/daily-result-edit-values.service');
 
 const previewPath = '/api/dre/consolidation/dry-run';
 const confirmPath = '/api/dre/consolidation/confirm';
 const statusPath = '/api/dre/monthly-result-consolidations';
 const reversePath = statusPath + '/reverse';
+const editPath = '/api/dre/daily-result-edit-values';
 const {
   withDailyResultConsolidationFixture, finishFiscalIntegration, competence, legacyCompetence,
   storeId, legacyStoreId, missingStoreId, centers, fields, sourceConfig,
 } = require('./support/daily-result-consolidation-application.cjs');
+
+async function raceWrites(client, table, first, second) {
+  await client.query(`
+    CREATE FUNCTION synthetic_hold_monthly_write() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(780155);
+      RETURN NEW;
+    END;
+    $$;
+    CREATE TRIGGER synthetic_hold_monthly_write BEFORE INSERT OR UPDATE ON "${table}"
+    FOR EACH ROW EXECUTE FUNCTION synthetic_hold_monthly_write();
+  `);
+  const pending = [];
+  const start = send => {
+    const operation = send();
+    pending.push(operation);
+    operation.catch(() => {});
+  };
+  await client.query('SELECT pg_advisory_lock(780155)');
+  try {
+    start(first);
+    await waitForBlockedRuntimeTransactions(client, 1);
+    start(second);
+    await waitForBlockedRuntimeTransactions(client, 2);
+  } finally {
+    await client.query('SELECT pg_advisory_unlock(780155)');
+    await Promise.allSettled(pending);
+    await client.query(`DROP TRIGGER synthetic_hold_monthly_write ON "${table}"`);
+    await client.query('DROP FUNCTION synthetic_hold_monthly_write()');
+  }
+  return Promise.all(pending);
+}
 
 test('monthly consolidation proves fiscal gating, status and database effects over real HTTP', { timeout: 180000 }, async t => {
   await withDailyResultConsolidationFixture(async ({ system, fixture, erp, operationalRequests }) => {
     const { prisma } = system;
     const http = request(system.app.getHttpServer());
     const validate = responseContract(await dailyResultConsolidationOpenApi());
+    const validateEdit = responseContract(await dailyResultEditValuesOpenApi());
     const login = async role => (await http.post('/api/auth/login')
       .send({ email: system.users[role].email, password: system.password }).expect(201)).body.accessToken;
     const [reader, operator] = await Promise.all([login('reader'), login('operator')]);
@@ -27,7 +65,7 @@ test('monthly consolidation proves fiscal gating, status and database effects ov
       if (body !== undefined) req.send(body);
       if (query) req.query(query);
       const response = await req.expect(status);
-      validate(method, url, response);
+      (url === editPath ? validateEdit : validate)(method, url, response);
       return response.body;
     }
     const list = (query, status = 200) => call('get', statusPath, status, { token: reader, query });
@@ -162,5 +200,66 @@ test('monthly consolidation proves fiscal gating, status and database effects ov
       assert.equal(finalStatus.reversedAt, null);
       assert.equal(finalStatus.reversedByUserId, null);
     });
+    await t.test('a confirmation reuses the row created by an in-flight manual edit', async () => {
+      await prisma.monthlyResultConsolidation.deleteMany({ where: { storeId } });
+      await prisma.monthlyResult.deleteMany({ where: { storeId } });
+      const [receipt, closed] = await raceWrites(fixture.client, 'MonthlyResult',
+        () => call('put', editPath, 200, { body: {
+          ...competence, changes: [{ costCenterId: centers[0], lineId: 'recCom', value: 25 }],
+        } }),
+        () => confirm({ ...competence, month: '2026-10-19' }),
+      );
+      assert.equal(receipt.createdRows, 1);
+      const persisted = await rows();
+      assert.deepEqual(persisted.map(row => [row.costCenterId, row.recCom]), [[centers[0], 72], [centers[1], 48]]);
+      assert.deepEqual(closed.monthlyResult, { created: 1, updated: 1, costCenterCount: 2 });
+      const [audit] = await prisma.monthlyResultManualEditLog.findMany({ where: { storeId } });
+      assert.deepEqual([audit.monthlyResultId, audit.previousValue, audit.newValue], [persisted[0].id, null, 25]);
+      assert.equal((await current()).status, 'CONSOLIDATED');
+    });
+
+    await t.test('two concurrent reversals preserve the first receipt and its notes', async () => {
+      const before = await rows();
+      const [first, repeated] = await raceWrites(fixture.client, 'MonthlyResultConsolidation',
+        () => reverse({ ...competence, notes: 'First concurrent reversal' }),
+        () => reverse({ ...competence, notes: 'Second concurrent reversal' }),
+      );
+      assert.equal(first.notes, 'First concurrent reversal');
+      assert.deepEqual(repeated, first);
+      assert.equal((await current()).notes, first.notes);
+      assert.equal(first.monthlyResultRowsPreserved, before.length);
+      assert.deepEqual(await rows(), before);
+    });
+
+    await t.test('a reversal queued behind reconsolidation reverses the new close', async () => {
+      await prisma.monthlyResult.deleteMany({ where: { storeId } });
+      const [closed, reversed] = await raceWrites(fixture.client, 'MonthlyResultConsolidation',
+        () => confirm(competence),
+        () => reverse({ ...competence, notes: 'Reverses the new close' }),
+      );
+      assert.equal(closed.status, 'CONSOLIDATED');
+      assert.equal(reversed.notes, 'Reverses the new close');
+      assert.equal(reversed.consolidatedAt, closed.consolidation.consolidatedAt);
+      assert.equal(reversed.monthlyResultRowsPreserved, 2);
+      assert.deepEqual((await rows()).map(row => row.recCom), [72, 48]);
+      assert.equal((await current()).status, 'REVERSED');
+    });
+
+    await t.test('parallel confirmations for the same month produce one close and the existing rejection', async () => {
+      await prisma.monthlyResultConsolidation.update({
+        where: { storeId_month: { storeId, month: new Date('2026-10-01') } },
+        data: { status: 'REVERSED' },
+      });
+      const [closed, rejected] = await raceWrites(fixture.client, 'MonthlyResultConsolidation',
+        () => confirm(competence),
+        () => confirm({ ...competence, month: '2026-10-19' }, 400),
+      );
+      assert.match(rejected.message, /Estorne/);
+      assert.deepEqual(closed.monthlyResult, { created: 0, updated: 2, costCenterCount: 2 });
+      assert.equal((await current()).consolidatedAt, closed.consolidation.consolidatedAt);
+    });
+  }, {
+    controllers: [DailyResultEditValuesController],
+    providers: [DailyResultEditValuesService],
   });
 });

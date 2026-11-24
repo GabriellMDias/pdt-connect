@@ -139,6 +139,7 @@ test('DRE exceptions filter real accounting SQL before totals, allocation and de
       configs.set('recCom', config('recCom', [3435,3430]));
       const saved = [];
       prisma.$transaction = async (fn) => fn({
+        $queryRaw: async () => [],
         store: { findUnique: async () => ({ id: 1 }) },
         costCenter: { findMany: async () => [{ id: 10 },{ id: 20 }] },
         monthlyResult: { findMany: async () => [], create: async ({ data }) => saved.push(data) },

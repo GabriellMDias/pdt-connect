@@ -186,7 +186,7 @@ O contrato HTTP cobre concessões, configuração por tipo de linha, desativaç�
 
 ## Consolidação do Resultado Diário
 
-Cinco cenários HTTP verificam integração fiscal incompleta, simulação somente leitura, precedência da situação explícita, estorno sem apagar valores e reconsolidação com novas exceções. A fixture usa PostgreSQL 16 para Prisma e o SQL fiscal e contábil do VRMaster. Os valores da apuração operacional são sintéticos. [Contrato](api/daily-result-consolidation.md) · [Evidência HTTP](validation/2026-11-19-daily-result-consolidation.md)
+Nove cenários HTTP verificam integração fiscal incompleta, simulação somente leitura, precedência da situação explícita, estorno com valores preservados e reconsolidação com novas exceções. Quatro cenários observam bloqueios no PostgreSQL para conferir a ordem entre ajuste, confirmação e estorno. A fixture usa PostgreSQL 16 para Prisma e o SQL fiscal e contábil do VRMaster, com totais operacionais sintéticos. [Contrato](api/daily-result-consolidation.md) · [Regressão concorrente](validation/2026-11-24-daily-result-monthly-writes.md) · [Cobertura original](validation/2026-11-19-daily-result-consolidation.md)
 
 `pnpm test:journey:daily-result` usa a mesma base e o host de navegador compartilhado com o Dicionário. Monta a página e seus modais com o CSS do produto e o provedor real de autenticação. O shell é fornecido pelo teste. A jornada verifica o acesso de consulta, a recuperação da pendência fiscal, o cancelamento sem escrita, a confirmação e o estorno após recargas da página. Em falha, a captura sintética fica em `.temp/daily-result-journey.png`. O perfil de integração executa a jornada. [Evidência de navegador](validation/2026-11-19-daily-result-journey.md)
 

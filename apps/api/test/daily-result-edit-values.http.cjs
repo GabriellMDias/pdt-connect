@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { setTimeout: delay } = require('node:timers/promises');
 const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { createAuthenticatedApplication, fixtureEnvironment, seedUsers } = require('./support/authenticated-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { waitForBlockedRuntimeTransactions } = require('./support/postgres-locks.cjs');
 const { dailyResultEditValuesOpenApi } = require('../scripts/daily-result-edit-values-openapi.cjs');
 const { DailyResultEditValuesController } = require('../src/adm/dre/daily-result-edit-values/daily-result-edit-values.controller');
 const { DailyResultEditValuesService } = require('../src/adm/dre/daily-result-edit-values/daily-result-edit-values.service');
@@ -18,19 +18,6 @@ const emptyStoreId = 8112;
 const [center, emptyCenter, duplicatedCenter] = [8211, 8212, 8213];
 const competence = { month: '2026-10', storeId };
 const month = new Date('2026-10-01');
-
-async function waitForBlockedEdits(client, expected) {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const { rows: [activity] } = await client.query(`
-      SELECT COUNT(*)::int AS count FROM pg_stat_activity
-      WHERE datname = current_database() AND usename = 'pdt_runtime'
-        AND wait_event_type = 'Lock' AND cardinality(pg_blocking_pids(pid)) > 0
-    `);
-    if (activity.count === expected) return;
-    await delay(25);
-  }
-  assert.fail(`expected ${expected} blocked edits in PostgreSQL`);
-}
 
 async function seed(prisma) {
   const seeded = await seedUsers(prisma, ['reader', 'operator', 'menuOnly']);
@@ -279,9 +266,9 @@ test('manual monthly result adjustments preserve their HTTP, audit and status co
           await client.query('SELECT pg_advisory_lock(821221)');
           try {
             start([gross, deal], scope);
-            await waitForBlockedEdits(client, 1);
+            await waitForBlockedRuntimeTransactions(client, 1);
             start([gross, { ...deal, value: 12.5 }], { ...scope, month: '2026-10-31' });
-            await waitForBlockedEdits(client, 2);
+            await waitForBlockedRuntimeTransactions(client, 2);
             const separate = await save([{ ...firstChange, value: 126.5 }]);
             assert.equal(separate.updatedRows, 1);
           } finally {

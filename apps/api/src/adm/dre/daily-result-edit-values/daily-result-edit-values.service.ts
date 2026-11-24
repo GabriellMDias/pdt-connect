@@ -3,9 +3,9 @@ import {
   DailyResultLineConfig,
   DailyResultLineSourceType,
   MonthlyResult,
-  Prisma,
 } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
+import { withMonthlyResultWrite } from '../monthly-result-write';
 import { GetDailyResultEditValuesQueryDto } from './dto/get-daily-result-edit-values.query.dto';
 import {
   DailyResultEditValueChangeDto,
@@ -187,12 +187,8 @@ export class DailyResultEditValuesService {
     await this.ensureCostCentersExist(normalizedChanges);
 
     const changesByCostCenter = this.groupChangesByCostCenter(normalizedChanges);
-    const lockKey = `daily-result-edit-values:${dto.storeId}:${monthKey}`;
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Serialize manual edits before reading monthly rows and previous values.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text`;
-
+    const result = await withMonthlyResultWrite(this.prisma, dto.storeId, month, async (tx) => {
       const appliedChanges: Array<{
         monthlyResultId: number;
         costCenterId: number;
@@ -293,7 +289,7 @@ export class DailyResultEditValuesService {
         createsMonthlyResultWhenMissing: true,
         affectedConsolidationInference: createdRows > 0,
       };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+    });
 
     return result;
   }

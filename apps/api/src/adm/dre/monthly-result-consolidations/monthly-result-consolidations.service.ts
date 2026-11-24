@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { MonthlyResultConsolidationStatus } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
+import { withMonthlyResultWrite } from '../monthly-result-write';
 import { GetMonthlyResultConsolidationsQueryDto } from './dto/get-monthly-result-consolidations.query.dto';
 import { ReverseMonthlyResultConsolidationDto } from './dto/reverse-monthly-result-consolidation.dto';
 
@@ -110,103 +111,105 @@ export class MonthlyResultConsolidationsService {
     const month = this.parseMonth(dto.month);
     const nextMonth = this.addMonths(month, 1);
 
-    const [store, explicitStatus, monthlyResultCount] = await Promise.all([
-      this.prisma.store.findUnique({
-        where: { id: dto.storeId },
-        select: { id: true, storeName: true, description: true },
-      }),
-      this.prisma.monthlyResultConsolidation.findUnique({
+    return withMonthlyResultWrite(this.prisma, dto.storeId, month, async (tx) => {
+      const [store, explicitStatus, monthlyResultCount] = await Promise.all([
+        tx.store.findUnique({
+          where: { id: dto.storeId },
+          select: { id: true, storeName: true, description: true },
+        }),
+        tx.monthlyResultConsolidation.findUnique({
+          where: {
+            storeId_month: {
+              storeId: dto.storeId,
+              month,
+            },
+          },
+        }),
+        tx.monthlyResult.count({
+          where: {
+            storeId: dto.storeId,
+            date: {
+              gte: month,
+              lt: nextMonth,
+            },
+          },
+        }),
+      ]);
+
+      if (!store) {
+        throw new BadRequestException(`Store ${dto.storeId} not found`);
+      }
+
+      if (explicitStatus?.status === MonthlyResultConsolidationStatus.REVERSED) {
+        return {
+          ...this.buildRow({
+            storeId: dto.storeId,
+            storeName: this.storeLabel(dto.storeId, store),
+            month,
+            status: explicitStatus.status,
+            source: 'EXPLICIT_STATUS',
+            consolidatedAt: explicitStatus.consolidatedAt,
+            consolidatedByUserId: explicitStatus.consolidatedByUserId,
+            reversedAt: explicitStatus.reversedAt,
+            reversedByUserId: explicitStatus.reversedByUserId,
+            notes: explicitStatus.notes,
+          }),
+          monthlyResultRowsPreserved: monthlyResultCount,
+          monthlyResultRowsDeleted: 0,
+        };
+      }
+
+      const canReverse =
+        explicitStatus?.status === MonthlyResultConsolidationStatus.CONSOLIDATED ||
+        (!explicitStatus && monthlyResultCount > 0);
+
+      if (!canReverse) {
+        throw new BadRequestException(
+          'Não há consolidação ativa para estornar neste mês e loja.',
+        );
+      }
+
+      const now = new Date();
+      const reversed = await tx.monthlyResultConsolidation.upsert({
         where: {
           storeId_month: {
             storeId: dto.storeId,
             month,
           },
         },
-      }),
-      this.prisma.monthlyResult.count({
-        where: {
+        create: {
           storeId: dto.storeId,
-          date: {
-            gte: month,
-            lt: nextMonth,
-          },
+          month,
+          status: MonthlyResultConsolidationStatus.REVERSED,
+          reversedAt: now,
+          reversedByUserId: userId ?? null,
+          notes: dto.notes?.trim() || null,
         },
-      }),
-    ]);
+        update: {
+          status: MonthlyResultConsolidationStatus.REVERSED,
+          reversedAt: now,
+          reversedByUserId: userId ?? null,
+          notes: dto.notes?.trim() || explicitStatus?.notes || null,
+        },
+      });
 
-    if (!store) {
-      throw new BadRequestException(`Store ${dto.storeId} not found`);
-    }
-
-    if (explicitStatus?.status === MonthlyResultConsolidationStatus.REVERSED) {
       return {
         ...this.buildRow({
           storeId: dto.storeId,
           storeName: this.storeLabel(dto.storeId, store),
           month,
-          status: explicitStatus.status,
+          status: reversed.status,
           source: 'EXPLICIT_STATUS',
-          consolidatedAt: explicitStatus.consolidatedAt,
-          consolidatedByUserId: explicitStatus.consolidatedByUserId,
-          reversedAt: explicitStatus.reversedAt,
-          reversedByUserId: explicitStatus.reversedByUserId,
-          notes: explicitStatus.notes,
+          consolidatedAt: reversed.consolidatedAt,
+          consolidatedByUserId: reversed.consolidatedByUserId,
+          reversedAt: reversed.reversedAt,
+          reversedByUserId: reversed.reversedByUserId,
+          notes: reversed.notes,
         }),
         monthlyResultRowsPreserved: monthlyResultCount,
         monthlyResultRowsDeleted: 0,
       };
-    }
-
-    const canReverse =
-      explicitStatus?.status === MonthlyResultConsolidationStatus.CONSOLIDATED ||
-      (!explicitStatus && monthlyResultCount > 0);
-
-    if (!canReverse) {
-      throw new BadRequestException(
-        'Não há consolidação ativa para estornar neste mês e loja.',
-      );
-    }
-
-    const now = new Date();
-    const reversed = await this.prisma.monthlyResultConsolidation.upsert({
-      where: {
-        storeId_month: {
-          storeId: dto.storeId,
-          month,
-        },
-      },
-      create: {
-        storeId: dto.storeId,
-        month,
-        status: MonthlyResultConsolidationStatus.REVERSED,
-        reversedAt: now,
-        reversedByUserId: userId ?? null,
-        notes: dto.notes?.trim() || null,
-      },
-      update: {
-        status: MonthlyResultConsolidationStatus.REVERSED,
-        reversedAt: now,
-        reversedByUserId: userId ?? null,
-        notes: dto.notes?.trim() || explicitStatus?.notes || null,
-      },
     });
-
-    return {
-      ...this.buildRow({
-        storeId: dto.storeId,
-        storeName: this.storeLabel(dto.storeId, store),
-        month,
-        status: reversed.status,
-        source: 'EXPLICIT_STATUS',
-        consolidatedAt: reversed.consolidatedAt,
-        consolidatedByUserId: reversed.consolidatedByUserId,
-        reversedAt: reversed.reversedAt,
-        reversedByUserId: reversed.reversedByUserId,
-        notes: reversed.notes,
-      }),
-      monthlyResultRowsPreserved: monthlyResultCount,
-      monthlyResultRowsDeleted: 0,
-    };
   }
 
   private buildRow(input: {
