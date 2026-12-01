@@ -67,6 +67,8 @@ O workspace resolve `jws` 3.2.3 e 4.0.1 nas cadeias do JWT e das Google APIs. As
 
 Os schematics da CLI do Nest resolvem `picomatch` 4.0.7, versão corrigida já usada no workspace. [Aviso do picomatch](https://github.com/advisories/GHSA-c2c7-rcm5-vvqj)
 
+A API usa Nodemailer 10.6.2 para corrigir os avisos da série 9. A série 10 requer Node 20 ou superior. Valide o envio com uma fixture SMTP em loopback e os testes de agendamento e execução de relatórios. [Changelog do Nodemailer](https://github.com/nodemailer/nodemailer/blob/master/CHANGELOG.md)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
