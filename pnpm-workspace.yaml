@@ -55,7 +55,7 @@ overrides:
   # Corrige a codificação de nomes em formulários multipart.
   "form-data@4.0.5": "4.0.6"
   # Mantém o leitor ExcelJS na série corrigida de arquivos temporários.
-  "exceljs@4.4.0>tmp": "0.2.6"
+  "exceljs@4.4.0>tmp": "0.2.7"
   # Alinha a dependência transitiva do Swagger à versão corrigida do workspace.
   "@nestjs/swagger@11.2.0>js-yaml": "4.3.2"
   # Alinha os consumidores de rotas à resolução corrigida do adaptador Nest.
