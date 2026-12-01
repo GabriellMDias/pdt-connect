@@ -360,6 +360,10 @@ async function main() {
           .length === 1,
     );
     await shortcut(page, "KeyS");
+    // The shortcut queues save after blur. Let it run while the first save is held.
+    await page.evaluate(
+      () => new Promise((resolve) => window.setTimeout(resolve, 0)),
+    );
     await page.keyboard.press("ArrowRight");
     assert.deepEqual(
       await position(page, "$F{total}"),
