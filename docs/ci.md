@@ -57,6 +57,8 @@ A API e o PDT Mobile usam Axios 1.21.1 para corrigir os avisos das resoluções 
 
 Os pacotes Metro resolvidos em 0.83.3 são alinhados em 0.83.8 para retirar `image-size` da cadeia usada por Expo e React Native. Ao mudar ou remover esses overrides, valide o bundle Android dos dois apps com `pnpm --filter <app> exec expo export --platform android`, além dos perfis Mobile e Display. [Metro 0.83.8](https://github.com/react/metro/releases/tag/v0.83.8)
 
+O Swagger resolve `js-yaml` 4.3.2, a mesma versão corrigida usada por outras ferramentas do workspace. Ao atualizar essa resolução, confira os contratos OpenAPI e compare as exportações JSON e YAML do Swagger. [Aviso do js-yaml](https://github.com/advisories/GHSA-2883-xcg3-v3hh)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção

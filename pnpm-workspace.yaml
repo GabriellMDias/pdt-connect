@@ -45,6 +45,8 @@ overrides:
   "cross-spawn@7.0.6": "7.1.2"
   # Corrige a codificação de nomes em formulários multipart.
   "form-data@4.0.5": "4.0.6"
+  # Alinha a transitive do Swagger à versão corrigida já usada no workspace.
+  "@nestjs/swagger@11.2.0>js-yaml": "4.3.2"
   # Alinha o Metro usado pelo Expo SDK 54 e pelo React Native no patch que remove image-size.
   "metro@0.83.3": "0.83.8"
   "metro-babel-transformer@0.83.3": "0.83.8"
