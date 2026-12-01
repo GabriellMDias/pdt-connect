@@ -42,7 +42,7 @@ overrides:
   # Corrige transitivas críticas do Express e das ferramentas de desenvolvimento.
   "proxy-addr@2.0.7": "2.0.8"
   "shell-quote@1.10.0": "1.11.0"
-  "cross-spawn@7.0.6": "7.1.0"
+  "cross-spawn@7.0.6": "7.1.2"
   # Corrige a codificação de nomes em formulários multipart.
   "form-data@4.0.5": "4.0.6"
 
