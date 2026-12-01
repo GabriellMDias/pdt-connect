@@ -63,6 +63,8 @@ A cadeia HTTP da API usa `body-parser` 2.4.0, Multer 2.5.0 e `path-to-regexp` 8.
 
 O cache do ESLint resolve `flatted` 3.4.2 por meio de `flat-cache` 4.0.1. [Avisos do flatted](https://github.com/WebReflection/flatted/security/advisories)
 
+O workspace resolve `jws` 3.2.3 e 4.0.1 nas cadeias do JWT e das Google APIs. As resoluções de `validator` e Lodash usam 13.15.22 e 4.18.1, respectivamente. A validação abrange autenticação, DTOs, contratos HTTP e consumidores Web do Lodash. [jws](https://github.com/advisories/GHSA-869p-cjfg-cm3x) · [validator](https://github.com/advisories/GHSA-vghf-hv5q-vc2g) · [Lodash](https://github.com/advisories/GHSA-r5fr-rjxr-66jc)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
