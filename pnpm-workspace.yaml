@@ -24,9 +24,13 @@ ignoredBuiltDependencies:
   - core-js
 
 patchedDependencies:
+  "puppeteer-core@24.43.1": patches/puppeteer-core@24.43.1.patch
   "@puppeteer/browsers@2.13.2": patches/@puppeteer__browsers@2.13.2.patch
 
 overrides:
+  # O PDT usa Chrome CDP. O patch remove a ponte BiDi e sua cadeia Zod.
+  "puppeteer-core@24.43.1>chromium-bidi": "-"
+  "puppeteer@24.43.1>chromium-bidi": "-"
   # O instalador com patch usa os extratores do sistema para ZIP.
   "@puppeteer/browsers@2.13.2>extract-zip": "-"
   # Mantém o Expo e o Mobile na mesma versão do pacote de ícones.

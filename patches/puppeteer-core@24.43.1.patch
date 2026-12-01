@@ -1,0 +1,883 @@
+diff --git a/lib/cjs/puppeteer/bidi/BidiOverCdp.js b/lib/cjs/puppeteer/bidi/BidiOverCdp.js
+index 6f81fe8e2e4f162eaebf194aa8f32811b06c98d9..ce17802c99b0f244f75bf22b95b69ddfa7c07aa2 100644
+--- a/lib/cjs/puppeteer/bidi/BidiOverCdp.js
++++ b/lib/cjs/puppeteer/bidi/BidiOverCdp.js
+@@ -4,179 +4,8 @@
+  * Copyright 2023 Google Inc.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+-    if (k2 === undefined) k2 = k;
+-    var desc = Object.getOwnPropertyDescriptor(m, k);
+-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+-      desc = { enumerable: true, get: function() { return m[k]; } };
+-    }
+-    Object.defineProperty(o, k2, desc);
+-}) : (function(o, m, k, k2) {
+-    if (k2 === undefined) k2 = k;
+-    o[k2] = m[k];
+-}));
+-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+-    Object.defineProperty(o, "default", { enumerable: true, value: v });
+-}) : function(o, v) {
+-    o["default"] = v;
+-});
+-var __importStar = (this && this.__importStar) || (function () {
+-    var ownKeys = function(o) {
+-        ownKeys = Object.getOwnPropertyNames || function (o) {
+-            var ar = [];
+-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+-            return ar;
+-        };
+-        return ownKeys(o);
+-    };
+-    return function (mod) {
+-        if (mod && mod.__esModule) return mod;
+-        var result = {};
+-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+-        __setModuleDefault(result, mod);
+-        return result;
+-    };
+-})();
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.connectBidiOverCdp = connectBidiOverCdp;
+-const BidiMapper = __importStar(require("chromium-bidi/lib/cjs/bidiMapper/BidiMapper.js"));
+-const Debug_js_1 = require("../common/Debug.js");
+-const Errors_js_1 = require("../common/Errors.js");
+-const Connection_js_1 = require("./Connection.js");
+-const bidiServerLogger = (prefix, ...args) => {
+-    (0, Debug_js_1.debug)(`bidi:${prefix}`)(args);
+-};
+-/**
+- * @internal
+- */
+-async function connectBidiOverCdp(cdp) {
+-    const transportBiDi = new NoOpTransport();
+-    const cdpConnectionAdapter = new CdpConnectionAdapter(cdp);
+-    const pptrTransport = {
+-        send(message) {
+-            // Forwards a BiDi command sent by Puppeteer to the input of the BidiServer.
+-            transportBiDi.emitMessage(JSON.parse(message));
+-        },
+-        close() {
+-            bidiServer.close();
+-            cdpConnectionAdapter.close();
+-            cdp.dispose();
+-        },
+-        onmessage(_message) {
+-            // The method is overridden by the Connection.
+-        },
+-    };
+-    transportBiDi.on('bidiResponse', (message) => {
+-        // Forwards a BiDi event sent by BidiServer to Puppeteer.
+-        pptrTransport.onmessage(JSON.stringify(message));
+-    });
+-    const pptrBiDiConnection = new Connection_js_1.BidiConnection(cdp.url(), pptrTransport, cdp._idGenerator, cdp.delay, cdp.timeout);
+-    const bidiServer = await BidiMapper.BidiServer.createAndStart(transportBiDi, cdpConnectionAdapter, cdpConnectionAdapter.browserClient(), 
+-    /* selfTargetId= */ '', undefined, bidiServerLogger);
+-    return pptrBiDiConnection;
+-}
+-/**
+- * Manages CDPSessions for BidiServer.
+- * @internal
+- */
+-class CdpConnectionAdapter {
+-    #cdp;
+-    #adapters = new Map();
+-    #browserCdpConnection;
+-    constructor(cdp) {
+-        this.#cdp = cdp;
+-        this.#browserCdpConnection = new CDPClientAdapter(cdp);
+-    }
+-    browserClient() {
+-        return this.#browserCdpConnection;
+-    }
+-    getCdpClient(id) {
+-        const session = this.#cdp.session(id);
+-        if (!session) {
+-            throw new Error(`Unknown CDP session with id ${id}`);
+-        }
+-        if (!this.#adapters.has(session)) {
+-            const adapter = new CDPClientAdapter(session, id, this.#browserCdpConnection);
+-            this.#adapters.set(session, adapter);
+-            return adapter;
+-        }
+-        return this.#adapters.get(session);
+-    }
+-    close() {
+-        this.#browserCdpConnection.close();
+-        for (const adapter of this.#adapters.values()) {
+-            adapter.close();
+-        }
+-    }
+-}
+-/**
+- * Wrapper on top of CDPSession/CDPConnection to satisfy CDP interface that
+- * BidiServer needs.
+- *
+- * @internal
+- */
+-class CDPClientAdapter extends BidiMapper.EventEmitter {
+-    #closed = false;
+-    #client;
+-    sessionId = undefined;
+-    #browserClient;
+-    constructor(client, sessionId, browserClient) {
+-        super();
+-        this.#client = client;
+-        this.sessionId = sessionId;
+-        this.#browserClient = browserClient;
+-        this.#client.on('*', this.#forwardMessage);
+-    }
+-    browserClient() {
+-        return this.#browserClient;
+-    }
+-    #forwardMessage = (method, event) => {
+-        this.emit(method, event);
+-    };
+-    async sendCommand(method, ...params) {
+-        if (this.#closed) {
+-            return;
+-        }
+-        try {
+-            return await this.#client.send(method, ...params);
+-        }
+-        catch (err) {
+-            if (this.#closed) {
+-                return;
+-            }
+-            throw err;
+-        }
+-    }
+-    close() {
+-        this.#client.off('*', this.#forwardMessage);
+-        this.#closed = true;
+-    }
+-    isCloseError(error) {
+-        return error instanceof Errors_js_1.TargetCloseError;
+-    }
+-}
+-/**
+- * This transport is given to the BiDi server instance and allows Puppeteer
+- * to send and receive commands to the BiDiServer.
+- * @internal
+- */
+-class NoOpTransport extends BidiMapper.EventEmitter {
+-    #onMessage = async (_m) => {
+-        return;
+-    };
+-    emitMessage(message) {
+-        void this.#onMessage(message);
+-    }
+-    setOnMessage(onMessage) {
+-        this.#onMessage = onMessage;
+-    }
+-    async sendMessage(message) {
+-        this.emit('bidiResponse', message);
+-    }
+-    close() {
+-        this.#onMessage = async (_m) => {
+-            return;
+-        };
+-    }
++async function connectBidiOverCdp() {
++    throw new Error('PDT Connect requires Chrome CDP. The WebDriver BiDi-to-CDP bridge is unavailable.');
+ }
+-//# sourceMappingURL=BidiOverCdp.js.map
+\ No newline at end of file
+diff --git a/lib/cjs/puppeteer/bidi/CdpBridgeProtocol.d.ts b/lib/cjs/puppeteer/bidi/CdpBridgeProtocol.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1ebd0053cc61ee106ba176c4cadf71576dcb9c8
+--- /dev/null
++++ b/lib/cjs/puppeteer/bidi/CdpBridgeProtocol.d.ts
+@@ -0,0 +1,62 @@
++/**
++ * Copyright 2023 Google LLC.
++ * Copyright (c) Microsoft Corporation.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++import type { Protocol } from 'devtools-protocol';
++import type { ProtocolMapping } from 'devtools-protocol/types/protocol-mapping.js';
++
++export interface SendCommandParameters<Command extends keyof ProtocolMapping.Commands = keyof ProtocolMapping.Commands> {
++    method: Command;
++    params?: ProtocolMapping.Commands[Command]['paramsType'][0];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface SendCommandResult {
++    result: ProtocolMapping.Commands[keyof ProtocolMapping.Commands]['returnType'];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface GetSessionParameters {
++    context: string;
++}
++
++export interface GetSessionResult {
++    session?: Protocol.Target.SessionID;
++}
++
++export interface ResolveRealmParameters {
++    realm: string;
++}
++
++export interface ResolveRealmResult {
++    executionContextId: Protocol.Runtime.ExecutionContextId;
++}
++
++export type Event = {
++    type: 'event';
++} & EventData;
++
++export type EventData = EventDataFor<keyof ProtocolMapping.Events>;
++
++export interface EventDataFor<EventName extends keyof ProtocolMapping.Events> {
++    method: `goog:cdp.${EventName}`;
++    params: EventParametersFor<EventName>;
++}
++
++export interface EventParametersFor<EventName extends keyof ProtocolMapping.Events> {
++    event: EventName;
++    params: ProtocolMapping.Events[EventName][0];
++    session: Protocol.Target.SessionID;
++}
+diff --git a/lib/cjs/puppeteer/bidi/Connection.d.ts b/lib/cjs/puppeteer/bidi/Connection.d.ts
+index c92b2dd6f2a75b0c45e6817f164eb63ec74ca143..17d082d9538f6eefc0546895952079f1c37a14cb 100644
+--- a/lib/cjs/puppeteer/bidi/Connection.d.ts
++++ b/lib/cjs/puppeteer/bidi/Connection.d.ts
+@@ -3,28 +3,28 @@
+  * Copyright 2017 Google Inc.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-import type * as ChromiumBidi from 'chromium-bidi/lib/cjs/protocol/protocol.js';
++import type * as CdpBridge from './CdpBridgeProtocol.js';
+ import type { ConnectionTransport } from '../common/ConnectionTransport.js';
+ import type { EventsWithWildcard } from '../common/EventEmitter.js';
+ import { EventEmitter } from '../common/EventEmitter.js';
+ import type { GetIdFn } from '../util/incremental-id-generator.js';
+ import type { BidiEvents, Commands as BidiCommands, Connection } from './core/Connection.js';
+-export type CdpEvent = ChromiumBidi.Cdp.Event;
++export type CdpEvent = CdpBridge.Event;
+ /**
+  * @internal
+  */
+ export interface Commands extends BidiCommands {
+     'goog:cdp.sendCommand': {
+-        params: ChromiumBidi.Cdp.SendCommandParameters;
+-        returnType: ChromiumBidi.Cdp.SendCommandResult;
++        params: CdpBridge.SendCommandParameters;
++        returnType: CdpBridge.SendCommandResult;
+     };
+     'goog:cdp.getSession': {
+-        params: ChromiumBidi.Cdp.GetSessionParameters;
+-        returnType: ChromiumBidi.Cdp.GetSessionResult;
++        params: CdpBridge.GetSessionParameters;
++        returnType: CdpBridge.GetSessionResult;
+     };
+     'goog:cdp.resolveRealm': {
+-        params: ChromiumBidi.Cdp.ResolveRealmParameters;
+-        returnType: ChromiumBidi.Cdp.ResolveRealmResult;
++        params: CdpBridge.ResolveRealmParameters;
++        returnType: CdpBridge.ResolveRealmResult;
+     };
+ }
+ /**
+diff --git a/lib/esm/puppeteer/bidi/BidiOverCdp.js b/lib/esm/puppeteer/bidi/BidiOverCdp.js
+index edd0f8b790b2ac62702e974e173fd8324485e01d..506934d5a5e817fb8ece54af15c654e52e74df1f 100644
+--- a/lib/esm/puppeteer/bidi/BidiOverCdp.js
++++ b/lib/esm/puppeteer/bidi/BidiOverCdp.js
+@@ -3,144 +3,6 @@
+  * Copyright 2023 Google Inc.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-import * as BidiMapper from 'chromium-bidi/lib/cjs/bidiMapper/BidiMapper.js';
+-import { debug } from '../common/Debug.js';
+-import { TargetCloseError } from '../common/Errors.js';
+-import { BidiConnection } from './Connection.js';
+-const bidiServerLogger = (prefix, ...args) => {
+-    debug(`bidi:${prefix}`)(args);
+-};
+-/**
+- * @internal
+- */
+-export async function connectBidiOverCdp(cdp) {
+-    const transportBiDi = new NoOpTransport();
+-    const cdpConnectionAdapter = new CdpConnectionAdapter(cdp);
+-    const pptrTransport = {
+-        send(message) {
+-            // Forwards a BiDi command sent by Puppeteer to the input of the BidiServer.
+-            transportBiDi.emitMessage(JSON.parse(message));
+-        },
+-        close() {
+-            bidiServer.close();
+-            cdpConnectionAdapter.close();
+-            cdp.dispose();
+-        },
+-        onmessage(_message) {
+-            // The method is overridden by the Connection.
+-        },
+-    };
+-    transportBiDi.on('bidiResponse', (message) => {
+-        // Forwards a BiDi event sent by BidiServer to Puppeteer.
+-        pptrTransport.onmessage(JSON.stringify(message));
+-    });
+-    const pptrBiDiConnection = new BidiConnection(cdp.url(), pptrTransport, cdp._idGenerator, cdp.delay, cdp.timeout);
+-    const bidiServer = await BidiMapper.BidiServer.createAndStart(transportBiDi, cdpConnectionAdapter, cdpConnectionAdapter.browserClient(), 
+-    /* selfTargetId= */ '', undefined, bidiServerLogger);
+-    return pptrBiDiConnection;
+-}
+-/**
+- * Manages CDPSessions for BidiServer.
+- * @internal
+- */
+-class CdpConnectionAdapter {
+-    #cdp;
+-    #adapters = new Map();
+-    #browserCdpConnection;
+-    constructor(cdp) {
+-        this.#cdp = cdp;
+-        this.#browserCdpConnection = new CDPClientAdapter(cdp);
+-    }
+-    browserClient() {
+-        return this.#browserCdpConnection;
+-    }
+-    getCdpClient(id) {
+-        const session = this.#cdp.session(id);
+-        if (!session) {
+-            throw new Error(`Unknown CDP session with id ${id}`);
+-        }
+-        if (!this.#adapters.has(session)) {
+-            const adapter = new CDPClientAdapter(session, id, this.#browserCdpConnection);
+-            this.#adapters.set(session, adapter);
+-            return adapter;
+-        }
+-        return this.#adapters.get(session);
+-    }
+-    close() {
+-        this.#browserCdpConnection.close();
+-        for (const adapter of this.#adapters.values()) {
+-            adapter.close();
+-        }
+-    }
+-}
+-/**
+- * Wrapper on top of CDPSession/CDPConnection to satisfy CDP interface that
+- * BidiServer needs.
+- *
+- * @internal
+- */
+-class CDPClientAdapter extends BidiMapper.EventEmitter {
+-    #closed = false;
+-    #client;
+-    sessionId = undefined;
+-    #browserClient;
+-    constructor(client, sessionId, browserClient) {
+-        super();
+-        this.#client = client;
+-        this.sessionId = sessionId;
+-        this.#browserClient = browserClient;
+-        this.#client.on('*', this.#forwardMessage);
+-    }
+-    browserClient() {
+-        return this.#browserClient;
+-    }
+-    #forwardMessage = (method, event) => {
+-        this.emit(method, event);
+-    };
+-    async sendCommand(method, ...params) {
+-        if (this.#closed) {
+-            return;
+-        }
+-        try {
+-            return await this.#client.send(method, ...params);
+-        }
+-        catch (err) {
+-            if (this.#closed) {
+-                return;
+-            }
+-            throw err;
+-        }
+-    }
+-    close() {
+-        this.#client.off('*', this.#forwardMessage);
+-        this.#closed = true;
+-    }
+-    isCloseError(error) {
+-        return error instanceof TargetCloseError;
+-    }
+-}
+-/**
+- * This transport is given to the BiDi server instance and allows Puppeteer
+- * to send and receive commands to the BiDiServer.
+- * @internal
+- */
+-class NoOpTransport extends BidiMapper.EventEmitter {
+-    #onMessage = async (_m) => {
+-        return;
+-    };
+-    emitMessage(message) {
+-        void this.#onMessage(message);
+-    }
+-    setOnMessage(onMessage) {
+-        this.#onMessage = onMessage;
+-    }
+-    async sendMessage(message) {
+-        this.emit('bidiResponse', message);
+-    }
+-    close() {
+-        this.#onMessage = async (_m) => {
+-            return;
+-        };
+-    }
++export async function connectBidiOverCdp() {
++    throw new Error('PDT Connect requires Chrome CDP. The WebDriver BiDi-to-CDP bridge is unavailable.');
+ }
+-//# sourceMappingURL=BidiOverCdp.js.map
+\ No newline at end of file
+diff --git a/lib/esm/puppeteer/bidi/CdpBridgeProtocol.d.ts b/lib/esm/puppeteer/bidi/CdpBridgeProtocol.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1ebd0053cc61ee106ba176c4cadf71576dcb9c8
+--- /dev/null
++++ b/lib/esm/puppeteer/bidi/CdpBridgeProtocol.d.ts
+@@ -0,0 +1,62 @@
++/**
++ * Copyright 2023 Google LLC.
++ * Copyright (c) Microsoft Corporation.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++import type { Protocol } from 'devtools-protocol';
++import type { ProtocolMapping } from 'devtools-protocol/types/protocol-mapping.js';
++
++export interface SendCommandParameters<Command extends keyof ProtocolMapping.Commands = keyof ProtocolMapping.Commands> {
++    method: Command;
++    params?: ProtocolMapping.Commands[Command]['paramsType'][0];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface SendCommandResult {
++    result: ProtocolMapping.Commands[keyof ProtocolMapping.Commands]['returnType'];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface GetSessionParameters {
++    context: string;
++}
++
++export interface GetSessionResult {
++    session?: Protocol.Target.SessionID;
++}
++
++export interface ResolveRealmParameters {
++    realm: string;
++}
++
++export interface ResolveRealmResult {
++    executionContextId: Protocol.Runtime.ExecutionContextId;
++}
++
++export type Event = {
++    type: 'event';
++} & EventData;
++
++export type EventData = EventDataFor<keyof ProtocolMapping.Events>;
++
++export interface EventDataFor<EventName extends keyof ProtocolMapping.Events> {
++    method: `goog:cdp.${EventName}`;
++    params: EventParametersFor<EventName>;
++}
++
++export interface EventParametersFor<EventName extends keyof ProtocolMapping.Events> {
++    event: EventName;
++    params: ProtocolMapping.Events[EventName][0];
++    session: Protocol.Target.SessionID;
++}
+diff --git a/lib/esm/puppeteer/bidi/Connection.d.ts b/lib/esm/puppeteer/bidi/Connection.d.ts
+index c92b2dd6f2a75b0c45e6817f164eb63ec74ca143..17d082d9538f6eefc0546895952079f1c37a14cb 100644
+--- a/lib/esm/puppeteer/bidi/Connection.d.ts
++++ b/lib/esm/puppeteer/bidi/Connection.d.ts
+@@ -3,28 +3,28 @@
+  * Copyright 2017 Google Inc.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-import type * as ChromiumBidi from 'chromium-bidi/lib/cjs/protocol/protocol.js';
++import type * as CdpBridge from './CdpBridgeProtocol.js';
+ import type { ConnectionTransport } from '../common/ConnectionTransport.js';
+ import type { EventsWithWildcard } from '../common/EventEmitter.js';
+ import { EventEmitter } from '../common/EventEmitter.js';
+ import type { GetIdFn } from '../util/incremental-id-generator.js';
+ import type { BidiEvents, Commands as BidiCommands, Connection } from './core/Connection.js';
+-export type CdpEvent = ChromiumBidi.Cdp.Event;
++export type CdpEvent = CdpBridge.Event;
+ /**
+  * @internal
+  */
+ export interface Commands extends BidiCommands {
+     'goog:cdp.sendCommand': {
+-        params: ChromiumBidi.Cdp.SendCommandParameters;
+-        returnType: ChromiumBidi.Cdp.SendCommandResult;
++        params: CdpBridge.SendCommandParameters;
++        returnType: CdpBridge.SendCommandResult;
+     };
+     'goog:cdp.getSession': {
+-        params: ChromiumBidi.Cdp.GetSessionParameters;
+-        returnType: ChromiumBidi.Cdp.GetSessionResult;
++        params: CdpBridge.GetSessionParameters;
++        returnType: CdpBridge.GetSessionResult;
+     };
+     'goog:cdp.resolveRealm': {
+-        params: ChromiumBidi.Cdp.ResolveRealmParameters;
+-        returnType: ChromiumBidi.Cdp.ResolveRealmResult;
++        params: CdpBridge.ResolveRealmParameters;
++        returnType: CdpBridge.ResolveRealmResult;
+     };
+ }
+ /**
+diff --git a/src/bidi/BidiOverCdp.ts b/src/bidi/BidiOverCdp.ts
+index 438cbf0de8760845fe6385126de215e9525980f5..01ce2771d7a1cc484b39837fc7646798e8a80b88 100644
+--- a/src/bidi/BidiOverCdp.ts
++++ b/src/bidi/BidiOverCdp.ts
+@@ -4,205 +4,10 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ 
+-import * as BidiMapper from 'chromium-bidi/lib/cjs/bidiMapper/BidiMapper.js';
+-import type {ProtocolMapping} from 'devtools-protocol/types/protocol-mapping.js';
+-
+-import type {CDPEvents, CDPSession} from '../api/CDPSession.js';
+ import type {Connection as CdpConnection} from '../cdp/Connection.js';
+-import {debug} from '../common/Debug.js';
+-import {TargetCloseError} from '../common/Errors.js';
+-import type {Handler} from '../common/EventEmitter.js';
+-
+-import {BidiConnection} from './Connection.js';
+-
+-const bidiServerLogger = (prefix: string, ...args: unknown[]): void => {
+-  debug(`bidi:${prefix}`)(args);
+-};
+-
+-/**
+- * @internal
+- */
+-export async function connectBidiOverCdp(
+-  cdp: CdpConnection,
+-): Promise<BidiConnection> {
+-  const transportBiDi = new NoOpTransport();
+-  const cdpConnectionAdapter = new CdpConnectionAdapter(cdp);
+-  const pptrTransport = {
+-    send(message: string): void {
+-      // Forwards a BiDi command sent by Puppeteer to the input of the BidiServer.
+-      transportBiDi.emitMessage(JSON.parse(message));
+-    },
+-    close(): void {
+-      bidiServer.close();
+-      cdpConnectionAdapter.close();
+-      cdp.dispose();
+-    },
+-    onmessage(_message: string): void {
+-      // The method is overridden by the Connection.
+-    },
+-  };
+-  transportBiDi.on('bidiResponse', (message: object) => {
+-    // Forwards a BiDi event sent by BidiServer to Puppeteer.
+-    pptrTransport.onmessage(JSON.stringify(message));
+-  });
+-  const pptrBiDiConnection = new BidiConnection(
+-    cdp.url(),
+-    pptrTransport,
+-    cdp._idGenerator,
+-    cdp.delay,
+-    cdp.timeout,
+-  );
+-  const bidiServer = await BidiMapper.BidiServer.createAndStart(
+-    transportBiDi,
+-    cdpConnectionAdapter,
+-    cdpConnectionAdapter.browserClient(),
+-    /* selfTargetId= */ '',
+-    undefined,
+-    bidiServerLogger,
+-  );
+-  return pptrBiDiConnection;
+-}
+-
+-/**
+- * Manages CDPSessions for BidiServer.
+- * @internal
+- */
+-class CdpConnectionAdapter {
+-  #cdp: CdpConnection;
+-  #adapters = new Map<CDPSession, CDPClientAdapter<CDPSession>>();
+-  #browserCdpConnection: CDPClientAdapter<CdpConnection>;
+-
+-  constructor(cdp: CdpConnection) {
+-    this.#cdp = cdp;
+-    this.#browserCdpConnection = new CDPClientAdapter(cdp);
+-  }
+-
+-  browserClient(): CDPClientAdapter<CdpConnection> {
+-    return this.#browserCdpConnection;
+-  }
+-
+-  getCdpClient(id: string) {
+-    const session = this.#cdp.session(id);
+-    if (!session) {
+-      throw new Error(`Unknown CDP session with id ${id}`);
+-    }
+-    if (!this.#adapters.has(session)) {
+-      const adapter = new CDPClientAdapter(
+-        session,
+-        id,
+-        this.#browserCdpConnection,
+-      );
+-      this.#adapters.set(session, adapter);
+-      return adapter;
+-    }
+-    return this.#adapters.get(session)!;
+-  }
+-
+-  close() {
+-    this.#browserCdpConnection.close();
+-    for (const adapter of this.#adapters.values()) {
+-      adapter.close();
+-    }
+-  }
+-}
+-
+-/**
+- * Wrapper on top of CDPSession/CDPConnection to satisfy CDP interface that
+- * BidiServer needs.
+- *
+- * @internal
+- */
+-class CDPClientAdapter<T extends CDPSession | CdpConnection>
+-  extends BidiMapper.EventEmitter<CDPEvents>
+-  implements BidiMapper.CdpClient
+-{
+-  #closed = false;
+-  #client: T;
+-  sessionId: string | undefined = undefined;
+-  #browserClient?: BidiMapper.CdpClient;
+-
+-  constructor(
+-    client: T,
+-    sessionId?: string,
+-    browserClient?: BidiMapper.CdpClient,
+-  ) {
+-    super();
+-    this.#client = client;
+-    this.sessionId = sessionId;
+-    this.#browserClient = browserClient;
+-    this.#client.on('*', this.#forwardMessage as Handler<any>);
+-  }
+-
+-  browserClient(): BidiMapper.CdpClient {
+-    return this.#browserClient!;
+-  }
+-
+-  #forwardMessage = <T extends keyof CDPEvents>(
+-    method: T,
+-    event: CDPEvents[T],
+-  ) => {
+-    this.emit(method, event);
+-  };
+-
+-  async sendCommand<T extends keyof ProtocolMapping.Commands>(
+-    method: T,
+-    ...params: ProtocolMapping.Commands[T]['paramsType']
+-  ): Promise<ProtocolMapping.Commands[T]['returnType']> {
+-    if (this.#closed) {
+-      return;
+-    }
+-    try {
+-      return await this.#client.send(method, ...params);
+-    } catch (err) {
+-      if (this.#closed) {
+-        return;
+-      }
+-      throw err;
+-    }
+-  }
+-
+-  close() {
+-    this.#client.off('*', this.#forwardMessage as Handler<any>);
+-    this.#closed = true;
+-  }
+-
+-  isCloseError(error: unknown): boolean {
+-    return error instanceof TargetCloseError;
+-  }
+-}
+-
+-/**
+- * This transport is given to the BiDi server instance and allows Puppeteer
+- * to send and receive commands to the BiDiServer.
+- * @internal
+- */
+-class NoOpTransport
+-  extends BidiMapper.EventEmitter<{
+-    bidiResponse: any;
+-  }>
+-  implements BidiMapper.BidiTransport
+-{
+-  #onMessage: (message: any) => Promise<void> | void = async (
+-    _m: any,
+-  ): Promise<void> => {
+-    return;
+-  };
+-
+-  emitMessage(message: any) {
+-    void this.#onMessage(message);
+-  }
+-
+-  setOnMessage(onMessage: (message: any) => Promise<void> | void): void {
+-    this.#onMessage = onMessage;
+-  }
+-
+-  async sendMessage(message: any): Promise<void> {
+-    this.emit('bidiResponse', message);
+-  }
++import type {BidiConnection} from './Connection.js';
+ 
+-  close() {
+-    this.#onMessage = async (_m: any): Promise<void> => {
+-      return;
+-    };
+-  }
++/** @internal */
++export async function connectBidiOverCdp(_cdp: CdpConnection): Promise<BidiConnection> {
++  throw new Error('PDT Connect requires Chrome CDP. The WebDriver BiDi-to-CDP bridge is unavailable.');
+ }
+diff --git a/src/bidi/CdpBridgeProtocol.ts b/src/bidi/CdpBridgeProtocol.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1ebd0053cc61ee106ba176c4cadf71576dcb9c8
+--- /dev/null
++++ b/src/bidi/CdpBridgeProtocol.ts
+@@ -0,0 +1,62 @@
++/**
++ * Copyright 2023 Google LLC.
++ * Copyright (c) Microsoft Corporation.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++import type { Protocol } from 'devtools-protocol';
++import type { ProtocolMapping } from 'devtools-protocol/types/protocol-mapping.js';
++
++export interface SendCommandParameters<Command extends keyof ProtocolMapping.Commands = keyof ProtocolMapping.Commands> {
++    method: Command;
++    params?: ProtocolMapping.Commands[Command]['paramsType'][0];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface SendCommandResult {
++    result: ProtocolMapping.Commands[keyof ProtocolMapping.Commands]['returnType'];
++    session?: Protocol.Target.SessionID;
++}
++
++export interface GetSessionParameters {
++    context: string;
++}
++
++export interface GetSessionResult {
++    session?: Protocol.Target.SessionID;
++}
++
++export interface ResolveRealmParameters {
++    realm: string;
++}
++
++export interface ResolveRealmResult {
++    executionContextId: Protocol.Runtime.ExecutionContextId;
++}
++
++export type Event = {
++    type: 'event';
++} & EventData;
++
++export type EventData = EventDataFor<keyof ProtocolMapping.Events>;
++
++export interface EventDataFor<EventName extends keyof ProtocolMapping.Events> {
++    method: `goog:cdp.${EventName}`;
++    params: EventParametersFor<EventName>;
++}
++
++export interface EventParametersFor<EventName extends keyof ProtocolMapping.Events> {
++    event: EventName;
++    params: ProtocolMapping.Events[EventName][0];
++    session: Protocol.Target.SessionID;
++}
+diff --git a/src/bidi/Connection.ts b/src/bidi/Connection.ts
+index a2688d1d3dd2c5404fd1563ffbedb1b542b4a182..42916b8316e2708ff6398017e07f2ca366c76388 100644
+--- a/src/bidi/Connection.ts
++++ b/src/bidi/Connection.ts
+@@ -4,7 +4,7 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ 
+-import type * as ChromiumBidi from 'chromium-bidi/lib/cjs/protocol/protocol.js';
++import type * as CdpBridge from './CdpBridgeProtocol.js';
+ import type * as Bidi from 'webdriver-bidi-protocol';
+ 
+ import {CallbackRegistry} from '../common/CallbackRegistry.js';
+@@ -26,23 +26,23 @@ import type {
+ const debugProtocolSend = debug('puppeteer:webDriverBiDi:SEND ►');
+ const debugProtocolReceive = debug('puppeteer:webDriverBiDi:RECV ◀');
+ 
+-export type CdpEvent = ChromiumBidi.Cdp.Event;
++export type CdpEvent = CdpBridge.Event;
+ 
+ /**
+  * @internal
+  */
+ export interface Commands extends BidiCommands {
+   'goog:cdp.sendCommand': {
+-    params: ChromiumBidi.Cdp.SendCommandParameters;
+-    returnType: ChromiumBidi.Cdp.SendCommandResult;
++    params: CdpBridge.SendCommandParameters;
++    returnType: CdpBridge.SendCommandResult;
+   };
+   'goog:cdp.getSession': {
+-    params: ChromiumBidi.Cdp.GetSessionParameters;
+-    returnType: ChromiumBidi.Cdp.GetSessionResult;
++    params: CdpBridge.GetSessionParameters;
++    returnType: CdpBridge.GetSessionResult;
+   };
+   'goog:cdp.resolveRealm': {
+-    params: ChromiumBidi.Cdp.ResolveRealmParameters;
+-    returnType: ChromiumBidi.Cdp.ResolveRealmResult;
++    params: CdpBridge.ResolveRealmParameters;
++    returnType: CdpBridge.ResolveRealmResult;
+   };
+ }
+ 
