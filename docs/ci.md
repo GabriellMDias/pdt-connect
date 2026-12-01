@@ -61,6 +61,8 @@ O Swagger resolve `js-yaml` 4.3.2, a mesma versão corrigida usada por outras fe
 
 A cadeia HTTP da API usa `body-parser` 2.4.0, Multer 2.5.0 e `path-to-regexp` 8.4.2. O adaptador Express do Nest 11.2.9 reconhece os códigos de erro do Multer 2.5.0 e preserva o status 400 para campos de upload inesperados. Valide rotas, corpos JSON e uploads com os contratos HTTP e o teste de armazenamento. [body-parser](https://github.com/advisories/GHSA-27r3-jxmh-p828) · [Multer](https://github.com/expressjs/multer/releases/tag/v2.5.0) · [path-to-regexp](https://github.com/advisories/GHSA-j3q9-mxjg-w52f)
 
+O cache do ESLint resolve `flatted` 3.4.2 por meio de `flat-cache` 4.0.1. [Avisos do flatted](https://github.com/WebReflection/flatted/security/advisories)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
