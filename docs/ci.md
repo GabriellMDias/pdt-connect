@@ -59,6 +59,8 @@ Os pacotes Metro resolvidos em 0.83.3 são alinhados em 0.83.8 para retirar `ima
 
 O Swagger resolve `js-yaml` 4.3.2, a mesma versão corrigida usada por outras ferramentas do workspace. Ao atualizar essa resolução, confira os contratos OpenAPI e compare as exportações JSON e YAML do Swagger. [Aviso do js-yaml](https://github.com/advisories/GHSA-2883-xcg3-v3hh)
 
+A cadeia HTTP da API usa `body-parser` 2.4.0, Multer 2.5.0 e `path-to-regexp` 8.4.2. O adaptador Express do Nest 11.2.9 reconhece os códigos de erro do Multer 2.5.0 e preserva o status 400 para campos de upload inesperados. Valide rotas, corpos JSON e uploads com os contratos HTTP e o teste de armazenamento. [body-parser](https://github.com/advisories/GHSA-27r3-jxmh-p828) · [Multer](https://github.com/expressjs/multer/releases/tag/v2.5.0) · [path-to-regexp](https://github.com/advisories/GHSA-j3q9-mxjg-w52f)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
