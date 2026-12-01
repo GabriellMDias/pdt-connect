@@ -49,6 +49,8 @@ Para o PR #18, o Jest vai para 30.5.2, a CLI do Nest permanece na série 11 e `g
 
 A Web usa jsPDF 4.2.1 e AutoTable 5.0.9 para corrigir os avisos da revisão de dependências. O teste de componentes aciona a exportação pela tabela e verifica o PDF gerado com dados sintéticos na ordem exibida. A atualização do React Router proposta no PR #20 foi reproduzida no lockfile pnpm. [jsPDF 4.2.1](https://github.com/parallax/jsPDF/releases/tag/v4.2.1) · [PR #20](https://github.com/GabriellMDias/pdt-connect/pull/20)
 
+O lockfile também aplica as correções críticas de `proxy-addr` 2.0.8, `shell-quote` 1.11.0 e `cross-spawn` 7.1.0. Os overrides limitam a mudança às versões afetadas que estavam resolvidas no workspace. [proxy-addr](https://github.com/advisories/GHSA-jqcg-44mw-7w3h) · [shell-quote](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) · [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
