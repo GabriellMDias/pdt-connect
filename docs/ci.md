@@ -41,6 +41,8 @@ Em 2026-11-30, a variável foi habilitada no GitHub e o Dependabot passou a abri
 
 Na transição de npm para pnpm, as correções do Expo para `node-forge` 1.4.4 e `undici` 6.29.1 foram aplicadas à resolução compartilhada de Mobile e Display. Remova os overrides quando as dependências de origem já resolverem versões corrigidas. A proposta de `minimatch` 9.0.9 já estava representada no lockfile pnpm. Os avisos de `minimatch` que afetam outras versões ou faixas seguem na auditoria. [PR #14](https://github.com/GabriellMDias/pdt-connect/pull/14) · [PR #16](https://github.com/GabriellMDias/pdt-connect/pull/16) · [PR #19](https://github.com/GabriellMDias/pdt-connect/pull/19)
 
+Os PRs npm #15 e #17 têm o mesmo diff. A substituição no pnpm alinha a CLI, `@prisma/client` e `@prisma/adapter-pg` em 7.10.1. A nova resolução remove `hono` e `@hono/node-server`, antes trazidos pela CLI. A validação cobre geração de cliente, upgrade descartável de PostgreSQL e build com Node 20. [Prisma 7.10.1](https://github.com/prisma/orm/releases/tag/7.10.1) · [PR #15](https://github.com/GabriellMDias/pdt-connect/pull/15) · [PR #17](https://github.com/GabriellMDias/pdt-connect/pull/17)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
