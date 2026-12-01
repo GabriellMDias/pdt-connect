@@ -537,7 +537,7 @@ export default function RestriExcTop() {
           title="Buscar lojas"
           selectedIds={selectedIds}
           fetchPage={(q, page, limit) => fetchStores(q, page, limit)}
-          mapRow={(row: any) => ({ id: row.id, label: row.descricao })}
+          mapRow={(row) => ({ id: row.id, label: row.descricao })}
           onAdd={(item) => addItem(tipoId, item)}
         />
       );
@@ -548,7 +548,7 @@ export default function RestriExcTop() {
           title="Buscar fornecedores"
           selectedIds={selectedIds}
           fetchPage={(q, page, limit) => fetchSuppliers(q, page, limit)}
-          mapRow={(row: any) => ({ id: row.id, label: row.razaosocial })}
+          mapRow={(row) => ({ id: row.id, label: row.razaosocial })}
           onAdd={(item) => addItem(tipoId, item)}
         />
       );
@@ -559,7 +559,7 @@ export default function RestriExcTop() {
           title="Buscar produtos"
           selectedIds={selectedIds}
           fetchPage={(q, page, limit) => fetchProducts(q, page, limit)}
-          mapRow={(row: any) => ({ id: row.id, label: row.descricaocompleta })}
+          mapRow={(row) => ({ id: row.id, label: row.descricaocompleta })}
           onAdd={(item) => addItem(tipoId, item)}
         />
       );
@@ -570,7 +570,7 @@ export default function RestriExcTop() {
           title="Buscar usuários"
           selectedIds={selectedIds}
           fetchPage={(q, page, limit) => fetchUsers(q, page, limit)}
-          mapRow={(row: any) => ({ id: row.id, label: row.nome })}
+          mapRow={(row) => ({ id: row.id, label: row.nome })}
           onAdd={(item) => addItem(tipoId, item)}
         />
       );
@@ -581,7 +581,7 @@ export default function RestriExcTop() {
           title="Buscar tipos de produto"
           selectedIds={selectedIds}
           fetchPage={(q, page, limit) => fetchProductTypes(q, page, limit)}
-          mapRow={(row: any) => ({ id: row.id, label: row.descricao })}
+          mapRow={(row) => ({ id: row.id, label: row.descricao })}
           onAdd={(item) => addItem(tipoId, item)}
         />
       );

@@ -26,6 +26,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "../../infra/android/with-cmake-staging.cjs",
       "expo-router",
       [
         "expo-splash-screen",

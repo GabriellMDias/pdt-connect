@@ -10,21 +10,21 @@ export interface DepartmentVr {
 }
 
 export class DepartmentVrEntity implements DepartmentVr {
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     id: number;
     
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     costCenterId: number;
 
     @ApiProperty()
     description: string;
 
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     departmentVrId1: number;
 
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     departmentVrId2: number;
 
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     level: number;
 }

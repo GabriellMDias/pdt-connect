@@ -5,6 +5,7 @@ import {
   MonthlyResult,
 } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
+import { withMonthlyResultWrite } from '../monthly-result-write';
 import { GetDailyResultEditValuesQueryDto } from './dto/get-daily-result-edit-values.query.dto';
 import {
   DailyResultEditValueChangeDto,
@@ -159,6 +160,7 @@ export class DailyResultEditValuesService {
     userId?: number | null,
   ) {
     const month = this.parseMonth(dto.month);
+    const monthKey = this.monthToDateString(month);
     const nextMonth = this.addMonths(month, 1);
     const [store, lines] = await Promise.all([
       this.prisma.store.findUnique({
@@ -186,7 +188,7 @@ export class DailyResultEditValuesService {
 
     const changesByCostCenter = this.groupChangesByCostCenter(normalizedChanges);
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const result = await withMonthlyResultWrite(this.prisma, dto.storeId, month, async (tx) => {
       const appliedChanges: Array<{
         monthlyResultId: number;
         costCenterId: number;
@@ -277,7 +279,7 @@ export class DailyResultEditValuesService {
       }
 
       return {
-        month: this.monthToDateString(month),
+        month: monthKey,
         storeId: dto.storeId,
         sourceModel: 'MonthlyResult',
         createdRows,

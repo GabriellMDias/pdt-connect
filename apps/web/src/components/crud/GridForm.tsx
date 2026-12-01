@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { IconButton, ConfirmDialog, EmptyState } from "./primitives";
 import ContentLoader from "../loading/ContentLoader";
 import PaginationBar from "../table/PaginationBar";
@@ -107,8 +107,27 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMsg, setConfirmMsg] = useState("");
-  const [confirmYes, setConfirmYes] = useState<() => void>(() => () => {});
+  const [deleteTarget, setDeleteTarget] = useState<{ row: T; id: Id } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const deleteInFlight = useRef(false);
+  const rowKeyboardHelpId = useId();
+  const formTitleId = useId();
+  const formRegionRef = useRef<HTMLElement | null>(null);
+  const gridRegionRef = useRef<HTMLElement | null>(null);
+  const pendingFormFocus = useRef<Element | null>(null);
+  const pendingGridFocus = useRef<Element | null>(null);
   const [sortState, setSortState] = useState<SortState | null>(defaultSort);
+
+  useEffect(() => {
+    const origin = mode === "form" ? pendingFormFocus.current : pendingGridFocus.current;
+    pendingFormFocus.current = null;
+    pendingGridFocus.current = null;
+    if (!origin) return;
+    const region = mode === "form" ? formRegionRef.current : gridRegionRef.current;
+    const active = document.activeElement;
+    if (!region || region.contains(active)) return;
+    if (active === origin || active === document.body || !active?.isConnected) region.focus();
+  }, [mode]);
 
   // menu Ações
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -224,22 +243,45 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   function toggleMode() {
     const mayToggle = _canCreate || (selected ? _canEdit(selected) : false);
     if (!mayToggle) return;
-    setMode((m) => (m === "grid" ? "form" : "grid"));
+    if (mode === "grid") {
+      pendingFormFocus.current = document.activeElement;
+      setMode("form");
+    } else returnToGrid();
   }
 
   function openCreate() {
     if (!_canCreate) return;
+    pendingFormFocus.current = document.activeElement;
     setSelected(undefined);
     setMode("form");
   }
   function openEdit(row: T) {
     if (!_canEdit(row)) return;
+    pendingFormFocus.current = document.activeElement;
     setSelected(row);
     setMode("form");
   }
+  function rowKeyDown(event: React.KeyboardEvent<HTMLTableRowElement>, row: T) {
+    if (
+      event.defaultPrevented || event.target !== event.currentTarget ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.nativeEvent.isComposing || loading || confirmOpen || deleteInFlight.current
+    ) return;
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    if (event.repeat) return;
+    setSelected(row);
+    if (event.key === "Enter") openEdit(row);
+  }
+  function returnToGrid() {
+    const active = document.activeElement;
+    pendingGridFocus.current = formRegionRef.current?.contains(active) ||
+      active === document.body || !active?.isConnected ? active ?? document.body : null;
+    setMode("grid");
+  }
   function cancelForm() {
     setSelected(undefined);
-    setMode("grid");
+    returnToGrid();
   }
 
   async function submitForm(payload: any, id?: Id) {
@@ -254,7 +296,7 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
         await createItem(payload as TCreate);
       }
       await load();
-      setMode("grid");
+      returnToGrid();
     } catch (e: any) {
       setError(String(e?.message ?? e));
     } finally {
@@ -263,21 +305,43 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
   }
 
   function confirmDeleteRow(row: T) {
-    if (!_canDelete(row)) return;
+    if (deleteInFlight.current || !_canDelete(row)) return;
     const id = idOf(row);
     setConfirmMsg(`Excluir registro ${String(id)}? Esta ação não poderá ser desfeita.`);
-    setConfirmYes(() => async () => {
-      try {
-        setError(null);
-        await deleteItem(id);
-        await load();
-        setConfirmOpen(false);
-      } catch (e: any) {
-        setError(String(e?.message ?? e));
-        setConfirmOpen(false);
-      }
-    });
+    setDeleteTarget({ row, id });
     setConfirmOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!confirmOpen || !deleteTarget || deleteInFlight.current) return;
+    if (!_canDelete(deleteTarget.row)) {
+      setError("Sem permissão para excluir.");
+      setConfirmOpen(false);
+      setDeleteTarget(null);
+      return;
+    }
+    deleteInFlight.current = true;
+    setDeleting(true);
+    try {
+      setError(null);
+      await deleteItem(deleteTarget.id);
+      await load();
+      setConfirmOpen(false);
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+      setConfirmOpen(false);
+    } finally {
+      deleteInFlight.current = false;
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  }
+
+  function cancelDelete() {
+    if (!deleteInFlight.current) {
+      setConfirmOpen(false);
+      setDeleteTarget(null);
+    }
   }
 
   function moveSelection(step: number) {
@@ -419,7 +483,8 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       )}
 
       {mode === "grid" && (
-        <section className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden">
+        <section ref={gridRegionRef} tabIndex={-1} aria-label={`Grade: ${title || "Registros"}`}
+          className="flex min-h-[420px] flex-1 flex-col gap-3 overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green">
           {!hasInitialLoad && loading ? (
             <div className="relative min-h-[420px] flex-1 rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
               <ContentLoader open label={`Carregando ${screenTitle.toLowerCase()}...`} />
@@ -556,7 +621,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
             </div>
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
-              <table className="min-w-full text-sm text-neutral-700 dark:text-neutral-200">
+              <p id={rowKeyboardHelpId} className="sr-only">Use Tab para percorrer as linhas, Espaço para selecionar e Enter para editar quando permitido.</p>
+              <table aria-label={title || "Registros"} aria-describedby={rowKeyboardHelpId}
+                className="min-w-full text-sm text-neutral-700 dark:text-neutral-200">
                 <thead className="sticky top-0 z-10 bg-neutral-100 text-left text-neutral-700 dark:bg-neutral-800/95 dark:text-neutral-200">
                   <tr>
                     {columns.map((c) => {
@@ -606,12 +673,17 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
                       <tr
                         id={`row-${String(id)}`}
                         key={String(id)}
+                        tabIndex={0}
+                        aria-selected={isSelected}
+                        aria-describedby={rowKeyboardHelpId}
                         className={[
                           "cursor-pointer border-t border-neutral-200 dark:border-neutral-700",
                           "hover:bg-neutral-50 dark:hover:bg-neutral-800/70",
+                          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green",
                           isSelected ? "bg-pilar-green/10 ring-1 ring-pilar-green/40 dark:bg-pilar-green/20 dark:ring-pilar-green/50" : "",
                         ].join(" ")}
                         onClick={() => setSelected(row)}
+                        onKeyDown={(event) => rowKeyDown(event, row)}
                         onDoubleClick={() => (_canEdit(row) ? openEdit(row) : undefined)}
                       >
                         {columns.map((c) => {
@@ -653,8 +725,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
       )}
 
       {mode === "form" && (
-        <section className="min-h-0 overflow-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-900/35">
-          <h2 className="mb-4 text-lg font-semibold">
+        <section ref={formRegionRef} tabIndex={-1} aria-labelledby={formTitleId}
+          className="min-h-0 overflow-auto rounded-xl border border-neutral-200 bg-white p-4 shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pilar-green dark:border-neutral-700 dark:bg-neutral-900/35">
+          <h2 id={formTitleId} className="mb-4 text-lg font-semibold">
             {selected ? `Editar: ${String(idOf(selected))}` : "Novo registro"}
           </h2>
           {renderForm({
@@ -674,8 +747,9 @@ export function GridForm<T, TCreate = any, TUpdate = any>({
         message={confirmMsg}
         confirmText="Excluir"
         cancelText="Cancelar"
-        onConfirm={confirmYes}
-        onCancel={() => setConfirmOpen(false)}
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
       />
     </div>
   );

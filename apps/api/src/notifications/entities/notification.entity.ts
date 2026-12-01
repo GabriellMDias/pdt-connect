@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { notificationDataSchema } from '../notification-data.schema';
 
 export class NotificationRecipientEntity {
   @ApiProperty()
@@ -10,11 +11,11 @@ export class NotificationRecipientEntity {
   @ApiProperty()
   userId: number;
 
-  @ApiProperty({ required: false, type: String })
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
   readAt?: Date | null;
 }
 
-export class NotificationEntity {
+export class NotificationContentEntity {
   @ApiProperty()
   id: number;
 
@@ -27,12 +28,44 @@ export class NotificationEntity {
   @ApiProperty()
   message: string;
 
-  @ApiProperty({ required: false, type: Object })
-  data?: Record<string, any> | null;
+  @ApiProperty(notificationDataSchema)
+  data: unknown;
 
   @ApiProperty()
   createdAt: Date;
+}
 
+export class NotificationEntity extends NotificationContentEntity {
   @ApiProperty({ type: [NotificationRecipientEntity] })
   recipients: NotificationRecipientEntity[];
+}
+
+export class NotificationInboxItemEntity extends NotificationRecipientEntity {
+  @ApiProperty({ type: NotificationContentEntity })
+  notification: NotificationContentEntity;
+}
+
+export class NotificationsPageEntity {
+  @ApiProperty({ type: [NotificationInboxItemEntity] })
+  items: NotificationInboxItemEntity[];
+
+  @ApiProperty({ type: 'integer' })
+  page: number;
+
+  @ApiProperty({ type: 'integer' })
+  pageSize: number;
+
+  @ApiProperty({ type: 'integer' })
+  total: number;
+
+  @ApiProperty({ type: 'integer' })
+  totalPages: number;
+
+  @ApiProperty({ type: 'integer' })
+  unreadCount: number;
+}
+
+export class NotificationCountEntity {
+  @ApiProperty({ type: 'integer' })
+  count: number;
 }

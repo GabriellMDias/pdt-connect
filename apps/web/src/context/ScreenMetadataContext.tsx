@@ -1,12 +1,5 @@
-import { createContext, useContext } from "react";
-
-export type ScreenMetadata = {
-  requiredPermissions: string[];
-};
-
-const ScreenMetadataContext = createContext<ScreenMetadata>({
-  requiredPermissions: [],
-});
+import { ScreenMetadataContext, type ScreenMetadata } from "./use-screen-metadata";
+export type { ScreenMetadata } from "./use-screen-metadata";
 
 export function ScreenMetadataProvider({
   requiredPermissions,
@@ -17,8 +10,4 @@ export function ScreenMetadataProvider({
       {children}
     </ScreenMetadataContext.Provider>
   );
-}
-
-export function useScreenMetadata() {
-  return useContext(ScreenMetadataContext);
 }

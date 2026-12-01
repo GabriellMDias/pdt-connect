@@ -1,0 +1,240 @@
+{
+  "tables": {
+    "public.MobileAppRelease": {
+      "owner": "API de Releases, Web de Configuração e Operação",
+      "description": "Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.",
+      "lifecycle": "O upload associa um arquivo persistente à release. Administra publicação e destaque por produto e plataforma. Display admite exclusão pela API e tenta remover o arquivo após apagar a linha. Inclua registros e arquivos no backup.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "platform": {
+          "description": "Plataforma à qual pertence o dispositivo ou artefato distribuído.",
+          "classification": "INTERNAL"
+        },
+        "versionName": {
+          "description": "Versão semântica do aplicativo no artefato Android.",
+          "classification": "INTERNAL"
+        },
+        "buildNumber": {
+          "description": "Número informado na publicação e serializado também como versionCode, único por produto e plataforma. Confira no preflight se coincide com o APK.",
+          "classification": "INTERNAL"
+        },
+        "storagePath": {
+          "description": "Caminho relativo/chave do arquivo na raiz administrada; nunca contém os bytes do arquivo.",
+          "classification": "INTERNAL"
+        },
+        "downloadFilename": {
+          "description": "Nome sugerido ao cliente no download do artefato.",
+          "classification": "INTERNAL"
+        },
+        "originalFilename": {
+          "description": "Nome original do arquivo enviado à aplicação.",
+          "classification": "INTERNAL"
+        },
+        "mimeType": {
+          "description": "Tipo MIME registrado no upload. Os downloads via Express podem derivar o Content-Type do nome/extensão da APK.",
+          "classification": "INTERNAL"
+        },
+        "fileSizeBytes": {
+          "description": "Tamanho do arquivo em bytes.",
+          "classification": "INTERNAL"
+        },
+        "sha256": {
+          "description": "Hash SHA-256 do conteúdo usado na verificação de integridade.",
+          "classification": "INTERNAL"
+        },
+        "changelog": {
+          "description": "Descrição das alterações disponibilizadas na release.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem notas de versão. O serviço normaliza texto vazio ou composto só de espaços para null."
+        },
+        "isPublished": {
+          "description": "Indica disponibilidade pública no fluxo autorizado de distribuição do aplicativo.",
+          "classification": "INTERNAL"
+        },
+        "isLatest": {
+          "description": "Marca destaque dentro do produto e plataforma. Mobile prioriza a marca na seleção pública. Display consulta o maior build publicado.",
+          "classification": "INTERNAL"
+        },
+        "isRequired": {
+          "description": "Indica atualização obrigatória segundo o contrato de distribuição.",
+          "classification": "INTERNAL"
+        },
+        "publishedAt": {
+          "description": "Instante de publicação do recurso ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem publicação vigente registrada. Despublicar limpa o instante; publicar de novo atribui outra data."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "createdByUserId": {
+          "description": "Usuário que criou a configuração, versão ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "product": {
+          "description": "Produto de destino do artefato: Mobile ou Display.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.Notification": {
+      "owner": "API e Web de Notificações",
+      "description": "Conteúdo compartilhado da notificação; a caixa de entrada é determinada pelos vínculos de destinatário.",
+      "lifecycle": "Criada junto aos destinatários por gravação aninhada. Excluir da caixa remove somente o vínculo do usuário, inclusive o último; o conteúdo permanece e não há expurgo automático nesse fluxo.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "Discriminador textual usado pelos consumidores; o DTO de criação exige string, sem enum ou tamanho mínimo.",
+          "classification": "INTERNAL"
+        },
+        "title": {
+          "description": "Título apresentado ao destinatário; a criação HTTP aceita inclusive string vazia e não aplica trim.",
+          "classification": "INTERNAL"
+        },
+        "message": {
+          "description": "Mensagem apresentada ao destinatário da notificação.",
+          "classification": "INTERNAL"
+        },
+        "data": {
+          "description": "Payload JSON de contexto/navegação. A criação HTTP atual aceita objetos, arrays e escalares; a coluna não obriga formato de objeto.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Payload de contexto não informado. Omissão ou null na criação são retornados como null; não equivale a objeto vazio."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.NotificationRecipient": {
+      "owner": "API e Web de Notificações",
+      "description": "Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.",
+      "lifecycle": "Par notificação/usuário único, criado junto ao conteúdo. Marcar leitura altera só este vínculo; excluir da caixa o remove sem apagar conteúdo ou vínculos de outros destinatários.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "notificationId": {
+          "description": "Notificação entregue ao destinatário.",
+          "classification": "INTERNAL"
+        },
+        "userId": {
+          "description": "Destinatário e dono do estado de leitura; listagem, leitura e exclusão usam a identidade do JWT, sem aceitar outro usuário como alvo.",
+          "classification": "INTERNAL"
+        },
+        "readAt": {
+          "description": "Instante da confirmação de leitura pelo destinatário.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Notificação não lida para esse usuário. Marcar como não lida também restaura NULL."
+        }
+      }
+    },
+    "public.ParameterDefinition": {
+      "owner": "API de Configuração",
+      "description": "Contrato de um parâmetro: código, tipo, escopo e grupo.",
+      "lifecycle": "Definições mantidas por migrations/seeds e serviços internos; as rotas de parameters só editam valores. Tipo e escopo orientam a conversão e a validação de gravação, sem impor CHECK físico aos valores históricos.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código único e sensível a maiúsculas usado na consulta e edição do parâmetro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "STRING e DECIMAL mantêm texto; INT converte para número; BOOL é apresentado como string true/false; JSON é desserializado. A coluna value mantém o texto bruto.",
+          "classification": "INTERNAL"
+        },
+        "scope": {
+          "description": "GLOBAL só aceita gravação sem loja; STORE exige storeId; BOTH aceita global e override. A leitura resolve tenantKey com fallback global independentemente deste discriminador.",
+          "classification": "INTERNAL"
+        },
+        "groupId": {
+          "description": "Grupo de apresentação da definição; não participa da resolução do valor efetivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Definição sem grupo de apresentação; listAll retorna group e groupName nulos. A exclusão do grupo também desfaz o vínculo por SET NULL."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.ParameterGroup": {
+      "owner": "API de Configuração",
+      "description": "Agrupamento de parâmetros da aplicação.",
+      "lifecycle": "Agrupa definições para apresentação administrativa. A exclusão desfaz o vínculo opcional das definições; não remove seus valores configurados.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "code": {
+          "description": "Código funcional usado nos contratos da aplicação.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.ParameterValue": {
+      "owner": "API de Configuração",
+      "description": "Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.",
+      "lifecycle": "Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exclusão. Consumidores internos podem ler o valor bruto; as respostas administrativas mascaram somente os códigos reconhecidos pelo serviço.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "definitionId": {
+          "description": "Definição do parâmetro cujo valor está configurado.",
+          "classification": "INTERNAL"
+        },
+        "storeId": {
+          "description": "Vínculo físico opcional com Store. A resolução efetiva usa tenantKey, sem verificar a existência da loja consultada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Normalmente acompanha tenantKey GLOBAL. ON DELETE SET NULL também remove o vínculo de um override sem mudar tenantKey; NULL isolado não comprova que o valor passou a global."
+        },
+        "tenantKey": {
+          "description": "Chave textual obrigatória GLOBAL ou STORE:<id>, usada para selecionar e fazer upsert do valor. Unicidade é por definitionId/tenantKey; não há CHECK de coerência com storeId.",
+          "classification": "INTERNAL"
+        },
+        "value": {
+          "description": "Texto bruto obrigatório normalizado conforme ParameterDefinition.type; apenas o tipo JSON contém texto JSON. Pode armazenar segredos, e o mascaramento da API não é criptografia da coluna. Não publicar conteúdo.",
+          "classification": "RESTRICTED"
+        }
+      }
+    }
+  }
+}

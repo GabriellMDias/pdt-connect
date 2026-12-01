@@ -10,7 +10,7 @@ import {
 } from "class-validator";
 
 export class ListAvailableDisplayProductListingsQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 160, description: "Trecho da descrição, sem distinção entre maiúsculas e minúsculas." })
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === "string" ? value.trim() || undefined : value,
@@ -19,14 +19,14 @@ export class ListAvailableDisplayProductListingsQueryDto {
   @MaxLength(160)
   description?: string;
 
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ type: "integer", minimum: 1, default: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page: number = 1;
 
-  @ApiPropertyOptional({ default: 10, maximum: 50 })
+  @ApiPropertyOptional({ type: "integer", minimum: 1, default: 10, maximum: 50 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

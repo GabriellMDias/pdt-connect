@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   IsInt,
@@ -14,14 +14,15 @@ import {
 } from "../display-media.config";
 
 export class CreateDisplayMediaPlaylistDto {
-  @ApiProperty({ example: "Ofertas da semana" })
+  @ApiProperty({ example: "Ofertas da semana", minLength: 1, maxLength: 160 })
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @MinLength(1)
   @MaxLength(160)
   title: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
+    type: "integer",
     default: DISPLAY_MEDIA_DEFAULT_PLAYLIST_SECONDS,
     minimum: 1,
     maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,

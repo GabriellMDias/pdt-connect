@@ -1,0 +1,158 @@
+{
+  "tables": {
+    "pdtconnect.mobile_event_receipts": {
+      "owner": "API de Integração VRMaster",
+      "description": "Recibos idempotentes de eventos Mobile. O serviço coordena recibo e efeitos de negócio na mesma transação ERP; event_id mantém a identidade do reenvio, enquanto receipt_id identifica o processamento no servidor.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap no schema pdtconnect do PostgreSQL ERP, sem apagar recibos existentes. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP. Esta referência não define prazo de retenção.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "receipt_id": {
+          "description": "Identificador de processamento gerado pelo servidor e retornado no ACK; distinto do event_id estável do cliente.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "UUID estável do evento lógico, reutilizado em retries. A unicidade nesta tabela não é composta com loja, usuário ou instalação.",
+          "classification": "INTERNAL"
+        },
+        "event_type": {
+          "description": "Discriminador usado para resolver o processor operacional; tipo sem processor é registrado como erro permanente.",
+          "classification": "INTERNAL"
+        },
+        "aggregate_type": {
+          "description": "Tipo do agregado de negócio ao qual pertence o evento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "aggregate_key": {
+          "description": "Referência do agregado transmitida pelo cliente para rastreio; não substitui event_id na deduplicação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Loja não informada no envelope; o processor do domínio decide se ela é obrigatória para executar o evento."
+        },
+        "user_id": {
+          "description": "ID do usuário PDT fornecido ao serviço pelo chamador autorizado. Não é o codigoUsuarioVrMaster utilizado nos logs do ERP.",
+          "classification": "INTERNAL"
+        },
+        "device_id": {
+          "description": "Identificador de instalação recebido em event.deviceId, inclusive texto de consumidores legados; não é a PK MobileDevice.id.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Consumidor não informou a identidade da instalação no evento legado."
+        },
+        "schema_version": {
+          "description": "Versão do formato do documento, evento ou layout serializado.",
+          "classification": "INTERNAL"
+        },
+        "payload_hash": {
+          "description": "SHA-256 do envelope canônico calculado pelo serviço para detectar reuso divergente de event_id; não é credencial nem assinatura de autorização.",
+          "classification": "RESTRICTED"
+        },
+        "request_payload_json": {
+          "description": "Envelope completo recebido, serializado com payload e identidades; pode conter dados pessoais e operacionais e não deve ser copiado para logs abertos.",
+          "classification": "RESTRICTED"
+        },
+        "response_payload_json": {
+          "description": "Resultado serializado do processor concluído; o ACK externo é construído separadamente pelo serviço.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Nenhum resultado do processor persistido para este recibo, inclusive estados de erro e registros legados."
+        },
+        "status": {
+          "description": "Estado do recibo mantido pelo serviço: processing, processed, temporary_error ou permanent_error. duplicate é status de ACK, não estado persistido.",
+          "classification": "INTERNAL"
+        },
+        "error_code": {
+          "description": "Código estável da falha para tratamento e diagnóstico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem código de erro persistido neste recibo."
+        },
+        "error_message": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem mensagem de erro persistida neste recibo."
+        },
+        "processed_at": {
+          "description": "Instante em que o servidor confirmou o processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem confirmação de processamento bem-sucedido registrada; consultar status e updated_at para tentativas com falha."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_restricao": {
+      "owner": "API de Integração VRMaster",
+      "description": "Permissão ou bloqueio de tipo de operação por movimento e dimensão. Usa código ou série de forma mutuamente exclusiva.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "codtipoper": {
+          "description": "Código do tipo de operação na integração ERP.",
+          "classification": "INTERNAL"
+        },
+        "id_tipmov": {
+          "description": "Tipo de movimento relacionado ao domínio top_tipmov.",
+          "classification": "INTERNAL"
+        },
+        "id_tiporestricao": {
+          "description": "Dimensão de restrição relacionada ao domínio top_tiporestricao.",
+          "classification": "INTERNAL"
+        },
+        "codcolrest": {
+          "description": "Código do elemento restringido na dimensão escolhida; mutuamente exclusivo com serie.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Restrição identificada por série; o CHECK exige serie preenchida quando codcolrest está ausente."
+        },
+        "serie": {
+          "description": "Série restringida; mutuamente exclusiva com codcolrest.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Restrição identificada por código; o CHECK exige codcolrest preenchido quando serie está ausente."
+        },
+        "restricao": {
+          "description": "S/N indicando a configuração de restrição conforme regra do tipo de operação.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_tipmov": {
+      "owner": "API de Integração VRMaster",
+      "description": "Domínio de movimentos usado nas restrições de tipos de operação: entrada, saída e despesa.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "pdtconnect.top_tiporestricao": {
+      "owner": "API de Integração VRMaster",
+      "description": "Domínio de restrições de tipo de operação: loja, fornecedor, produto, série, usuário e tipo de produto.",
+      "lifecycle": "Criado idempotentemente pelo bootstrap da integração no schema pdtconnect do PostgreSQL ERP. Estrutura e recibos pertencem ao PDT; não gerenciar tabelas nativas do ERP.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "descricao": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

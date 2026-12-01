@@ -19,7 +19,7 @@ const NOT_CONFIGURED =
 /**
  * Configuração da tela IA-MNS, lida dos parâmetros do grupo IA-MNS. A tela apenas
  * hospeda o frontend do IA-MNS e responde ao pedido de identidade com o fluxo de
- * código existente (guides/integration-identity.md); nenhuma regra do IA-MNS fica aqui.
+ * código existente (docs/integrations/identity.md); nenhuma regra do IA-MNS fica aqui.
  */
 @Injectable()
 export class IaMnsService {

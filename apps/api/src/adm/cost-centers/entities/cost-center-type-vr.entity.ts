@@ -5,8 +5,8 @@ export interface CostCenterTypeVr {
     description: string,
     activeStatus: boolean,
     costCenterId: number,
-    storeId: number,
-    percentage: number
+    storeId: number | null,
+    percentage: number | null
 }
 
 export interface CostCenterTypeVrGrouped {
@@ -18,21 +18,31 @@ export interface CostCenterTypeVrGrouped {
 
 export interface CostCenterTypeVrItem {
     costCenterId: number,
-    storeId: number,
-    percentage: number
+    storeId: number | null,
+    percentage: number | null
 }
 
-export class CostCenterTypeVrEntity implements CostCenterTypeVr {
-    @ApiProperty()
+export class CostCenterTypeVrItemEntity implements CostCenterTypeVrItem {
+    @ApiProperty({ type: 'integer' })
+    costCenterId: number;
+
+    @ApiProperty({ type: 'integer', nullable: true })
+    storeId: number | null;
+
+    @ApiProperty({ type: Number, nullable: true })
+    percentage: number | null;
+}
+
+export class CostCenterTypeVrGroupedEntity implements CostCenterTypeVrGrouped {
+    @ApiProperty({ type: 'integer' })
     id_costcentertype_vr: number;
+
     @ApiProperty()
     description: string;
+
     @ApiProperty()
     activeStatus: boolean;
-    @ApiProperty()
-    costCenterId: number;
-    @ApiProperty()
-    storeId: number;
-    @ApiProperty()
-    percentage: number;
+
+    @ApiProperty({ type: [CostCenterTypeVrItemEntity] })
+    items: CostCenterTypeVrItemEntity[];
 }

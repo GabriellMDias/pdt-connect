@@ -1,0 +1,994 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/expenses": {
+      "post": {
+        "description": "Exige JWT, sem permissão nomeada ou escopo por loja. O DTO exige apportionments, incompatível com o create direto no Prisma; o corpo validado recebe 500 sem criar a despesa.",
+        "operationId": "ExpensesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Status padrão declarado do handler; a incompatibilidade dos rateios impede o sucesso atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar despesa pelo contrato legado",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "get": {
+        "description": "Exige JWT. Lista global, sem filtro de loja, data, paginação ou ordenação declarada. Não inclui rateios.",
+        "operationId": "ExpensesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExpenseEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar despesas persistidas",
+        "tags": [
+          "expenses"
+        ]
+      }
+    },
+    "/api/expenses/{id}": {
+      "get": {
+        "description": "Exige JWT. Inclui store; não inclui rateios. A rota também intercepta GET /expenses/pre-expenses e recusa seu ID textual com 400.",
+        "operationId": "ExpensesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseDetailEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar despesa e sua loja",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "patch": {
+        "description": "Exige JWT, sem escopo por loja. Body vazio mantém o registro. Enviar apportionments falha no Prisma com 500; o cadastro não coordena rateios.",
+        "operationId": "ExpensesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar campos de uma despesa",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "delete": {
+        "description": "Exige JWT. Rateios existentes impedem a exclusão por FK; não são removidos em cascata.",
+        "operationId": "ExpensesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Excluir despesa sem dependências restritivas",
+        "tags": [
+          "expenses"
+        ]
+      }
+    },
+    "/api/expenses/pre-expenses": {
+      "post": {
+        "description": "Exige JWT, sem permissão nomeada ou escopo por loja. O DTO exige apportionments, incompatível com o create direto no Prisma; o corpo validado recebe 500 sem criar o modelo.",
+        "operationId": "ExpensesController_preExpenseCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePreExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Status padrão declarado do handler; a incompatibilidade dos rateios impede o sucesso atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar pré-despesa pelo contrato legado",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "get": {
+        "description": "Exige JWT. A ordem atual das rotas faz GET /expenses/:id interceptar este caminho e responder 400 antes de executar a listagem.",
+        "operationId": "ExpensesController_preExpenseFindAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Resposta declarada do método, não alcançada pelo roteamento atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreExpenseEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listagem declarada de pré-despesas",
+        "tags": [
+          "expenses"
+        ]
+      }
+    },
+    "/api/expenses/pre-expenses/{id}": {
+      "get": {
+        "description": "Exige JWT. Retorna os campos persistidos, incluindo isActived, sem loja expandida ou rateios.",
+        "operationId": "ExpensesController_preExpenseFindOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar pré-despesa pelo ID",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "patch": {
+        "description": "Exige JWT, sem escopo por loja. Body vazio mantém o registro. Enviar apportionments falha no Prisma com 500.",
+        "operationId": "ExpensesController_preExpenseUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar campos de uma pré-despesa",
+        "tags": [
+          "expenses"
+        ]
+      },
+      "delete": {
+        "description": "Exige JWT. Rateios existentes impedem a exclusão por FK; não são removidos em cascata.",
+        "operationId": "ExpensesController_preExpenseRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreExpenseEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Excluir pré-despesa sem dependências restritivas",
+        "tags": [
+          "expenses"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Despesas e pré-despesas, incluindo limites de roteamento e persistência dos rateios.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "ExpenseErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "ApportionmentDto": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "number"
+          },
+          "storeId": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "number"
+          },
+          "useParticipation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "costCenterId",
+          "storeId",
+          "percentage",
+          "useParticipation"
+        ]
+      },
+      "CreateExpenseDto": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-01-15T00:00:00.000Z",
+            "description": "ISO 8601. Uma data sem horário passa no DTO, mas o Prisma atual exige datetime na persistência."
+          },
+          "description": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "expenseTypeId": {
+            "type": "number"
+          },
+          "apportionments": {
+            "description": "Array exigido pelo DTO. O serviço o encaminha diretamente ao Prisma, que recusa apportionments com 500; não há gravação coordenada dos rateios.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApportionmentDto"
+            }
+          }
+        },
+        "required": [
+          "storeId",
+          "date",
+          "description",
+          "value",
+          "expenseTypeId",
+          "apportionments"
+        ]
+      },
+      "ExpenseEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expenseTypeId": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "storeId",
+          "date",
+          "description",
+          "expenseTypeId",
+          "value"
+        ]
+      },
+      "StoreEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "storeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cnpj": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "storeName",
+          "cnpj",
+          "activeStatus"
+        ]
+      },
+      "ExpenseDetailEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expenseTypeId": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "number"
+          },
+          "store": {
+            "$ref": "#/components/schemas/StoreEntity"
+          }
+        },
+        "required": [
+          "id",
+          "storeId",
+          "date",
+          "description",
+          "expenseTypeId",
+          "value",
+          "store"
+        ]
+      },
+      "UpdateExpenseDto": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-01-15T00:00:00.000Z",
+            "description": "ISO 8601. Uma data sem horário passa no DTO, mas o Prisma atual exige datetime na persistência."
+          },
+          "description": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "expenseTypeId": {
+            "type": "number"
+          },
+          "apportionments": {
+            "description": "Array exigido pelo DTO. O serviço o encaminha diretamente ao Prisma, que recusa apportionments com 500; não há gravação coordenada dos rateios.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApportionmentDto"
+            }
+          }
+        }
+      },
+      "CreatePreExpenseDto": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expenseTypeId": {
+            "type": "number"
+          },
+          "isActived": {
+            "type": "boolean"
+          },
+          "apportionments": {
+            "description": "Array exigido pelo DTO. O serviço o encaminha diretamente ao Prisma, que recusa apportionments com 500; não há gravação coordenada dos rateios.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApportionmentDto"
+            }
+          }
+        },
+        "required": [
+          "storeId",
+          "description",
+          "expenseTypeId",
+          "isActived",
+          "apportionments"
+        ]
+      },
+      "PreExpenseEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expenseTypeId": {
+            "type": "integer"
+          },
+          "isActived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "storeId",
+          "description",
+          "expenseTypeId",
+          "isActived"
+        ]
+      },
+      "UpdatePreExpenseDto": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expenseTypeId": {
+            "type": "number"
+          },
+          "isActived": {
+            "type": "boolean"
+          },
+          "apportionments": {
+            "description": "Array exigido pelo DTO. O serviço o encaminha diretamente ao Prisma, que recusa apportionments com 500; não há gravação coordenada dos rateios.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApportionmentDto"
+            }
+          }
+        }
+      }
+    }
+  }
+}

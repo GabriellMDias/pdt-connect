@@ -12,7 +12,7 @@ import {
 import { DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS } from "../display-media.config";
 
 export class UpdateDisplayMediaPlaylistDto {
-  @ApiPropertyOptional({ example: "Ofertas do fim de semana" })
+  @ApiPropertyOptional({ example: "Ofertas do fim de semana", minLength: 1, maxLength: 160 })
   @IsOptional()
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
@@ -21,6 +21,7 @@ export class UpdateDisplayMediaPlaylistDto {
   title?: string;
 
   @ApiPropertyOptional({
+    type: "integer",
     minimum: 1,
     maximum: DISPLAY_MEDIA_MAX_PLAYLIST_SECONDS,
   })

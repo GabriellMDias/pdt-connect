@@ -2,17 +2,17 @@ import { ApiProperty } from "@nestjs/swagger";
 
 export interface StoreVr {
     id: number,
-    description: string,
-    cnpj: number
+    description: string | null,
+    cnpj: number | string
 }
 
 export class StoreVrEntity implements StoreVr  {
-    @ApiProperty()
+    @ApiProperty({ type: 'integer' })
     id: number;
 
-    @ApiProperty()
-    description: string;
+    @ApiProperty({ type: String, nullable: true })
+    description: string | null;
 
-    @ApiProperty()
-    cnpj: number;
+    @ApiProperty({ oneOf: [{ type: 'number' }, { type: 'string' }] })
+    cnpj: number | string;
 }

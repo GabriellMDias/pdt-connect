@@ -1,0 +1,1479 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/mobile/devices": {
+      "get": {
+        "description": "Exige mobile-devices:consultar. Lista paginada, sem credenciais e com installationId mascarado. Uma concessão por loja deve cobrir todas as lojas atuais do dispositivo.",
+        "operationId": "MobileDeviceAdminController_listDevices",
+        "parameters": [
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "description": "Busca parcial pelo nome exibido do dispositivo.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identifier",
+            "required": false,
+            "in": "query",
+            "description": "Installation ID completo do dispositivo.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "REVOKED",
+                "BLOCKED"
+              ]
+            }
+          },
+          {
+            "name": "storeIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "platform",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "appVersion",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "registrationSource",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastSeenFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastSeenTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastSyncFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastSyncTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "lastSeenAt",
+              "type": "string",
+              "enum": [
+                "name",
+                "status",
+                "platform",
+                "appVersion",
+                "registrationSource",
+                "createdAt",
+                "lastSeenAt",
+                "lastSyncAt"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMobileDevicesEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar dispositivos inteiramente cobertos pelo escopo de consulta",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/devices/{id}": {
+      "get": {
+        "description": "Exige mobile-devices:consultar. Dispositivos inexistentes ou fora do escopo retornam o mesmo 404. Nenhum token ou hash é retornado.",
+        "operationId": "MobileDeviceAdminController_getDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceDetailEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar dispositivo e resumo seguro de credenciais",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/devices/{id}/stores": {
+      "patch": {
+        "description": "Exige mobile-devices:administrar sobre todas as lojas atuais e solicitadas. A lista não pode ficar vazia; lojas devem estar ativas. Alterações incrementam authorizationRevision e geram auditoria na mesma transação. Uma lista equivalente retorna changed=false.",
+        "operationId": "MobileDeviceAdminController_updateStores",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMobileDeviceStoresDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceMutationResultEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revisão de autorização divergente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Alterar lojas autorizadas com controle de revisão",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/devices/{id}/revoke": {
+      "post": {
+        "description": "Exige mobile-devices:administrar OU mobile:provisionarDispositivo, cobrindo todas as lojas. O body e a razão continuam opcionais por compatibilidade. Já revogado retorna changed=false; BLOCKED exige autorização explícita. Resposta 200 existente.",
+        "operationId": "MobileDeviceAdminController_revokeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeMobileDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceMutationResultEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revisão divergente ou dispositivo BLOCKED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revogar dispositivo e credenciais preservando o consumidor legado",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/devices/{id}/authorize": {
+      "post": {
+        "description": "Exige mobile-devices:administrar em todas as lojas. Valida expectedStatus e, quando fornecida, a revisão. Incrementa tokenVersion e authorizationRevision, sem emitir credenciais. Já ACTIVE retorna changed=false. Resposta 200 existente.",
+        "operationId": "MobileDeviceAdminController_authorizeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeMobileDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceMutationResultEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status ou revisão divergente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Autorizar explicitamente dispositivo revogado ou bloqueado",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/devices/{id}/sessions/revoke": {
+      "post": {
+        "description": "Exige mobile-device-sessions:revogar em todas as lojas. Revoga refresh tokens elegíveis e incrementa tokenVersion, preservando status e authorizationRevision. Sem credenciais elegíveis retorna changed=false. Resposta 200 existente.",
+        "operationId": "MobileDeviceAdminController_revokeSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileDeviceAdminActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceMutationResultEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Dispositivo não ativo ou revisão divergente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Encerrar credenciais de dispositivo ativo",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    },
+    "/api/mobile/device-audit-events": {
+      "get": {
+        "description": "Exige mobile-device-audit:consultar e escopo sobre todas as lojas atuais. deviceId e período são obrigatórios, com máximo de 90 dias inclusivos em UTC. Metadados seguem allowlist por evento; tokens, hashes e detalhes desconhecidos não são retornados.",
+        "operationId": "MobileDeviceAdminController_listAuditEvents",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMobileDeviceAuditEventsEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DTO, UUID, filtro ou período inválido. O bootstrap remove campos extras antes da validação do controller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente, inválida ou usuário inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão ausente ou lojas solicitadas fora do escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada no processamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceAdminErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar auditoria sanitizada de um dispositivo",
+        "tags": [
+          "mobile-device-admin"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Administração de dispositivos Mobile.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "MobileDeviceAdminErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "device_authorization_revision_conflict",
+              "device_status_conflict",
+              "device_not_active",
+              "blocked_device_requires_explicit_authorization"
+            ]
+          },
+          "currentStatus": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED",
+              "BLOCKED"
+            ]
+          },
+          "currentAuthorizationRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "MobileDeviceAuthorizedStoreEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "authorizedAt"
+        ]
+      },
+      "MobileDeviceListItemEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "deviceModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "installationIdMasked": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED",
+              "BLOCKED"
+            ]
+          },
+          "registrationSource": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastSyncAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "authorizedStores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceAuthorizedStoreEntity"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceModel",
+          "installationIdMasked",
+          "platform",
+          "appVersion",
+          "status",
+          "registrationSource",
+          "createdAt",
+          "lastSeenAt",
+          "lastSyncAt",
+          "authorizedStores"
+        ]
+      },
+      "PaginatedMobileDevicesEntity": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceListItemEntity"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "totalPages"
+        ]
+      },
+      "MobileDeviceProvisionerEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MobileDeviceCredentialSummaryEntity": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "active": {
+            "type": "number"
+          },
+          "expired": {
+            "type": "number"
+          },
+          "lastIssuedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastRotatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastReuseIncidentAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "expired",
+          "lastIssuedAt",
+          "lastRotatedAt",
+          "lastReuseIncidentAt"
+        ]
+      },
+      "MobileDeviceAdministrationEntity": {
+        "type": "object",
+        "properties": {
+          "canAdminister": {
+            "type": "boolean"
+          },
+          "canRevokeSessions": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canAdminister",
+          "canRevokeSessions"
+        ]
+      },
+      "MobileDeviceDetailEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "deviceModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "installationIdMasked": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED",
+              "BLOCKED"
+            ]
+          },
+          "registrationSource": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "lastSyncAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "authorizedStores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceAuthorizedStoreEntity"
+            }
+          },
+          "installationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provisionedBy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MobileDeviceProvisionerEntity"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorizationRevision": {
+            "type": "number"
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/MobileDeviceCredentialSummaryEntity"
+          },
+          "administration": {
+            "$ref": "#/components/schemas/MobileDeviceAdministrationEntity"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceModel",
+          "installationIdMasked",
+          "platform",
+          "appVersion",
+          "status",
+          "registrationSource",
+          "createdAt",
+          "lastSeenAt",
+          "lastSyncAt",
+          "authorizedStores",
+          "installationId",
+          "provisionedBy",
+          "revokedAt",
+          "updatedAt",
+          "authorizationRevision",
+          "credentials",
+          "administration"
+        ]
+      },
+      "UpdateMobileDeviceStoresDto": {
+        "type": "object",
+        "properties": {
+          "storeIds": {
+            "example": [
+              1,
+              5
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "example": "Aparelho transferido para a operação das lojas selecionadas."
+          },
+          "expectedAuthorizationRevision": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "storeIds",
+          "reason"
+        ]
+      },
+      "MobileDeviceMutationResultEntity": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED",
+              "BLOCKED"
+            ]
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "authorizationRevision": {
+            "type": "number"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviceId",
+          "status",
+          "revokedAt",
+          "authorizationRevision",
+          "changed"
+        ]
+      },
+      "RevokeMobileDeviceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Obrigatória na interface administrativa; opcional para compatibilidade com o consumidor legado."
+          },
+          "expectedAuthorizationRevision": {
+            "type": "number",
+            "minimum": 1
+          }
+        }
+      },
+      "AuthorizeMobileDeviceDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "example": "Aparelho recolhido para manutenção."
+          },
+          "expectedAuthorizationRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "expectedStatus": {
+            "type": "string",
+            "enum": [
+              "REVOKED",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "expectedStatus"
+        ]
+      },
+      "MobileDeviceAdminActionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "example": "Aparelho recolhido para manutenção."
+          },
+          "expectedAuthorizationRevision": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "MobileDeviceAuditActorEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MobileDeviceAuditEventEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "actor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MobileDeviceAuditActorEntity"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "label",
+          "summary",
+          "metadata",
+          "actor",
+          "createdAt"
+        ]
+      },
+      "PaginatedMobileDeviceAuditEventsEntity": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceAuditEventEntity"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "totalPages"
+        ]
+      }
+    }
+  }
+}

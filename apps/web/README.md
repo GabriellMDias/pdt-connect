@@ -1,69 +1,12 @@
-# React + TypeScript + Vite
+# PDT Connect Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface de administração, operação e análise do PDT Connect. Usa React, TypeScript, Vite, React Router e Material UI.
 
-Currently, two official plugins are available:
+- `src/routes/` registra a navegação e as rotas protegidas.
+- `src/pages/` e `src/features/` mantêm os fluxos do produto.
+- `src/components/` reúne componentes reutilizáveis de layout, formulário e tabela. Consulte o [GridForm](../../docs/components/grid-form.md) e o [padrão de tabelas](../../docs/components/tables.md).
+- `src/services/` mantém integrações com a API, acessada em `/api` na mesma origem.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Após [preparar a API local](../../docs/development.md#preparar-o-ambiente), inicie a Web com `pnpm run dev:web` na raiz. O Vite encaminha `/api` para `http://localhost:4495`. O build `pnpm run build:web` gera `apps/web/dist`, servido pela API.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Para alterar uma feature, consulte as [instruções da Web](AGENTS.md), os [guias da área](../../docs/catalog.md) e os [checks existentes](../../docs/development.md#validação).

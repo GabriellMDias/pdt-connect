@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsOptional, IsString, IsInt } from 'class-validator';
+import { notificationDataSchema } from '../notification-data.schema';
 
 export class CreateNotificationDto {
   @ApiProperty()
@@ -14,11 +15,11 @@ export class CreateNotificationDto {
   @IsString()
   message: string;
 
-  @ApiProperty({ required: false, type: Object })
+  @ApiProperty({ ...notificationDataSchema, required: false })
   @IsOptional()
   data?: Record<string, any>;
 
-  @ApiProperty({ type: [Number] })
+  @ApiProperty({ type: 'array', items: { type: 'integer' }, description: 'IDs dos destinatários; array vazio é aceito e duplicados chegam à restrição única do banco.' })
   @IsArray()
   @IsInt({ each: true })
   userIds: number[];

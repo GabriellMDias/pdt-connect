@@ -55,7 +55,7 @@ const environment = {
 const expoCli = join(appDirectory, 'node_modules', 'expo', 'bin', 'cli');
 
 if (!existsSync(expoCli)) {
-  console.error('Dependências ausentes. Execute npm.cmd --prefix apps/pdt-display install.');
+  console.error('Dependências ausentes. Execute pnpm install --frozen-lockfile na raiz.');
   process.exit(1);
 }
 

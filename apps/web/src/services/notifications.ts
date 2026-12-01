@@ -5,7 +5,7 @@ export type Notification = {
   type: string;
   title: string;
   message: string;
-  data?: Record<string, any> | null;
+  data?: Record<string, unknown> | null;
   createdAt: string;
 };
 

@@ -1,0 +1,286 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/account/me": {
+      "get": {
+        "description": "Requer JWT de usuário ativo e vinculado ao VRMaster, sem permissão administrativa adicional. Usa o ID resolvido pelo guard, ignora IDs na query e serializa UserEntity sem password.",
+        "operationId": "AccountController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o perfil da própria identidade autenticada",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/account/password": {
+      "patch": {
+        "description": "Confere confirmação e senha atual, grava hash bcrypt, incrementa credentialVersion e atualiza credentialUpdatedAt. Não troca a senha de outro usuário e não invalida o JWT comum já emitido. Não há trim ou política adicional além dos validators do DTO.",
+        "operationId": "AccountController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPasswordEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trocar a senha do próprio usuário com conferência da atual",
+        "tags": [
+          "account"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Perfil e troca de senha da própria identidade, serialização e versão da credencial.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CostCenterErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "UserEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "identitySubject": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "notifyCostCenterType": {
+            "type": "boolean"
+          },
+          "recebeNotificacaoAcoesAgendadas": {
+            "type": "boolean"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          },
+          "mobileEnabled": {
+            "type": "boolean"
+          },
+          "credentialVersion": {
+            "type": "number"
+          },
+          "credentialUpdatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "codigoUsuarioVrMaster": {
+            "type": "integer",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "identitySubject",
+          "name",
+          "email",
+          "notifyCostCenterType",
+          "recebeNotificacaoAcoesAgendadas",
+          "activeStatus",
+          "mobileEnabled",
+          "credentialVersion",
+          "credentialUpdatedAt",
+          "createdAt"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true,
+            "description": "Senha atual, sem trim; comparada ao hash do próprio usuário."
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 6,
+            "writeOnly": true,
+            "description": "Nova senha com pelo menos seis caracteres. O contrato atual permite repetição da senha e não remove espaços."
+          },
+          "confirmNewPassword": {
+            "type": "string",
+            "minLength": 6,
+            "writeOnly": true,
+            "description": "Deve ser exatamente igual à nova senha; divergência retorna 400."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "confirmNewPassword"
+        ]
+      },
+      "AccountPasswordEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Mensagem de confirmação; a resposta não contém senha, hash ou novo token."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  }
+}

@@ -5,9 +5,10 @@ import {
   DailyResultLineSourceType,
   Prisma,
 } from '@prisma/client';
+import { dailyResultFormat, dailyResultJson } from '../daily-result-config.schema';
 
 export class DailyResultLineConfigEntity implements DailyResultLineConfig {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   id: number;
 
   @ApiProperty()
@@ -16,13 +17,13 @@ export class DailyResultLineConfigEntity implements DailyResultLineConfig {
   @ApiProperty()
   label: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   order: number;
 
   @ApiProperty({ enum: DailyResultLineSourceType })
   sourceType: DailyResultLineSourceType;
 
-  @ApiPropertyOptional({ enum: DailyResultLineFormat, nullable: true })
+  @ApiProperty(dailyResultFormat)
   format: DailyResultLineFormat | null;
 
   @ApiProperty()
@@ -34,28 +35,28 @@ export class DailyResultLineConfigEntity implements DailyResultLineConfig {
   @ApiProperty()
   shade: boolean;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty(dailyResultJson)
   sourceConfig: Prisma.JsonValue | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty(dailyResultJson)
   calculationConfig: Prisma.JsonValue | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty(dailyResultJson)
   styleConfig: Prisma.JsonValue | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   vrDreId: number | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty({ type: 'integer', nullable: true })
   vrDreItemId: number | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   vrDreType: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   vrDreTotalizationType: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiProperty(dailyResultJson)
   detailConfig: Prisma.JsonValue | null;
 
   @ApiProperty()
@@ -66,4 +67,69 @@ export class DailyResultLineConfigEntity implements DailyResultLineConfig {
 
   @ApiProperty()
   updatedAt: Date;
+}
+
+class VrMasterDreAccountEntity {
+  @ApiProperty({ type: 'integer' })
+  id: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
+}
+
+export class VrMasterDreOptionEntity {
+  @ApiProperty({ type: 'integer' })
+  id: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
+
+  @ApiProperty({ type: 'integer', nullable: true })
+  type: number | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  title: boolean | null;
+
+  @ApiProperty({ type: 'integer', nullable: true })
+  order: number | null;
+
+  @ApiProperty({ type: 'integer', nullable: true })
+  totalizationType: number | null;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  itemCount: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  accountItemCount: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  groupItemCount: number;
+
+  @ApiProperty({ type: [VrMasterDreAccountEntity] })
+  accounts: VrMasterDreAccountEntity[];
+
+  @ApiProperty({ enum: ['Conta', 'Grupo', 'Outro'] })
+  typeLabel: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  totalizationTypeLabel: string | null;
+}
+
+export class DailyResultDefaultsEntity {
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  count: number;
+
+  @ApiProperty({ type: [DailyResultLineConfigEntity] })
+  lines: DailyResultLineConfigEntity[];
+}
+
+export class DailyResultConfigErrorEntity {
+  @ApiProperty({ type: 'integer' })
+  statusCode: number;
+
+  @ApiProperty({ oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] })
+  message: string | string[];
+
+  @ApiPropertyOptional()
+  error?: string;
 }

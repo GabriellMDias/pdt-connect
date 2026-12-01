@@ -1,0 +1,1185 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/dre/daily-result-config": {
+      "get": {
+        "operationId": "DailyResultConfigController_findAll",
+        "parameters": [
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Somente o texto true inclui linhas inativas.",
+            "schema": {
+              "example": "true",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DailyResultLineConfigEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar linhas configuradas do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      },
+      "post": {
+        "operationId": "DailyResultConfigController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDailyResultLineConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultLineConfigEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cadastrar uma linha do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/daily-result-config/vrmaster-dre-options": {
+      "get": {
+        "operationId": "DailyResultConfigController_findVrMasterDreOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VrMasterDreOptionEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar DREs e contas disponíveis no VRMaster",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/daily-result-config/seed-default": {
+      "post": {
+        "description": "Reaplica os valores padrão às chaves conhecidas em uma transação e preserva as linhas customizadas.",
+        "operationId": "DailyResultConfigController_seedDefault",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultDefaultsEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restaurar as linhas padrão do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/daily-result-config/{id}": {
+      "patch": {
+        "operationId": "DailyResultConfigController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDailyResultLineConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultLineConfigEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar parâmetros da linha do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      },
+      "delete": {
+        "operationId": "DailyResultConfigController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultLineConfigEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Desativar e ocultar uma linha do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Cadastro de linhas do Resultado Diário e consulta de opções da DRE VRMaster.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DailyResultConfigErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "DailyResultLineConfigEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "DIRECT_FIELD",
+              "PARTICIPATION",
+              "SUM",
+              "GROUP",
+              "DRE_VRMASTER"
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "money",
+                  "percent",
+                  null
+                ]
+              }
+            ]
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "shade": {
+            "type": "boolean"
+          },
+          "sourceConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "calculationConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "styleConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "vrDreId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreItemId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreType": {
+            "type": "string",
+            "nullable": true
+          },
+          "vrDreTotalizationType": {
+            "type": "string",
+            "nullable": true
+          },
+          "detailConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "lineId",
+          "label",
+          "order",
+          "sourceType",
+          "format",
+          "visible",
+          "bold",
+          "shade",
+          "sourceConfig",
+          "calculationConfig",
+          "styleConfig",
+          "vrDreId",
+          "vrDreItemId",
+          "vrDreType",
+          "vrDreTotalizationType",
+          "detailConfig",
+          "active",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VrMasterDreAccountEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "description"
+        ]
+      },
+      "VrMasterDreOptionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "integer",
+            "nullable": true
+          },
+          "title": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "order": {
+            "type": "integer",
+            "nullable": true
+          },
+          "totalizationType": {
+            "type": "integer",
+            "nullable": true
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accountItemCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "groupItemCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VrMasterDreAccountEntity"
+            }
+          },
+          "typeLabel": {
+            "type": "string",
+            "enum": [
+              "Conta",
+              "Grupo",
+              "Outro"
+            ]
+          },
+          "totalizationTypeLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "type",
+          "title",
+          "order",
+          "totalizationType",
+          "itemCount",
+          "accountItemCount",
+          "groupItemCount",
+          "accounts",
+          "typeLabel",
+          "totalizationTypeLabel"
+        ]
+      },
+      "CreateDailyResultLineConfigDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "example": "recBruta",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "example": "RECEITA BRUTA DE VENDAS",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer",
+            "example": 1
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "DIRECT_FIELD",
+              "PARTICIPATION",
+              "SUM",
+              "GROUP",
+              "DRE_VRMASTER"
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "money",
+                  "percent",
+                  null
+                ]
+              }
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "bold": {
+            "type": "boolean",
+            "default": false
+          },
+          "shade": {
+            "type": "boolean",
+            "default": false
+          },
+          "sourceConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "example": {
+              "sourceField": "recBruta",
+              "distributionStrategy": "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT",
+              "vrDreTerms": [
+                {
+                  "vrDreId": 6,
+                  "multiplier": 1
+                }
+              ],
+              "vrExcludedAccountIds": [
+                3435,
+                3430
+              ]
+            },
+            "description": "vrExcludedAccountIds contém os códigos de contas ignorados nesta linha em todos os DREs vinculados."
+          },
+          "calculationConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "example": {
+              "terms": [
+                {
+                  "lineKey": "recBruta",
+                  "multiplier": 1
+                }
+              ]
+            }
+          },
+          "styleConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "vrDreId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreItemId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreType": {
+            "type": "string",
+            "nullable": true
+          },
+          "vrDreTotalizationType": {
+            "type": "string",
+            "nullable": true
+          },
+          "detailConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "lineId",
+          "label",
+          "order",
+          "sourceType"
+        ]
+      },
+      "DailyResultDefaultsEntity": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyResultLineConfigEntity"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "lines"
+        ]
+      },
+      "UpdateDailyResultLineConfigDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "example": "recBruta",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "example": "RECEITA BRUTA DE VENDAS",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer",
+            "example": 1
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "DIRECT_FIELD",
+              "PARTICIPATION",
+              "SUM",
+              "GROUP",
+              "DRE_VRMASTER"
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "money",
+                  "percent",
+                  null
+                ]
+              }
+            ]
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "bold": {
+            "type": "boolean",
+            "default": false
+          },
+          "shade": {
+            "type": "boolean",
+            "default": false
+          },
+          "sourceConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "example": {
+              "sourceField": "recBruta",
+              "distributionStrategy": "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT",
+              "vrDreTerms": [
+                {
+                  "vrDreId": 6,
+                  "multiplier": 1
+                }
+              ],
+              "vrExcludedAccountIds": [
+                3435,
+                3430
+              ]
+            },
+            "description": "vrExcludedAccountIds contém os códigos de contas ignorados nesta linha em todos os DREs vinculados."
+          },
+          "calculationConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "example": {
+              "terms": [
+                {
+                  "lineKey": "recBruta",
+                  "multiplier": 1
+                }
+              ]
+            }
+          },
+          "styleConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "vrDreId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreItemId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "vrDreType": {
+            "type": "string",
+            "nullable": true
+          },
+          "vrDreTotalizationType": {
+            "type": "string",
+            "nullable": true
+          },
+          "detailConfig": {
+            "oneOf": [
+              {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    }
+  }
+}

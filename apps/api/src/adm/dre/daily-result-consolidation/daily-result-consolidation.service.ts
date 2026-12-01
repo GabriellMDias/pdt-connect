@@ -12,6 +12,7 @@ import {
   FiscalIntegrationStatusService,
 } from "src/fiscal/integration/fiscal-integration-status.service";
 import { DreService } from "../dre.service";
+import { withMonthlyResultWrite } from "../monthly-result-write";
 import { readVrExcludedAccountIds } from "../vrmaster-account-exclusions";
 import { DailyResultConsolidationConfirmDto } from "./dto/daily-result-consolidation-confirm.dto";
 import { DailyResultConsolidationDryRunDto } from "./dto/daily-result-consolidation-dry-run.dto";
@@ -187,7 +188,8 @@ export class DailyResultConsolidationService {
     const warnings = this.collectPreviewWarnings(preview);
     const totals = this.calculatePersistedTotals(rowsToPersist);
 
-    const result = await this.prisma.$transaction(
+    const result = await withMonthlyResultWrite(
+      this.prisma, dto.storeId, month,
       async (tx) => {
         const store = await tx.store.findUnique({
           where: { id: dto.storeId },
@@ -296,7 +298,6 @@ export class DailyResultConsolidationService {
           consolidation,
         };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
 
     return {

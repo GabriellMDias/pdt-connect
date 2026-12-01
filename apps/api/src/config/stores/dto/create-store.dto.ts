@@ -10,18 +10,18 @@ import {
 export class CreateStoreDto {
     @IsNumber()
     @IsPositive()
-    @ApiProperty()
+    @ApiProperty({ minimum: 0, exclusiveMinimum: true, description: 'Número positivo. A persistência utiliza um inteiro.' })
     id: number;
 
     @IsString()
-    @ApiProperty()
+    @ApiProperty({ description: 'Descrição preservada como enviada, incluindo espaços ou texto vazio.' })
     description: string;
 
-    @ApiProperty()
+    @ApiProperty({ maxLength: 50 })
     @MaxLength(50)
     storeName: string;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'Texto único no PDT. A validação atual não exige formato de CNPJ.' })
     @IsString()
     cnpj: string;
 

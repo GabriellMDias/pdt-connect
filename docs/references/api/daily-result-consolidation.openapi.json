@@ -1,0 +1,1117 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/dre/consolidation/dry-run": {
+      "post": {
+        "operationId": "DailyResultConsolidationController_dryRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyResultConsolidationDryRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConsolidationPreviewEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FiscalConsolidationErrorEntity"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Simular consolidação mensal do Resultado Diário",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/consolidation/confirm": {
+      "post": {
+        "description": "Grava valores mensais e situação explícita na mesma transação.",
+        "operationId": "DailyResultConsolidationController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyResultConsolidationConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConsolidationReceiptEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FiscalConsolidationErrorEntity"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recalcular e confirmar consolidação mensal",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/monthly-result-consolidations": {
+      "get": {
+        "operationId": "MonthlyResultConsolidationsController_findStatuses",
+        "parameters": [
+          {
+            "name": "initialMonth",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+              "example": "2026-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalMonth",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+              "example": "2026-05",
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeIds",
+            "required": true,
+            "in": "query",
+            "description": "Aceita lista ou valores separados por vírgulas.",
+            "schema": {
+              "example": [
+                1,
+                2,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthlyResultConsolidationStatusEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar situação mensal das lojas",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/monthly-result-consolidations/reverse": {
+      "post": {
+        "description": "Preserva os valores mensais e registra o responsável pelo estorno.",
+        "operationId": "MonthlyResultConsolidationsController_reverse",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseMonthlyResultConsolidationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyResultConsolidationReversalEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Estornar a situação da consolidação mensal",
+        "tags": [
+          "dre"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Simulação, confirmação, situação e estorno da consolidação do Resultado Diário.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DailyResultConfigErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "FiscalConsolidationCheckEntity": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "ERROR"
+            ]
+          },
+          "missingDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "notFinalizedDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "missingDates",
+          "notFinalizedDates"
+        ]
+      },
+      "FiscalConsolidationErrorEntity": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "fiscalIntegration": {
+            "$ref": "#/components/schemas/FiscalConsolidationCheckEntity"
+          }
+        },
+        "required": [
+          "message",
+          "fiscalIntegration"
+        ]
+      },
+      "DailyResultConsolidationDryRunDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-03",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "storeId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          },
+          "lineIds": {
+            "description": "Aceita lista ou texto separado por vírgulas. A confirmação recalcula todas as linhas diretas.",
+            "example": [
+              "recBruta"
+            ],
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "storeId"
+        ]
+      },
+      "ConsolidationPeriodEntity": {
+        "type": "object",
+        "properties": {
+          "initialDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "finalDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "initialDate",
+          "finalDate"
+        ]
+      },
+      "ConsolidationTermEntity": {
+        "type": "object",
+        "properties": {
+          "vrDreId": {
+            "type": "integer"
+          },
+          "multiplier": {
+            "type": "number",
+            "enum": [
+              1,
+              -1
+            ]
+          },
+          "lineDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "rawDebitValue": {
+            "type": "number"
+          },
+          "rawCreditValue": {
+            "type": "number"
+          },
+          "rawValue": {
+            "type": "number"
+          },
+          "debitValue": {
+            "type": "number"
+          },
+          "creditValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "vrDreId",
+          "multiplier",
+          "lineDescription",
+          "rawDebitValue",
+          "rawCreditValue",
+          "rawValue",
+          "debitValue",
+          "creditValue",
+          "value"
+        ]
+      },
+      "ConsolidationCostCenterEntity": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "integer"
+          },
+          "costCenterId": {
+            "type": "integer"
+          },
+          "currentValue": {
+            "type": "number"
+          },
+          "participation": {
+            "type": "number"
+          },
+          "vrMasterValue": {
+            "type": "number"
+          },
+          "vrMasterAllocatedValue": {
+            "type": "number"
+          },
+          "unallocatedAdjustment": {
+            "type": "number"
+          },
+          "adjustment": {
+            "type": "number"
+          },
+          "consolidatedValue": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "storeId",
+          "costCenterId",
+          "currentValue",
+          "participation",
+          "adjustment",
+          "consolidatedValue"
+        ]
+      },
+      "ConsolidationLineEntity": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sourceField": {
+            "type": "string",
+            "nullable": true
+          },
+          "distributionStrategy": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "PDT_RESULT_WITH_DIFFERENCE_APPORTIONMENT",
+                  "VRMASTER_COST_CENTER_BASE_WITH_FALLBACK_APPORTIONMENT",
+                  "VRMASTER_COST_CENTER_EXACT",
+                  null
+                ]
+              }
+            ]
+          },
+          "vrDreTerms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsolidationTermEntity"
+            }
+          },
+          "pdtConnectTotal": {
+            "type": "number"
+          },
+          "vrMasterTotal": {
+            "type": "number"
+          },
+          "vrMasterDebitTotal": {
+            "type": "number"
+          },
+          "vrMasterCreditTotal": {
+            "type": "number"
+          },
+          "vrMasterNetTotal": {
+            "type": "number"
+          },
+          "vrMasterAllocatedTotal": {
+            "type": "number"
+          },
+          "unallocatedValue": {
+            "type": "number"
+          },
+          "apportionedValue": {
+            "type": "number"
+          },
+          "difference": {
+            "type": "number"
+          },
+          "costCenters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsolidationCostCenterEntity"
+            }
+          },
+          "finalTotal": {
+            "type": "number"
+          },
+          "roundingResidualApplied": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockedReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "label",
+          "sourceField",
+          "distributionStrategy",
+          "vrDreTerms",
+          "pdtConnectTotal",
+          "vrMasterTotal",
+          "vrMasterDebitTotal",
+          "vrMasterCreditTotal",
+          "vrMasterNetTotal",
+          "vrMasterAllocatedTotal",
+          "unallocatedValue",
+          "apportionedValue",
+          "difference",
+          "costCenters",
+          "finalTotal",
+          "roundingResidualApplied",
+          "warnings"
+        ]
+      },
+      "DailyResultConsolidationPreviewEntity": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ConsolidationPeriodEntity"
+          },
+          "fiscalIntegration": {
+            "$ref": "#/components/schemas/FiscalConsolidationCheckEntity"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsolidationLineEntity"
+            }
+          },
+          "writesEnabled": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "storeId",
+          "period",
+          "fiscalIntegration",
+          "lines",
+          "writesEnabled"
+        ]
+      },
+      "DailyResultConsolidationConfirmDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-03",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "storeId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          },
+          "lineIds": {
+            "description": "Aceita lista ou texto separado por vírgulas. A confirmação recalcula todas as linhas diretas.",
+            "example": [
+              "recBruta"
+            ],
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "storeId"
+        ]
+      },
+      "ConsolidationWriteCountsEntity": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "costCenterCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "created",
+          "updated",
+          "costCenterCount"
+        ]
+      },
+      "ConfirmedConsolidationEntity": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONSOLIDATED"
+            ]
+          },
+          "consolidatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "consolidatedByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "consolidatedAt",
+          "consolidatedByUserId",
+          "notes"
+        ]
+      },
+      "DreEntity": {
+        "type": "object",
+        "properties": {
+          "recBruta": {
+            "type": "number"
+          },
+          "devolucao": {
+            "type": "number"
+          },
+          "imposto": {
+            "type": "number"
+          },
+          "custo": {
+            "type": "number"
+          },
+          "embalagem": {
+            "type": "number"
+          },
+          "quebra": {
+            "type": "number"
+          },
+          "recCom": {
+            "type": "number"
+          },
+          "despesaPessoal": {
+            "type": "number"
+          },
+          "despesaPessoalRat": {
+            "type": "number"
+          },
+          "despesaOperacional": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "recBruta",
+          "devolucao",
+          "imposto",
+          "custo",
+          "embalagem",
+          "quebra",
+          "recCom",
+          "despesaPessoal",
+          "despesaPessoalRat",
+          "despesaOperacional"
+        ]
+      },
+      "DailyResultConsolidationReceiptEntity": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONSOLIDATED"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "EXPLICIT_STATUS"
+            ]
+          },
+          "writesEnabled": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "monthlyResult": {
+            "$ref": "#/components/schemas/ConsolidationWriteCountsEntity"
+          },
+          "consolidation": {
+            "$ref": "#/components/schemas/ConfirmedConsolidationEntity"
+          },
+          "persistedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DreEntity"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "storeId",
+          "status",
+          "source",
+          "writesEnabled",
+          "monthlyResult",
+          "consolidation",
+          "persistedFields",
+          "totals",
+          "warnings"
+        ]
+      },
+      "MonthlyResultConsolidationStatusEntity": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "integer"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_CONSOLIDATED",
+              "CONSOLIDATED",
+              "REVERSED"
+            ]
+          },
+          "isConsolidated": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "EXPLICIT_STATUS",
+              "INFERRED_FROM_MONTHLY_RESULT",
+              "NONE"
+            ]
+          },
+          "consolidatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "consolidatedByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "reversedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reversedByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "storeId",
+          "storeName",
+          "month",
+          "status",
+          "isConsolidated",
+          "source",
+          "consolidatedAt",
+          "consolidatedByUserId",
+          "reversedAt",
+          "reversedByUserId",
+          "notes"
+        ]
+      },
+      "ReverseMonthlyResultConsolidationDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-03",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "storeId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Estorno solicitado pela conferência mensal"
+          }
+        },
+        "required": [
+          "month",
+          "storeId"
+        ]
+      },
+      "MonthlyResultConsolidationReversalEntity": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "integer"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_CONSOLIDATED",
+              "CONSOLIDATED",
+              "REVERSED"
+            ]
+          },
+          "isConsolidated": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "EXPLICIT_STATUS",
+              "INFERRED_FROM_MONTHLY_RESULT",
+              "NONE"
+            ]
+          },
+          "consolidatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "consolidatedByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "reversedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reversedByUserId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "monthlyResultRowsPreserved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "monthlyResultRowsDeleted": {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          }
+        },
+        "required": [
+          "storeId",
+          "storeName",
+          "month",
+          "status",
+          "isConsolidated",
+          "source",
+          "consolidatedAt",
+          "consolidatedByUserId",
+          "reversedAt",
+          "reversedByUserId",
+          "notes",
+          "monthlyResultRowsPreserved",
+          "monthlyResultRowsDeleted"
+        ]
+      }
+    }
+  }
+}

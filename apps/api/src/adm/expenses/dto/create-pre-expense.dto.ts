@@ -56,7 +56,7 @@ export class CreatePreExpenseDto {
     @IsBoolean()
     isActived: boolean;
 
-    @ApiProperty({ type: [ApportionmentDto] })
+    @ApiProperty({ type: [ApportionmentDto], description: 'Array exigido pelo DTO. O serviço o encaminha diretamente ao Prisma, que recusa apportionments com 500; não há gravação coordenada dos rateios.' })
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => ApportionmentDto)

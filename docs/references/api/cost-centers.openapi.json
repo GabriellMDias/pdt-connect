@@ -1,0 +1,1329 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/cost-centers": {
+      "post": {
+        "operationId": "CostCentersController_createCostCenter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCostCenterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cadastrar um centro de custo no banco próprio",
+        "tags": [
+          "cost-centers"
+        ]
+      },
+      "get": {
+        "operationId": "CostCentersController_findAllCostCenters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar os centros de custo cadastrados no banco próprio",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/{id}": {
+      "patch": {
+        "operationId": "CostCentersController_updateCostCenter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCostCenterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar campos de um centro de custo pelo ID atual",
+        "tags": [
+          "cost-centers"
+        ]
+      },
+      "delete": {
+        "operationId": "CostCentersController_removeCostCenter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Excluir um centro de custo e retornar o registro removido",
+        "tags": [
+          "cost-centers"
+        ]
+      },
+      "get": {
+        "operationId": "CostCentersController_findOneCostCenter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar um centro de custo pelo ID",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/get-cost-center-vr": {
+      "post": {
+        "description": "A rota aceita chamadas sem JWT na API atual e grava no banco próprio.",
+        "operationId": "CostCentersController_getCostCenterFromVR",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterVrEntity"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Importar centros de custo de nível 3 do VRMaster para o PDT",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/get-cost-center-snk": {
+      "post": {
+        "description": "Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.",
+        "operationId": "CostCentersController_getCostCenterFromSnk",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterSnkEntity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de integração ausentes ou consulta recusada pelo Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT recusado pela API ou login recusado pelo Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Parâmetro ausente ou tipo local ausente na associação final.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de unicidade na associação do código Sankhya.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importar novos centros do Sankhya como tipos de rateio",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/get-cost-center-type-vr": {
+      "post": {
+        "description": "Requer cost-center-types:editar. Retorna tipos agrupados pelo ID externo, com seus itens.",
+        "operationId": "CostCentersController_getCostCenterTypeFromVR",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterTypeVrGroupedEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Importar tipos de rateio e itens do VRMaster para o PDT",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/create-cost-center-type": {
+      "post": {
+        "operationId": "CostCentersController_createCostCenterType",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCostCenterTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterTypeRecordEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar tipo de rateio e sincronizar os itens com o ERP",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/update-cost-center-type/{id}": {
+      "patch": {
+        "operationId": "CostCentersController_updateCostCenterType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCostCenterTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterTypeRecordEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar tipo de rateio e sincronizar os campos enviados com o ERP",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/delete-cost-center-type/{id}": {
+      "delete": {
+        "operationId": "CostCentersController_removeCostCenterType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterTypeRecordEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Excluir o tipo de rateio no banco próprio",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/find-all-cost-center-types": {
+      "get": {
+        "operationId": "CostCentersController_findAllCostCenterTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterTypeEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar os tipos de rateio com os itens do banco próprio",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    },
+    "/api/cost-centers/find-one-cost-center-type/{id}": {
+      "get": {
+        "operationId": "CostCentersController_findOneCostCenterType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Objeto com os campos do tipo. Retorno vazio com status 200 quando o ID não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterTypeRecordEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar os campos de um tipo de rateio pelo ID",
+        "tags": [
+          "cost-centers"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Cadastros de centros de custo, tipos de rateio e importações do VRMaster e do Sankhya.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CreateCostCenterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "activeStatus"
+        ]
+      },
+      "CostCenterEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "activeStatus"
+        ]
+      },
+      "CostCenterErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "UpdateCostCenterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "CostCenterVrEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "activeStatus"
+        ]
+      },
+      "CostCenterSnkEntity": {
+        "type": "object",
+        "properties": {
+          "CODCENCUS": {
+            "type": "integer"
+          },
+          "DESCRCENCUS": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "CODCENCUS",
+          "DESCRCENCUS"
+        ]
+      },
+      "CostCenterTypeVrItemEntity": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "integer"
+          },
+          "storeId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "percentage": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "costCenterId",
+          "storeId",
+          "percentage"
+        ]
+      },
+      "CostCenterTypeVrGroupedEntity": {
+        "type": "object",
+        "properties": {
+          "id_costcentertype_vr": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostCenterTypeVrItemEntity"
+            }
+          }
+        },
+        "required": [
+          "id_costcentertype_vr",
+          "description",
+          "activeStatus",
+          "items"
+        ]
+      },
+      "CostCenterTypeItemDto": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "number"
+          },
+          "storeId": {
+            "type": "number"
+          },
+          "percentage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "participation": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "costCenterId",
+          "storeId"
+        ]
+      },
+      "CreateCostCenterTypeDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id_costcentertype_vr": {
+            "type": "number",
+            "nullable": true
+          },
+          "codcencus_sankhya": {
+            "type": "number",
+            "nullable": true
+          },
+          "useParticipationStore": {
+            "type": "boolean"
+          },
+          "useParticipationCostCenter": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "costCenterTypeItems": {
+            "minItems": 1,
+            "description": "Itens totalmente por percentual, com soma arredondada em 100, ou totalmente por participação.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostCenterTypeItemDto"
+            }
+          }
+        },
+        "required": [
+          "description",
+          "useParticipationStore",
+          "useParticipationCostCenter",
+          "verified",
+          "costCenterTypeItems"
+        ]
+      },
+      "CostCenterTypeRecordEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id_costcentertype_vr": {
+            "type": "integer"
+          },
+          "codcencus_sankhya": {
+            "type": "integer",
+            "nullable": true
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "useParticipationStore": {
+            "type": "boolean"
+          },
+          "useParticipationCostCenter": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "id_costcentertype_vr",
+          "codcencus_sankhya",
+          "activeStatus",
+          "useParticipationStore",
+          "useParticipationCostCenter",
+          "verified"
+        ]
+      },
+      "UpdateCostCenterTypeDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id_costcentertype_vr": {
+            "type": "number",
+            "nullable": true
+          },
+          "codcencus_sankhya": {
+            "type": "number",
+            "nullable": true
+          },
+          "useParticipationStore": {
+            "type": "boolean"
+          },
+          "useParticipationCostCenter": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "costCenterTypeItems": {
+            "minItems": 1,
+            "description": "Substitui os itens quando informado; null preserva os itens existentes.",
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostCenterTypeItemDto"
+            }
+          }
+        }
+      },
+      "CostCenterTypeItemEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "costCenterTypeId": {
+            "type": "integer"
+          },
+          "costCenterId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "storeId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "percentage": {
+            "type": "number",
+            "nullable": true
+          },
+          "participation": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "costCenterTypeId",
+          "costCenterId",
+          "storeId",
+          "percentage",
+          "participation"
+        ]
+      },
+      "CostCenterTypeEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id_costcentertype_vr": {
+            "type": "integer"
+          },
+          "codcencus_sankhya": {
+            "type": "integer",
+            "nullable": true
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "useParticipationStore": {
+            "type": "boolean"
+          },
+          "useParticipationCostCenter": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "costCenterTypeItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostCenterTypeItemEntity"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "id_costcentertype_vr",
+          "codcencus_sankhya",
+          "activeStatus",
+          "useParticipationStore",
+          "useParticipationCostCenter",
+          "verified",
+          "costCenterTypeItems"
+        ]
+      }
+    }
+  }
+}

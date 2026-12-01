@@ -1,0 +1,486 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/parameters": {
+      "get": {
+        "description": "Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE por tenantKey e depois GLOBAL; sem valor retorna null. Somente SMTP_PASSWORD e WEATHER_API_KEY são mascarados. JSON legado inválido pode causar 500.",
+        "operationId": "ParametersController_list",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": false,
+            "in": "query",
+            "description": "Convertido por Number sem DTO; zero, vazio e NaN seguem o fallback global. Não valida existência ou autorização da loja.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParameterListEntity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar parâmetros e o valor efetivo opcional por loja",
+        "tags": [
+          "parameters"
+        ]
+      }
+    },
+    "/api/parameters/{code}": {
+      "get": {
+        "description": "Requer parameters:consultar ativa. Escolhe STORE por tenantKey e depois GLOBAL; definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.",
+        "operationId": "ParametersController_getOne",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeId",
+            "required": false,
+            "in": "query",
+            "description": "Mesma conversão permissiva da listagem; o serviço não verifica escopo por loja do operador.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterEffectiveEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o valor efetivo de um parâmetro",
+        "tags": [
+          "parameters"
+        ]
+      },
+      "patch": {
+        "description": "Requer parameters:editar ativa. GLOBAL recusa storeId e STORE o exige; BOTH aceita os dois. Upsert por definição/tenantKey, sem criar definições. Valor sempre chega como string; segredos reconhecidos retornam máscara. A máscara enviada preserva o registro existente, mas não cria um segredo novo.",
+        "operationId": "ParametersController_patch",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateParameterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterEffectiveEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gravar valor global ou override de um parâmetro existente",
+        "tags": [
+          "parameters"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Parâmetros globais/por loja, tipos efetivos, fallback e mascaramento dos segredos reconhecidos.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "ParameterListEntity": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "STRING",
+              "INT",
+              "BOOL",
+              "DECIMAL",
+              "JSON"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "STORE",
+              "BOTH"
+            ]
+          },
+          "value": {
+            "description": "STRING/DECIMAL retornam string; INT retorna número; BOOL retorna \"true\"/\"false\" como string; JSON admite qualquer valor JSON. Segredos reconhecidos retornam máscara ou string vazia.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "groupName": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GLOBAL",
+                  "STORE"
+                ]
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ],
+            "description": "Null quando não há valor global ou override aplicável; nesse caso value também é null."
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "scope",
+          "value",
+          "description",
+          "group",
+          "groupName",
+          "source"
+        ]
+      },
+      "ParameterErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "ParameterEffectiveEntity": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "STRING",
+              "INT",
+              "BOOL",
+              "DECIMAL",
+              "JSON"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "STORE",
+              "BOTH"
+            ]
+          },
+          "value": {
+            "description": "STRING/DECIMAL retornam string; INT retorna número; BOOL retorna \"true\"/\"false\" como string; JSON admite qualquer valor JSON. Segredos reconhecidos retornam máscara ou string vazia.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "STORE"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "scope",
+          "value",
+          "source"
+        ]
+      },
+      "UpdateParameterDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Valor textual obrigatório; o serviço normaliza pelo tipo da definição. Para manter um segredo reconhecido já existente, envie a máscara de oito asteriscos."
+          },
+          "storeId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Ausente ou null representa GLOBAL; inteiro representa STORE. O DTO não exige ID positivo nem converte strings numéricas."
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+    }
+  }
+}

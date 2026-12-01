@@ -1,4 +1,39 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  ApiExtraModels,
+  ApiProperty,
+  ApiPropertyOptional,
+  getSchemaPath,
+} from "@nestjs/swagger";
+import { MobileDeviceStatus } from "@prisma/client";
+
+export class MobileDeviceAdminErrorEntity {
+  @ApiProperty({
+    oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+  })
+  message!: string | string[];
+
+  @ApiPropertyOptional({ type: "integer" })
+  statusCode?: number;
+
+  @ApiPropertyOptional()
+  error?: string;
+
+  @ApiPropertyOptional({
+    enum: [
+      "device_authorization_revision_conflict",
+      "device_status_conflict",
+      "device_not_active",
+      "blocked_device_requires_explicit_authorization",
+    ],
+  })
+  code?: string;
+
+  @ApiPropertyOptional({ enum: MobileDeviceStatus })
+  currentStatus?: string;
+
+  @ApiPropertyOptional({ type: "integer", minimum: 1 })
+  currentAuthorizationRevision?: number;
+}
 
 export class MobileDeviceAuthorizedStoreEntity {
   @ApiProperty()
@@ -7,7 +42,7 @@ export class MobileDeviceAuthorizedStoreEntity {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty()
+  @ApiProperty({ format: "date-time" })
   authorizedAt!: string;
 }
 
@@ -18,7 +53,7 @@ export class MobileDeviceListItemEntity {
   @ApiProperty()
   name!: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true })
   deviceModel!: string | null;
 
   @ApiProperty()
@@ -27,22 +62,22 @@ export class MobileDeviceListItemEntity {
   @ApiProperty()
   platform!: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true })
   appVersion!: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ enum: MobileDeviceStatus })
   status!: string;
 
   @ApiProperty()
   registrationSource!: string;
 
-  @ApiProperty()
+  @ApiProperty({ format: "date-time" })
   createdAt!: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   lastSeenAt!: string | null;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   lastSyncAt!: string | null;
 
   @ApiProperty({ type: MobileDeviceAuthorizedStoreEntity, isArray: true })
@@ -84,27 +119,42 @@ export class MobileDeviceCredentialSummaryEntity {
   @ApiProperty()
   expired!: number;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   lastIssuedAt!: string | null;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   lastRotatedAt!: string | null;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   lastReuseIncidentAt!: string | null;
 }
 
+export class MobileDeviceAdministrationEntity {
+  @ApiProperty()
+  canAdminister!: boolean;
+
+  @ApiProperty()
+  canRevokeSessions!: boolean;
+}
+
+@ApiExtraModels(MobileDeviceProvisionerEntity)
 export class MobileDeviceDetailEntity extends MobileDeviceListItemEntity {
   @ApiProperty({ format: "uuid" })
   installationId!: string;
 
-  @ApiPropertyOptional({ type: MobileDeviceProvisionerEntity })
+  @ApiProperty({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(MobileDeviceProvisionerEntity) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
   provisionedBy!: MobileDeviceProvisionerEntity | null;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   revokedAt!: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ format: "date-time" })
   updatedAt!: string;
 
   @ApiProperty()
@@ -113,9 +163,7 @@ export class MobileDeviceDetailEntity extends MobileDeviceListItemEntity {
   @ApiProperty({ type: MobileDeviceCredentialSummaryEntity })
   credentials!: MobileDeviceCredentialSummaryEntity;
 
-  @ApiProperty({
-    example: { canAdminister: true, canRevokeSessions: false },
-  })
+  @ApiProperty({ type: MobileDeviceAdministrationEntity })
   administration!: {
     canAdminister: boolean;
     canRevokeSessions: boolean;
@@ -126,10 +174,10 @@ export class MobileDeviceMutationResultEntity {
   @ApiProperty({ format: "uuid" })
   deviceId!: string;
 
-  @ApiProperty()
+  @ApiProperty({ enum: MobileDeviceStatus })
   status!: string;
 
-  @ApiPropertyOptional()
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
   revokedAt!: string | null;
 
   @ApiProperty()
@@ -147,6 +195,7 @@ export class MobileDeviceAuditActorEntity {
   name!: string;
 }
 
+@ApiExtraModels(MobileDeviceAuditActorEntity)
 export class MobileDeviceAuditEventEntity {
   @ApiProperty({ format: "uuid" })
   id!: string;
@@ -163,10 +212,16 @@ export class MobileDeviceAuditEventEntity {
   @ApiProperty({ type: Object })
   metadata!: Record<string, unknown>;
 
-  @ApiPropertyOptional({ type: MobileDeviceAuditActorEntity })
+  @ApiProperty({
+    type: Object,
+    oneOf: [
+      { $ref: getSchemaPath(MobileDeviceAuditActorEntity) },
+      { type: "object", nullable: true, enum: [null] },
+    ],
+  })
   actor!: MobileDeviceAuditActorEntity | null;
 
-  @ApiProperty()
+  @ApiProperty({ format: "date-time" })
   createdAt!: string;
 }
 

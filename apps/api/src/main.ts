@@ -1,36 +1,28 @@
-import { HttpAdapterHost, NestFactory, Reflector } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ValidationPipe, ClassSerializerInterceptor } from '@nestjs/common';
-import * as basicAuth from 'express-basic-auth';
-import { PrismaClientExceptionFilter } from './db/prisma-client-exception/prisma-client-exception.filter';
+import { HttpAdapterHost, NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+import { SwaggerModule } from "@nestjs/swagger";
+import * as basicAuth from "express-basic-auth";
+import { PrismaClientExceptionFilter } from "./db/prisma-client-exception/prisma-client-exception.filter";
+import { configureHttp, swaggerConfiguration } from "./http/configure-http";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.setGlobalPrefix('api');
-
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-  app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+  configureHttp(app);
 
   // Auth config for swagger
   app.use(
-    ['/api-docs'],
+    ["/api-docs"],
     basicAuth({
       users: { [process.env.SWAGGER_USER]: process.env.SWAGGER_PASSWORD },
       challenge: true,
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('PdT')
-    .setDescription('Pilar da Terra API')
-    .setVersion('0.1')
-    .addBearerAuth()
-    .build();
+  const config = swaggerConfiguration();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api-docs', app, document, {
+  SwaggerModule.setup("api-docs", app, document, {
     swaggerOptions: {
       persistAuthorization: true, // ✅ mantém o token salvo no Swagger
     },

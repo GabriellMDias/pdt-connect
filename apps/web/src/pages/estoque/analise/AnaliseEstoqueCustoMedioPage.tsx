@@ -100,8 +100,8 @@ export default function AnaliseEstoqueCustoMedioPage() {
 
       const data: ResumoDia[] = await resp.json();
       setRows(data);
-    } catch (e: any) {
-      setError(e?.message ?? 'Erro inesperado');
+    } catch (e: unknown) {
+      setError((e as Error)?.message ?? 'Erro inesperado');
       console.error(e);
     } finally {
       setLoading(false);

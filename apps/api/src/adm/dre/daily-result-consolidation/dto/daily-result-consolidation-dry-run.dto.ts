@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
@@ -10,17 +10,22 @@ import {
 } from 'class-validator';
 
 export class DailyResultConsolidationDryRunDto {
-  @ApiPropertyOptional({ example: '2026-03-01' })
+  @ApiProperty({ example: '2026-03', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
   @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
   month: string;
 
-  @ApiPropertyOptional({ example: 1 })
+  @ApiProperty({ type: 'integer', minimum: 0, example: 1 })
   @IsInt()
   @Min(0)
   @Type(() => Number)
   storeId: number;
 
-  @ApiPropertyOptional({ example: ['recBruta'], type: [String] })
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Aceita lista ou texto separado por vírgulas. A confirmação recalcula todas as linhas diretas.',
+    example: ['recBruta'],
+    oneOf: [{ type: 'array', minItems: 1, items: { type: 'string' } }, { type: 'string' }],
+  })
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()

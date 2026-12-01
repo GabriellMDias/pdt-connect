@@ -18,6 +18,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "../../infra/android/with-cmake-staging.cjs",
       [
         "@react-native-tvos/config-tv",
         {

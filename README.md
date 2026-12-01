@@ -1,127 +1,43 @@
-# PDT Monorepo
+# PDT Connect
 
-Repositorio organizado em tres projetos:
+PDT Connect reúne quatro aplicações para operações de loja, administração, análises e comunicação em telas Android TV.
 
-- `apps/api`: backend NestJS + Prisma (tambem serve o build do frontend).
-- `apps/web`: frontend React + Vite.
-- `apps/mobile`: app mobile em Expo.
+| Aplicação | Responsabilidade | Tecnologia |
+| --- | --- | --- |
+| [API](apps/api) | Regras de negócio, autorização, integrações, sincronização e entrega do build Web | NestJS, Prisma e PostgreSQL |
+| [Web](apps/web/README.md) | Administração, rotinas operacionais, relatórios e dashboards | React, Vite e Material UI |
+| [PDT Mobile](apps/mobile/README.md) | Coleta em loja, operação offline e sincronização com a API | Expo, React Native e SQLite |
+| [PDT Display](apps/pdt-display/README.md) | Vinculação de TVs e reprodução de playlists, mídia e informações de loja | Expo, React Native TV e SQLite |
 
-Infraestrutura Docker:
-
-- `infra/docker/docker-compose.yml`
-- `infra/docker/api.Dockerfile`
-
-## Estrutura
-
-```text
-.
-+-- apps
-|   +-- api
-|   +-- web
-|   `-- mobile
-+-- infra
-|   `-- docker
-+-- guides
-+-- .env
-`-- package.json
-```
-
-## Pre-requisitos
-
-- Node.js 20+
-- npm
-- Docker e Docker Compose
-
-## Desenvolvimento Local
-
-Depois de instalar as dependências ou atualizar o código, aplique as migrations
-antes de iniciar a API. Gerar o Prisma Client não atualiza o schema do banco:
+## Desenvolvimento local
 
 ```bash
-npm run db:migrate:api
+git clone git@github.com:GabriellMDias/pdt-connect.git
+cd pdt-connect
+pnpm install --frozen-lockfile
 ```
 
-Instale dependencias de todos os apps:
+Use Node.js compatível e a versão de pnpm fixada no `package.json` da raiz. A [configuração local](docs/development.md#preparar-o-ambiente) detalha versões, PostgreSQL, variáveis de ambiente e migrations.
 
-```bash
-npm run setup
-```
+| Tarefa | Comando na raiz |
+| --- | --- |
+| API em desenvolvimento | `pnpm run dev:api` |
+| Web em desenvolvimento | `pnpm run dev:web` |
+| Metro do PDT Mobile | `pnpm run dev:mobile` |
+| PDT Display em um emulador Android TV já iniciado | `pnpm run pdt-display:android` |
+| Build da API e da Web | `pnpm run build` |
 
-Executar API:
+O [Docker Compose](infra/docker/docker-compose.yml) executa API e PostgreSQL. A imagem inclui o build Web, servido pela própria API. Prepare os volumes e a chave de backup conforme a [configuração do Compose](docs/development.md#docker-compose) antes de subir os serviços.
 
-```bash
-npm run dev:api
-```
+Use `pnpm validate` para os [checks canônicos dos quatro apps e da CI](docs/ci.md). Docker e Chromium são necessários para o perfil de integração; o runtime de produção permanece Node 20.
 
-Executar Web:
+## Documentação
 
-```bash
-npm run dev:web
-```
+- Para abrir o portal local em [127.0.0.1:5173/docs](http://127.0.0.1:5173/docs), execute `pnpm docs:serve` na raiz. [Escopo e validação do portal](docs/living-documentation.md#portal-local)
+- Para validar contratos e uma jornada Web/API/PostgreSQL com banco descartável, consulte a [validação reproduzível](docs/testing.md).
+- Para contribuir, consulte as [instruções do repositório](AGENTS.md), o [fluxo de desenvolvimento](docs/development.md) e as instruções do app afetado.
+- Para entender o sistema, comece pela [arquitetura](docs/architecture.md) e pelas [decisões arquiteturais](docs/adr/README.md).
+- Para trabalhar com dados, componentes, operação ou releases, use o [índice de documentação](docs/README.md) e os [guias existentes](docs/catalog.md).
+- Para acompanhar a modernização incremental, consulte o [plano de implementação](docs/implementation-plan.md) e as [decisões que dependem do mantenedor](docs/human-actions.md).
 
-Executar Mobile:
-
-```bash
-npm run dev:mobile
-```
-
-Builds:
-
-```bash
-npm run build:api
-npm run build:web
-```
-
-## Docker
-
-Subir API + PostgreSQL:
-
-```bash
-npm run docker:up
-```
-
-Parar containers:
-
-```bash
-npm run docker:down
-```
-
-Parar e remover volumes:
-
-```bash
-npm run docker:down:volumes
-```
-
-## Variaveis de ambiente
-
-Para autenticação de sistemas internos com contas PDT e consulta de identidade/permissões,
-consulte o [contrato de integração](guides/integration-identity.md).
-
-Use o arquivo `.env` na raiz do repositorio. Ele e lido pelo compose em `infra/docker/docker-compose.yml`.
-
-Variaveis principais:
-
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_PORT`
-- `POSTGRES_DB`
-- `PORT`
-- `DATABASE_URL`
-- `SWAGGER_USER`
-- `SWAGGER_PASSWORD`
-- `JWT_SECRET`
-
-## Observacoes
-
-- O backend serve os arquivos estaticos do web buildados em `apps/web/dist`.
-- `PDT_STORAGE_PATH` centraliza SPEDs, midias, imagens de produtos, APKs, demais
-  uploads e preparo de backups. Consulte o [guia de armazenamento](guides/armazenamento-de-arquivos.md)
-  antes de migrar uma instalacao existente. Sem essa variavel, as pastas legadas
-  continuam sendo usadas durante a transicao.
-- **Configuracoes → Arquivos** permite navegar, enviar/baixar arquivos gerais e
-  consultar o espaco de arquivos e banco. Aplique as migrations e conceda as
-  permissoes `storage:*` correspondentes; consulte o mesmo guia para limites e operacoes.
-- O backup completo do Google Drive inclui banco, arquivos persistentes e
-  configuracao em pacote criptografado. Configure a chave antes de implantar e
-  resgate as midias do container antigo antes de alterar seus volumes; consulte o
-  [guia de backup e restauracao](guides/backup-e-restauracao.md).
+A [documentação viva](docs/living-documentation.md) deriva [tabelas e colunas](docs/references/database/README.md), [componentes UI](docs/references/components/README.md) e [rotas/DTOs da API](docs/references/api/README.md). Use Node 24 e `pnpm docs:generate`, `pnpm docs:check` e `pnpm docs:test` para mantê-la.

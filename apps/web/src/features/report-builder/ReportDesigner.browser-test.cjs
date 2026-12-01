@@ -274,9 +274,15 @@ async function main() {
     await page.mouse.down();
     await page.mouse.move(
       alphaBox.x + alphaBox.width / 2 + 34,
-      alphaBox.y + alphaBox.height / 2 + 17,
+      alphaBox.y + alphaBox.height / 2 + 20,
       { steps: 6 },
     );
+    // Wait for the last move to render before releasing the drag. Aim inside
+    // the target grid cell so coordinate rounding cannot change the snap.
+    await page.waitForFunction((node) => {
+      const { m41, m42 } = new DOMMatrix(getComputedStyle(node).transform);
+      return Math.abs(m41 - 72) < 2 && Math.abs(m42 - 56) < 2;
+    }, {}, alpha);
     await page.mouse.up();
     await alpha.dispose();
     assert.deepEqual(await position(page, "Alpha"), { x: 72, y: 56 });
@@ -360,6 +366,10 @@ async function main() {
           .length === 1,
     );
     await shortcut(page, "KeyS");
+    // The shortcut queues save after blur. Let it run while the first save is held.
+    await page.evaluate(
+      () => new Promise((resolve) => window.setTimeout(resolve, 0)),
+    );
     await page.keyboard.press("ArrowRight");
     assert.deepEqual(
       await position(page, "$F{total}"),

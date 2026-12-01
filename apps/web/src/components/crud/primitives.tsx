@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useId } from "react";
+import Dialog from "@mui/material/Dialog";
 
 export function IconButton({
   children,
@@ -6,6 +7,7 @@ export function IconButton({
   title,
   variant = "default",
   disabled,
+  autoFocus,
   type = "button",
   className = "",
 }: {
@@ -14,6 +16,7 @@ export function IconButton({
   title?: string;
   variant?: "green" | "default" | "primary" | "danger";
   disabled?: boolean;
+  autoFocus?: boolean;
   type?: "button" | "submit";
   className?: string;
 }) {
@@ -34,6 +37,7 @@ export function IconButton({
       className={`${base} ${styles[variant]} ${disabled ? "" : "cursor-pointer"} ${className}`}
       onClick={onClick}
       disabled={disabled}
+      autoFocus={autoFocus}
       title={title}
       aria-label={title}
       type={type}
@@ -51,6 +55,7 @@ export function ConfirmDialog({
   cancelText = "Cancelar",
   onConfirm,
   onCancel,
+  busy = false,
 }: {
   open: boolean;
   title?: string;
@@ -59,24 +64,34 @@ export function ConfirmDialog({
   cancelText?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  busy?: boolean;
 }) {
-  if (!open) return null;
+  const titleId = useId();
+  const messageId = useId();
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onCancel} />
-      <div className="relative z-[101] w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
-        <h3 className="mb-2 text-lg font-semibold text-neutral-800 dark:text-neutral-100">{title}</h3>
-        <p className="mb-5 text-neutral-600 dark:text-neutral-300">{message}</p>
+    <Dialog open={open} onClose={busy ? undefined : onCancel} disableEscapeKeyDown={busy}
+      aria-labelledby={titleId} aria-describedby={messageId}
+      maxWidth={false} sx={{ zIndex: 100 }}
+      slotProps={{
+        paper: {
+          'aria-busy': busy,
+          className: "!rounded-2xl border border-neutral-200 !bg-white !p-5 !shadow-xl dark:border-neutral-700 dark:!bg-neutral-900",
+          sx: { width: "calc(100% - 32px)", maxWidth: 448, margin: 2, maxHeight: "calc(100dvh - 32px)" },
+        },
+        backdrop: { sx: { backgroundColor: "rgba(0, 0, 0, 0.6)" } },
+      }}>
+        <h3 id={titleId} className="mb-2 text-lg font-semibold text-neutral-800 dark:text-neutral-100">{title}</h3>
+        <p id={messageId} className="mb-5 text-neutral-600 dark:text-neutral-300">{message}</p>
+        {busy && <p role="status" className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Processando...</p>}
         <div className="flex justify-end gap-2">
-          <IconButton onClick={onCancel} title={cancelText}>
+          <IconButton onClick={onCancel} title={cancelText} autoFocus disabled={busy}>
             <span className="px-2">{cancelText}</span>
           </IconButton>
-          <IconButton variant="danger" onClick={onConfirm} title={confirmText}>
+          <IconButton variant="danger" onClick={onConfirm} title={confirmText} disabled={busy}>
             <span className="px-2">{confirmText}</span>
           </IconButton>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

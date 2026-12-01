@@ -1,0 +1,693 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/dre/daily-result-edit-values": {
+      "get": {
+        "operationId": "DailyResultEditValuesController_findEditableValues",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+              "example": "2026-05"
+            }
+          },
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultEditableValuesEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar valores mensais editáveis por loja e competência",
+        "tags": [
+          "dre"
+        ]
+      },
+      "put": {
+        "description": "Grava os valores e a trilha de alterações na mesma transação.",
+        "operationId": "DailyResultEditValuesController_updateEditableValues",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDailyResultEditValuesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultEditReceiptEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Salvar ajustes manuais e registrar auditoria do resultado mensal",
+        "tags": [
+          "dre"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Consulta e gravação dos ajustes manuais do Resultado Diário.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DailyResultConfigErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "DailyResultEditLineEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "DIRECT_FIELD",
+              "PARTICIPATION",
+              "SUM",
+              "GROUP",
+              "DRE_VRMASTER"
+            ]
+          },
+          "format": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "money",
+                  "percent",
+                  null
+                ]
+              }
+            ]
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "shade": {
+            "type": "boolean"
+          },
+          "sourceField": {
+            "type": "string",
+            "nullable": true
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "readonlyReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "lineId",
+          "label",
+          "order",
+          "sourceType",
+          "format",
+          "visible",
+          "bold",
+          "shade",
+          "sourceField",
+          "editable",
+          "readonlyReason"
+        ]
+      },
+      "DailyResultEditCellEntity": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true
+          },
+          "readonlyReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "editable",
+          "field",
+          "readonlyReason"
+        ]
+      },
+      "DreEntity": {
+        "type": "object",
+        "properties": {
+          "recBruta": {
+            "type": "number"
+          },
+          "devolucao": {
+            "type": "number"
+          },
+          "imposto": {
+            "type": "number"
+          },
+          "custo": {
+            "type": "number"
+          },
+          "embalagem": {
+            "type": "number"
+          },
+          "quebra": {
+            "type": "number"
+          },
+          "recCom": {
+            "type": "number"
+          },
+          "despesaPessoal": {
+            "type": "number"
+          },
+          "despesaPessoalRat": {
+            "type": "number"
+          },
+          "despesaOperacional": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "recBruta",
+          "devolucao",
+          "imposto",
+          "custo",
+          "embalagem",
+          "quebra",
+          "recCom",
+          "despesaPessoal",
+          "despesaPessoalRat",
+          "despesaOperacional"
+        ]
+      },
+      "DailyResultEditCostCenterEntity": {
+        "type": "object",
+        "properties": {
+          "directValues": {
+            "$ref": "#/components/schemas/DreEntity"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "cells": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DailyResultEditCellEntity"
+            }
+          },
+          "costCenterId": {
+            "type": "integer"
+          },
+          "costCenterName": {
+            "type": "string"
+          },
+          "activeStatus": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "monthlyResultId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "hasMonthlyResult": {
+            "type": "boolean"
+          },
+          "duplicateMonthlyResultCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasDuplicateMonthlyResults": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "directValues",
+          "values",
+          "cells",
+          "costCenterId",
+          "costCenterName",
+          "activeStatus",
+          "monthlyResultId",
+          "hasMonthlyResult",
+          "duplicateMonthlyResultCount",
+          "hasDuplicateMonthlyResults"
+        ]
+      },
+      "DailyResultEditMatrixEntity": {
+        "type": "object",
+        "properties": {
+          "directValues": {
+            "$ref": "#/components/schemas/DreEntity"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "cells": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DailyResultEditCellEntity"
+            }
+          }
+        },
+        "required": [
+          "directValues",
+          "values",
+          "cells"
+        ]
+      },
+      "DailyResultEditableValuesEntity": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "sourceModel": {
+            "type": "string",
+            "enum": [
+              "MonthlyResult"
+            ]
+          },
+          "createsMonthlyResultWhenMissing": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "editableSourceType": {
+            "type": "string",
+            "enum": [
+              "DIRECT_FIELD"
+            ]
+          },
+          "editableFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calculatedLinesReadonly": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "affectsConsolidationInferenceWhenCreated": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyResultEditLineEntity"
+            }
+          },
+          "costCenters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyResultEditCostCenterEntity"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/DailyResultEditMatrixEntity"
+          }
+        },
+        "required": [
+          "month",
+          "storeId",
+          "sourceModel",
+          "createsMonthlyResultWhenMissing",
+          "storeName",
+          "editableSourceType",
+          "editableFields",
+          "calculatedLinesReadonly",
+          "affectsConsolidationInferenceWhenCreated",
+          "lines",
+          "costCenters",
+          "total"
+        ]
+      },
+      "DailyResultEditValueChangeDto": {
+        "type": "object",
+        "properties": {
+          "costCenterId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          },
+          "lineId": {
+            "type": "string",
+            "example": "recBruta",
+            "nullable": true,
+            "description": "Informe a linha configurada ou o campo direto."
+          },
+          "field": {
+            "type": "string",
+            "example": "recBruta",
+            "nullable": true,
+            "description": "Campo direto editável. Quando reconhecido com lineId, deve corresponder à origem da linha."
+          },
+          "value": {
+            "type": "number",
+            "example": 12500.45
+          }
+        },
+        "required": [
+          "costCenterId",
+          "value"
+        ]
+      },
+      "UpdateDailyResultEditValuesDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-05",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "storeId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          },
+          "changes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyResultEditValueChangeDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "storeId",
+          "changes"
+        ]
+      },
+      "DailyResultAppliedEditEntity": {
+        "type": "object",
+        "properties": {
+          "monthlyResultId": {
+            "type": "integer"
+          },
+          "costCenterId": {
+            "type": "integer"
+          },
+          "lineId": {
+            "type": "string",
+            "nullable": true
+          },
+          "field": {
+            "type": "string"
+          },
+          "previousValue": {
+            "type": "number",
+            "nullable": true
+          },
+          "newValue": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "UPDATED"
+            ]
+          }
+        },
+        "required": [
+          "monthlyResultId",
+          "costCenterId",
+          "lineId",
+          "field",
+          "previousValue",
+          "newValue",
+          "action"
+        ]
+      },
+      "DailyResultEditReceiptEntity": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "sourceModel": {
+            "type": "string",
+            "enum": [
+              "MonthlyResult"
+            ]
+          },
+          "createsMonthlyResultWhenMissing": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            ]
+          },
+          "createdRows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedRows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedChanges": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "appliedChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyResultAppliedEditEntity"
+            }
+          },
+          "affectedConsolidationInference": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "storeId",
+          "sourceModel",
+          "createsMonthlyResultWhenMissing",
+          "createdRows",
+          "updatedRows",
+          "skippedChanges",
+          "appliedChanges",
+          "affectedConsolidationInference"
+        ]
+      }
+    }
+  }
+}

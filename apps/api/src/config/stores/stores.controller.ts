@@ -2,8 +2,12 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, NotFou
 import { StoresService } from './stores.service';
 import { CreateStoreDto } from './dto/create-store.dto';
 import { UpdateStoreDto } from './dto/update-store.dto';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { StoreEntity } from './entities/store.entity';
+import {
+  ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse,
+  ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse,
+  ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { StoreEntity, StoreErrorEntity } from './entities/store.entity';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { StoreVrEntity } from './entities/store-vr.entity';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
@@ -15,6 +19,12 @@ export class StoresController {
   constructor(private readonly storesService: StoresService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Cadastrar uma loja no PDT', description: 'Requer stores:incluir. ID e CNPJ têm unicidade no banco próprio.' })
+  @ApiBadRequestResponse({ type: StoreErrorEntity })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
+  @ApiConflictResponse({ type: StoreErrorEntity })
+  @ApiInternalServerErrorResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:incluir')
   @ApiBearerAuth()
@@ -24,6 +34,9 @@ export class StoresController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'Listar lojas de ID positivo em ordem crescente', description: 'Requer stores:consultar. Inclui lojas inativas e campos históricos nulos.' })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:consultar')
   @ApiBearerAuth()
@@ -33,9 +46,14 @@ export class StoresController {
   }
 
   @Get('options')
+  @ApiOperation({
+    summary: 'Obter opções de lojas para os seletores',
+    description: 'Requer JWT. Com permissionCode, aplica as concessões da permissão informada. Sem código ou para o usuário zero, retorna as lojas de ID positivo.',
+  })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiQuery({ name: 'permissionCode', required: false, type: String })
+  @ApiQuery({ name: 'permissionCode', required: false, type: String, description: 'Código único de permissão, com espaços externos removidos.' })
   @ApiOkResponse({type: StoreEntity, isArray: true})
   findOptions(@Req() req: any, @Query('permissionCode') permissionCode?: string) {
     const userId = Number(req.user?.id ?? req.user?.userId ?? 0);
@@ -43,6 +61,12 @@ export class StoresController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Consultar uma loja pelo ID', description: 'Requer stores:consultar. A consulta individual também aceita IDs zero ou negativos já cadastrados.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: StoreErrorEntity })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
+  @ApiNotFoundResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:consultar')
   @ApiBearerAuth()
@@ -56,16 +80,30 @@ export class StoresController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Atualizar os campos enviados de uma loja', description: 'Requer stores:editar. O ID pode ser alterado pelo body.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: StoreErrorEntity })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
+  @ApiNotFoundResponse({ type: StoreErrorEntity })
+  @ApiConflictResponse({ type: StoreErrorEntity })
+  @ApiInternalServerErrorResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:editar')
   @ApiBearerAuth()
-  @ApiCreatedResponse({type: StoreEntity})
+  @ApiOkResponse({type: StoreEntity})
   update(@Param('id', ParseIntPipe) id: number, 
          @Body() updateStoreDto: UpdateStoreDto) {
     return this.storesService.update(id, updateStoreDto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Excluir a loja e retornar o registro removido', description: 'Requer stores:excluir. Dependências restritivas impedem a exclusão por FK; concessões UserPermission mantidas recebem storeId nulo, de alcance global.' })
+  @ApiParam({ name: 'id', schema: { type: 'integer' } })
+  @ApiBadRequestResponse({ type: StoreErrorEntity })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
+  @ApiNotFoundResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:excluir')
   @ApiBearerAuth()
@@ -75,10 +113,17 @@ export class StoresController {
   }
 
   @Post('get-stores-vr')
+  @ApiOperation({
+    summary: 'Importar lojas do VRMaster para o PDT',
+    description: 'Requer stores:editar. Em lojas existentes, atualiza somente a descrição. Lojas novas começam inativas.',
+  })
+  @ApiUnauthorizedResponse({ type: StoreErrorEntity })
+  @ApiForbiddenResponse({ type: StoreErrorEntity })
+  @ApiInternalServerErrorResponse({ type: StoreErrorEntity })
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('stores:editar')
   @ApiBearerAuth()
-  @ApiOkResponse({type: StoreVrEntity})
+  @ApiCreatedResponse({ type: StoreVrEntity, isArray: true })
   getStoresFromVR() {
     return this.storesService.getStoresFromVR();
   }

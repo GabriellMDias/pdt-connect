@@ -1,0 +1,571 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/dre/result-lines/recBruta/details": {
+      "get": {
+        "description": "Rota fixa compatível com o caminho parametrizado para recBruta.",
+        "operationId": "ResultLinesController_getRecBrutaDetails",
+        "parameters": [
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "description": "Data ISO inicial, inclusive. A consulta usa somente o dia informado.",
+            "schema": {
+              "example": "2026-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "description": "Data ISO final, inclusive. A consulta usa somente o dia informado.",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeIds",
+            "required": false,
+            "in": "query",
+            "description": "IDs de loja em lista ou separados por vírgulas. Informe ao menos um ID positivo em storeIds ou storeId.",
+            "schema": {
+              "example": [
+                1,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "storeId",
+            "required": false,
+            "in": "query",
+            "description": "Nome legado, combinado com storeIds.",
+            "schema": {
+              "example": [
+                1,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterIds",
+            "required": false,
+            "in": "query",
+            "description": "IDs de centros de custo em lista ou separados por vírgulas.",
+            "schema": {
+              "example": [
+                3,
+                8,
+                9
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Nome legado, combinado com costCenterIds.",
+            "schema": {
+              "example": [
+                3,
+                8,
+                9
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultLineDetailsEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar detalhes da receita bruta",
+        "tags": [
+          "dre"
+        ]
+      }
+    },
+    "/api/dre/result-lines/{lineId}/details": {
+      "get": {
+        "description": "Seleciona a fonte por loja e competência, com detalhe contábil para as linhas de despesa suportadas.",
+        "operationId": "ResultLinesController_getLineDetails",
+        "parameters": [
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "recCom",
+              "type": "string"
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "description": "Data ISO inicial, inclusive. A consulta usa somente o dia informado.",
+            "schema": {
+              "example": "2026-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "description": "Data ISO final, inclusive. A consulta usa somente o dia informado.",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeIds",
+            "required": false,
+            "in": "query",
+            "description": "IDs de loja em lista ou separados por vírgulas. Informe ao menos um ID positivo em storeIds ou storeId.",
+            "schema": {
+              "example": [
+                1,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "storeId",
+            "required": false,
+            "in": "query",
+            "description": "Nome legado, combinado com storeIds.",
+            "schema": {
+              "example": [
+                1,
+                5
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterIds",
+            "required": false,
+            "in": "query",
+            "description": "IDs de centros de custo em lista ou separados por vírgulas.",
+            "schema": {
+              "example": [
+                3,
+                8,
+                9
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "costCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Nome legado, combinado com costCenterIds.",
+            "schema": {
+              "example": [
+                3,
+                8,
+                9
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultLineDetailsEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResultConfigErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar detalhes contábeis ou operacionais de uma linha",
+        "tags": [
+          "dre"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Detalhamento contábil e operacional das linhas do Resultado Diário.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "DailyResultConfigErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "AccountingResultLineDetailEntity": {
+        "type": "object",
+        "properties": {
+          "debitValue": {
+            "type": "number"
+          },
+          "creditValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "costCenterId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "origin": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CONSOLIDATED"
+            ]
+          },
+          "sourceStoreId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "allocationStoreId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "allocationCostCenterId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "allocationPercent": {
+            "type": "number",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "integer"
+          },
+          "accountDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "dreLineDescription": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "debitValue",
+          "creditValue",
+          "value",
+          "date",
+          "storeId",
+          "costCenterId",
+          "origin",
+          "description",
+          "source",
+          "sourceStoreId",
+          "allocationStoreId",
+          "allocationCostCenterId",
+          "allocationPercent",
+          "accountId",
+          "accountDescription",
+          "dreLineDescription"
+        ]
+      },
+      "OperationalResultLineDetailEntity": {
+        "type": "object",
+        "properties": {
+          "debitValue": {
+            "type": "number"
+          },
+          "creditValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "costCenterId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "origin": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "NOT_CONSOLIDATED"
+            ]
+          }
+        },
+        "required": [
+          "debitValue",
+          "creditValue",
+          "value",
+          "date",
+          "storeId",
+          "costCenterId",
+          "origin",
+          "description",
+          "source"
+        ]
+      },
+      "ResultLineAmountsEntity": {
+        "type": "object",
+        "properties": {
+          "debitValue": {
+            "type": "number"
+          },
+          "creditValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "debitValue",
+          "creditValue",
+          "value"
+        ]
+      },
+      "ResultLineDetailsEntity": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "detailLevel": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "writesEnabled": {
+            "oneOf": [
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountingResultLineDetailEntity"
+                },
+                {
+                  "$ref": "#/components/schemas/OperationalResultLineDetailEntity"
+                }
+              ]
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ResultLineAmountsEntity"
+          }
+        },
+        "required": [
+          "lineId",
+          "label",
+          "detailLevel",
+          "writesEnabled",
+          "items",
+          "totals"
+        ]
+      }
+    }
+  }
+}

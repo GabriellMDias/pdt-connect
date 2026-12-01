@@ -1,6 +1,7 @@
 {
   "build": {
     "android-apk": {
+      "pnpm": "10.34.9",
       "env": {
         "APP_ENV": "production"
       },

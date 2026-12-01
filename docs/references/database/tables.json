@@ -1,0 +1,1752 @@
+[
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "AnalysisField",
+    "domain": "analysis",
+    "description": "Definição dos campos tipados de um tipo de análise e sua ordem de apresentação.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicanalysisfield"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "AnalysisResult",
+    "domain": "analysis",
+    "description": "Resultado calculado por tipo, loja, bucket e granularidade, associado ao arquivo quando aplicável.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicanalysisresult"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "AnalysisType",
+    "domain": "analysis",
+    "description": "Tipos de análise e seu agrupamento funcional.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicanalysistype"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ArquivoAnalise",
+    "domain": "analysis",
+    "description": "Arquivo importado para análise, referência temporal, loja, estado e metadados do arquivo armazenado.",
+    "owner": "API de Análise e SPED",
+    "classification": "RESTRICTED",
+    "columnCount": 12,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicarquivoanalise"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedAnalysisGroup",
+    "domain": "analysis",
+    "description": "Agrupamento operacional de análises/regras SPED com ordenação e exclusão lógica.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 9,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedanalysisgroup"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedAnalysisGroupAuditLog",
+    "domain": "analysis",
+    "description": "Trilha de manutenção dos grupos SPED, com autor, motivo e estados anterior/posterior.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedanalysisgroupauditlog"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRule",
+    "domain": "analysis",
+    "description": "Identidade de regra SPED, prioridade, severidade e ponteiro para versão vigente; exclusão lógica preserva histórico.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedrule"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRuleAuditLog",
+    "domain": "analysis",
+    "description": "Trilha de ações sobre regras e versões, com estados anterior/posterior e justificativa.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 9,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedruleauditlog"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRuleException",
+    "domain": "analysis",
+    "description": "Exceção condicional de uma versão de regra, com precedência e validade opcional.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedruleexception"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRuleExecution",
+    "domain": "analysis",
+    "description": "Execução de uma versão de regra sobre análise/arquivo, resumo, amostra de ocorrências e duração.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 14,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedruleexecution"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRuleTestRun",
+    "domain": "analysis",
+    "description": "Teste de uma versão de regra sobre arquivo, incluindo ocorrências e responsável.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedruletestrun"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "SpedRuleVersion",
+    "domain": "analysis",
+    "description": "Versão da definição de regra e da saída, com checksum, publicação e responsáveis.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicspedruleversion"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "StatusAnalise",
+    "domain": "analysis",
+    "description": "Estados de processamento disponíveis para arquivos de análise.",
+    "owner": "API de Análise e SPED",
+    "classification": "INTERNAL",
+    "columnCount": 2,
+    "reference": {
+      "file": "docs/references/database/analysis.md",
+      "anchor": "publicstatusanalise"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CodeJob",
+    "domain": "automation",
+    "description": "Ação de código agendável: handler, calendário, política de retry e notificações.",
+    "owner": "API de Automação",
+    "classification": "INTERNAL",
+    "columnCount": 21,
+    "reference": {
+      "file": "docs/references/database/automation.md",
+      "anchor": "publiccodejob"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CodeJobRun",
+    "domain": "automation",
+    "description": "Execução de uma ação agendada e suas tentativas, duração e diagnóstico.",
+    "owner": "API de Automação",
+    "classification": "RESTRICTED",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/automation.md",
+      "anchor": "publiccodejobrun"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DbScript",
+    "domain": "automation",
+    "description": "Script SQL agendável da integração PostgreSQL, limites, transação e notificações. Conteúdo exige acesso restrito.",
+    "owner": "API de Automação",
+    "classification": "RESTRICTED",
+    "columnCount": 18,
+    "reference": {
+      "file": "docs/references/database/automation.md",
+      "anchor": "publicdbscript"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DbScriptRun",
+    "domain": "automation",
+    "description": "Execução de script SQL, origem do disparo, duração, linhas afetadas e diagnóstico.",
+    "owner": "API de Automação",
+    "classification": "RESTRICTED",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/automation.md",
+      "anchor": "publicdbscriptrun"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MobileAppRelease",
+    "domain": "configuration",
+    "description": "Artefato Android de Mobile ou Display, checksum, versão, publicação e política de atualização.",
+    "owner": "API de Releases, Web de Configuração e Operação",
+    "classification": "INTERNAL",
+    "columnCount": 18,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicmobileapprelease"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Notification",
+    "domain": "configuration",
+    "description": "Conteúdo compartilhado da notificação; a caixa de entrada é determinada pelos vínculos de destinatário.",
+    "owner": "API e Web de Notificações",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicnotification"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "NotificationRecipient",
+    "domain": "configuration",
+    "description": "Destinatário da notificação e momento de leitura, sem duplicar seu conteúdo.",
+    "owner": "API e Web de Notificações",
+    "classification": "INTERNAL",
+    "columnCount": 4,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicnotificationrecipient"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ParameterDefinition",
+    "domain": "configuration",
+    "description": "Contrato de um parâmetro: código, tipo, escopo e grupo.",
+    "owner": "API de Configuração",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicparameterdefinition"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ParameterGroup",
+    "domain": "configuration",
+    "description": "Agrupamento de parâmetros da aplicação.",
+    "owner": "API de Configuração",
+    "classification": "INTERNAL",
+    "columnCount": 4,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicparametergroup"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ParameterValue",
+    "domain": "configuration",
+    "description": "Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.",
+    "owner": "API de Configuração",
+    "classification": "RESTRICTED",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/configuration.md",
+      "anchor": "publicparametervalue"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Dashboard",
+    "domain": "dashboards",
+    "description": "Identidade do dashboard, fonte de dados e regra de acesso.",
+    "owner": "API e Web de Dashboards",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publicdashboard"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DashboardComponent",
+    "domain": "dashboards",
+    "description": "Componente posicionado em um nível: consulta, campos, configuração visual e eventos.",
+    "owner": "API e Web de Dashboards",
+    "classification": "RESTRICTED",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publicdashboardcomponent"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DashboardLauncher",
+    "domain": "dashboards",
+    "description": "Atalho de menu para dashboard, com parâmetros predefinidos e palavras de busca.",
+    "owner": "API e Web de Dashboards",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publicdashboardlauncher"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DashboardLevel",
+    "domain": "dashboards",
+    "description": "Nível navegável de uma versão do dashboard e seus argumentos.",
+    "owner": "API e Web de Dashboards",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publicdashboardlevel"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DashboardVersion",
+    "domain": "dashboards",
+    "description": "Versão rascunho/publicada do dashboard e contrato dos parâmetros.",
+    "owner": "API e Web de Dashboards",
+    "classification": "RESTRICTED",
+    "columnCount": 9,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publicdashboardversion"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "LauncherMenuSection",
+    "domain": "dashboards",
+    "description": "Seção compartilhada da árvore de destinos de relatórios e dashboards; a consulta retorna todas as seções ao usuário autenticado.",
+    "owner": "API e Web de Relatórios e Dashboards",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/dashboards.md",
+      "anchor": "publiclaunchermenusection"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DataDictionaryEntity",
+    "domain": "dictionary",
+    "description": "Objeto importado ou gerenciado pelo Prisma no catálogo de dados, com fonte e presença física.",
+    "owner": "API e Web de Dados",
+    "classification": "INTERNAL",
+    "columnCount": 13,
+    "reference": {
+      "file": "docs/references/database/dictionary.md",
+      "anchor": "publicdatadictionaryentity"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DataDictionaryField",
+    "domain": "dictionary",
+    "description": "Campo de uma entidade do catálogo, metadados curados, capacidades de uso e proteção de dados sensíveis.",
+    "owner": "API e Web de Dados",
+    "classification": "INTERNAL",
+    "columnCount": 21,
+    "reference": {
+      "file": "docs/references/database/dictionary.md",
+      "anchor": "publicdatadictionaryfield"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DataDictionaryRelation",
+    "domain": "dictionary",
+    "description": "Relação manual, introspectada ou derivada do Prisma; inclui pares de campos para chaves compostas.",
+    "owner": "API e Web de Dados",
+    "classification": "INTERNAL",
+    "columnCount": 12,
+    "reference": {
+      "file": "docs/references/database/dictionary.md",
+      "anchor": "publicdatadictionaryrelation"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Display",
+    "domain": "display",
+    "description": "Configuração lógica da TV: loja, localidade, tema, orientação, intervalos e revisões de conteúdo.",
+    "owner": "API e PDT Display",
+    "classification": "INTERNAL",
+    "columnCount": 19,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplay"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayDevice",
+    "domain": "display",
+    "description": "Instalação física da TV, pareamento temporário, credencial e histórico de vínculo ao Display lógico.",
+    "owner": "API e PDT Display",
+    "classification": "RESTRICTED",
+    "columnCount": 18,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaydevice"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayMedia",
+    "domain": "display",
+    "description": "Metadados dos arquivos de imagem/vídeo persistidos no armazenamento central. A tabela não contém os bytes.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaymedia"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayMediaPlaylist",
+    "domain": "display",
+    "description": "Playlist de mídia com título e duração padrão para imagens.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaymediaplaylist"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayMediaPlaylistAssignment",
+    "domain": "display",
+    "description": "Atribuição de playlist a Display, com ordem, ativação e agenda no horário local configurado.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 15,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaymediaplaylistassignment"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayMediaPlaylistItem",
+    "domain": "display",
+    "description": "Mídia e posição ordenada dentro de uma playlist.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaymediaplaylistitem"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayProductImageCache",
+    "domain": "display",
+    "description": "Cache de imagem por loja/produto/EAN, hash de conteúdo e caminho no armazenamento central.",
+    "owner": "API e PDT Display",
+    "classification": "RESTRICTED",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplayproductimagecache"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayProductListing",
+    "domain": "display",
+    "description": "Cadastro local de uma lista de produtos no contexto de uma loja do PDT e do VRMaster.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplayproductlisting"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayProductListingAssignment",
+    "domain": "display",
+    "description": "Atribuição ordenada de uma listagem de produtos a um Display.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplayproductlistingassignment"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayProductListingItem",
+    "domain": "display",
+    "description": "Seleção local de um produto do VRMaster e seu destaque dentro de uma lista. A chave composta impede duplicações.",
+    "owner": "API de Display e Web de Configurações",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplayproductlistingitem"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DisplayTelemetry",
+    "domain": "display",
+    "description": "Última fotografia operacional recebida da TV: reprodução, cache, clima, atualização, armazenamento e erros. Não é série histórica.",
+    "owner": "API e PDT Display",
+    "classification": "INTERNAL",
+    "columnCount": 92,
+    "reference": {
+      "file": "docs/references/database/display.md",
+      "anchor": "publicdisplaytelemetry"
+    }
+  },
+  {
+    "store": "display",
+    "schema": "main",
+    "name": "product_images",
+    "domain": "display-cache",
+    "description": "Cache local de imagens por hash, caminho, tamanho e estado de validação.",
+    "owner": "PDT Display",
+    "classification": "RESTRICTED",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/display-cache.md",
+      "anchor": "mainproduct_images"
+    }
+  },
+  {
+    "store": "display",
+    "schema": "main",
+    "name": "product_items",
+    "domain": "display-cache",
+    "description": "Produtos de cada listagem/revisão, preços textuais, destaque e referência à imagem validada.",
+    "owner": "PDT Display",
+    "classification": "RESTRICTED",
+    "columnCount": 16,
+    "reference": {
+      "file": "docs/references/database/display-cache.md",
+      "anchor": "mainproduct_items"
+    }
+  },
+  {
+    "store": "display",
+    "schema": "main",
+    "name": "product_listings",
+    "domain": "display-cache",
+    "description": "Listagens de produtos pertencentes a uma revisão, com atribuição e ordem de exibição.",
+    "owner": "PDT Display",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/display-cache.md",
+      "anchor": "mainproduct_listings"
+    }
+  },
+  {
+    "store": "display",
+    "schema": "main",
+    "name": "product_revisions",
+    "domain": "display-cache",
+    "description": "Revisões locais do catálogo de produtos. Staging só substitui a revisão ativa quando o snapshot está completo.",
+    "owner": "PDT Display",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/display-cache.md",
+      "anchor": "mainproduct_revisions"
+    }
+  },
+  {
+    "store": "display",
+    "schema": "main",
+    "name": "product_sync_diagnostics",
+    "domain": "display-cache",
+    "description": "Estado singleton da sincronização de produtos: revisão pretendida, pendências e último erro.",
+    "owner": "PDT Display",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/display-cache.md",
+      "anchor": "mainproduct_sync_diagnostics"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CostCenter",
+    "domain": "finance",
+    "description": "Centros de custo usados nos resultados e rateios.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publiccostcenter"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CostCenterApportionmentPreviewItem",
+    "domain": "finance",
+    "description": "Diagnóstico por documento da prévia de rateio, incluindo tipo efetivo, avisos e detalhes da decisão.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 18,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publiccostcenterapportionmentpreviewitem"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CostCenterApportionmentPreviewRun",
+    "domain": "finance",
+    "description": "Execução diagnóstica da prévia de rateio de documentos, vinculável a uma ação agendada; não é o rateio definitivo.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 9,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publiccostcenterapportionmentpreviewrun"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CostCenterType",
+    "domain": "finance",
+    "description": "Tipos de rateio e correspondência com centros de resultado dos ERPs; participação pode depender de loja e centro.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publiccostcentertype"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "CostCenterTypeItem",
+    "domain": "finance",
+    "description": "Distribuição percentual ou por participação de um tipo de rateio por loja e centro de custo.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publiccostcentertypeitem"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "DailyResultLineConfig",
+    "domain": "finance",
+    "description": "Linhas configuráveis do Resultado Diário: origem, cálculo, estilo, detalhes e vínculo à DRE VRMaster.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 20,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicdailyresultlineconfig"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Department",
+    "domain": "finance",
+    "description": "Departamentos associados a centro de custo e níveis/códigos do VRMaster.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicdepartment"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Expense",
+    "domain": "finance",
+    "description": "Despesa lançada por loja, data e tipo, antes de sua distribuição nos centros de custo.",
+    "owner": "API Administrativa / Financeiro",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicexpense"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ExpenseApportionment",
+    "domain": "finance",
+    "description": "Distribuição de uma despesa entre lojas e centros de custo, por percentual ou participação.",
+    "owner": "API Administrativa / Financeiro",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicexpenseapportionment"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ExpenseType",
+    "domain": "finance",
+    "description": "Classificação de despesas; a desativação mantém lançamentos históricos.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicexpensetype"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MonthlyResult",
+    "domain": "finance",
+    "description": "Valores mensais por loja e centro de custo, usados na apuração do resultado.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 14,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicmonthlyresult"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MonthlyResultConsolidation",
+    "domain": "finance",
+    "description": "Situação operacional, datas e responsáveis da consolidação mensal por loja e competência.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicmonthlyresultconsolidation"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MonthlyResultManualEditLog",
+    "domain": "finance",
+    "description": "Trilha de alterações manuais de um campo do resultado mensal, com valor anterior, novo valor e autor.",
+    "owner": "API de Financeiro e Resultado",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicmonthlyresultmanualeditlog"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "PreExpense",
+    "domain": "finance",
+    "description": "Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.",
+    "owner": "API Administrativa / Financeiro",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicpreexpense"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "PreExpenseApportionment",
+    "domain": "finance",
+    "description": "Configuração de distribuição dos modelos de despesa por loja e centro de custo.",
+    "owner": "API Administrativa / Financeiro",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicpreexpenseapportionment"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Store",
+    "domain": "finance",
+    "description": "Lojas do PDT Connect utilizadas nos filtros e nas permissões de acesso.",
+    "owner": "API de Configuração / Web de Lojas",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicstore"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "IntegrationSession",
+    "domain": "identity",
+    "description": "Troca de código PKCE por credencial de integração interna. Guarda hashes e prazos; não representa JWT da API.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "RESTRICTED",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicintegrationsession"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MobileDevice",
+    "domain": "identity",
+    "description": "Instalações provisionadas do coletor, versão de credenciais e revisão da autorização. Revogação preserva histórico.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "RESTRICTED",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicmobiledevice"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MobileDeviceAuditEvent",
+    "domain": "identity",
+    "description": "Eventos administrativos de provisionamento e autorização dos dispositivos, com ator e detalhes.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "PERSONAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicmobiledeviceauditevent"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MobileDeviceRefreshToken",
+    "domain": "identity",
+    "description": "Famílias de refresh tokens de dispositivo e rastreio de rotação, reutilização e revogação. Somente hashes.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "RESTRICTED",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicmobiledevicerefreshtoken"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "MobileDeviceStore",
+    "domain": "identity",
+    "description": "Lojas autorizadas para cada dispositivo Mobile.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicmobiledevicestore"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Permission",
+    "domain": "identity",
+    "description": "Catálogo de capacidades estáticas ou derivadas de publicações, incluindo escopo por loja.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicpermission"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "User",
+    "domain": "identity",
+    "description": "Usuários do PDT Connect, vínculo opcional com o VRMaster e política de acesso Mobile. Desativar preserva referências e auditoria.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "RESTRICTED",
+    "columnCount": 13,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicuser"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "UserPermission",
+    "domain": "identity",
+    "description": "Concessão de uma permissão ao usuário, global ou limitada a uma loja.",
+    "owner": "API de Identidade e Dispositivos",
+    "classification": "INTERNAL",
+    "columnCount": 4,
+    "reference": {
+      "file": "docs/references/database/identity.md",
+      "anchor": "publicuserpermission"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
+    "name": "mobile_event_receipts",
+    "domain": "integration",
+    "description": "Recibos idempotentes de eventos Mobile. O serviço coordena recibo e efeitos de negócio na mesma transação ERP; event_id mantém a identidade do reenvio, enquanto receipt_id identifica o processamento no servidor.",
+    "owner": "API de Integração VRMaster",
+    "classification": "RESTRICTED",
+    "columnCount": 18,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnectmobile_event_receipts"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
+    "name": "top_restricao",
+    "domain": "integration",
+    "description": "Permissão ou bloqueio de tipo de operação por movimento e dimensão. Usa código ou série de forma mutuamente exclusiva.",
+    "owner": "API de Integração VRMaster",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnecttop_restricao"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
+    "name": "top_tipmov",
+    "domain": "integration",
+    "description": "Domínio de movimentos usado nas restrições de tipos de operação: entrada, saída e despesa.",
+    "owner": "API de Integração VRMaster",
+    "classification": "INTERNAL",
+    "columnCount": 2,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnecttop_tipmov"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
+    "name": "top_tiporestricao",
+    "domain": "integration",
+    "description": "Domínio de restrições de tipo de operação: loja, fornecedor, produto, série, usuário e tipo de produto.",
+    "owner": "API de Integração VRMaster",
+    "classification": "INTERNAL",
+    "columnCount": 2,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnecttop_tiporestricao"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "app_meta",
+    "domain": "mobile",
+    "description": "Metadados locais de bootstrap e sincronização, chave/valor; não é o histórico das migrations.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainapp_meta"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "auth_audit_events",
+    "domain": "mobile",
+    "description": "Auditoria local de autenticação, sincronizável com o servidor.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainauth_audit_events"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "auth_sessions",
+    "domain": "mobile",
+    "description": "Sessão local por usuário, modo online/offline e token enquanto válido.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainauth_sessions"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "auth_user_contexts",
+    "domain": "mobile",
+    "description": "Contexto funcional sincronizado do usuário e correspondência com usuário do ERP.",
+    "owner": "PDT Mobile",
+    "classification": "PERSONAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainauth_user_contexts"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "auth_users",
+    "domain": "mobile",
+    "description": "Cache de usuários autorizados para login offline e verificadores de credencial. Nunca armazenar senha em texto.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 19,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainauth_users"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "balance_entries",
+    "domain": "mobile",
+    "description": "Contagens locais por balanço/produto, com evento estável para envio e conciliação.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 16,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainbalance_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "balance_headers",
+    "domain": "mobile",
+    "description": "Balanços disponíveis na loja e identificação do estoque contado.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainbalance_headers"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "breakage_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de quebra ou remoção, com data do movimento e observação; envio pela outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainbreakage_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "breakage_entry_dependencies",
+    "domain": "mobile",
+    "description": "Dependência entre evento de remoção e inclusão de quebra, para preservar a ordem no reenvio.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 2,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainbreakage_entry_dependencies"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "breakage_reasons",
+    "domain": "mobile",
+    "description": "Motivos de quebra sincronizados do ERP.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainbreakage_reasons"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "catalog_product_barcodes",
+    "domain": "mobile",
+    "description": "Códigos de barras alternativos de um produto por loja.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "maincatalog_product_barcodes"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "catalog_products",
+    "domain": "mobile",
+    "description": "Catálogo operacional por loja: identificação, embalagem, estoque, custos e atributos para lançamento offline.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 19,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "maincatalog_products"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "consumption_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de consumo e estorno com produto, motivo e quantidade; envio pela outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 15,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainconsumption_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "consumption_reasons",
+    "domain": "mobile",
+    "description": "Motivos de consumo sincronizados do ERP.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainconsumption_reasons"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "device_auth_state",
+    "domain": "mobile",
+    "description": "Estado singleton da instalação provisionada, revisão de autorização e cursor do bootstrap.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "maindevice_auth_state"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "exchange_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de troca com quantidade de entrada, embalagens e total calculado; envio pela outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 15,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainexchange_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "exchange_reasons",
+    "domain": "mobile",
+    "description": "Motivos de troca sincronizados do ERP.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainexchange_reasons"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "home_favorites",
+    "domain": "mobile",
+    "description": "Atalhos favoritos do usuário e sua ordenação na tela inicial.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainhome_favorites"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "incoming_invoice_conferences",
+    "domain": "mobile",
+    "description": "Conferência local de nota de entrada, senha, quantidade de pallets e ciclo de transmissão.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainincoming_invoice_conferences"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "incoming_invoice_item_validities",
+    "domain": "mobile",
+    "description": "Validades e quantidades por item de conferência de entrada, preservando vínculo ao usuário/loja.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainincoming_invoice_item_validities"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "incoming_invoice_items",
+    "domain": "mobile",
+    "description": "Produtos da conferência de entrada, quantidades, pesos, temperatura e evento de transmissão.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 22,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainincoming_invoice_items"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "loss_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de perda ou remoção, com data do movimento e observação; envio pela outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainloss_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "loss_entry_dependencies",
+    "domain": "mobile",
+    "description": "Dependência entre evento de remoção e inclusão de perda, para preservar a ordem no reenvio.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 2,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainloss_entry_dependencies"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "loss_reasons",
+    "domain": "mobile",
+    "description": "Motivos de perda sincronizados do ERP.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainloss_reasons"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "master_stores",
+    "domain": "mobile",
+    "description": "Cache de lojas autorizadas e seus dados de identificação.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainmaster_stores"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "offline_login_attempts",
+    "domain": "mobile",
+    "description": "Controle local de falhas e bloqueio temporário por login normalizado.",
+    "owner": "PDT Mobile",
+    "classification": "PERSONAL",
+    "columnCount": 5,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainoffline_login_attempts"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "outgoing_invoice_conferences",
+    "domain": "mobile",
+    "description": "Conferência local de nota de saída, senha de identificação e estado do ciclo de transmissão.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainoutgoing_invoice_conferences"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "outgoing_invoice_items",
+    "domain": "mobile",
+    "description": "Produtos e quantidades conferidos na nota de saída, vinculados ao evento transmitido.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 21,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainoutgoing_invoice_items"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "production_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de produção vinculados a receita e produto; envio pela outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 11,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainproduction_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "production_recipe_inputs",
+    "domain": "mobile",
+    "description": "Insumos da receita, conversão de embalagem e indicação de baixa de estoque.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainproduction_recipe_inputs"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "production_recipe_outputs",
+    "domain": "mobile",
+    "description": "Produtos resultantes e rendimento da receita por loja.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainproduction_recipe_outputs"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "production_recipes",
+    "domain": "mobile",
+    "description": "Receitas de produção disponíveis na loja para lançamento offline.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainproduction_recipes"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "rupture_entries",
+    "domain": "mobile",
+    "description": "Lançamentos locais de ruptura por produto/gôndola; o evento estável liga o lançamento à outbox.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainrupture_entries"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "sync_jobs",
+    "domain": "mobile",
+    "description": "Coordenação persistente de jobs de sincronização com checkpoints, progresso, lease e cancelamento.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 24,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainsync_jobs"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "sync_outbox_events",
+    "domain": "mobile",
+    "description": "Fila durável de eventos de negócio: payload, identidade, autorização, lease e confirmação do servidor.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 28,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainsync_outbox_events"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "sync_runs",
+    "domain": "mobile",
+    "description": "Diagnóstico de execuções de sincronização, cursores, origem e resultado.",
+    "owner": "PDT Mobile",
+    "classification": "RESTRICTED",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainsync_runs"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "transmission_job_items",
+    "domain": "mobile",
+    "description": "Item individual de uma transmissão e vínculo ao lançamento/evento local.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 14,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "maintransmission_job_items"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "transmission_jobs",
+    "domain": "mobile",
+    "description": "Coordenação persistente de transmissão por rotina, contadores, trava e confirmação de resultado.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 28,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "maintransmission_jobs"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "user_permission_scopes",
+    "domain": "mobile",
+    "description": "Cache de concessões funcionais por usuário, globais ou limitadas a loja.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainuser_permission_scopes"
+    }
+  },
+  {
+    "store": "mobile",
+    "schema": "main",
+    "name": "user_preferences",
+    "domain": "mobile",
+    "description": "Preferências locais por usuário e chave.",
+    "owner": "PDT Mobile",
+    "classification": "INTERNAL",
+    "columnCount": 6,
+    "reference": {
+      "file": "docs/references/database/mobile.md",
+      "anchor": "mainuser_preferences"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "OkrBuyerResponsibility",
+    "domain": "okr",
+    "description": "Responsabilidade de um comprador por mercadológico de primeiro nível, sem duplicar o par.",
+    "owner": "API de Compras",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/okr.md",
+      "anchor": "publicokrbuyerresponsibility"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "OkrBuyerTarget",
+    "domain": "okr",
+    "description": "Meta de margem sobre venda por mercadológico de primeiro nível, período semanal/mensal e referência.",
+    "owner": "API de Compras",
+    "classification": "INTERNAL",
+    "columnCount": 8,
+    "reference": {
+      "file": "docs/references/database/okr.md",
+      "anchor": "publicokrbuyertarget"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "Report",
+    "domain": "reports",
+    "description": "Identidade estável do relatório, controle de acesso e ponteiros para versões rascunho/publicada.",
+    "owner": "API e Web de Relatórios",
+    "classification": "INTERNAL",
+    "columnCount": 12,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreport"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportEmailDelivery",
+    "domain": "reports",
+    "description": "Tentativa de entrega de relatório por e-mail, com chave de idempotência, destinatários resolvidos e resultado.",
+    "owner": "API e Web de Relatórios",
+    "classification": "RESTRICTED",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportemaildelivery"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportEmailSchedule",
+    "domain": "reports",
+    "description": "Agenda de envio de relatório vinculada ao CodeJob, parâmetros, formato e modelos de assunto/corpo.",
+    "owner": "API e Web de Relatórios",
+    "classification": "INTERNAL",
+    "columnCount": 10,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportemailschedule"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportEmailScheduleRecipient",
+    "domain": "reports",
+    "description": "Usuário destinatário configurado para uma agenda de envio.",
+    "owner": "API e Web de Relatórios",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportemailschedulerecipient"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportExecution",
+    "domain": "reports",
+    "description": "Registro da execução de relatório, parâmetros resolvidos, resultado e erro; não guarda o arquivo exportado.",
+    "owner": "API e Web de Relatórios",
+    "classification": "RESTRICTED",
+    "columnCount": 15,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportexecution"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportLauncher",
+    "domain": "reports",
+    "description": "Atalho de menu para relatório, ordem, ícone e valores predefinidos de parâmetros.",
+    "owner": "API e Web de Relatórios",
+    "classification": "INTERNAL",
+    "columnCount": 13,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportlauncher"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
+    "name": "ReportVersion",
+    "domain": "reports",
+    "description": "Versão do relatório com SQL, parâmetros e layout declarativo; a publicação fixa o contrato executado.",
+    "owner": "API e Web de Relatórios",
+    "classification": "RESTRICTED",
+    "columnCount": 17,
+    "reference": {
+      "file": "docs/references/database/reports.md",
+      "anchor": "publicreportversion"
+    }
+  }
+]

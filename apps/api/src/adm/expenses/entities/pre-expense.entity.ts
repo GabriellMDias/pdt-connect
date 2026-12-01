@@ -1,34 +1,20 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 
-export class Apportionment {
-  @ApiProperty()
-  costCenterId: number;
-
-  @ApiProperty()
-  storeId: number;
-
-  @ApiProperty()
-  percentage: number;
-
-  @ApiProperty()
-  useParticipation: boolean;
-}
-
 export class PreExpenseEntity {
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   id: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   storeId: number;
 
   @ApiProperty()
   description: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: 'integer' })
   expenseTypeId: number;
 
-  @ApiProperty({ type: [Apportionment] })
-  apportionments: Apportionment[];
+  @ApiProperty()
+  isActived: boolean;
 }
 

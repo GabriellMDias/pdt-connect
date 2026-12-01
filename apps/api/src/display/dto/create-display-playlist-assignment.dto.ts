@@ -5,12 +5,12 @@ import { DisplayPlaylistScheduleDto } from "./display-playlist-schedule.dto";
 
 export class CreateDisplayPlaylistAssignmentDto {
   @IsUUID()
-  @ApiProperty()
+  @ApiProperty({ format: "uuid" })
   playlistId: string;
 
   @IsOptional()
   @IsBoolean()
-  @ApiPropertyOptional({ default: true })
+  @ApiPropertyOptional({ type: Boolean, default: true, nullable: true })
   active?: boolean = true;
 
   @ValidateNested()

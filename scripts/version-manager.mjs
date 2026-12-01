@@ -88,38 +88,6 @@ function syncAllPackages(targetVersion) {
   return changedPackages;
 }
 
-function syncPackageLock(packageLockPath, targetVersion) {
-  const packageLock = readJson(packageLockPath);
-  packageLock.version = targetVersion;
-  if (!packageLock.packages?.[""]) {
-    throw new Error(`${packageLockPath} nao possui a entrada packages[""].`);
-  }
-  packageLock.packages[""].version = targetVersion;
-  writeJson(packageLockPath, packageLock);
-  return packageLockPath;
-}
-
-function syncMobilePackageLock(targetVersion) {
-  return syncPackageLock("apps/mobile/package-lock.json", targetVersion);
-}
-
-function syncDisplayPackageLock(targetVersion) {
-  return syncPackageLock("apps/pdt-display/package-lock.json", targetVersion);
-}
-
-function syncAllPackageLocks(targetVersion) {
-  return [
-    syncPackageLock("apps/api/package-lock.json", targetVersion),
-    syncPackageLock("apps/web/package-lock.json", targetVersion),
-    syncMobilePackageLock(targetVersion),
-    syncDisplayPackageLock(targetVersion),
-  ];
-}
-
-function printLockfiles(paths) {
-  console.log(`Lockfiles sincronizados: ${paths.join(", ")}`);
-}
-
 function printResult(targetVersion, changes) {
   if (!changes.length) {
     console.log(`Nenhuma alteracao necessaria. Versao atual: ${targetVersion}`);
@@ -159,39 +127,33 @@ function run() {
   if (command === "sync") {
     validateSemver(currentVersion);
     const changes = syncAllPackages(currentVersion);
-    const lockfiles = syncAllPackageLocks(currentVersion);
     printResult(currentVersion, changes);
-    printLockfiles(lockfiles);
     return;
   }
 
   if (command === "set") {
     if (!arg) {
       throw new Error(
-        "Informe a versao alvo. Ex.: npm run version:set -- 1.3.0",
+        "Informe a versao alvo. Ex.: pnpm run version:set 1.3.0",
       );
     }
 
     validateSemver(arg);
     const changes = syncAllPackages(arg);
-    const lockfiles = syncAllPackageLocks(arg);
     printResult(arg, changes);
-    printLockfiles(lockfiles);
     return;
   }
 
   if (command === "bump") {
     if (!arg) {
       throw new Error(
-        "Informe o tipo de bump. Ex.: npm run version:bump -- patch",
+        "Informe o tipo de bump. Ex.: pnpm run version:bump patch",
       );
     }
 
     const nextVersion = bumpVersion(currentVersion, arg);
     const changes = syncAllPackages(nextVersion);
-    const lockfiles = syncAllPackageLocks(nextVersion);
     printResult(nextVersion, changes);
-    printLockfiles(lockfiles);
     return;
   }
 
@@ -237,7 +199,7 @@ function run() {
   if (command === "mobile-release:bump") {
     if (!arg) {
       throw new Error(
-        "Informe o tipo de bump. Ex.: npm run mobile:version:bump -- patch",
+        "Informe o tipo de bump. Ex.: pnpm run mobile:version:bump patch",
       );
     }
 
@@ -251,9 +213,7 @@ function run() {
       androidVersionCode: nextBuildCode,
     };
     writeJson("package.json", nextRootPackage);
-    const lockfiles = syncAllPackageLocks(nextVersion);
     printResult(nextVersion, changes);
-    printLockfiles(lockfiles);
     console.log(
       `Android versionCode atualizado: ${currentBuildCode} -> ${nextBuildCode}`,
     );
@@ -272,7 +232,7 @@ function run() {
   if (command === "display-release:bump") {
     if (!arg) {
       throw new Error(
-        "Informe o tipo de bump. Ex.: npm run display:version:bump -- patch",
+        "Informe o tipo de bump. Ex.: pnpm run display:version:bump patch",
       );
     }
     const currentBuildCode = rootPackage.display?.androidVersionCode;
@@ -285,9 +245,7 @@ function run() {
       androidVersionCode: nextBuildCode,
     };
     writeJson("package.json", nextRootPackage);
-    const lockfiles = syncAllPackageLocks(nextVersion);
     printResult(nextVersion, changes);
-    printLockfiles(lockfiles);
     console.log(
       `PDT Display androidVersionCode atualizado: ${currentBuildCode} -> ${nextBuildCode}`,
     );

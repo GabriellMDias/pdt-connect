@@ -135,9 +135,8 @@ export default function StoreMultiSelect({
       })
       .then((data: Store[]) => setStores(data.filter((str) => str.id !== 0)))
       .catch((e) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if ((e as any).name !== "AbortError")
-          setFetchError(String((e as any).message || e));
+        if ((e as Error).name !== "AbortError")
+          setFetchError(String((e as Error).message || e));
       })
       .finally(() => setLoading(false));
     return () => ac.abort();

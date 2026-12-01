@@ -7,6 +7,6 @@ export class CreateDisplayDto {
   @IsString()
   @MinLength(1)
   @MaxLength(120)
-  @ApiProperty({ example: "TV Açougue 01" })
+  @ApiProperty({ example: "TV Açougue 01", minLength: 1, maxLength: 120 })
   name: string;
 }

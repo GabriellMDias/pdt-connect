@@ -3,11 +3,11 @@ import { IsBoolean, IsOptional, IsUUID } from "class-validator";
 
 export class CreateDisplayProductListingAssignmentDto {
   @IsUUID()
-  @ApiProperty()
+  @ApiProperty({ format: "uuid" })
   listingId: string;
 
   @IsOptional()
   @IsBoolean()
-  @ApiPropertyOptional({ default: true })
+  @ApiPropertyOptional({ type: Boolean, default: true, nullable: true })
   active?: boolean = true;
 }

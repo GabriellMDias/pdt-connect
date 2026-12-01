@@ -13,18 +13,18 @@ import {
 } from 'class-validator';
 
 export class DailyResultEditValueChangeDto {
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ type: 'integer', minimum: 0, example: 3 })
   @IsInt()
   @Min(0)
   @Type(() => Number)
   costCenterId: number;
 
-  @ApiPropertyOptional({ example: 'recBruta' })
+  @ApiPropertyOptional({ example: 'recBruta', nullable: true, description: 'Informe a linha configurada ou o campo direto.' })
   @IsOptional()
   @IsString()
   lineId?: string;
 
-  @ApiPropertyOptional({ example: 'recBruta' })
+  @ApiPropertyOptional({ example: 'recBruta', nullable: true, description: 'Campo direto editável. Quando reconhecido com lineId, deve corresponder à origem da linha.' })
   @IsOptional()
   @IsString()
   field?: string;
@@ -36,17 +36,17 @@ export class DailyResultEditValueChangeDto {
 }
 
 export class UpdateDailyResultEditValuesDto {
-  @ApiProperty({ example: '2026-05' })
+  @ApiProperty({ example: '2026-05', pattern: '^\\d{4}-\\d{2}(-\\d{2})?$' })
   @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
   month: string;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ type: 'integer', minimum: 0, example: 1 })
   @IsInt()
   @Min(0)
   @Type(() => Number)
   storeId: number;
 
-  @ApiProperty({ type: [DailyResultEditValueChangeDto] })
+  @ApiProperty({ type: [DailyResultEditValueChangeDto], minItems: 1 })
   @IsArray()
   @ArrayNotEmpty()
   @ValidateNested({ each: true })

@@ -1,0 +1,303 @@
+{
+  "tables": {
+    "public.Dashboard": {
+      "owner": "API e Web de Dashboards",
+      "description": "Identidade do dashboard, fonte de dados e regra de acesso.",
+      "lifecycle": "Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "dataSource": {
+          "description": "Fonte de consulta selecionada para o relatório, dashboard ou componente.",
+          "classification": "INTERNAL"
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "controlAccess": {
+          "description": "Habilita exigência de permissão específica para acessar a publicação.",
+          "classification": "INTERNAL"
+        },
+        "permissionCode": {
+          "description": "Código funcional exigido para acesso ao recurso.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DashboardComponent": {
+      "owner": "API e Web de Dashboards",
+      "description": "Componente posicionado em um nível: consulta, campos, configuração visual e eventos.",
+      "lifecycle": "Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "levelId": {
+          "description": "Nível do dashboard que contém o componente.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "title": {
+          "description": "Título apresentado no recurso, mensagem ou componente.",
+          "classification": "INTERNAL"
+        },
+        "type": {
+          "description": "Discriminador do tipo do recurso no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "sortOrder": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "width": {
+          "description": "Dimensão do elemento no layout do documento/dashboard, nas unidades definidas pelo editor.",
+          "classification": "INTERNAL"
+        },
+        "sqlText": {
+          "description": "Consulta ou script SQL configurado; pode revelar estrutura de integração e exige acesso restrito.",
+          "classification": "RESTRICTED"
+        },
+        "text": {
+          "description": "Conteúdo textual apresentado pelo componente do dashboard.",
+          "classification": "INTERNAL"
+        },
+        "fields": {
+          "description": "Definições de campos disponibilizados pelo componente ou relatório.",
+          "classification": "INTERNAL"
+        },
+        "x": {
+          "description": "Posição do elemento no sistema de coordenadas do layout.",
+          "classification": "INTERNAL"
+        },
+        "y": {
+          "description": "Posição do elemento no sistema de coordenadas do layout.",
+          "classification": "INTERNAL"
+        },
+        "height": {
+          "description": "Dimensão do elemento no layout do documento/dashboard, nas unidades definidas pelo editor.",
+          "classification": "INTERNAL"
+        },
+        "dataSource": {
+          "description": "Fonte de consulta selecionada para o relatório, dashboard ou componente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "tableConfig": {
+          "description": "Configuração declarativa de colunas, formato e comportamento da tabela do dashboard.",
+          "classification": "INTERNAL"
+        },
+        "textConfig": {
+          "description": "Configuração de conteúdo e estilo do componente textual do dashboard.",
+          "classification": "INTERNAL"
+        },
+        "events": {
+          "description": "Configuração declarativa de interações e navegação entre níveis do dashboard.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "public.DashboardLauncher": {
+      "owner": "API e Web de Dashboards",
+      "description": "Atalho de menu para dashboard, com parâmetros predefinidos e palavras de busca.",
+      "lifecycle": "Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "dashboardId": {
+          "description": "Identidade estável do dashboard, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "parentMenuKey": {
+          "description": "Chave da seção pai do atalho ou agrupamento do menu.",
+          "classification": "INTERNAL"
+        },
+        "iconKey": {
+          "description": "Identificador do ícone previsto pelo catálogo da interface.",
+          "classification": "INTERNAL"
+        },
+        "sortOrder": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "enabled": {
+          "description": "Habilita o recurso ou sua execução automática.",
+          "classification": "INTERNAL"
+        },
+        "parameterPreset": {
+          "description": "Valores predefinidos dos parâmetros usados ao abrir o atalho.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "keywords": {
+          "description": "Palavras auxiliares para localizar o atalho na busca.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A migration permite NULL fisicamente, enquanto o schema Prisma declara String[] com default []. Preservado o DDL existente; validar o consumidor antes de alinhar esses contratos."
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DashboardLevel": {
+      "owner": "API e Web de Dashboards",
+      "description": "Nível navegável de uma versão do dashboard e seus argumentos.",
+      "lifecycle": "Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "versionId": {
+          "description": "Versão do dashboard à qual pertence o nível.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "INTERNAL"
+        },
+        "sortOrder": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "arguments": {
+          "description": "Argumentos aceitos pelo nível navegável do dashboard.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "public.DashboardVersion": {
+      "owner": "API e Web de Dashboards",
+      "description": "Versão rascunho/publicada do dashboard e contrato dos parâmetros.",
+      "lifecycle": "Mantido pelo Dashboard Builder e publicação de menus. Alterações devem respeitar rascunhos, versões publicadas e permissões derivadas.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "dashboardId": {
+          "description": "Identidade estável do dashboard, independente de sua versão.",
+          "classification": "INTERNAL"
+        },
+        "version": {
+          "description": "Número da versão funcional do recurso.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "revision": {
+          "description": "Revisão usada para detectar alteração concorrente ou identificar um snapshot.",
+          "classification": "INTERNAL"
+        },
+        "parameters": {
+          "description": "Contrato ou valores de parâmetros do recurso/execução; revisar dados sensíveis antes de compartilhar.",
+          "classification": "RESTRICTED"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "publishedAt": {
+          "description": "Instante de publicação do recurso ou artefato.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "public.LauncherMenuSection": {
+      "owner": "API e Web de Relatórios e Dashboards",
+      "description": "Seção compartilhada da árvore de destinos de relatórios e dashboards; a consulta retorna todas as seções ao usuário autenticado.",
+      "lifecycle": "Mantida por launcher-menu/sections com reports:manter ou dashboards:manter. A exclusão recusa filhos e lançadores vinculados, inclusive desabilitados; as chaves de pai são vínculos lógicos sem FK.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "UUID da seção; a criação HTTP gera o identificador e a chave menu-section:UUID.",
+          "classification": "INTERNAL"
+        },
+        "key": {
+          "description": "Chave única e estável menu-section:UUID, referenciada por seções filhas e lançadores de relatórios/dashboards; o PATCH não a altera.",
+          "classification": "INTERNAL"
+        },
+        "parentMenuKey": {
+          "description": "Chave de destino estático ou de outra LauncherMenuSection. O serviço valida existência e ciclos na mudança de pai; não há FK física para essa coluna.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Seção na raiz do menu, sem agrupamento pai. Na escrita HTTP, null ou texto vazio escolhe a raiz; omitir no PATCH preserva o pai."
+        },
+        "label": {
+          "description": "Nome mostrado no menu; a escrita HTTP remove espaços das pontas, recusa texto vazio e limita a entrada a 160 caracteres.",
+          "classification": "INTERNAL"
+        },
+        "iconKey": {
+          "description": "Chave textual de ícone. A escrita HTTP valida o catálogo de seis ícones; a coluna não é enum e pode conter texto legado fora desse catálogo.",
+          "classification": "INTERNAL"
+        },
+        "sortOrder": {
+          "description": "Inteiro de ordenação; a listagem ordena por este valor e depois pelo nome. A escrita HTTP aceita de -10000 a 10000; o banco não impõe esse intervalo.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updatedAt": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

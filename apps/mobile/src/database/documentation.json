@@ -1,0 +1,2230 @@
+{
+  "tables": {
+    "main.app_meta": {
+      "owner": "PDT Mobile",
+      "description": "Metadados locais de bootstrap e sincronização, chave/valor; não é o histórico das migrations.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "key": {
+          "description": "Chave lógica estável usada para identificar a configuração.",
+          "classification": "INTERNAL"
+        },
+        "value": {
+          "description": "Valor textual do metadado local identificado pela chave; interpretado pelo consumidor daquela chave.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.auth_audit_events": {
+      "owner": "PDT Mobile",
+      "description": "Auditoria local de autenticação, sincronizável com o servidor.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "event_type": {
+          "description": "Discriminador do evento de negócio, autenticação ou auditoria.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "details_json": {
+          "description": "Detalhes serializados da auditoria de autenticação; não incluir segredos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.auth_sessions": {
+      "owner": "PDT Mobile",
+      "description": "Sessão local por usuário, modo online/offline e token enquanto válido.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "PERSONAL"
+        },
+        "token": {
+          "description": "Credencial de sessão local; não publicar em logs ou documentação.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "token_expires_at": {
+          "description": "Prazo final de validade da credencial ou token.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "mode": {
+          "description": "Modo de autenticação ou execução usado no contexto da tabela.",
+          "classification": "INTERNAL"
+        },
+        "last_login_at": {
+          "description": "Instante do último login reconhecido.",
+          "classification": "PERSONAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.auth_user_contexts": {
+      "owner": "PDT Mobile",
+      "description": "Contexto funcional sincronizado do usuário e correspondência com usuário do ERP.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "PERSONAL",
+      "columns": {
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "PERSONAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "PERSONAL"
+        },
+        "email": {
+          "description": "Endereço de e-mail do usuário; dado pessoal.",
+          "classification": "PERSONAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "notify_cost_center_type": {
+          "description": "Preferência de notificação relacionada à configuração de tipos de rateio.",
+          "classification": "INTERNAL"
+        },
+        "codigo_usuario_vr_master": {
+          "description": "Código correspondente do usuário no VRMaster.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.auth_users": {
+      "owner": "PDT Mobile",
+      "description": "Cache de usuários autorizados para login offline e verificadores de credencial. Nunca armazenar senha em texto.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "name": {
+          "description": "Nome de apresentação do registro.",
+          "classification": "PERSONAL"
+        },
+        "email": {
+          "description": "Endereço de e-mail do usuário; dado pessoal.",
+          "classification": "PERSONAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "login": {
+          "description": "Login utilizado na autenticação do usuário.",
+          "classification": "PERSONAL"
+        },
+        "login_normalized": {
+          "description": "Login normalizado usado na comparação e no controle de bloqueios locais.",
+          "classification": "PERSONAL"
+        },
+        "password_hash": {
+          "description": "Hash de senha usado na autenticação; nunca é senha em texto nem deve ser exposto.",
+          "classification": "RESTRICTED"
+        },
+        "permissions_json": {
+          "description": "Fotografia serializada das permissões autorizadas para o uso offline.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "last_login_at": {
+          "description": "Instante do último login reconhecido.",
+          "classification": "PERSONAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "active": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "mobile_enabled": {
+          "description": "Habilita o usuário para autenticação e uso no Mobile.",
+          "classification": "INTERNAL"
+        },
+        "credential_version": {
+          "description": "Versão da credencial usada para invalidar autorizações antigas.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credential_algorithm": {
+          "description": "Algoritmo do verificador de credenciais offline.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credential_parameters": {
+          "description": "Parâmetros de derivação do verificador de credenciais offline.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credential_salt": {
+          "description": "Salt do verificador de credenciais offline; não é senha.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credential_verifier": {
+          "description": "Verificador derivado usado na autenticação offline; material de autenticação restrito.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "credential_updated_at": {
+          "description": "Instante da última alteração da credencial.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "deleted_at": {
+          "description": "Instante da exclusão lógica; ausente enquanto o registro não foi excluído.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        }
+      }
+    },
+    "main.balance_entries": {
+      "owner": "PDT Mobile",
+      "description": "Contagens locais por balanço/produto, com evento estável para envio e conciliação.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "balance_id": {
+          "description": "Balanço do ERP ao qual pertence a contagem local.",
+          "classification": "INTERNAL"
+        },
+        "balance_description": {
+          "description": "Descrição do balanço observada no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "stock_label": {
+          "description": "Identificação do estoque/local contado no balanço.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.balance_headers": {
+      "owner": "PDT Mobile",
+      "description": "Balanços disponíveis na loja e identificação do estoque contado.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "stock_label": {
+          "description": "Identificação do estoque/local contado no balanço.",
+          "classification": "INTERNAL"
+        },
+        "status_code": {
+          "description": "Código de estado do balanço na origem ERP.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.breakage_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de quebra ou remoção, com data do movimento e observação; envio pela outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "reason_id": {
+          "description": "Motivo do movimento no cadastro sincronizado do ERP.",
+          "classification": "INTERNAL"
+        },
+        "reason_description": {
+          "description": "Fotografia da descrição do motivo no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "movement_date": {
+          "description": "Data operacional escolhida para o movimento, independente da criação local.",
+          "classification": "INTERNAL"
+        },
+        "observation": {
+          "description": "Observação livre associada ao lançamento operacional.",
+          "classification": "INTERNAL"
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.breakage_entry_dependencies": {
+      "owner": "PDT Mobile",
+      "description": "Dependência entre evento de remoção e inclusão de quebra, para preservar a ordem no reenvio.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "removal_event_id": {
+          "description": "Evento de remoção que depende da inclusão original.",
+          "classification": "INTERNAL"
+        },
+        "addition_event_id": {
+          "description": "Evento de inclusão que deve ser processado antes da remoção.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.breakage_reasons": {
+      "owner": "PDT Mobile",
+      "description": "Motivos de quebra sincronizados do ERP.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.catalog_product_barcodes": {
+      "owner": "PDT Mobile",
+      "description": "Códigos de barras alternativos de um produto por loja.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.catalog_products": {
+      "owner": "PDT Mobile",
+      "description": "Catálogo operacional por loja: identificação, embalagem, estoque, custos e atributos para lançamento offline.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "package_quantity": {
+          "description": "Quantidade de unidades por embalagem conforme catálogo/lançamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "packaging_type_id": {
+          "description": "Código do tipo de embalagem do produto na origem.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "packaging_description": {
+          "description": "Descrição da embalagem usada no lançamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "shelf_code": {
+          "description": "Identificação da gôndola usada no catálogo ou lançamento de ruptura.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "decimal_allowed": {
+          "description": "Indica se o produto aceita lançamento com fração de unidade.",
+          "classification": "INTERNAL"
+        },
+        "sale_price": {
+          "description": "Preço de venda retornado pelo catálogo da loja, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "stock_quantity": {
+          "description": "Saldo de estoque informado pela origem na última sincronização.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "exchange_quantity": {
+          "description": "Saldo/quantidade de troca informada pela origem na última sincronização.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "average_cost_with_tax": {
+          "description": "Custo médio com impostos informado pela origem, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "gross_weight": {
+          "description": "Peso bruto do produto conforme unidade informada pelo catálogo ERP.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "quantity_scale": {
+          "description": "Escala de casas decimais permitida para quantidades do produto.",
+          "classification": "INTERNAL"
+        },
+        "temperature": {
+          "description": "Temperatura informada para o produto ou na conferência; respeitar unidade e validação do fluxo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        }
+      }
+    },
+    "main.consumption_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de consumo e estorno com produto, motivo e quantidade; envio pela outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "reason_id": {
+          "description": "Motivo do movimento no cadastro sincronizado do ERP.",
+          "classification": "INTERNAL"
+        },
+        "reason_description": {
+          "description": "Fotografia da descrição do motivo no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.consumption_reasons": {
+      "owner": "PDT Mobile",
+      "description": "Motivos de consumo sincronizados do ERP.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.device_auth_state": {
+      "owner": "PDT Mobile",
+      "description": "Estado singleton da instalação provisionada, revisão de autorização e cursor do bootstrap.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "device_id": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "installation_id": {
+          "description": "Identidade estável da instalação do aplicativo, independente da sessão do operador.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "provisioned_at": {
+          "description": "Instante do provisionamento autorizado da instalação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "authorization_revision": {
+          "description": "Revisão da autorização usada para reconciliar escopos e eventos offline.",
+          "classification": "INTERNAL"
+        },
+        "last_bootstrap_cursor": {
+          "description": "Cursor opaco do último bootstrap aplicado no dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_sync_at": {
+          "description": "Instante da última sincronização registrada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "last_operator_user_id": {
+          "description": "Último operador associado ao estado do dispositivo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.exchange_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de troca com quantidade de entrada, embalagens e total calculado; envio pela outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "reason_id": {
+          "description": "Motivo do movimento no cadastro sincronizado do ERP.",
+          "classification": "INTERNAL"
+        },
+        "reason_description": {
+          "description": "Fotografia da descrição do motivo no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.exchange_reasons": {
+      "owner": "PDT Mobile",
+      "description": "Motivos de troca sincronizados do ERP.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.home_favorites": {
+      "owner": "PDT Mobile",
+      "description": "Atalhos favoritos do usuário e sua ordenação na tela inicial.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "route_key": {
+          "description": "Chave da rota favoritada pelo usuário.",
+          "classification": "INTERNAL"
+        },
+        "label": {
+          "description": "Rótulo amigável usado na interface.",
+          "classification": "INTERNAL"
+        },
+        "icon": {
+          "description": "Nome do ícone associado ao favorito.",
+          "classification": "INTERNAL"
+        },
+        "sort_order": {
+          "description": "Ordem de apresentação ou processamento dentro do agrupamento pai.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.incoming_invoice_conferences": {
+      "owner": "PDT Mobile",
+      "description": "Conferência local de nota de entrada, senha, quantidade de pallets e ciclo de transmissão.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "invoice_password": {
+          "description": "Senha de identificação da nota na operação de conferência; não é a senha de login do usuário.",
+          "classification": "RESTRICTED"
+        },
+        "local_status": {
+          "description": "Estado local da conferência, independente da confirmação remota.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "pallet_quantity": {
+          "description": "Quantidade de pallets registrada na conferência de entrada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "current_event_id": {
+          "description": "Evento que representa o ciclo corrente de transmissão da conferência.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "transmission_status": {
+          "description": "Estado da transmissão da conferência, reconciliado com a outbox.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.incoming_invoice_item_validities": {
+      "owner": "PDT Mobile",
+      "description": "Validades e quantidades por item de conferência de entrada, preservando vínculo ao usuário/loja.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "conference_id": {
+          "description": "Conferência à qual pertence o item ou validade.",
+          "classification": "INTERNAL"
+        },
+        "item_id": {
+          "description": "Item da conferência ao qual pertence a validade.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "expiration_date": {
+          "description": "Data de validade informada para o lote/quantidade do item.",
+          "classification": "INTERNAL"
+        },
+        "quantity": {
+          "description": "Quantidade registrada no contexto do item ou validade.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.incoming_invoice_items": {
+      "owner": "PDT Mobile",
+      "description": "Produtos da conferência de entrada, quantidades, pesos, temperatura e evento de transmissão.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "conference_id": {
+          "description": "Conferência à qual pertence o item ou validade.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "quantity": {
+          "description": "Quantidade registrada no contexto do item ou validade.",
+          "classification": "INTERNAL"
+        },
+        "package_quantity": {
+          "description": "Quantidade de unidades por embalagem conforme catálogo/lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "packaging_description": {
+          "description": "Descrição da embalagem usada no lançamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "box_quantity": {
+          "description": "Quantidade de caixas informada na conferência.",
+          "classification": "INTERNAL"
+        },
+        "box_weight": {
+          "description": "Peso informado para as caixas no fluxo de conferência.",
+          "classification": "INTERNAL"
+        },
+        "stock_quantity": {
+          "description": "Saldo de estoque informado pela origem na última sincronização.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sale_price": {
+          "description": "Preço de venda retornado pelo catálogo da loja, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "average_cost_with_tax": {
+          "description": "Custo médio com impostos informado pela origem, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "temperature": {
+          "description": "Temperatura informada para o produto ou na conferência; respeitar unidade e validação do fluxo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "transmission_event_id": {
+          "description": "Evento da outbox que representa a transmissão do item.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.loss_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de perda ou remoção, com data do movimento e observação; envio pela outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "reason_id": {
+          "description": "Motivo do movimento no cadastro sincronizado do ERP.",
+          "classification": "INTERNAL"
+        },
+        "reason_description": {
+          "description": "Fotografia da descrição do motivo no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "movement_date": {
+          "description": "Data operacional escolhida para o movimento, independente da criação local.",
+          "classification": "INTERNAL"
+        },
+        "observation": {
+          "description": "Observação livre associada ao lançamento operacional.",
+          "classification": "INTERNAL"
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.loss_entry_dependencies": {
+      "owner": "PDT Mobile",
+      "description": "Dependência entre evento de remoção e inclusão de perda, para preservar a ordem no reenvio.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "removal_event_id": {
+          "description": "Evento de remoção que depende da inclusão original.",
+          "classification": "INTERNAL"
+        },
+        "addition_event_id": {
+          "description": "Evento de inclusão que deve ser processado antes da remoção.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.loss_reasons": {
+      "owner": "PDT Mobile",
+      "description": "Motivos de perda sincronizados do ERP.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.master_stores": {
+      "owner": "PDT Mobile",
+      "description": "Cache de lojas autorizadas e seus dados de identificação.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "store_name": {
+          "description": "Nome comercial da loja usado na apresentação.",
+          "classification": "INTERNAL"
+        },
+        "cnpj": {
+          "description": "CNPJ de identificação da loja; preservar formatação conforme integração.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.offline_login_attempts": {
+      "owner": "PDT Mobile",
+      "description": "Controle local de falhas e bloqueio temporário por login normalizado.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "PERSONAL",
+      "columns": {
+        "normalized_username": {
+          "description": "Login normalizado usado na comparação e no controle de bloqueios locais.",
+          "classification": "PERSONAL"
+        },
+        "failed_attempts": {
+          "description": "Contador de falhas consecutivas no login offline.",
+          "classification": "INTERNAL"
+        },
+        "last_failed_at": {
+          "description": "Instante da última tentativa de login recusada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "blocked_until": {
+          "description": "Fim do bloqueio temporário de login.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.outgoing_invoice_conferences": {
+      "owner": "PDT Mobile",
+      "description": "Conferência local de nota de saída, senha de identificação e estado do ciclo de transmissão.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "invoice_password": {
+          "description": "Senha de identificação da nota na operação de conferência; não é a senha de login do usuário.",
+          "classification": "RESTRICTED"
+        },
+        "transmission_status": {
+          "description": "Estado da transmissão da conferência, reconciliado com a outbox.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "current_event_id": {
+          "description": "Evento que representa o ciclo corrente de transmissão da conferência.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.outgoing_invoice_items": {
+      "owner": "PDT Mobile",
+      "description": "Produtos e quantidades conferidos na nota de saída, vinculados ao evento transmitido.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "conference_id": {
+          "description": "Conferência à qual pertence o item ou validade.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "packaging_description": {
+          "description": "Descrição da embalagem usada no lançamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "movement_type": {
+          "description": "Natureza do lançamento local: inclusão ou remoção/estorno conforme rotina.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "package_count": {
+          "description": "Número de embalagens informado no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "total_quantity": {
+          "description": "Quantidade total calculada na unidade operacional do produto, após conversão de embalagem.",
+          "classification": "INTERNAL"
+        },
+        "box_quantity": {
+          "description": "Quantidade de caixas informada na conferência.",
+          "classification": "INTERNAL"
+        },
+        "box_weight": {
+          "description": "Peso informado para as caixas no fluxo de conferência.",
+          "classification": "INTERNAL"
+        },
+        "stock_quantity": {
+          "description": "Saldo de estoque informado pela origem na última sincronização.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "sale_price": {
+          "description": "Preço de venda retornado pelo catálogo da loja, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "average_cost_with_tax": {
+          "description": "Custo médio com impostos informado pela origem, em moeda da operação.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "transmission_event_id": {
+          "description": "Evento da outbox que representa a transmissão do item.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        }
+      }
+    },
+    "main.production_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de produção vinculados a receita e produto; envio pela outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "recipe_id": {
+          "description": "Receita de produção na origem ERP.",
+          "classification": "INTERNAL"
+        },
+        "recipe_description": {
+          "description": "Fotografia da descrição da receita no lançamento.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "quantity_input": {
+          "description": "Quantidade digitada pelo operador antes da conversão por embalagem.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.production_recipe_inputs": {
+      "owner": "PDT Mobile",
+      "description": "Insumos da receita, conversão de embalagem e indicação de baixa de estoque.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "recipe_input_id": {
+          "description": "Identificador do insumo/resultado da receita na origem.",
+          "classification": "INTERNAL"
+        },
+        "recipe_id": {
+          "description": "Receita de produção na origem ERP.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "recipe_package_quantity": {
+          "description": "Quantidade por embalagem definida para o insumo da receita.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_package_quantity": {
+          "description": "Quantidade por embalagem do produto usada na conversão da receita.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "deduct_stock": {
+          "description": "Indica baixa do estoque do insumo durante a produção.",
+          "classification": "INTERNAL"
+        },
+        "conversion_factor": {
+          "description": "Fator usado na conversão da quantidade do insumo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.production_recipe_outputs": {
+      "owner": "PDT Mobile",
+      "description": "Produtos resultantes e rendimento da receita por loja.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "recipe_output_id": {
+          "description": "Identificador do insumo/resultado da receita na origem.",
+          "classification": "INTERNAL"
+        },
+        "recipe_id": {
+          "description": "Receita de produção na origem ERP.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "yield_quantity": {
+          "description": "Quantidade produzida pelo rendimento da receita.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.production_recipes": {
+      "owner": "PDT Mobile",
+      "description": "Receitas de produção disponíveis na loja para lançamento offline.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "description": {
+          "description": "Descrição funcional apresentada ao usuário ou retornada pela origem.",
+          "classification": "INTERNAL"
+        },
+        "active_status": {
+          "description": "Indica se o registro está ativo para uso funcional.",
+          "classification": "INTERNAL"
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.rupture_entries": {
+      "owner": "PDT Mobile",
+      "description": "Lançamentos locais de ruptura por produto/gôndola; o evento estável liga o lançamento à outbox.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "local_id": {
+          "description": "Identificador sequencial exclusivo do banco local; não substitui o event_id estável no servidor.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "shelf_code": {
+          "description": "Identificação da gôndola usada no catálogo ou lançamento de ruptura.",
+          "classification": "INTERNAL"
+        },
+        "product_id": {
+          "description": "Código do produto na origem ERP, mantido no contexto da loja.",
+          "classification": "INTERNAL"
+        },
+        "barcode": {
+          "description": "Código de barras do produto, preservado como texto quando o contrato permite zeros à esquerda.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "product_description": {
+          "description": "Fotografia da descrição do produto no momento do lançamento.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.sync_jobs": {
+      "owner": "PDT Mobile",
+      "description": "Coordenação persistente de jobs de sincronização com checkpoints, progresso, lease e cancelamento.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "job_id": {
+          "description": "Ação/job ao qual pertence a configuração ou execução; consulte o tipo e a relação física.",
+          "classification": "INTERNAL"
+        },
+        "job_type": {
+          "description": "Tipo de trabalho de sincronização persistente.",
+          "classification": "INTERNAL"
+        },
+        "reason": {
+          "description": "Motivo da ação, execução ou disparo no contexto da tabela.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "phase": {
+          "description": "Etapa atual da execução do job.",
+          "classification": "INTERNAL"
+        },
+        "total_operations": {
+          "description": "Quantidade total/concluída de operações do job.",
+          "classification": "INTERNAL"
+        },
+        "completed_operations": {
+          "description": "Quantidade total/concluída de operações do job.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "started_at": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "completed_at": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "attempt_count": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        },
+        "next_attempt_at": {
+          "description": "Instante a partir do qual uma nova tentativa pode ser executada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "last_error_message": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error_class": {
+          "description": "Classe de falha usada para decidir recuperação, retry ou intervenção.",
+          "classification": "INTERNAL"
+        },
+        "checkpoint_json": {
+          "description": "Checkpoint serializado usado para retomar o job de sincronização.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "execution_id": {
+          "description": "Identidade da tentativa de execução, usada para rejeitar resultados de executores antigos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "lease_expires_at": {
+          "description": "Prazo da posse do executor; após expirar permite recuperação controlada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "cancel_requested_at": {
+          "description": "Instante da solicitação de cancelamento, que deve ser conciliada pelo executor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "result_acknowledged_at": {
+          "description": "Instante em que o resultado foi reconhecido pelo fluxo consumidor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "trigger_source": {
+          "description": "Origem do disparo: usuário, recuperação ou mecanismo automático conforme contrato do job.",
+          "classification": "INTERNAL"
+        },
+        "operation_progress_json": {
+          "description": "Progresso serializado por operação do job de sincronização.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.sync_outbox_events": {
+      "owner": "PDT Mobile",
+      "description": "Fila durável de eventos de negócio: payload, identidade, autorização, lease e confirmação do servidor.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "batch_id": {
+          "description": "Agrupamento de eventos enviados na mesma rodada/lote.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "event_type": {
+          "description": "Discriminador do evento de negócio, autenticação ou auditoria.",
+          "classification": "INTERNAL"
+        },
+        "aggregate_type": {
+          "description": "Tipo do agregado de negócio ao qual pertence o evento.",
+          "classification": "INTERNAL"
+        },
+        "aggregate_key": {
+          "description": "Chave estável do agregado usado na coordenação da transmissão.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "device_id": {
+          "description": "Dispositivo relacionado; a representação depende do contrato e da chave da tabela de destino.",
+          "classification": "INTERNAL"
+        },
+        "schema_version": {
+          "description": "Versão do formato do documento, evento ou layout serializado.",
+          "classification": "INTERNAL"
+        },
+        "payload_json": {
+          "description": "Payload serializado da requisição/evento; pode conter dados pessoais e operacionais.",
+          "classification": "RESTRICTED"
+        },
+        "payload_hash": {
+          "description": "Resumo do payload usado para verificar consistência e idempotência.",
+          "classification": "RESTRICTED"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "failure_class": {
+          "description": "Classe de falha usada para decidir recuperação, retry ou intervenção.",
+          "classification": "INTERNAL"
+        },
+        "attempt_count": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        },
+        "last_attempt_at": {
+          "description": "Instante da tentativa mais recente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "next_attempt_at": {
+          "description": "Instante a partir do qual uma nova tentativa pode ser executada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "locked_at": {
+          "description": "Instante da aquisição da trava de execução.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "locked_by": {
+          "description": "Identidade do executor que possui a trava/lease atual.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_http_status": {
+          "description": "Último código HTTP recebido na tentativa de envio.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_code": {
+          "description": "Código estável da última falha conhecida.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_message": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "server_ack_status": {
+          "description": "Confirmação do servidor usada para distinguir envio de processamento confirmado.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "server_receipt_id": {
+          "description": "Identificador do recibo de processamento retornado pelo servidor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "server_processed_at": {
+          "description": "Instante em que o servidor confirmou o processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "lease_expires_at": {
+          "description": "Prazo da posse do executor; após expirar permite recuperação controlada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "authorization_revision": {
+          "description": "Revisão da autorização usada para reconciliar escopos e eventos offline.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.sync_runs": {
+      "owner": "PDT Mobile",
+      "description": "Diagnóstico de execuções de sincronização, cursores, origem e resultado.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "RESTRICTED",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "run_type": {
+          "description": "Tipo de execução de sincronização registrado.",
+          "classification": "INTERNAL"
+        },
+        "scope": {
+          "description": "Escopo de configuração ou de sincronização no respectivo domínio.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "trigger_source": {
+          "description": "Origem do disparo: usuário, recuperação ou mecanismo automático conforme contrato do job.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "started_at": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL"
+        },
+        "finished_at": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "cursor_in": {
+          "description": "Cursor opaco de entrada/saída usado na sincronização incremental.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "cursor_out": {
+          "description": "Cursor opaco de entrada/saída usado na sincronização incremental.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "request_payload_json": {
+          "description": "Payload serializado da requisição/evento; pode conter dados pessoais e operacionais.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "response_payload_json": {
+          "description": "Resposta serializada recebida do processamento; conteúdo de acesso restrito.",
+          "classification": "RESTRICTED",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error_code": {
+          "description": "Código estável da falha para tratamento e diagnóstico.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "error_message": {
+          "description": "Mensagem diagnóstica da falha; pode conter contexto operacional e requer revisão antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.transmission_job_items": {
+      "owner": "PDT Mobile",
+      "description": "Item individual de uma transmissão e vínculo ao lançamento/evento local.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "job_id": {
+          "description": "Ação/job ao qual pertence a configuração ou execução; consulte o tipo e a relação física.",
+          "classification": "INTERNAL"
+        },
+        "local_item_id": {
+          "description": "Identidade do lançamento local associado ao item de transmissão.",
+          "classification": "INTERNAL"
+        },
+        "event_id": {
+          "description": "Identificador estável do evento lógico, reutilizado em retries para evitar duplicação.",
+          "classification": "INTERNAL"
+        },
+        "routine_code": {
+          "description": "Código funcional da rotina operacional transmitida.",
+          "classification": "INTERNAL"
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "attempt_count": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        },
+        "last_attempt_at": {
+          "description": "Instante da tentativa mais recente.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "transmitted_at": {
+          "description": "Instante da confirmação de transmissão do item.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "remote_id": {
+          "description": "Identificador remoto retornado pela operação concluída.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "last_error": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_class": {
+          "description": "Classe de falha usada para decidir recuperação, retry ou intervenção.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.transmission_jobs": {
+      "owner": "PDT Mobile",
+      "description": "Coordenação persistente de transmissão por rotina, contadores, trava e confirmação de resultado.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "job_id": {
+          "description": "Ação/job ao qual pertence a configuração ou execução; consulte o tipo e a relação física.",
+          "classification": "INTERNAL"
+        },
+        "routine_code": {
+          "description": "Código funcional da rotina operacional transmitida.",
+          "classification": "INTERNAL"
+        },
+        "routine_label": {
+          "description": "Nome da rotina apresentado no acompanhamento da transmissão.",
+          "classification": "INTERNAL"
+        },
+        "event_type_prefix": {
+          "description": "Prefixo usado para identificar os eventos da rotina na outbox.",
+          "classification": "INTERNAL"
+        },
+        "aggregate_key_prefix": {
+          "description": "Prefixo do agregado usado na seleção dos eventos da rotina.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "status": {
+          "description": "Estado do registro no fluxo do domínio; valores e restrições físicas são listados abaixo.",
+          "classification": "INTERNAL"
+        },
+        "triggered_by_user_id": {
+          "description": "Usuário que solicitou a transmissão da rotina.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL"
+        },
+        "total_items": {
+          "description": "Contador de itens no estado indicado do job de transmissão.",
+          "classification": "INTERNAL"
+        },
+        "transmitted_items": {
+          "description": "Contador de itens no estado indicado do job de transmissão.",
+          "classification": "INTERNAL"
+        },
+        "failed_items": {
+          "description": "Contador de itens no estado indicado do job de transmissão.",
+          "classification": "INTERNAL"
+        },
+        "pending_items": {
+          "description": "Contador de itens no estado indicado do job de transmissão.",
+          "classification": "INTERNAL"
+        },
+        "progress_percent": {
+          "description": "Percentual de progresso da transmissão, de acordo com os contadores persistidos.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "started_at": {
+          "description": "Instante de início do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        },
+        "completed_at": {
+          "description": "Instante de término do processamento.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "cancel_requested_at": {
+          "description": "Instante da solicitação de cancelamento, que deve ser conciliada pelo executor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "cancelled_at": {
+          "description": "Instante da efetivação do cancelamento do job.",
+          "classification": "INTERNAL",
+          "nullMeaning": "A ação indicada por este campo ainda não ocorreu ou não foi registrada."
+        },
+        "last_error": {
+          "description": "Mensagem da última falha conhecida; revisar dados operacionais antes de compartilhar.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "last_error_class": {
+          "description": "Classe de falha usada para decidir recuperação, retry ou intervenção.",
+          "classification": "INTERNAL"
+        },
+        "attempt_count": {
+          "description": "Número de tentativas de execução ou transmissão já registradas.",
+          "classification": "INTERNAL"
+        },
+        "next_attempt_at": {
+          "description": "Instante a partir do qual uma nova tentativa pode ser executada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "execution_id": {
+          "description": "Identidade da tentativa de execução, usada para rejeitar resultados de executores antigos.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "lock_owner": {
+          "description": "Identidade do executor que possui a trava/lease atual.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "lock_expires_at": {
+          "description": "Prazo da posse do executor; após expirar permite recuperação controlada.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "result_acknowledged_at": {
+          "description": "Instante em que o resultado foi reconhecido pelo fluxo consumidor.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "trigger_source": {
+          "description": "Origem do disparo: usuário, recuperação ou mecanismo automático conforme contrato do job.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.user_permission_scopes": {
+      "owner": "PDT Mobile",
+      "description": "Cache de concessões funcionais por usuário, globais ou limitadas a loja.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "permission_code": {
+          "description": "Código funcional exigido para acesso ao recurso.",
+          "classification": "INTERNAL"
+        },
+        "permission_group_path": {
+          "description": "Caminho de agrupamento da permissão no catálogo administrativo.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio."
+        },
+        "use_store_permission": {
+          "description": "Indica se a permissão exige avaliação do escopo de loja.",
+          "classification": "INTERNAL"
+        },
+        "global_access": {
+          "description": "Concessão sem restrição a uma loja específica no contexto da permissão.",
+          "classification": "INTERNAL"
+        },
+        "store_id": {
+          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "classification": "INTERNAL",
+          "nullMeaning": "Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado."
+        },
+        "synced_at": {
+          "description": "Instante da sincronização do registro com a origem/servidor.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
+    "main.user_preferences": {
+      "owner": "PDT Mobile",
+      "description": "Preferências locais por usuário e chave.",
+      "lifecycle": "Criado e evoluído pelas migrations SQLite. Cache é reconciliado com o servidor; lançamentos, outbox e jobs devem preservar eventos pendentes e confirmações durante recuperação ou upgrade. Não apagar o banco para resolver falhas de envio.",
+      "classification": "INTERNAL",
+      "columns": {
+        "id": {
+          "description": "Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo.",
+          "classification": "INTERNAL"
+        },
+        "user_id": {
+          "description": "Usuário associado ao registro ou à operação; consulte a relação física quando existir.",
+          "classification": "INTERNAL"
+        },
+        "preference_key": {
+          "description": "Chave funcional da preferência local.",
+          "classification": "INTERNAL"
+        },
+        "preference_value": {
+          "description": "Valor serializado da preferência local, interpretado pela chave.",
+          "classification": "INTERNAL"
+        },
+        "created_at": {
+          "description": "Instante de criação do registro.",
+          "classification": "INTERNAL"
+        },
+        "updated_at": {
+          "description": "Instante da última atualização do registro.",
+          "classification": "INTERNAL"
+        }
+      }
+    }
+  }
+}

@@ -69,7 +69,7 @@ export default function AnaliseEstoqueDiaPage() {
       })
       .then((data: ResumoDia[]) => setRows(Array.isArray(data) ? data : []))
       .catch((e) => {
-        if ((e as any).name !== 'AbortError') setError((e as any)?.message ?? 'Erro ao carregar');
+        if ((e as Error).name !== 'AbortError') setError((e as Error)?.message ?? 'Erro ao carregar');
       })
       .finally(() => setLoading(false));
 

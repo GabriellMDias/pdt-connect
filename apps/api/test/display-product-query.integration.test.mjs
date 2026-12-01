@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -11,39 +12,8 @@ import {
 let db;
 before(async () => {
   db = new PGlite();
+  await db.exec(readFileSync(new URL("./support/display-product-catalog.sql", import.meta.url), "utf8"));
   await db.exec(`
-    CREATE TABLE produto (
-      id integer PRIMARY KEY, descricaocompleta text,
-      mercadologico1 integer, mercadologico2 integer, mercadologico3 integer,
-      mercadologico4 integer, mercadologico5 integer, id_familiaproduto integer
-    );
-    CREATE TABLE produtocomplemento (
-      id integer PRIMARY KEY, id_produto integer, id_loja integer,
-      id_situacaocadastro integer, precovenda numeric(16, 2)
-    );
-    CREATE TABLE produtoautomacao (
-      id integer PRIMARY KEY, id_produto integer,
-      codigobarras numeric(14), lojavirtual boolean
-    );
-    CREATE TABLE produtolojavirtual (
-      id integer PRIMARY KEY, id_produto integer, descricao text
-    );
-    CREATE TABLE oferta (
-      id integer PRIMARY KEY, id_produto integer, id_loja integer,
-      datainicio date, datatermino date, id_situacaooferta integer,
-      preconormal numeric(16, 2), precooferta numeric(16, 2), controle integer
-    );
-    CREATE SCHEMA connect;
-    CREATE TABLE connect.oferta (
-      id integer PRIMARY KEY, id_oferta integer,
-      precoconnect numeric(16, 2), prioridade boolean
-    );
-    CREATE TABLE mercadologico (
-      id integer PRIMARY KEY, nivel integer, descricao text,
-      mercadologico1 integer, mercadologico2 integer, mercadologico3 integer,
-      mercadologico4 integer, mercadologico5 integer
-    );
-
     INSERT INTO produto (id, descricaocompleta, mercadologico1, mercadologico2)
     VALUES (1001, 'Ativo sem automação', 1, 2),
            (1002, 'Ativo com código comum', 1, 2),

@@ -13,6 +13,9 @@ export class LookupDisplayPairingDto {
   @Matches(/^[A-HJ-NP-Z2-9]{6}$/, {
     message: "O codigo de vinculacao deve possuir seis caracteres validos.",
   })
-  @ApiProperty({ example: "ABC-234" })
+  @ApiProperty({
+    example: "ABC-234",
+    description: "Seis caracteres após remover espaços e hífens e converter para maiúsculas.",
+  })
   code: string;
 }

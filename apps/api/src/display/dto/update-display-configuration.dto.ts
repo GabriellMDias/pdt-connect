@@ -30,14 +30,14 @@ export class UpdateDisplayConfigurationDto {
   @IsString()
   @MinLength(1)
   @MaxLength(120)
-  @ApiProperty({ example: "TV Padaria" })
+  @ApiProperty({ example: "TV Padaria", minLength: 1, maxLength: 120 })
   name: string;
 
   @Type(() => Number)
   @IsOptional()
   @IsInt()
   @Min(1)
-  @ApiPropertyOptional({ example: 1, nullable: true })
+  @ApiPropertyOptional({ type: "integer", example: 1, nullable: true, minimum: 1 })
   storeId?: number | null;
 
   @Transform(({ value }) =>
@@ -47,7 +47,7 @@ export class UpdateDisplayConfigurationDto {
   @IsString()
   @Matches(/^[A-Z]{2}$/)
   @IsIn(BRAZIL_STATE_CODES)
-  @ApiPropertyOptional({ example: "SP", nullable: true })
+  @ApiPropertyOptional({ type: String, example: "SP", nullable: true })
   locationState?: string | null;
 
   @Type(() => Number)
@@ -55,7 +55,7 @@ export class UpdateDisplayConfigurationDto {
   @IsInt()
   @Min(1_000_000)
   @Max(9_999_999)
-  @ApiPropertyOptional({ example: 3550308, nullable: true })
+  @ApiPropertyOptional({ type: "integer", example: 3550308, nullable: true, minimum: 1_000_000, maximum: 9_999_999 })
   locationCityCode?: number | null;
 
   @Transform(trimNullable)
@@ -63,19 +63,19 @@ export class UpdateDisplayConfigurationDto {
   @IsString()
   @MinLength(1)
   @MaxLength(120)
-  @ApiPropertyOptional({ example: "São Paulo", nullable: true })
+  @ApiPropertyOptional({ type: String, example: "São Paulo", nullable: true, maxLength: 120 })
   locationCityName?: string | null;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @ApiProperty({ example: 15, minimum: 1 })
+  @ApiProperty({ type: "integer", example: 15, minimum: 1 })
   listTransitionSeconds: number;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @ApiProperty({ example: 10, minimum: 1 })
+  @ApiProperty({ type: "integer", example: 10, minimum: 1 })
   promoTransitionSeconds: number;
 
   @IsEnum(DisplayTheme)
@@ -86,7 +86,7 @@ export class UpdateDisplayConfigurationDto {
   @IsOptional()
   @IsString()
   @MaxLength(280)
-  @ApiPropertyOptional({ nullable: true, maxLength: 280 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 280 })
   footerText?: string | null;
 
   @IsBoolean()
@@ -108,6 +108,6 @@ export class UpdateDisplayConfigurationDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @ApiProperty({ example: 1, minimum: 1 })
+  @ApiProperty({ type: "integer", example: 1, minimum: 1 })
   expectedConfigurationRevision: number;
 }
