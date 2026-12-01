@@ -43,6 +43,8 @@ overrides:
   "proxy-addr@2.0.7": "2.0.8"
   "shell-quote@1.10.0": "1.11.0"
   "cross-spawn@7.0.6": "7.1.0"
+  # Corrige a codificação de nomes em formulários multipart.
+  "form-data@4.0.5": "4.0.6"
 
 # Separa os peers do Expo SDK 54 pela variante de React Native de cada app.
 packageExtensions:
