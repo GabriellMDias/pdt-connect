@@ -29,6 +29,16 @@ overrides:
   # Corrige as transitivas usadas pela CLI do Expo e pelo suporte a certificados.
   "node-forge@1.4.0": "1.4.4"
   "undici@6.28.1": "6.29.1"
+  # Corrige glob nos consumidores que já usam a série 13.
+  "glob@13.0.6": "13.0.7"
+  # O instrumentador de cobertura usa as APIs glob() e glob.sync().
+  "test-exclude@7.0.2>glob": "13.0.7"
+  # O plugin Android TV localiza MainApplication pela API globSync().
+  "@react-native-tvos/config-tv@0.1.6>glob": "13.0.7"
+  # A versão 7.3.1 deixa de trazer glob 10 via rimraf.
+  "gaxios@7.1.3": "7.3.1"
+  # O agente de proxy ainda usa o cliente FTP para resolver arquivos PAC.
+  "get-uri@6.0.5>basic-ftp": "6.2.6"
 
 # Separa os peers do Expo SDK 54 pela variante de React Native de cada app.
 packageExtensions:

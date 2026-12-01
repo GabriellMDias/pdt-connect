@@ -43,6 +43,10 @@ Na transição de npm para pnpm, as correções do Expo para `node-forge` 1.4.4 
 
 Os PRs npm #15 e #17 têm o mesmo diff. A substituição no pnpm alinha a CLI, `@prisma/client` e `@prisma/adapter-pg` em 7.10.1. A nova resolução remove `hono` e `@hono/node-server`, antes trazidos pela CLI. A validação cobre geração de cliente, upgrade descartável de PostgreSQL e build com Node 20. [Prisma 7.10.1](https://github.com/prisma/orm/releases/tag/7.10.1) · [PR #15](https://github.com/GabriellMDias/pdt-connect/pull/15) · [PR #17](https://github.com/GabriellMDias/pdt-connect/pull/17)
 
+Para o PR #13, API e Web usam Puppeteer 24.43.1, compatível com Node 20. A versão deixa de depender diretamente de `basic-ftp` no instalador de browsers. O cliente FTP do resolvedor de proxy recebe a correção por um override restrito a `get-uri` 6.0.5. [Puppeteer 24.43.1](https://github.com/puppeteer/puppeteer/releases/tag/puppeteer-v24.43.1) · [PR #13](https://github.com/GabriellMDias/pdt-connect/pull/13)
+
+Para o PR #18, o Jest vai para 30.5.2, a CLI do Nest permanece na série 11 e `gaxios` 7.3.1 elimina o caminho via `rimraf` 5. O lockfile aplica `glob` 13.0.7 aos consumidores da série 13 e aos caminhos de cobertura Jest e de configuração Android TV. Os consumidores legados de `glob` 7 mantêm a resolução anterior. Revise os overrides quando os respectivos pacotes de origem incorporarem as correções. [Aviso do glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · [PR #18](https://github.com/GabriellMDias/pdt-connect/pull/18)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
