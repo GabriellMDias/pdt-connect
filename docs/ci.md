@@ -71,6 +71,8 @@ A API usa Nodemailer 10.6.2 para corrigir os avisos da série 9. A série 10 req
 
 A Web usa Vite 7.3.8 e Rollup 4.59.0. Web e Expo resolvem PostCSS 8.5.28 e `source-map-js` 1.2.2. Ao alterar essa cadeia, verifique os builds Web e os bundles Android dos dois apps Expo. [Avisos do Vite](https://github.com/vitejs/vite/security/advisories) · [PostCSS](https://github.com/advisories/GHSA-r28c-9q8g-f849)
 
+Os overrides de glob mantêm as séries dos consumidores e corrigem `minimatch` 5.1.8 e `brace-expansion` 1.1.20, 2.1.6 e 5.0.11. Valide a geração da CLI e os arquivos de backup ao alterar essas resoluções. [Avisos do minimatch](https://github.com/isaacs/minimatch/security/advisories) · [Aviso do brace-expansion](https://github.com/advisories/GHSA-qhr7-859c-m2p7)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção

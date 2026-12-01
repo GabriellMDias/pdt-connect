@@ -63,6 +63,11 @@ overrides:
   "@expo/metro-config@54.0.17>postcss": "8.5.28"
   "source-map-js@1.2.1": "1.2.2"
   "rollup@4.44.2": "4.59.0"
+  # Corrige as faixas afetadas de glob sem trocar as séries de seus consumidores.
+  "minimatch@5.1.6": "5.1.8"
+  "brace-expansion@1.1.18": "1.1.20"
+  "brace-expansion@2.1.4": "2.1.6"
+  "brace-expansion@5.0.9": "5.0.11"
   # Alinha o Metro usado pelo Expo SDK 54 e pelo React Native no patch que remove image-size.
   "metro@0.83.3": "0.83.8"
   "metro-babel-transformer@0.83.3": "0.83.8"
