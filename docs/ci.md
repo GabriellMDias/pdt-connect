@@ -69,6 +69,8 @@ Os schematics da CLI do Nest resolvem `picomatch` 4.0.7, versão corrigida já u
 
 A API usa Nodemailer 10.6.2 para corrigir os avisos da série 9. A série 10 requer Node 20 ou superior. Valide o envio com uma fixture SMTP em loopback e os testes de agendamento e execução de relatórios. [Changelog do Nodemailer](https://github.com/nodemailer/nodemailer/blob/master/CHANGELOG.md)
 
+A Web usa Vite 7.3.8 e Rollup 4.59.0. Web e Expo resolvem PostCSS 8.5.28 e `source-map-js` 1.2.2. Ao alterar essa cadeia, verifique os builds Web e os bundles Android dos dois apps Expo. [Avisos do Vite](https://github.com/vitejs/vite/security/advisories) · [PostCSS](https://github.com/advisories/GHSA-r28c-9q8g-f849)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
