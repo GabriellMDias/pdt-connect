@@ -19,6 +19,8 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 
 Os totais crescem com os cenários. A [suíte PostgreSQL obrigatória](testing.md#transmissão-mobile-e-estoque) inclui os 21 testes antes ignorados e o reenvio da outbox entre Mobile e API. Avisos de lint permanecem identificados nas evidências. Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.
 
+O perfil da API limita o Jest a dois workers. A configuração do Jest recicla workers que ultrapassam 1536 MB após uma suíte. Isso limita o acúmulo de memória observado na execução remota em processo único. [Execução com falha de heap](https://github.com/GabriellMDias/pdt-connect/actions/runs/46542701108)
+
 ## GitHub Actions
 
 A CI dispara em PRs para `main`, pushes em `main`, execução manual e merge queue. Os cinco perfis sem infraestrutura são uma matriz de jobs independentes; integração e compatibilidade Node 20 têm jobs próprios. `fail-fast: false` permite coletar resultados dos outros perfis em caso de falha. O gate final exige sucesso de todas as capacidades primárias e rejeita falha, cancelamento, ausência ou skip nesses jobs.
