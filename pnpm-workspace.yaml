@@ -45,6 +45,21 @@ overrides:
   "cross-spawn@7.0.6": "7.1.2"
   # Corrige a codificação de nomes em formulários multipart.
   "form-data@4.0.5": "4.0.6"
+  # Alinha o Metro usado pelo Expo SDK 54 e pelo React Native no patch que remove image-size.
+  "metro@0.83.3": "0.83.8"
+  "metro-babel-transformer@0.83.3": "0.83.8"
+  "metro-cache@0.83.3": "0.83.8"
+  "metro-cache-key@0.83.3": "0.83.8"
+  "metro-config@0.83.3": "0.83.8"
+  "metro-core@0.83.3": "0.83.8"
+  "metro-file-map@0.83.3": "0.83.8"
+  "metro-minify-terser@0.83.3": "0.83.8"
+  "metro-resolver@0.83.3": "0.83.8"
+  "metro-runtime@0.83.3": "0.83.8"
+  "metro-source-map@0.83.3": "0.83.8"
+  "metro-symbolicate@0.83.3": "0.83.8"
+  "metro-transform-plugins@0.83.3": "0.83.8"
+  "metro-transform-worker@0.83.3": "0.83.8"
 
 # Separa os peers do Expo SDK 54 pela variante de React Native de cada app.
 packageExtensions:

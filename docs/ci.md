@@ -55,6 +55,8 @@ A revisão de dependências também detectou `form-data` 4.0.5. O workspace reso
 
 A API e o PDT Mobile usam Axios 1.21.1 para corrigir os avisos das resoluções anteriores. A integração `@nestjs/axios` usa a mesma versão resolvida pela API. [Axios 1.21.1](https://github.com/axios/axios/releases/tag/v1.21.1)
 
+Os pacotes Metro resolvidos em 0.83.3 são alinhados em 0.83.8 para retirar `image-size` da cadeia usada por Expo e React Native. Ao mudar ou remover esses overrides, valide o bundle Android dos dois apps com `pnpm --filter <app> exec expo export --platform android`, além dos perfis Mobile e Display. [Metro 0.83.8](https://github.com/react/metro/releases/tag/v0.83.8)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
