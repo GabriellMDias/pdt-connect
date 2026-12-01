@@ -47,6 +47,8 @@ Para o PR #13, API e Web usam Puppeteer 24.43.1, compatível com Node 20. A vers
 
 Para o PR #18, o Jest vai para 30.5.2, a CLI do Nest permanece na série 11 e `gaxios` 7.3.1 elimina o caminho via `rimraf` 5. O lockfile aplica `glob` 13.0.7 aos consumidores da série 13 e aos caminhos de cobertura Jest e de configuração Android TV. Os consumidores legados de `glob` 7 mantêm a resolução anterior. Revise os overrides quando os respectivos pacotes de origem incorporarem as correções. [Aviso do glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · [PR #18](https://github.com/GabriellMDias/pdt-connect/pull/18)
 
+A Web usa jsPDF 4.2.1 e AutoTable 5.0.9 para corrigir os avisos da revisão de dependências. O teste de componentes aciona a exportação pela tabela e verifica o PDF gerado com dados sintéticos na ordem exibida. A atualização do React Router proposta no PR #20 foi reproduzida no lockfile pnpm. [jsPDF 4.2.1](https://github.com/parallax/jsPDF/releases/tag/v4.2.1) · [PR #20](https://github.com/GabriellMDias/pdt-connect/pull/20)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção

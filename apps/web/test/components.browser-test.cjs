@@ -428,6 +428,28 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody')?.textContent.includes('Nenhuma linha sintética'));
     });
 
+    await t.test('table exports sorted synthetic rows as a PDF in the browser', async () => {
+      await click(page, 'Mostrar linhas');
+      await page.waitForSelector('[data-example="table"] tbody tr');
+      await page.click('[data-example="table"] th');
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody tr')?.textContent === 'Alfa');
+      await page.evaluate(() => {
+        const createObjectURL = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = (blob) => {
+          if (blob.type === 'application/pdf') {
+            blob.text().then((text) => { window.tablePdfText = text; });
+          }
+          return createObjectURL(blob);
+        };
+      });
+      await click(page, 'Exportar PDF (.pdf)');
+      const result = await page.waitForFunction(() => window.tablePdfText);
+      const pdf = await result.jsonValue();
+      await result.dispose();
+      assert.match(pdf, /^%PDF-/);
+      assert.match(pdf, /\(Alfa\) Tj[\s\S]*\(Beta\) Tj/);
+    });
+
     const grid = '[data-example="gridform"]';
     const readyGrid = async () => {
       await click(page, 'Concluir consulta sintética');
