@@ -1,0 +1,99 @@
+diff --git a/lib/cjs/fileUtil.js b/lib/cjs/fileUtil.js
+index 700e20961b85b567e426b6b154d67c8517f8c3b4..adc4ffac659d262233515ec65b8e5ead1b804f70 100644
+--- a/lib/cjs/fileUtil.js
++++ b/lib/cjs/fileUtil.js
+@@ -48,7 +48,9 @@ const node_fs_1 = require("node:fs");
+ const promises_1 = require("node:fs/promises");
+ const path = __importStar(require("node:path"));
+ const node_stream_1 = require("node:stream");
++const node_util_1 = require("node:util");
+ const debug_1 = __importDefault(require("debug"));
++const execFileAsync = (0, node_util_1.promisify)(node_child_process_1.execFile);
+ const debugFileUtil = (0, debug_1.default)('puppeteer:browsers:fileUtil');
+ /**
+  * @internal
+@@ -58,8 +60,11 @@ async function unpackArchive(archivePath, folderPath) {
+         folderPath = path.resolve(process.cwd(), folderPath);
+     }
+     if (archivePath.endsWith('.zip')) {
+-        const extractZip = await import('extract-zip');
+-        await extractZip.default(archivePath, { dir: folderPath });
++        await (0, promises_1.mkdir)(folderPath, { recursive: true });
++        const options = process.platform === 'win32'
++            ? ['-xf', path.resolve(archivePath), '-C', folderPath]
++            : ['-oq', path.resolve(archivePath), '-d', folderPath];
++        await execFileAsync(process.platform === 'win32' ? 'tar.exe' : 'unzip', options);
+     }
+     else if (archivePath.endsWith('.tar.bz2')) {
+         await extractTar(archivePath, folderPath, 'bzip2');
+diff --git a/lib/esm/fileUtil.js b/lib/esm/fileUtil.js
+index 0fdb25c7b76c8a413446838def20f39dff037334..d331a1a65b494ec1a828be3076ff46ade4617951 100644
+--- a/lib/esm/fileUtil.js
++++ b/lib/esm/fileUtil.js
+@@ -3,12 +3,14 @@
+  * Copyright 2023 Google Inc.
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-import { spawnSync, spawn } from 'node:child_process';
++import { spawnSync, spawn, execFile } from 'node:child_process';
+ import { createReadStream } from 'node:fs';
+ import { mkdir, readdir } from 'node:fs/promises';
+ import * as path from 'node:path';
+ import { Stream } from 'node:stream';
++import { promisify } from 'node:util';
+ import debug from 'debug';
++const execFileAsync = promisify(execFile);
+ const debugFileUtil = debug('puppeteer:browsers:fileUtil');
+ /**
+  * @internal
+@@ -18,8 +20,11 @@ export async function unpackArchive(archivePath, folderPath) {
+         folderPath = path.resolve(process.cwd(), folderPath);
+     }
+     if (archivePath.endsWith('.zip')) {
+-        const extractZip = await import('extract-zip');
+-        await extractZip.default(archivePath, { dir: folderPath });
++        await mkdir(folderPath, { recursive: true });
++        const options = process.platform === 'win32'
++            ? ['-xf', path.resolve(archivePath), '-C', folderPath]
++            : ['-oq', path.resolve(archivePath), '-d', folderPath];
++        await execFileAsync(process.platform === 'win32' ? 'tar.exe' : 'unzip', options);
+     }
+     else if (archivePath.endsWith('.tar.bz2')) {
+         await extractTar(archivePath, folderPath, 'bzip2');
+diff --git a/src/fileUtil.ts b/src/fileUtil.ts
+index e2876460c35cb01b54ab8ed4f10327da24e4766a..1d1bb771479fc1e883aba2b5ce1c50b4606fd507 100644
+--- a/src/fileUtil.ts
++++ b/src/fileUtil.ts
+@@ -5,15 +5,17 @@
+  */
+ 
+ import type {ChildProcessByStdio} from 'node:child_process';
+-import {spawnSync, spawn} from 'node:child_process';
++import {spawnSync, spawn, execFile} from 'node:child_process';
+ import {createReadStream} from 'node:fs';
+ import {mkdir, readdir} from 'node:fs/promises';
+ import * as path from 'node:path';
+ import type {Readable, Transform, Writable} from 'node:stream';
+ import {Stream} from 'node:stream';
++import {promisify} from 'node:util';
+ 
+ import debug from 'debug';
+ 
++const execFileAsync = promisify(execFile);
+ const debugFileUtil = debug('puppeteer:browsers:fileUtil');
+ 
+ /**
+@@ -27,8 +29,11 @@ export async function unpackArchive(
+     folderPath = path.resolve(process.cwd(), folderPath);
+   }
+   if (archivePath.endsWith('.zip')) {
+-    const extractZip = await import('extract-zip');
+-    await extractZip.default(archivePath, {dir: folderPath});
++    await mkdir(folderPath, {recursive: true});
++    const options = process.platform === 'win32'
++      ? ['-xf', path.resolve(archivePath), '-C', folderPath]
++      : ['-oq', path.resolve(archivePath), '-d', folderPath];
++    await execFileAsync(process.platform === 'win32' ? 'tar.exe' : 'unzip', options);
+   } else if (archivePath.endsWith('.tar.bz2')) {
+     await extractTar(archivePath, folderPath, 'bzip2');
+   } else if (archivePath.endsWith('.dmg')) {

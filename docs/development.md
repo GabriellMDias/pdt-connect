@@ -4,6 +4,8 @@
 
 Use uma versão do Node.js suportada pelas dependências. Na linha 20, o mínimo para os quatro apps é 20.19.4. Os scripts de teste que usam execução nativa de TypeScript podem ser executados com Node.js 24. O Dockerfile atual usa `node:20`.
 
+Para baixar o Chrome for Testing na instalação do workspace, mantenha `tar.exe` no PATH do Windows ou `unzip` no PATH do Linux/macOS. O Dockerfile já fornece `unzip`. [Instalador do browser](ci.md#revisão-de-dependências-e-política-do-mantenedor)
+
 - Use a versão de pnpm fixada no [manifesto da raiz](../package.json). Com Corepack disponível, execute `corepack enable pnpm` e confira com `pnpm --version`. Em ambientes que provisionam o CLI diretamente, instale a mesma versão indicada em `packageManager`.
 - Execute `pnpm install --frozen-lockfile` na raiz. As quatro aplicações compartilham `pnpm-lock.yaml`. Na primeira instalação em um checkout vindo do npm, remova os diretórios `node_modules` antigos da raiz e dos quatro apps, ou use um checkout limpo.
 - Use `pnpm --filter "./apps/<app>" run <script>` para scripts e `pnpm --filter "./apps/<app>" exec <binário>` para ferramentas instaladas. Em CI, execute a instalação congelada com a mesma versão do pnpm. Vincule o cache do store pnpm ao lockfile. O perfil Android do EAS usa a mesma versão do CLI. [Configuração do EAS](../apps/mobile/eas.json)

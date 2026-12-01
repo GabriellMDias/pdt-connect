@@ -23,7 +23,12 @@ ignoredBuiltDependencies:
   - "@scarf/scarf"
   - core-js
 
+patchedDependencies:
+  "@puppeteer/browsers@2.13.2": patches/@puppeteer__browsers@2.13.2.patch
+
 overrides:
+  # O instalador com patch usa os extratores do sistema para ZIP.
+  "@puppeteer/browsers@2.13.2>extract-zip": "-"
   # Mantém o Expo e o Mobile na mesma versão do pacote de ícones.
   "expo@54.0.37>@expo/vector-icons": "15.0.3"
   # Corrige as transitivas usadas pela CLI do Expo e pelo suporte a certificados.
