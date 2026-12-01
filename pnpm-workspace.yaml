@@ -23,9 +23,12 @@ ignoredBuiltDependencies:
   - "@scarf/scarf"
   - core-js
 
-# Mantém o Expo e o Mobile na mesma versão do pacote de ícones.
 overrides:
+  # Mantém o Expo e o Mobile na mesma versão do pacote de ícones.
   "expo@54.0.37>@expo/vector-icons": "15.0.3"
+  # Corrige as transitivas usadas pela CLI do Expo e pelo suporte a certificados.
+  "node-forge@1.4.0": "1.4.4"
+  "undici@6.28.1": "6.29.1"
 
 # Separa os peers do Expo SDK 54 pela variante de React Native de cada app.
 packageExtensions:

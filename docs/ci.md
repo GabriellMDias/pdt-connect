@@ -39,6 +39,8 @@ O job `dependency-review` é opt-in. Em PRs, executa quando a variável de repos
 
 Em 2026-11-30, a variável foi habilitada no GitHub e o Dependabot passou a abrir PRs de correção de segurança. O repositório também ativou a varredura de segredos e a proteção de push. Merge automático está desativado. [Dependency review](https://github.com/actions/dependency-review-action) · [Dependabot](https://github.com/GabriellMDias/pdt-connect/security/dependabot)
 
+Na transição de npm para pnpm, as correções do Expo para `node-forge` 1.4.4 e `undici` 6.29.1 foram aplicadas à resolução compartilhada de Mobile e Display. Remova os overrides quando as dependências de origem já resolverem versões corrigidas. A proposta de `minimatch` 9.0.9 já estava representada no lockfile pnpm. Os avisos de `minimatch` que afetam outras versões ou faixas seguem na auditoria. [PR #14](https://github.com/GabriellMDias/pdt-connect/pull/14) · [PR #16](https://github.com/GabriellMDias/pdt-connect/pull/16) · [PR #19](https://github.com/GabriellMDias/pdt-connect/pull/19)
+
 `PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
