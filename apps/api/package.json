@@ -72,7 +72,7 @@
     "puppeteer": "^24.43.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "sanitize-html": "^2.17.0",
+    "sanitize-html": "^2.18.1",
     "swagger-ui-express": "^5.0.1",
     "tar-stream": "^3.2.2"
   },
