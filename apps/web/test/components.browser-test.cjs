@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const path = require('node:path');
 const fs = require('node:fs');
 const puppeteer = require('puppeteer');
+const xlsx = require('xlsx');
 const { bundleComponentExamples, componentExampleDocument } = require('./components/browser-host.cjs');
 
 async function click(page, name) {
@@ -448,6 +449,35 @@ test('living Web component examples use real React, MUI and PDT CSS without API 
       await result.dispose();
       assert.match(pdf, /^%PDF-/);
       assert.match(pdf, /\(Alfa\) Tj[\s\S]*\(Beta\) Tj/);
+    });
+
+    await t.test('SimpleTable downloads an Excel workbook in the displayed order', async () => {
+      await click(page, 'Mostrar linhas');
+      await page.waitForFunction(() => document.querySelectorAll('[data-example="table"] tbody tr').length === 2);
+      await page.click('[data-example="table"] th');
+      await page.waitForFunction(() => document.querySelector('[data-example="table"] tbody tr')?.textContent === 'Alfa');
+      await page.evaluate(() => {
+        const createObjectURL = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = (blob) => {
+          if (blob.type === 'application/octet-stream' ||
+              blob.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            blob.arrayBuffer().then((bytes) => {
+              window.tableXlsxBytes = Array.from(new Uint8Array(bytes));
+            });
+          }
+          return createObjectURL(blob);
+        };
+      });
+      await click(page, 'Exportar Excel (.xlsx)');
+      const result = await page.waitForFunction(() => window.tableXlsxBytes);
+      const bytes = Buffer.from(await result.jsonValue());
+      await result.dispose();
+      assert.equal(bytes.subarray(0, 4).toString('hex'), '504b0304');
+      const workbook = xlsx.read(bytes, { type: 'buffer' });
+      assert.deepEqual(workbook.SheetNames, ['Dados']);
+      assert.deepEqual(xlsx.utils.sheet_to_json(workbook.Sheets.Dados, { header: 1 }), [
+        ['Nome sintético'], ['Alfa'], ['Beta'],
+      ]);
     });
 
     const grid = '[data-example="gridform"]';

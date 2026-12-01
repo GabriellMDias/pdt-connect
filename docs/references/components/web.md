@@ -2603,7 +2603,7 @@ export function TableExample() {
         }
         getRowKey={(row) => row.id}
         onRowClick={(row) => setSelected(row.name)}
-        exportOptions={{ enabled: true, excel: false, filename: "tabela-sintetica" }}
+        exportOptions={{ enabled: true, filename: "tabela-sintetica" }}
       />
       <output aria-label="Linha escolhida">{selected}</output>
     </section>

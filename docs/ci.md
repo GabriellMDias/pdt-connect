@@ -53,6 +53,8 @@ Para o PR #18, o Jest vai para 30.5.2, a CLI do Nest permanece na série 11 e `g
 
 A Web usa jsPDF 4.2.1 e AutoTable 5.0.9 para corrigir os avisos da revisão de dependências. O teste de componentes aciona a exportação pela tabela e verifica o PDF gerado com dados sintéticos na ordem exibida. A atualização do React Router proposta no PR #20 foi reproduzida no lockfile pnpm. [jsPDF 4.2.1](https://github.com/parallax/jsPDF/releases/tag/v4.2.1) · [PR #20](https://github.com/GabriellMDias/pdt-connect/pull/20)
 
+A exportação Excel da Web usa SheetJS 0.20.3 pelo tarball oficial com integridade fixada no lockfile. `pnpm test:components` aciona a exportação no Chrome e abre o arquivo gerado para verificar a aba, o cabeçalho e a ordem das linhas. [Distribuição do SheetJS](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/) · [Avisos do GitHub](https://github.com/advisories?query=ecosystem%3Anpm+affects%3Axlsx)
+
 O lockfile também aplica as correções críticas de `proxy-addr` 2.0.8, `shell-quote` 1.11.0 e `cross-spawn` 7.1.2. Os overrides limitam a mudança às versões afetadas que estavam resolvidas no workspace. [proxy-addr](https://github.com/advisories/GHSA-jqcg-44mw-7w3h) · [shell-quote](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) · [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
 
 A revisão de dependências também detectou `form-data` 4.0.5. O workspace resolve 4.0.6 para aplicar a correção dos nomes de campos e arquivos em multipart. [form-data](https://github.com/advisories/GHSA-hmw2-7cc7-3qxx)
