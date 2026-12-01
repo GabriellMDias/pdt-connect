@@ -8,7 +8,7 @@ import ResultadoDiarioPage from '../src/pages/administrativo/resultado-diario/Re
 
 declare const JOURNEY_LOGIN: { reader: string; operator: string; password: string };
 
-function Entry() {
+export function Entry() {
   const { isAuthenticated, loginUser } = useAuth();
   const [error, setError] = useState('');
 

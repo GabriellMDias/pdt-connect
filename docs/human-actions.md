@@ -8,11 +8,11 @@ Os contratos HTTP e a jornada do Dicionário também possuem fixtures próprias,
 
 ## H-01
 
-- [ ] **Política de checks no GitHub.** Pendente · administrador do repositório.
-- Quando a [etapa 5](implementation-plan.md) tiver checks estáveis em PR, definir quais serão obrigatórios em `main` e se uma automação de dependências poderá abrir PRs. Encerrar com a decisão e a verificação das regras efetivas do GitHub.
-- Preparação em 2026-11-13: workflows e `PDT required gate` implementados localmente, com validação por perfis. Falta publicar o commit e observar os resultados remotos. Só então decidir a proteção e, se o recurso estiver disponível, ativar `DEPENDENCY_REVIEW_ENABLED=true`. Não foram alteradas regras de branch ou configurada automação de PRs. [Escopo](ci.md)
+- [ ] **Política de checks no GitHub.** Em validação remota · administrador do repositório.
+- Preparação em 2026-11-30. O repositório público tem revisão de dependências habilitada, alertas e PRs de segurança do Dependabot, varredura de segredos e proteção de push. A primeira execução do PR de adaptação confirmou os perfis no GitHub e identificou uma falha de lint na fixture Web. [PR de adaptação](https://github.com/GabriellMDias/pdt-connect/pull/11) · [Primeira execução](https://github.com/GabriellMDias/pdt-connect/actions/runs/46541126655)
+- Tornar `PDT required gate` obrigatório quando o check passar na CI e o workflow estiver disponível aos PRs baseados na `main`. A `main` atual ainda é a base dos chamados e antecede o workflow. Encerrar com a verificação das regras efetivas. [Escopo e política](ci.md#revisão-de-dependências-e-política-do-mantenedor)
 
-- A [consolidação local de 2026-11-16](validation/2026-11-16-foundation-consolidation.md) aprovou os seis perfis, incluindo o portal e o isolamento do build de produto. A confirmação da execução no GitHub e a decisão sobre checks obrigatórios continuam nesta ação.
+- A [consolidação local de 2026-11-16](validation/2026-11-16-foundation-consolidation.md) aprovou os seis perfis, incluindo o portal e o isolamento do build de produto.
 
 ## H-02
 

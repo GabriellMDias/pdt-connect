@@ -33,9 +33,11 @@ A seleção do browser é preparação do ambiente, não uma implementação par
 
 ## Revisão de dependências e política do mantenedor
 
-O job `dependency-review` é opt-in: em PRs, só executa quando a variável de repositório `DEPENDENCY_REVIEW_ENABLED` for `true`. Quando habilitado, vulnerabilidades novas de severidade alta/crítica bloqueiam o gate; uma falha ou skip inesperado também bloqueia. Quando desabilitado, o skip explícito é permitido. A disponibilidade do recurso e o resultado no GitHub precisam ser verificados antes da ativação. Não foi configurada automação para abrir PRs de atualização.
+O job `dependency-review` é opt-in. Em PRs, executa quando a variável de repositório `DEPENDENCY_REVIEW_ENABLED` está em `true`. Vulnerabilidades introduzidas de severidade alta ou crítica, falha e skip inesperado bloqueiam o gate. Quando o recurso está desabilitado, o gate permite o skip explícito.
 
-`PDT required gate` é um nome estável preparado para proteção da branch. Os arquivos locais não configuram regras obrigatórias nem comprovam uma execução remota. A [H-01](human-actions.md#h-01) continua aberta até publicar o commit, observar a execução no GitHub e decidir a política efetiva. [Dependency review](https://github.com/actions/dependency-review-action)
+Em 2026-11-30, a variável foi habilitada no GitHub e o Dependabot passou a abrir PRs de correção de segurança. O repositório também ativou a varredura de segredos e a proteção de push. Merge automático está desativado. [Dependency review](https://github.com/actions/dependency-review-action) · [Dependabot](https://github.com/GabriellMDias/pdt-connect/security/dependabot)
+
+`PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
 
 ## Limites e manutenção
 
