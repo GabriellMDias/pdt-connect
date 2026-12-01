@@ -131,8 +131,7 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node",
-    "workerIdleMemoryLimit": "1536MB"
+    "testEnvironment": "node"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed/index.ts",

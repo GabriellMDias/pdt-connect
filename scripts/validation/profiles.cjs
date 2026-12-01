@@ -10,7 +10,8 @@ module.exports = {
   api: [
     ['API build', ['run', 'build:api']],
     ['API lint (read-only)', ['--filter', './apps/api', 'exec', 'eslint', '{src,apps,libs,test}/**/*.ts']],
-    ['API unit tests', ['run', 'test:api', '--maxWorkers=2']],
+    ['API unit tests shard 1/2', ['run', 'test:api', '--runInBand', '--shard=1/2']],
+    ['API unit tests shard 2/2', ['run', 'test:api', '--runInBand', '--shard=2/2']],
     ['Prisma dictionary generator', ['--filter', './apps/api', 'exec', 'node', '--test', 'prisma/data-dictionary-generator.test.cjs']],
   ],
   web: [
