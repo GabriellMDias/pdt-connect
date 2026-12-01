@@ -57,6 +57,10 @@ A exportação Excel da Web usa SheetJS 0.20.3 pelo tarball oficial com integrid
 
 Na API, o override do ExcelJS 4.4.0 fixa `tmp` 0.2.7, que corrige os dois avisos de arquivos temporários na série 0.2. Os testes de exportação do Dashboard exercitam a escrita e a leitura de planilhas em fluxo. [Aviso de 0.2.5](https://github.com/advisories/GHSA-ph9p-34f9-6g65) · [Aviso de 0.2.6](https://github.com/advisories/GHSA-7c78-jf6q-g5cm)
 
+A CLI do Nest usa o editor Inquirer 4.2.23, já presente no workspace, para retirar a segunda cópia de `tmp`. O Prisma resolve Effect 3.22.1 e a CLI Expo dos dois apps resolve `compression` 1.8.2. [Aviso do Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw) · [Aviso do compression](https://github.com/advisories/GHSA-vc2v-76pw-4v95)
+
+O React Navigation usa `query-string` 7.1.3 para ler e escrever URLs. O patch preserva a interface dessa versão e usa a exportação padrão do decodificador corrigido, publicado como módulo ES. Ao atualizar essa cadeia, confira a leitura e a escrita de parâmetros de navegação no bundle Android do Mobile. [Aviso do decode-uri-component](https://github.com/advisories/GHSA-qr28-fpjm-wq7f)
+
 O lockfile também aplica as correções críticas de `proxy-addr` 2.0.8, `shell-quote` 1.11.0 e `cross-spawn` 7.1.2. Os overrides limitam a mudança às versões afetadas que estavam resolvidas no workspace. [proxy-addr](https://github.com/advisories/GHSA-jqcg-44mw-7w3h) · [shell-quote](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) · [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
 
 A revisão de dependências também detectou `form-data` 4.0.5. O workspace resolve 4.0.6 para aplicar a correção dos nomes de campos e arquivos em multipart. [form-data](https://github.com/advisories/GHSA-hmw2-7cc7-3qxx)
