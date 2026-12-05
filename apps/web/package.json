@@ -35,7 +35,7 @@
     "@mui/material": "^7.2.0",
     "@tanstack/react-virtual": "^3.14.13",
     "clsx": "2.1.1",
-    "dompurify": "^3.2.6",
+    "dompurify": "^3.5.0",
     "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
     "framer-motion": "^12.23.5",
