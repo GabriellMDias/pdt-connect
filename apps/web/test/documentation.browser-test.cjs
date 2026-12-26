@@ -12,7 +12,7 @@ async function viteServer(t, mode) {
   const server = await createServer({
     root: web,
     mode,
-    cacheDir: 'node_modules/.vite-documentation-test',
+    cacheDir: 'node_modules/.vite-documentation-test-' + mode,
     server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false },
     logLevel: 'error',
   });
@@ -21,11 +21,11 @@ async function viteServer(t, mode) {
     server.httpServer.once('error', fail);
     server.httpServer.listen(0, '127.0.0.1', ready);
   });
-  return 'http://127.0.0.1:' + server.httpServer.address().port;
+  return { base: 'http://127.0.0.1:' + server.httpServer.address().port, server };
 }
 
-test('local documentation navigates Markdown, search and OpenAPI in the browser', { timeout: 120000 }, async (t) => {
-  const base = await viteServer(t, 'documentation');
+test('the Web dev server navigates Markdown, search and OpenAPI in the browser', { timeout: 120000 }, async (t) => {
+  const { base } = await viteServer(t, 'development');
   const browser = await puppeteer.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -160,7 +160,7 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   await page.goto(base + '/docs/references/api/permissions.openapi.json#' + encodeURIComponent(permissionsId));
   await heading('Permissões de usuário');
   const permissions = await page.waitForSelector('[id="' + permissionsId + '"][open]');
-  assert.match(await permissions.evaluate(element => element.textContent), /enable ausente\/null.*remoção/);
+  assert.match(await permissions.evaluate(element => element.textContent), /Somente enable=false revoga/);
   assert.match(await permissions.evaluate(element => element.textContent), /UserPermissionEntity/);
   const permissionSchemas = await page.waitForSelector('.docs-reference > details:last-child');
   await (await permissionSchemas.$('summary')).click();
@@ -171,7 +171,11 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
   await page.goto(base + '/docs/references/api/parameters.openapi.json#' + encodeURIComponent(parametersId));
   await heading('Parâmetros da aplicação');
   const parameters = await page.waitForSelector('[id="' + parametersId + '"][open]');
-  assert.match(await parameters.evaluate(element => element.textContent), /SMTP_PASSWORD e WEATHER_API_KEY/);
+  const parameterText = await parameters.evaluate(element => element.textContent);
+  for (const code of ['SMTP_PASSWORD', 'WEATHER_API_KEY', 'sankhya.password', 'sankhya.client_secret',
+    'sankhya.x-token', 'backup.gdrive.client_secret', 'backup.gdrive.refresh_token']) {
+    assert.ok(parameterText.includes(code), 'Missing masked parameter in the portal: ' + code);
+  }
   assert.match(await parameters.evaluate(element => element.textContent), /ParameterListEntity/);
   assert.equal(await page.$$eval('.docs-method', methods => methods.length), 3);
   const uploadId = 'operacao-post/api/display-updates/android/releases';
@@ -289,7 +293,7 @@ test('local documentation navigates Markdown, search and OpenAPI in the browser'
 });
 
 test('the table catalog covers all generated tables and navigates each database independently', { timeout: 120000 }, async (t) => {
-  const base = await viteServer(t, 'documentation');
+  const { base } = await viteServer(t, 'documentation');
   const endpoint = base + '/docs/_data/page?path=';
   const catalog = await fetch(endpoint + encodeURIComponent('/docs/database/tables')).then(result => result.json());
   const schema = JSON.parse(await readFile(resolve(web, '../../docs/references/database/schema.json'), 'utf8'));
@@ -338,6 +342,7 @@ test('the table catalog covers all generated tables and navigates each database 
   assert.equal(next.some(link => initial.includes(link)), false);
   const cases = [
     ['api', 'Display', 'public', 1440],
+    ['api', 'ParameterValue', 'public', 390],
     ['mobile', 'catalog_products', 'main', 390],
     ['display', 'product_listings', 'main', 390],
     ['integration', 'top_restricao', 'pdtconnect', 1440],
@@ -356,6 +361,13 @@ test('the table catalog covers all generated tables and navigates each database 
     await navigate(() => page.click('.docs-table-catalog a[href="' + detail + '"]'));
     await page.waitForFunction(expected => document.querySelector('main h1')?.textContent === expected, {}, schemaName + '.' + name);
     await page.waitForSelector('article table');
+    if (name === 'ParameterValue') {
+      const trigger = schema.tables.find(item => identity(item) === 'api/public/ParameterValue')
+        .triggers.find(item => item.name === 'parameter_store_key_on_renumber');
+      assert.match(trigger.definition, /EXECUTE FUNCTION sync_parameter_store_key\(\)/);
+      const statements = await page.$$eval('article code', elements => elements.map(element => element.textContent));
+      assert.ok(statements.includes(trigger.definition), 'The table page must render the trigger from the database catalog.');
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (width === 390) {
       const scrolled = await page.$eval('article table', table => {
@@ -376,7 +388,7 @@ test('the table catalog covers all generated tables and navigates each database 
 });
 
 test('registered Web examples run in isolated previews from the component catalog', { timeout: 120000 }, async (t) => {
-  const base = await viteServer(t, 'documentation');
+  const { base } = await viteServer(t, 'development');
   const browser = await puppeteer.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -504,7 +516,7 @@ test('registered Web examples run in isolated previews from the component catalo
 });
 
 test('the explicit documentation mode serves only catalogued references and previews', { timeout: 30000 }, async (t) => {
-  const base = await viteServer(t, 'documentation');
+  const { base } = await viteServer(t, 'documentation');
   const home = await fetch(base, { redirect: 'manual' });
   assert.equal(home.status, 302);
   assert.equal(home.headers.get('location'), '/docs');
@@ -515,8 +527,18 @@ test('the explicit documentation mode serves only catalogued references and prev
   const expected = await readFile(resolve(web, '../../docs', specPath), 'utf8');
   assert.equal(await response.text(), expected);
   const index = await fetch(base + '/docs/_data/index').then(result => result.json());
-  assert.equal(index.filter(entry => entry.kind === 'openapi').length, 27);
-  assert.equal(index.reduce((total, entry) => total + (entry.operations ?? 0), 0), 166);
+  const contracts = index.filter(entry => entry.kind === 'openapi');
+  const manifest = JSON.parse(await readFile(resolve(web, '../../docs/references/manifest.json'), 'utf8'));
+  const files = manifest.files.map(entry => entry.file).filter(file => file.endsWith('.openapi.json'));
+  assert.deepEqual(contracts.map(entry => entry.file).sort(), files.sort());
+  const methods = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace']);
+  for (const { file, operations } of contracts) {
+    assert.match(file, /^docs\/references\/api\/[\w-]+\.openapi\.json$/);
+    const { paths } = JSON.parse(await readFile(resolve(web, '../..', file), 'utf8'));
+    const count = Object.values(paths).flatMap(path => Object.keys(path)).filter(method => methods.has(method)).length;
+    assert.ok(count > 0, file);
+    assert.equal(operations, count, file);
+  }
   const broad = await fetch(base + '/docs/_data/search?busca=api').then(result => result.json());
   assert.ok(broad.total > 40);
   assert.equal(broad.hits.length, 40);
@@ -530,16 +552,36 @@ test('the explicit documentation mode serves only catalogued references and prev
   assert.equal((await fetch(base + '/@fs/' + absolute)).status, 403);
 });
 
-test('standard Web development keeps the documentation endpoints disabled', { timeout: 30000 }, async (t) => {
-  const base = await viteServer(t, 'development');
-  const response = await fetch(base + '/docs', { headers: { Accept: 'text/html' } });
-  const html = await response.text();
-  assert.match(html, /src\/main\.tsx/);
-  assert.doesNotMatch(html, /src\/documentation\/main\.tsx/);
-  const index = await fetch(base + '/docs/_data/index', { headers: { Accept: 'application/json' } });
-  assert.equal(index.status, 404);
-  const search = await fetch(base + '/docs/_data/search?busca=Display', { headers: { Accept: 'application/json' } });
-  assert.equal(search.status, 404);
-  const preview = await fetch(base + '/docs/_preview/ButtonExample', { headers: { Accept: 'application/json' } });
-  assert.equal(preview.status, 404);
+test('standard Web development serves /docs alongside the product and preserves the API proxy', { timeout: 30000 }, async (t) => {
+  const { base, server } = await viteServer(t, 'development');
+  const html = async path => {
+    const response = await fetch(base + path, { redirect: 'manual', headers: { Accept: 'text/html' } });
+    assert.equal(response.status, 200, path);
+    return response.text();
+  };
+  for (const path of ['/', '/login', '/docs-extra']) {
+    const page = await html(path);
+    assert.match(page, /src\/main\.tsx/);
+    assert.doesNotMatch(page, /src\/documentation\/main\.tsx/);
+  }
+  assert.equal(server.config.server.proxy['/api'].target, 'http://localhost:4495');
+  for (const path of ['/docs', '/docs/', '/docs/api?busca=Display']) {
+    const page = await html(path);
+    assert.match(page, /src\/documentation\/main\.tsx/);
+    assert.doesNotMatch(page, /src\/main\.tsx/);
+  }
+  const index = await fetch(base + '/docs/_data/index', { headers: { Origin: 'http://localhost:5888' } });
+  assert.equal(index.status, 200);
+  assert.equal(index.headers.get('access-control-allow-origin'), null);
+  assert.ok((await index.json()).some(entry => entry.file === 'docs/README.md'));
+  assert.equal((await fetch(base + '/docs/_data/index', { method: 'POST' })).status, 405);
+  assert.equal((await fetch(base + '/docs/_data/file?path=README.md')).status, 404);
+  const absolute = resolve(web, '../../docs', specPath).replaceAll('\\', '/');
+  assert.equal((await fetch(base + '/@fs/' + absolute)).status, 403);
+
+  const sent = t.mock.method(server.ws, 'send', () => {});
+  server.watcher.emit('all', 'change', resolve(web, '../../docs/README.md'));
+  assert.deepEqual(sent.mock.calls.map(call => call.arguments[0]), [
+    { type: 'custom', event: 'pdt:documentation-changed' },
+  ]);
 });

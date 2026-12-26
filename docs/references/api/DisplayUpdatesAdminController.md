@@ -8,7 +8,7 @@
 
 Listar releases do PDT Display, inclusive rascunhos
 
-Handler: `list` (linha 91).
+Handler: `list` (linha 71).
 
 ```ts
 @ApiTags("display-updates-admin")
@@ -35,7 +35,7 @@ list(@Req() req: any)
 
 Enviar APK para o canal do PDT Display
 
-Handler: `upload` (linha 106).
+Handler: `upload` (linha 86).
 
 ```ts
 @ApiTags("display-updates-admin")
@@ -57,11 +57,12 @@ Handler: `upload` (linha 106).
 @Permissions("display-releases:publicar")
 @UseInterceptors(
     FileInterceptor("file", {
-      storage: tempStorage,
+      storage: androidUploadStorage(AppReleaseProduct.PDT_DISPLAY),
       limits: {
         fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_DISPLAY),
       },
     }),
+    AndroidReleaseCleanupInterceptor,
   )
 @ApiConsumes("multipart/form-data")
 @ApiBody({
@@ -85,7 +86,7 @@ upload(@UploadedFile() file: Express.Multer.File, @Body() dto: CreateMobileRelea
 
 Alterar publicação, destaque e changelog da release do Display
 
-Handler: `update` (linha 157).
+Handler: `update` (linha 134).
 
 ```ts
 @ApiTags("display-updates-admin")
@@ -111,7 +112,7 @@ update(@Param("id", ParseIntPipe) id: number, @Body() dto: UpdateMobileReleaseDt
 
 Excluir release do canal do PDT Display
 
-Handler: `remove` (linha 175).
+Handler: `remove` (linha 152).
 
 ```ts
 @ApiTags("display-updates-admin")
@@ -137,7 +138,7 @@ remove(@Param("id", ParseIntPipe) id: number): Promise<void>
 
 Baixar APK do Display pela administração, inclusive rascunho
 
-Handler: `download` (linha 189).
+Handler: `download` (linha 166).
 
 ```ts
 @ApiTags("display-updates-admin")

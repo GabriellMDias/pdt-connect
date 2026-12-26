@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { fieldControlBaseClass } from "../../../../components/inputs/styles";
 import type { ParameterType } from "../types/parameters";
 
@@ -8,6 +7,7 @@ export type EditorProps = {
   disabled?: boolean;
   secret?: boolean;
   ariaLabel?: string;
+  invalid?: boolean;
   onChange: (value: unknown) => void;
 };
 
@@ -29,47 +29,13 @@ function inputValue(value: unknown): string | number {
   return JSON.stringify(value);
 }
 
-function JsonEditor({
-  value,
-  disabled,
-  onChange,
-}: {
-  value: unknown;
-  disabled?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  const [text, setText] = useState(value == null ? "" : JSON.stringify(value, null, 2));
-
-  useEffect(() => {
-    setText(value == null ? "" : JSON.stringify(value, null, 2));
-  }, [value]);
-
-  return (
-    <textarea
-      rows={6}
-      className={`${fieldControlBaseClass} min-h-[120px] font-mono text-xs`}
-      value={text}
-      onChange={(event) => {
-        const raw = event.target.value;
-        setText(raw);
-        try {
-          onChange(JSON.parse(raw));
-        } catch {
-          // Mantem o texto parcial ate virar JSON valido.
-        }
-      }}
-      placeholder={'{\n  "key": "value"\n}'}
-      disabled={disabled}
-    />
-  );
-}
-
 export function ValueEditor({
   type,
   value,
   disabled,
   secret,
   ariaLabel,
+  invalid,
   onChange,
 }: EditorProps) {
   if (type === "BOOL") {
@@ -101,39 +67,42 @@ export function ValueEditor({
     );
   }
 
-  if (type === "INT") {
+  if (type === "INT" || type === "DECIMAL") {
     return (
       <input
-        type="number"
+        type="text"
+        inputMode={type === "INT" ? "numeric" : "decimal"}
+        aria-label={ariaLabel}
+        aria-invalid={invalid}
         className={fieldControlBaseClass}
         value={inputValue(value)}
-        onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}
-        disabled={disabled}
-      />
-    );
-  }
-
-  if (type === "DECIMAL") {
-    return (
-      <input
-        type="number"
-        step="any"
-        className={fieldControlBaseClass}
-        value={inputValue(value)}
-        onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
       />
     );
   }
 
   if (type === "JSON") {
-    return <JsonEditor value={value} disabled={disabled} onChange={onChange} />;
+    return (
+      <textarea
+        rows={6}
+        className={`${fieldControlBaseClass} min-h-[120px] font-mono text-xs`}
+        aria-label={ariaLabel}
+        aria-invalid={invalid}
+        value={typeof value === "string" ? value : ""}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={'{\n  "key": "value"\n}'}
+        disabled={disabled}
+      />
+    );
   }
 
   return (
     <div className="space-y-1">
       <input
         type={secret ? "password" : "text"}
+        aria-label={ariaLabel}
+        aria-invalid={invalid}
         className={fieldControlBaseClass}
         value={inputValue(value)}
         onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
@@ -143,7 +112,7 @@ export function ValueEditor({
       />
       {secret && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Valor sensivel mascarado na tela.
+          Digite o novo valor. O segredo atual permanece protegido.
         </p>
       )}
     </div>

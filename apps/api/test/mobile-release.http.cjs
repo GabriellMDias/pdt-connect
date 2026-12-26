@@ -1,14 +1,18 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { mkdtemp, readdir, realpath, rm } = require('node:fs/promises');
+const { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } = require('node:fs/promises');
+const { createRequire } = require('node:module');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { isDeepStrictEqual } = require('node:util');
 const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { loadSource } = require('../../../scripts/documentation/runtime.cjs');
 const { createAuthenticatedApplication, fixtureEnvironment, seedUsers } = require('./support/authenticated-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { raceReleaseWrites } = require('./support/release-concurrency.cjs');
 const { MobileUpdatesService } = require('../src/mobile-updates/mobile-updates.service');
 const { MobileUpdatesStorage } = require('../src/mobile-updates/mobile-updates.storage');
 
@@ -22,6 +26,66 @@ const apkMime = 'application/vnd.android.package-archive';
 const apkBytes = Buffer.from('PK synthetic Mobile APK');
 const priorBytes = Buffer.from('PK another Mobile build');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Only the native boundaries are simulated. The Mobile code downloads from this
+// test's server and reads the response bytes back through the Expo File API.
+function loadAndroidUpdater(apiUrl) {
+  const mobileRequire = createRequire(path.resolve(__dirname, '../../mobile/package.json'));
+  const cache = new Map();
+  const androidCalls = [];
+  const contentUri = 'content://mobile.test/update.apk';
+  class File {
+    constructor(uri) { this.uri = uri; }
+    get exists() { return cache.has(this.uri); }
+    get size() { return cache.get(this.uri)?.length ?? 0; }
+    open() {
+      const bytes = cache.get(this.uri);
+      let offset = 0;
+      return {
+        readBytes(length) {
+          const chunk = bytes.subarray(offset, offset + length);
+          offset += chunk.length;
+          return chunk;
+        },
+        close() {},
+      };
+    }
+  }
+  const updater = loadSource('apps/mobile/src/features/app-update/services/app-update-service.ts', {
+    mocks: {
+      '@/src/config/env': { ENV: { API_URL: apiUrl } },
+      '@noble/hashes/sha256': mobileRequire('@noble/hashes/sha256'),
+      '@noble/hashes/utils': mobileRequire('@noble/hashes/utils'),
+      'react-native': { Platform: { OS: 'android' } },
+      'expo-application': {},
+      'expo-constants': {},
+      'expo-web-browser': {},
+      'expo-file-system': { File },
+      'expo-file-system/legacy': {
+        cacheDirectory: 'file:///mobile-cache/',
+        async makeDirectoryAsync() {},
+        createDownloadResumable(url, uri) {
+          assert.equal(url, new URL(latestDownload, apiUrl).href);
+          return {
+            async downloadAsync() {
+              const response = await fetch(url, { redirect: 'error' });
+              cache.set(uri, new Uint8Array(await response.arrayBuffer()));
+              return { uri, status: response.status };
+            },
+          };
+        },
+        async deleteAsync(uri) { cache.delete(uri); },
+        async getContentUriAsync(uri) { androidCalls.push(uri); return contentUri; },
+      },
+      'expo-intent-launcher': {
+        async startActivityAsync(action, { data, type, flags }) {
+          androidCalls.push({ action, data, type, flags });
+        },
+      },
+    },
+  });
+  return { updater, cache, androidCalls, contentUri };
+}
 
 async function seed(prisma) {
   const result = await seedUsers(prisma, ['reader', 'publisher', 'downloader', 'display', 'denied']);
@@ -69,8 +133,9 @@ test('PDT Mobile release contracts preserve channel selection, permissions and a
       try {
         await system.app.listen(0, '127.0.0.1');
         const http = request(system.app.getHttpServer());
+        const apiUrl = (await system.app.getUrl()) + '/api';
         const client = loadSource('apps/mobile/src/features/app-update/services/app-update-api.ts', {
-          mocks: { '@/src/config/env': { ENV: { API_URL: (await system.app.getUrl()) + '/api' } } },
+          mocks: { '@/src/config/env': { ENV: { API_URL: apiUrl } } },
         });
         const validate = responseContract(await mobileReleaseOpenApi());
         const { prisma } = system;
@@ -182,9 +247,7 @@ test('PDT Mobile release contracts preserve channel selection, permissions and a
           await patch(low.id, { changelog: 123 }, 400);
         });
 
-        await t.test('both downloads serve bytes, ranges and weak revalidation, while latest resolves each request', async () => {
-          const oldMetadata = await json('get', latest, 200);
-          assert.equal(oldMetadata.buildNumber, 10);
+        await t.test('both downloads serve bytes, ranges and weak revalidation', async () => {
           const latestRequest = () => download(latestDownload);
           const adminRequest = () => download(adminDownload, { id: low.id, role: 'reader' });
           for (const get of [latestRequest, adminRequest]) {
@@ -199,17 +262,50 @@ test('PDT Mobile release contracts preserve channel selection, permissions and a
             await get().set('If-None-Match', full.headers.etag).expect(304);
             await get().set('Range', 'bytes=999-').expect(416);
           }
+        });
+
+        await t.test('Mobile checks the advertised APK before every install, even after latest changes', async () => {
+          const { updater, cache, androidCalls, contentUri } = loadAndroidUpdater(apiUrl);
+          const onVerified = apk => androidCalls.push({ verified: apk.fileUri });
+          const advertised = await json('get', latest, 200);
+          const oldMetadata = await client.fetchLatestAndroidReleaseMetadata();
+          assert.equal(oldMetadata.buildNumber, 10);
+          assert.equal(oldMetadata.sha256, advertised.sha256);
+          assert.equal(oldMetadata.fileSizeBytes, apkBytes.length); // Same size, different SHA-256.
           const unpublished = await patch(low.id, { isPublished: 'off', isLatest: true, isRequired: null });
           assert.equal(unpublished.isLatest, false);
           assert.equal(unpublished.publishedAt, null);
           assert.equal(unpublished.isRequired, true);
-          const changed = await fetch(oldMetadata.downloadUrl);
-          assert.equal(changed.status, 200);
-          assert.deepEqual(Buffer.from(await changed.arrayBuffer()), apkBytes);
+          const changed = await updater.downloadAndroidApk({ metadata: oldMetadata });
+          assert.deepEqual(Buffer.from(cache.get(changed.fileUri)), apkBytes);
+          await assert.rejects(updater.launchAndroidApkInstaller(changed, { onVerified }), /difere da versão anunciada/);
+          assert.equal(cache.size, 0);
+          assert.deepEqual(androidCalls, []);
+
           assert.equal((await json('get', latest, 200)).buildNumber, 20);
+          const metadata = await client.fetchLatestAndroidReleaseMetadata();
+          assert.equal(metadata.buildNumber, 20);
+          const current = await updater.downloadAndroidApk({ metadata });
+          assert.deepEqual(androidCalls, []);
+          await updater.launchAndroidApkInstaller(current, { onVerified });
+          const allowed = [
+            { verified: current.fileUri },
+            current.fileUri,
+            { action: 'android.intent.action.INSTALL_PACKAGE', data: contentUri, type: apkMime, flags: 0x10000001 },
+          ];
+          assert.deepEqual(androidCalls, allowed);
+
+          cache.get(current.fileUri)[apkBytes.length - 1] ^= 1;
+          await assert.rejects(updater.launchAndroidApkInstaller(current, { onVerified }), /difere da versão anunciada/);
+          assert.equal(cache.size, 0);
+          assert.deepEqual(androidCalls, allowed);
+
           await patch(high.id, { isPublished: false });
           await json('get', latest, 404);
           await json('get', latestDownload, 404);
+          await assert.rejects(updater.downloadAndroidApk({ metadata }), /não entregou a APK completa/);
+          assert.equal(cache.size, 0);
+          assert.deepEqual(androidCalls, allowed);
           assert.deepEqual(await prisma.mobileAppRelease.findUniqueOrThrow({ where: { id: display.id } }), display);
         });
 
@@ -229,12 +325,162 @@ test('PDT Mobile release contracts preserve channel selection, permissions and a
           await upload(30);
         });
 
-        await t.test('DTO rejection can leave a temporary upload without creating a release', async () => {
+        const publish = (build, bytes, status = 201) => upload(build, { bytes, status, fields: { publishNow: 'true' } });
+        const assertPublication = async (current, bytes) => {
+          const rows = await prisma.mobileAppRelease.findMany({ where: { product: 'PDT_MOBILE', platform: 'ANDROID' } });
+          assert.deepEqual(rows.filter(row => row.isLatest).map(row => row.id), [current.id]);
+          assert.deepEqual(await files('android'), rows.map(row => path.basename(row.storagePath)).sort());
+          assert.deepEqual(await files('tmp'), []);
+          const metadata = await json('get', latest, 200);
+          assert.equal(metadata.buildNumber, current.buildNumber);
+          assert.equal(metadata.sha256, sha256(bytes));
+          assert.deepEqual((await download(latestDownload).expect(200)).body, bytes);
+          assert.deepEqual(await prisma.mobileAppRelease.findUniqueOrThrow({ where: { id: display.id } }), display);
+        };
+
+        await t.test('concurrent publications keep both APKs and highlight only the second, even for a lower Mobile build', async () => {
+          const [first, second] = await raceReleaseWrites(fixture.client,
+            () => publish(32, apkBytes),
+            () => publish(31, priorBytes),
+          );
+          assert.equal(first.isPublished, true);
+          assert.equal(second.buildNumber, 31);
+          await assertPublication(second, priorBytes);
+          assert.deepEqual((await download(adminDownload, { id: first.id, role: 'reader' }).expect(200)).body, apkBytes);
+        });
+
+        await t.test('a concurrent duplicate build returns 409 and cannot overwrite or remove the winning APK', async subtest => {
+          // Identical build, version and millisecond must still produce independent storage paths.
+          const now = Date.now();
+          subtest.mock.method(Date, 'now', () => now);
+          const [winner] = await raceReleaseWrites(fixture.client,
+            () => publish(33, apkBytes),
+            () => publish(33, priorBytes, 409),
+          );
+          assert.equal(await prisma.mobileAppRelease.count({ where: { product: 'PDT_MOBILE', buildNumber: 33 } }), 1);
+          await assertPublication(winner, apkBytes);
+        });
+
+        await t.test('concurrent partial edits preserve fields committed by the preceding writer', async () => {
+          const [required, edited] = await raceReleaseWrites(fixture.client,
+            () => patch(high.id, { isRequired: true }),
+            () => patch(high.id, { changelog: 'Updated during publication' }),
+          );
+          assert.equal(required.isRequired, true);
+          assert.equal(edited.isRequired, true);
+          const saved = await prisma.mobileAppRelease.findUniqueOrThrow({ where: { id: high.id } });
+          assert.equal(saved.isRequired, true);
+          assert.equal(saved.changelog, 'Updated during publication');
+          assert.equal(saved.isLatest, false);
+        });
+
+        await t.test('loss of the commit acknowledgement does not delete an accepted APK', async () => {
+          const transaction = prisma.$transaction;
+          prisma.$transaction = async (...args) => {
+            await transaction.apply(prisma, args);
+            throw new Error('synthetic acknowledgement loss');
+          };
+          try {
+            await publish(34, priorBytes, 500);
+          } finally {
+            prisma.$transaction = transaction;
+          }
+          const saved = await prisma.mobileAppRelease.findFirstOrThrow({
+            where: { product: 'PDT_MOBILE', buildNumber: 34 },
+          });
+          await publish(34, apkBytes, 409);
+          await assertPublication(saved, priorBytes);
+        });
+
+        await t.test('DTO rejection removes only its own temporary upload before responding', async () => {
           const before = await files('android');
-          await upload(40, { status: 400, fields: { versionName: 'invalid' } });
+          const otherUpload = path.join(storageRoot, 'uploads/mobile-updates/tmp/in-progress.apk');
+          await writeFile(otherUpload, priorBytes);
+          const error = await upload(40, { status: 400, fields: { versionName: 'invalid' } });
+          assert.match(error.message.join(' '), /versionName/);
+          assert.deepEqual(await files('tmp'), ['in-progress.apk']);
+          assert.deepEqual(await readFile(otherUpload), priorBytes);
           assert.deepEqual(await files('android'), before);
           assert.equal(await prisma.mobileAppRelease.count({ where: { buildNumber: 40 } }), 0);
-          assert.equal((await files('tmp')).length, 1);
+        });
+
+        await t.test('a storage cleanup failure preserves the validation response', async subtest => {
+          const storage = system.app.get(MobileUpdatesStorage);
+          const cleanup = subtest.mock.method(storage, 'deleteTempUpload', async () => {
+            throw new Error('synthetic cleanup failure');
+          });
+          const error = await upload(41, { status: 400, fields: { versionName: 'invalid' } });
+          assert.equal(cleanup.mock.callCount(), 1);
+          assert.match(error.message.join(' '), /versionName/);
+          assert.equal(await prisma.mobileAppRelease.count({ where: { buildNumber: 41 } }), 0);
+        });
+
+        await t.test('read-only Android audit distinguishes committed releases from interrupted uploads', async () => {
+          const uploads = path.join(storageRoot, 'uploads');
+          const storage = system.app.get(MobileUpdatesStorage);
+          const records = () => prisma.mobileAppRelease.findMany({ orderBy: { id: 'asc' } });
+          const before = await records();
+          const mobile = before.filter(row => row.product === 'PDT_MOBILE');
+          assert.ok(mobile.some(row => row.buildNumber === 34)); // Committed despite the lost response.
+
+          // Leave the prior synthetic temporary uploads in place and stop another after rename, before INSERT.
+          const pending = await files('tmp');
+          assert.ok(pending.includes('in-progress.apk'));
+          const staged = path.join(storage.getTempUploadsDir(), 'interrupted.apk');
+          await writeFile(staged, apkBytes);
+          const moved = await storage.finalizeAndroidUpload({
+            file: { path: staged, originalname: 'interrupted.apk', mimetype: apkMime, size: apkBytes.length },
+            versionName: '1.3.0', buildNumber: 42,
+          });
+          const displayPath = path.join(uploads, display.storagePath);
+          await mkdir(path.dirname(displayPath), { recursive: true });
+          const inventory = async () => {
+            const result = new Map();
+            for (const entry of await readdir(uploads, { recursive: true, withFileTypes: true })) {
+              const file = path.join(entry.parentPath, entry.name);
+              result.set(file, entry.isFile() ? await readFile(file) : null);
+            }
+            return result;
+          };
+          const runAudit = (env, directory) => spawnSync(process.execPath, [
+            '-r', 'ts-node/register/transpile-only', 'src/mobile-updates/android-release-audit-cli.ts',
+            '--uploads', directory,
+          ], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8', timeout: 30000, env });
+          const auditEnv = { RELEASE_AUDIT_DATABASE_URL: fixture.catalogUrl };
+          const ambient = runAudit({ DATABASE_URL: fixture.catalogUrl }, uploads);
+          assert.equal(ambient.status, 1);
+          assert.equal(ambient.stdout.length, 0);
+          assert.ok(ambient.stderr.startsWith('Defina RELEASE_AUDIT_DATABASE_URL'));
+          const absent = runAudit(auditEnv, path.join(storageRoot, 'absent'));
+          assert.equal(absent.status, 1);
+          assert.equal(absent.stdout.length, 0);
+          assert.ok(absent.stderr.startsWith('Conferência incompleta.'));
+          assert.ok(!absent.stderr.includes(storageRoot) && !absent.stderr.includes(fixture.catalogUrl));
+
+          const audit = async (status, expected) => {
+            const bytes = await inventory();
+            const result = runAudit(auditEnv, uploads);
+            assert.equal(result.status, status);
+            // Never include subprocess output or credentials in assertion failures.
+            assert.equal(result.stderr.length, 0);
+            let report;
+            try { report = JSON.parse(result.stdout); }
+            catch { assert.fail('Expected a single JSON audit report'); }
+            assert.ok(isDeepStrictEqual(report, expected), 'Expected only counts and issue IDs/reasons');
+            assert.ok(isDeepStrictEqual(await records(), before), 'Audit changed release records');
+            assert.ok(isDeepStrictEqual(await inventory(), bytes), 'Audit changed stored files');
+          };
+          const clean = count => ({ records: count, verified: count, unreferenced: 0, temporary: 0, issues: [] });
+          await audit(2, {
+            PDT_MOBILE: { ...clean(mobile.length), unreferenced: 1, temporary: pending.length },
+            PDT_DISPLAY: { ...clean(1), verified: 0, issues: [{ id: display.id, reason: 'missing' }] },
+          });
+
+          // Only the test fixture performs repairs. Recheck both channels with the same read-only role.
+          for (const name of pending) await rm(path.join(storage.getTempUploadsDir(), name));
+          await rm(moved.absolutePath);
+          await writeFile(displayPath, apkBytes, { flag: 'wx' });
+          await audit(0, { PDT_MOBILE: clean(mobile.length), PDT_DISPLAY: clean(1) });
         });
       } finally {
         await system.close();

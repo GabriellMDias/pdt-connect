@@ -12,7 +12,13 @@
 | [0008](0008-validacao-canonica-e-ci.md) | Executar validação canônica localmente e na CI |
 | [0009](0009-exemplos-ui-verificaveis.md) | Derivar exemplos UI de consumidores tipados e testados |
 | [0010](0010-sondas-de-saude-da-api.md) | Separar resposta do processo e acesso ao PostgreSQL principal |
-| [0011](0011-portal-local-de-documentacao.md) | Isolar o portal de documentação local do build do produto |
+| [0011](0011-portal-local-de-documentacao.md) | Servir a documentação no desenvolvimento Web e isolá-la do build do produto |
+| [0012](0012-recibos-de-rateio-sankhya.md) | Retomar importações Sankhya pelo recibo da cópia no VRMaster |
+| [0013](0013-recibos-de-criacao-manual-de-rateio.md) | Identificar tentativas de criação manual de tipos de rateio |
+| [0014](0014-aviso-pendente-de-rateio.md) | Recuperar o aviso de criação manual de rateio |
+| [0015](0015-preservar-escopo-na-exclusao-de-loja.md) | Preservar o escopo das permissões na exclusão de loja |
+| [0016](0016-parametros-por-loja.md) | Preservar o vínculo dos parâmetros por loja |
+| [0017](0017-lotes-de-permissoes.md) | Exigir intenção explícita e ordenar lotes de permissões por usuário e escopo |
 
 Use um ADR quando a escolha tiver efeito duradouro em fronteiras, dados, contratos, segurança, dependências ou operação. Procure decisões relacionadas, use o próximo número e registre título, data, estado, contexto, decisão e consequências. Inclua alternativas quando ajudarem a explicar a escolha.
 

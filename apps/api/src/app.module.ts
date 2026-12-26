@@ -37,6 +37,7 @@ import { MobileSyncModule } from "./mobile-sync/mobile-sync.module";
 import { MobileUpdatesModule } from "./mobile-updates/mobile-updates.module";
 import { EmailModule } from "./email/email.module";
 import { FinanceiroFluxoMensalModule } from "./financeiro/fluxo-mensal/fluxo-mensal.module";
+import { FluxoRealModule } from "./financeiro/fluxo-real/fluxo-real.module";
 import { MobileDeviceModule } from "./mobile-device/mobile-device.module";
 import { DisplayModule } from "./display/display.module";
 import { DisplayMediaModule } from "./display-media/display-media.module";
@@ -95,6 +96,7 @@ import { StorageModule } from './storage/storage.module';
     NotificationsModule,
     EmailModule,
     FinanceiroFluxoMensalModule,
+    FluxoRealModule,
     MobileSyncModule,
     MobileUpdatesModule,
     MobileDeviceModule,

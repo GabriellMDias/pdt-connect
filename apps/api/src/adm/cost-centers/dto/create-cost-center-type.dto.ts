@@ -1,18 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsArray, IsBoolean, IsNumber, IsOptional, IsPositive, IsString, Min, ValidateNested } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import { IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsPositive, IsString, Max, Min, ValidateNested } from "class-validator";
 
 export class CostCenterTypeItemDto {
-    @ApiProperty()
-    @IsNumber()
+    @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647, description: 'Centro com hierarquia completa no nível 3 do VRMaster.' })
+    @IsInt()
+    @Max(2147483647)
     @IsPositive()
-    @Type(() => Number)
+    @Transform(({ value }) => typeof value === 'string' ? Number(value) : value)
     costCenterId?: number | null;
 
-    @ApiProperty()
-    @IsNumber()
+    @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
+    @IsInt()
+    @Max(2147483647)
     @IsPositive()
-    @Type(() => Number)
+    @Transform(({ value }) => typeof value === 'string' ? Number(value) : value)
     storeId?: number | null;
 
     @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })

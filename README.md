@@ -33,7 +33,7 @@ Use `pnpm validate` para os [checks canônicos dos quatro apps e da CI](docs/ci.
 
 ## Documentação
 
-- Para abrir o portal local em [127.0.0.1:5173/docs](http://127.0.0.1:5173/docs), execute `pnpm docs:serve` na raiz. [Escopo e validação do portal](docs/living-documentation.md#portal-local)
+- Com `pnpm run dev:web`, abra [localhost:5173/docs](http://localhost:5173/docs) na mesma porta da Web. Para iniciar apenas o [portal local](docs/living-documentation.md#portal-local), use `pnpm docs:serve` com a porta 5173 livre.
 - Para validar contratos e uma jornada Web/API/PostgreSQL com banco descartável, consulte a [validação reproduzível](docs/testing.md).
 - Para contribuir, consulte as [instruções do repositório](AGENTS.md), o [fluxo de desenvolvimento](docs/development.md) e as instruções do app afetado.
 - Para entender o sistema, comece pela [arquitetura](docs/architecture.md) e pelas [decisões arquiteturais](docs/adr/README.md).

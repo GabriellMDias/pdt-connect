@@ -22,13 +22,7 @@ test('Sankhya SQL transport preserves HTTP validation, parameter resolution and 
           controllers: [SnkApiController],
           providers: [SnkApiService, ParametersService, { provide: HttpService, useValue: upstream.http }],
           seed: async prisma => {
-            for (const [code, value] of upstream.parameters) {
-              await prisma.parameterDefinition.create({ data: {
-                code, description: 'Synthetic Sankhya parameter', scope: 'GLOBAL',
-                type: code === 'sankhya.port' ? 'INT' : 'STRING',
-                values: { create: { tenantKey: 'GLOBAL', value: String(value) } },
-              } });
-            }
+            await upstream.seedParameters(prisma);
             return {};
           },
         });
@@ -52,6 +46,16 @@ test('Sankhya SQL transport preserves HTTP validation, parameter resolution and 
             return response.body;
           };
           const takeCalls = expected => assert.deepEqual(upstream.calls.splice(0), expected);
+
+          await t.test('administrative masking preserves the password used by the provider login', async () => {
+            const code = 'sankhya.password';
+            assert.ok((await parameters.getEffectiveByCode(code)).value === '********');
+            assert.ok((await parameters.patchValue(code, { value: ' ******** ' })).value === '********');
+            await call();
+            takeCalls(cycle);
+            assert.deepEqual(upstream.queries.splice(0), [sql]);
+            assert.deepEqual(upstream.errors, []);
+          });
 
           await t.test('the DTO rejects absent, short and non-string SQL before opening a provider session', async () => {
             for (const body of [{}, { sql: null }, { sql: 12345 }, { sql: [] }, { sql: '1234' }]) {

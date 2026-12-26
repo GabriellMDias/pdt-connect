@@ -72,6 +72,10 @@ As nove operações de upload, publicação, exclusão, download e consulta pela
 
 Seis operações cobrem envio, manutenção, seleção da release publicada e downloads. O ensaio verifica permissões, prioridade de destaque, rollback, bytes e consumo de metadados pelo cliente Mobile. [Contrato](mobile-releases.md) · [OpenAPI](../references/api/mobile-release.openapi.json)
 
+## Contrato verificável do Fluxo de Caixa Real
+
+A consulta reúne saldo por conta, pagamentos, adiantamentos e recebimentos por baixa. O ensaio HTTP verifica escopo por loja e apuração em dois bancos descartáveis. [Contrato e conferência](fluxo-real.md) · [OpenAPI](../references/api/fluxo-real.openapi.json)
+
 ## Contrato verificável do comparativo de vendas
 
 A consulta da Gestão a Vista tem OpenAPI próprio e teste HTTP com SQL real. O ensaio verifica filtros, acesso, agrupamento, períodos, percentuais e calendário em PostgreSQL descartável. [Contrato](cost-center-comparative.md) · [OpenAPI](../references/api/cost-center-comparative.openapi.json)
@@ -94,11 +98,11 @@ As dez operações declaradas têm testes de acesso, roteamento, consulta/ediç�
 
 ## Contrato verificável de permissões de usuário
 
-As três operações cobrem catálogo ativo, leitura própria/administrativa e atualização das concessões globais ou por loja. O ensaio verifica os guards, o formato agrupado, repetição, revogação e rollback do lote, incluindo os limites do DTO parcial. [Guia](permissions.md) · [OpenAPI](../references/api/permissions.openapi.json)
+As três operações cobrem catálogo ativo, leitura própria e administrativa e atualização das concessões globais ou por loja. O ensaio verifica guards, formato agrupado, intenção explícita, concorrência com exclusão do usuário, vínculos históricos e rollback por lote. [Guia](permissions.md) · [OpenAPI](../references/api/permissions.openapi.json)
 
 ## Contrato verificável de parâmetros da aplicação
 
-As três operações cobrem listagem, valor efetivo e edição global/por loja. O ensaio verifica tipos reais, fallback, máscara dos segredos reconhecidos, falhas de persistência e limites da query permissiva. O dicionário distingue texto bruto de JSON e o vínculo físico da chave de escopo. [Guia](parameters.md) · [OpenAPI](../references/api/parameters.openapi.json)
+As três operações cobrem listagem, valor efetivo e edição global ou por loja. Os testes verificam seleção de loja, tipos, fallback, [proteção de credenciais](parameters.md#segredos-e-falhas) e recuperação de falhas parciais. O [guia](parameters.md) explica como revisar vínculos históricos, conferir a [precisão numérica](parameters.md#precisão-numérica), identificar [JSON inválido](parameters.md#json-inválido) e [corrigir o valor pela Web](parameters.md#edição-e-recuperação-na-web). [OpenAPI](../references/api/parameters.openapi.json)
 
 ## Contrato verificável das seções compartilhadas de menu
 
@@ -140,6 +144,7 @@ A [transmissão Mobile](../applications/mobile/background-transmission.md#recibo
 | Armazenamento, backup e arquivos | [Armazenamento](../operations/storage.md), [backup/restauração](../operations/backup-restore.md) |
 | Sondas HTTP de saúde | [Contrato e diagnóstico](../operations/api-health.md) |
 | Centros de custo, tipos de rateio e importações ERP | [Cadastro](cost-centers.md), [tipos de rateio](cost-center-types.md), [importações ERP](cost-center-imports.md) |
+| Financeiro, saldos e movimentos realizados por loja | [Fluxo de Caixa Real](fluxo-real.md) |
 | Gestão a Vista e comparação de vendas por centro de custo | [Comparativo de vendas](cost-center-comparative.md) |
 | Sessão de integração e execução SQL Sankhya | [Executor SQL](sankhya-query.md) |
 | Cadastro de departamentos e hierarquia mercadológica VRMaster | [Departamentos](departments.md) |

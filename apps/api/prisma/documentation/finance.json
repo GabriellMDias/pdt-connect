@@ -202,6 +202,26 @@
         }
       }
     },
+    "public.PendingCostCenterTypeNotification": {
+      "owner": "API de Centros de Custo",
+      "description": "Pendência de aviso para um tipo de rateio criado manualmente com chave. A presença da linha não comprova a confirmação dos itens no VRMaster.",
+      "lifecycle": "Criada com o tipo e os itens no PDT. Após confirmação do ERP, a API remove a linha na transação que grava o aviso e os destinatários, inclusive na retomada. Sem destinatários, encerra a pendência sem aviso. Falhas preservam a linha para reenvio ou conciliação. A exclusão do tipo remove a pendência.",
+      "classification": "INTERNAL",
+      "columns": {
+        "costCenterTypeId": {
+          "description": "ID local do tipo de rateio. Cada tipo pode ter no máximo uma pendência de criação.",
+          "classification": "INTERNAL"
+        },
+        "requestId": {
+          "description": "UUID da tentativa de criação. Corresponde ao request_id do recibo manual no banco da integração.",
+          "classification": "INTERNAL"
+        },
+        "createdAt": {
+          "description": "Início da transação local que gravou o tipo e a pendência. Permite identificar a antiguidade de avisos pendentes de conciliação.",
+          "classification": "INTERNAL"
+        }
+      }
+    },
     "public.CostCenterTypeItem": {
       "owner": "API de Financeiro e Resultado",
       "description": "Distribuição percentual ou por participação de um tipo de rateio por loja e centro de custo.",
@@ -689,7 +709,7 @@
     },
     "public.Store": {
       "owner": "API de Configuração / Web de Lojas",
-      "lifecycle": "Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes; novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. A exclusão respeita as FKs de cada consumidor; UserPermission.storeId passa a NULL, tornando a concessão global. Consulte o contrato de lojas antes de alterar IDs ou excluir registros.",
+      "lifecycle": "Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes. Novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. Concessões em UserPermission, parâmetros em ParameterValue e outros vínculos restritivos impedem a exclusão. A troca de ID atualiza os vínculos e as chaves dos parâmetros da loja.",
       "classification": "INTERNAL",
       "columns": {
         "id": {

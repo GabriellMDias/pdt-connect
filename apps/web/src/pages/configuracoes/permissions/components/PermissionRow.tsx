@@ -2,6 +2,7 @@ import CheckIcon from "@mui/icons-material/Check";
 import { useMemo } from "react";
 import MultiSelect, { type Option } from "../../../../components/inputs/MultiSelect";
 import type { PermissionCatalogEntry, Store } from "../types";
+import { preservedStoresNotice } from "../utils";
 import Badge from "./Badge";
 
 export type PermissionValue = { global: boolean; stores: number[] };
@@ -14,6 +15,7 @@ type Props = {
   onToggleGlobal: (checked: boolean) => void;
   onSetStores: (storeIds: number[]) => void;
   changed: boolean;
+  disabled: boolean;
 };
 
 export default function PermissionRow({
@@ -24,9 +26,10 @@ export default function PermissionRow({
   onToggleGlobal,
   onSetStores,
   changed,
+  disabled,
 }: Props) {
   const selectedStoreIds = useMemo(
-    () => Array.from(new Set((state.stores || []).filter((id) => id !== 0))),
+    () => Array.from(new Set(state.stores)),
     [state.stores],
   );
 
@@ -72,6 +75,7 @@ export default function PermissionRow({
         <button
           type="button"
           role="switch"
+          disabled={disabled}
           aria-checked={state.global}
           onClick={() => onToggleGlobal(!state.global)}
           className={`inline-flex w-full max-w-[150px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
@@ -108,6 +112,7 @@ export default function PermissionRow({
                 </div>
               ) : (
                 <MultiSelect
+                  disabled={disabled}
                   options={storeOptions}
                   value={selectedStoreIds.map(String)}
                   onChange={(values) => {
@@ -126,6 +131,10 @@ export default function PermissionRow({
               )}
             </div>
           )
+        ) : storeCount > 0 ? (
+          <p className="text-xs text-neutral-600 dark:text-neutral-300">
+            {preservedStoresNotice(selectedStoreIds)}
+          </p>
         ) : (
           <div
             className={`inline-flex rounded-lg border px-3 py-2 text-sm ${
@@ -134,7 +143,7 @@ export default function PermissionRow({
                 : "border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-white/10 dark:bg-pilar-default-bg-dark/35 dark:text-neutral-400"
             }`}
           >
-            {state.global ? "Permissao concedida" : "Permissao nao concedida"}
+            {state.global ? "Permissão concedida" : "Permissão não concedida"}
           </div>
         )}
       </div>

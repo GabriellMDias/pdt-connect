@@ -4,9 +4,48 @@ const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { createAuthenticatedApplication, seedUsers, fixtureEnvironment } = require('./support/authenticated-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { waitForBlockedRuntimeTransactions } = require('./support/postgres-locks.cjs');
 const { permissionsOpenApi } = require('../scripts/permissions-openapi.cjs');
 const { PermissionsController } = require('../src/config/permissions/permissions.controller');
 const { PermissionsService } = require('../src/config/permissions/permissions.service');
+const { UsersController } = require('../src/config/users/users.controller');
+
+// Pause a write in PostgreSQL until the competing requests also reach a lock.
+async function racePermissionWrites(client, triggerEvent, ...requests) {
+  await client.query(`
+    CREATE FUNCTION hold_permission_write() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(CASE WHEN TG_OP = 'INSERT' THEN 715601 ELSE 715602 END);
+      RETURN NEW;
+    END; $$;
+    CREATE TRIGGER hold_permission_write ${triggerEvent} ON "UserPermission"
+    FOR EACH ROW EXECUTE FUNCTION hold_permission_write();
+  `);
+  const pending = [];
+  try {
+    await client.query('SELECT pg_advisory_lock(715601), pg_advisory_lock(715602)');
+    for (const send of requests) {
+      const operation = send();
+      pending.push(operation);
+      operation.catch(() => {}); // Keep the failure for the caller while the fixture owns the locks.
+      await waitForBlockedRuntimeTransactions(client, pending.length);
+    }
+    if (triggerEvent === 'AFTER INSERT OR DELETE') {
+      await client.query('SELECT pg_advisory_unlock(715601)');
+      // Wait behind the INSERT transaction. Supertest can keep the first response
+      // pending until the shared HTTP server finishes the competing request.
+      await client.query('SELECT pg_advisory_xact_lock(715601)');
+    }
+  } finally {
+    await client.query('SELECT pg_advisory_unlock_all()');
+    await Promise.allSettled(pending);
+    await client.query('DROP TRIGGER hold_permission_write ON "UserPermission"; DROP FUNCTION hold_permission_write()');
+  }
+  return Promise.all(pending);
+}
+
+const raceGrant = (client, grant, competingWrite) =>
+  racePermissionWrites(client, 'AFTER INSERT OR DELETE', grant, competingWrite);
 
 test('permissions preserve real access, grouped scopes and transactional updates', { timeout: 180000 }, async t => {
   const fixture = await createPostgresFixture();
@@ -14,9 +53,9 @@ test('permissions preserve real access, grouped scopes and transactional updates
     await fixture.migrate();
     await withEnvironment(fixtureEnvironment(fixture), async () => {
       const system = await createAuthenticatedApplication({
-        controllers: [PermissionsController], providers: [PermissionsService],
+        controllers: [PermissionsController, UsersController], providers: [PermissionsService],
         seed: async prisma => {
-          const result = await seedUsers(prisma, ['reader', 'editor', 'self', 'target', 'inactive']);
+          const result = await seedUsers(prisma, ['reader', 'editor', 'self', 'target', 'inactive', 'removeFirst', 'grantFirst']);
           result.users.admin = await prisma.user.create({ data: { id: 0, name: 'Synthetic admin', email: 'admin@example.invalid',
             password: result.users.reader.password, codigoUsuarioVrMaster: 0, activeStatus: true } });
           for (const id of [9101, 9102]) await prisma.store.create({ data: { id, cnpj: 'synthetic-' + id } });
@@ -40,7 +79,8 @@ test('permissions preserve real access, grouped scopes and transactional updates
         const root = '/api/permissions', item = root + '/{userId}';
         const targetId = users.target.id;
         const tokens = {};
-        for (const [role, user] of Object.entries(users).filter(([role]) => role !== 'inactive')) {
+        for (const role of ['reader', 'editor', 'self', 'target', 'admin']) {
+          const user = users[role];
           const response = await http.post('/api/auth/login').send({ email: user.email, password: system.password }).expect(201);
           tokens[role] = response.body.accessToken;
         }
@@ -96,12 +136,31 @@ test('permissions preserve real access, grouped scopes and transactional updates
           await call('get', item, { role: 'self', status: 403 });
           for (const role of ['reader', 'editor', 'admin']) {
             assert.deepEqual(await call('get', item, { role }), { userId: targetId, permissions: [] });
-            assert.deepEqual(await call('get', item, { role, userId: -99 }), { userId: -99, permissions: [] });
+            await call('get', item, { role, userId: -99, status: 404 });
+            for (const userId of [0, users.inactive.id]) {
+              assert.deepEqual(await call('get', item, { role, userId }), { userId, permissions: [] });
+            }
           }
           for (const userId of ['invalid', '1.5']) await call('get', item, { userId, status: 400 });
           await prisma.permission.update({ where: { code: 'permissions:consultar' }, data: { active: false } });
           try { await call('get', item, { role: 'reader', status: 403 }); }
           finally { await prisma.permission.update({ where: { code: 'permissions:consultar' }, data: { active: true } }); }
+        });
+
+        await t.test('only authorized callers can distinguish a missing user from a user without grants', async () => {
+          const userId = 999999;
+          const before = await snapshot();
+          await call('get', item, { userId, role: 'self', status: 403 });
+          await patch(input(), { userId, role: 'reader', status: 403 });
+          const missing = await call('get', item, { userId, status: 404 });
+          assert.equal(missing.code, 'permission_user_not_found');
+          assert.equal(missing.message, 'Usuário não encontrado.');
+          for (const body of [input(), input({ enable: false }), input({ permissionsCode: [] }), input({ storeId: 9101 })]) {
+            const error = await patch(body, { userId, status: 404 });
+            assert.equal(error.code, missing.code);
+            assert.equal(error.message, missing.message);
+          }
+          assert.deepEqual(await snapshot(), before);
         });
 
         await t.test('the grouped view preserves global plus store scopes and hides inactive or absent codes', async () => {
@@ -118,7 +177,10 @@ test('permissions preserve real access, grouped scopes and transactional updates
 
         await t.test('read access cannot write and inactive edit grants are rejected without effects', async () => {
           const before = await snapshot();
-          for (const role of ['self', 'reader']) await patch(input(), { role, status: 403 });
+          for (const role of ['self', 'reader']) {
+            await patch(input(), { role, status: 403 });
+            await patch({}, { role, status: 403 });
+          }
           await prisma.permission.update({ where: { code: 'permissions:editar' }, data: { active: false } });
           try { await patch(input(), { status: 403 }); }
           finally { await prisma.permission.update({ where: { code: 'permissions:editar' }, data: { active: true } }); }
@@ -134,15 +196,25 @@ test('permissions preserve real access, grouped scopes and transactional updates
           assert.equal(view.permissions.find(row => row.code === 'synthetic:beta').useStorePermission, false);
           assert.deepEqual(view.permissions.find(row => row.code === 'synthetic:alpha').stores, [9101]);
           const beforeEmpty = await snapshot(); await patch(input({ permissionsCode: [] }));
-          assert.deepEqual(await patch(input({ permissionsCode: [] }), { userId: 999999 }), { userId: 999999, permissions: [] });
           assert.deepEqual(await snapshot(), beforeEmpty);
+        });
+
+        await t.test('a grant with useStorePermission=false keeps its store until explicitly revoked there', async () => {
+          const permissionsCode = ['synthetic:beta'];
+          const historical = await grant('synthetic:beta', 9102);
+          await patch(input({ permissionsCode }));
+          const afterGlobal = await patch(input({ permissionsCode, enable: false }));
+          assert.deepEqual(afterGlobal.permissions[0].stores, [9102]);
+          assert.equal(afterGlobal.permissions[0].global, false);
+          assert.deepEqual(await prisma.userPermission.findUnique({ where: { id: historical.id } }), historical);
+          const revoked = await patch(input({ permissionsCode, enable: false, storeId: 9102 }));
+          assert.deepEqual(revoked.permissions, []);
         });
 
         await t.test('revocation affects only the selected global or store scope and permits explicit reenable', async () => {
           await grant('synthetic:alpha'); await grant('synthetic:alpha', 9101); await grant('synthetic:alpha', 9102);
           await patch(input({ enable: false, storeId: 9101 }));
           assert.deepEqual((await call('get')).permissions[0].stores, [9102]);
-          assert.deepEqual(await patch(input({ enable: false }), { userId: 999999 }), { userId: 999999, permissions: [] });
           await patch(input({ enable: false }));
           assert.equal((await call('get')).permissions[0].global, false);
           await patch(input({ enable: true, storeId: null }));
@@ -150,31 +222,122 @@ test('permissions preserve real access, grouped scopes and transactional updates
           assert.deepEqual((await call('get')).permissions[0].stores, [9102]);
         });
 
-        await t.test('invalid values, unknown codes and duplicates do not leave changes', async () => {
+        await t.test('invalid IDs, missing and inactive codes do not leave changes', async () => {
           const before = await snapshot();
-          for (const body of [input({ permissionsCode: 'synthetic:alpha' }), input({ enable: 'false' }),
-            ...[0, -1, 1.5, 'invalid'].map(storeId => input({ storeId }))]) await patch(body, { status: 400 });
-          for (const permissionsCode of [['missing:code'], ['synthetic:alpha', 'synthetic:inactive'], ['synthetic:alpha', 'synthetic:alpha']]) {
-            await patch(input({ permissionsCode }), { status: 404 });
+          for (const storeId of [0, -1, 1.5, 'invalid', true, [9101], 2147483648, '1e2', '0x10', '1.00000000000000001']) {
+            await patch(input({ storeId, enable: false }), { status: 400 });
           }
-          for (const userId of ['invalid', '1.5']) await patch(input(), { userId, status: 400 });
+          for (const permissionsCode of [['missing:code'], ['synthetic:alpha', 'synthetic:inactive']]) {
+            const error = await patch(input({ permissionsCode }), { status: 404 });
+            assert.equal(error.code, undefined);
+          }
+          for (const userId of ['invalid', '1.5', 2147483648, -2147483649, '99999999999999999999999']) {
+            await call('get', item, { userId, status: 400 });
+            await patch(input(), { userId, status: 400 });
+          }
           await patch(input({ storeId: 999999 }), { status: 400 });
-          await patch(input(), { userId: 999999, status: 400 });
           assert.deepEqual(await snapshot(), before);
         });
 
-        await t.test('the partial DTO keeps missing and null field behavior rather than silently requiring a full PATCH', async () => {
-          const before = await snapshot();
-          for (const body of [{}, { enable: true }, input({ permissionsCode: null }), input({ permissionsCode: [1] })]) await patch(body, { status: 500 });
-          assert.deepEqual(await snapshot(), before);
+        await t.test('a missing or non-boolean decision never revokes a global or store grant', async () => {
           await grant('synthetic:alpha'); await grant('synthetic:alpha', 9101);
-          await patch({ permissionsCode: ['synthetic:alpha'] });
-          assert.equal((await call('get')).permissions[0].global, false);
-          await patch(input()); await patch(input({ enable: null }));
-          assert.equal((await call('get')).permissions[0].global, false);
-          await patch(input({ extra: 'discarded', storeId: null }));
-          assert.equal((await call('get')).permissions[0].global, true);
-          assert.deepEqual((await call('get')).permissions[0].stores, [9101]);
+          const before = await snapshot();
+          for (const storeId of [undefined, null, 9101]) {
+            for (const enable of [undefined, null, 0, 1, 'false', 'true']) {
+              await patch(input({ storeId, enable }), { status: 400 });
+            }
+          }
+          assert.deepEqual(await snapshot(), before);
+          await patch(input({ extra: 'discarded', storeId: null, enable: false }));
+          const [remaining] = (await call('get')).permissions;
+          assert.equal(remaining.global, false);
+          assert.deepEqual(remaining.stores, [9101]);
+        });
+
+        await t.test('missing, malformed and duplicate codes reject the whole batch before writing', async () => {
+          await grant('synthetic:alpha');
+          const before = await snapshot();
+          await patch({}, { status: 400 });
+          for (const permissionsCode of [undefined, null, 'synthetic:alpha',
+            ...[1, false, null, {}, [], '', '   ', 'synthetic:alpha'].map(code => ['synthetic:alpha', code])]) {
+            await patch(input({ permissionsCode, enable: false }), { status: 400 });
+          }
+          assert.deepEqual(await snapshot(), before);
+        });
+
+        for (const storeId of [null, 9101]) {
+          await t.test(`concurrent ${storeId === null ? 'global' : 'store'} grants succeed once per code and scope`, async () => {
+            const codes = ['synthetic:alpha', 'synthetic:beta'];
+            const results = await raceGrant(fixture.client,
+              () => patch(input({ permissionsCode: codes, storeId })),
+              () => patch(input({ permissionsCode: [...codes].reverse(), storeId })),
+            );
+            const view = await call('get');
+            for (const result of results) assert.deepEqual(result, view);
+            assert.deepEqual(view.permissions.map(p => [p.code, p.global, p.stores]),
+              codes.map(code => [code, storeId === null, storeId === null ? [] : [storeId]]));
+            const rows = await prisma.userPermission.findMany({ where: { userId: targetId } });
+            assert.equal(rows.length, codes.length);
+            assert.ok(rows.every(row => row.storeId === storeId));
+          });
+
+          await t.test(`a queued ${storeId === null ? 'global' : 'store'} revocation removes the entire preceding batch`, async () => {
+            await grant('synthetic:alpha', storeId);
+            const otherScope = await grant('synthetic:alpha', storeId === null ? 9101 : null);
+            const permissionsCode = ['synthetic:alpha', 'synthetic:beta'];
+            const [, revoked] = await raceGrant(fixture.client,
+              () => patch(input({ permissionsCode, storeId: storeId === null ? undefined : String(storeId) })),
+              () => patch(input({ permissionsCode, enable: false, storeId })),
+            );
+            assert.deepEqual(await prisma.userPermission.findMany({ where: { userId: targetId } }), [otherScope]);
+            assert.deepEqual(revoked, await call('get'));
+          });
+        }
+
+        const removeUser = async userId => {
+          const response = await http.delete('/api/users/' + userId).auth(tokens.admin, { type: 'bearer' }).expect(200);
+          assert.equal(response.body.id, userId);
+          assert.equal(Object.hasOwn(response.body, 'password'), false);
+        };
+        const assertRemoved = async userId => {
+          assert.equal(await prisma.user.count({ where: { id: userId } }), 0);
+          assert.equal(await prisma.userPermission.count({ where: { userId } }), 0);
+        };
+
+        await t.test('GET and PATCH queued behind user deletion report a missing target without recreating a grant', async () => {
+          const userId = users.removeFirst.id;
+          await grant('synthetic:alpha', null, userId);
+          // Hold the deleted child row while the parent is still present in other snapshots.
+          await racePermissionWrites(fixture.client, 'AFTER DELETE',
+            () => removeUser(userId),
+            () => call('get', item, { role: 'reader', userId, status: 404 }),
+            () => patch(input(), { userId, status: 404 }),
+          );
+          await assertRemoved(userId);
+        });
+
+        await t.test('user deletion waits for the first store grant and removes the committed grant with the user', async () => {
+          const userId = users.grantFirst.id;
+          // Pause before the FK check can acquire its own lock on the parent.
+          const [view] = await racePermissionWrites(fixture.client, 'BEFORE INSERT',
+            () => patch(input({ storeId: 9101 }), { userId }),
+            () => removeUser(userId),
+          );
+          assert.deepEqual(view, { userId, permissions: [{
+            code: 'synthetic:alpha', global: false, stores: [9101], useStorePermission: true, groupPath: 'geral/synthetic',
+          }] });
+          await assertRemoved(userId);
+        });
+
+        await t.test('an unrelated uniqueness conflict cannot be mistaken for an existing grant', async () => {
+          const before = await snapshot();
+          await fixture.client.query(`CREATE UNIQUE INDEX pdt_test_scope_limit ON "UserPermission" ("userId") WHERE "userId" = ${targetId}`);
+          try {
+            await patch(input({ permissionsCode: ['synthetic:alpha', 'synthetic:beta'] }), { status: 409 });
+            assert.deepEqual(await snapshot(), before);
+          } finally {
+            await fixture.client.query('DROP INDEX pdt_test_scope_limit');
+          }
         });
 
         await t.test('a failure after the first insert rolls back the entire batch and permits a later retry', async () => {

@@ -1,6 +1,6 @@
 # Validação reproduzível
 
-Teste a fronteira que pode revelar o defeito: regras puras nos testes locais, integridade/transações no PostgreSQL real, rotas/validação/permissões no HTTP e interação nos componentes reais do navegador. A estratégia adapta os princípios de teste do Orion aos runners existentes do PDT: Jest, Node Test Runner e Puppeteer.
+Escolha o teste que consegue revelar o defeito. Verifique regras puras nos testes locais, integridade e transações no PostgreSQL real, rotas e permissões por HTTP e interação no navegador. O PDT aplica a [estratégia de testes do Orion](https://github.com/GabriellMDias/Orion/blob/7b92e4bf338d8c38e4a4b89a4f5db6853e59c7f7/docs/architecture/testing-strategy.md) com Jest, Node Test Runner e Puppeteer.
 
 A entrada geral agora é `pnpm validate`, com [perfis de CI reproduzíveis](ci.md). Os comandos especializados abaixo continuam disponíveis.
 
@@ -15,7 +15,11 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 | `pnpm --filter ./apps/api exec node --test test/health.http.cjs` | Sondas da API em manutenção, falha de login PostgreSQL, recuperação e limite de espera |
 | `pnpm test:journey:dictionary` | Jornada dos componentes React/MUI reais, CSS PDT, login na API, importação, curadoria e atualização no PostgreSQL |
 | `pnpm test:journey:daily-result` | Jornada de fechamento mensal com a página real, permissões, pendência fiscal, confirmação, recarga e estorno no PostgreSQL |
-| `pnpm test:components` | Tipos e 50 cenários de navegador: 29 dos dez exemplos Web e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco, sem API/banco |
+| `pnpm test:journey:fluxo-real` | [Fluxo de Caixa Real](api/fluxo-real.md#validação-local) com abertura, lançamentos, compensações, filtros, falha de leitura e nova consulta |
+| `pnpm test:journey:cost-center-types` | [Reenvio de rateio pela Web](#tipos-de-rateio-e-efeitos-entre-bancos) após falha de gravação do aviso, com consulta da caixa e comparação dos dois bancos |
+| `pnpm test:journey:permissions` | [Recuperação de permissões](#recuperação-das-permissões-na-web) na página e na modal com navegador, API e PostgreSQL descartável |
+| `pnpm test:journey:parameters` | [Edição de parâmetros](#edição-de-parâmetros-na-web) com três lojas, resposta atrasada, falha parcial e primeira configuração |
+| `pnpm test:components` | Tipos e [cenários dos componentes Web](components/README.md#exemplos-verificáveis) no navegador, sem API ou banco |
 | `pnpm --filter ./apps/web run test:documentation` | Navegação local, busca por área, páginas de todas as tabelas, OpenAPI e exemplos isolados no Chromium |
 | `pnpm --filter ./apps/web run test:documentation:build` | Inspeção do artefato de produto e rejeição de imports do conteúdo interno e dos exemplos |
 | `pnpm test:mobile-sync:postgres` | 24 cenários de recibos, concorrência, estoque e recuperação, incluindo reenvio da outbox entre SQLite, HTTP e PostgreSQL |
@@ -29,7 +33,7 @@ Após `pnpm install --frozen-lockfile`, use Node 24 para as ferramentas abaixo. 
 
 `scripts/testing/postgres.cjs` cria um contêiner PostgreSQL 16 exclusivo, com nome e credencial aleatórios, porta aleatória em `127.0.0.1` e banco `pdt_test_<uuid>`. Não recebe URLs externas nem lê `.env`. A identidade do banco é conferida antes do uso. Apenas o ID do contêiner criado pelo processo é removido no `finally`.
 
-Os testes HTTP e a jornada executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL; os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente. As [sondas HTTP de saúde](operations/api-health.md) entram no mesmo perfil.
+Os testes HTTP e as jornadas executam **`prisma migrate deploy` sobre as migrations versionadas**, usando `prisma.disposable.config.ts`. A API usa uma role de runtime sem privilégios de DDL. Os adapters de introspecção usam outra role, somente leitura, com verificação obrigatória de privilégios. Usuários, concessões, tabelas externas e registros são sintéticos. Todas as variáveis de conexão/JWT usadas pela aplicação são selecionadas pela fixture e restauradas ao terminar. Não há acesso ao VRMaster existente. As [sondas HTTP de saúde](operations/api-health.md) entram no mesmo perfil.
 
 O runner HTTP limita a quatro arquivos concorrentes porque cada arquivo provisiona seu PostgreSQL e aplica as migrations. O limite evita que a expansão da suíte aumente o pico de inicializações simultâneas no Docker.
 
@@ -80,13 +84,23 @@ Sete cenários do [contrato de notificações](api/notifications.md) usam login,
 
 ## Releases Android do Mobile
 
-Seis cenários verificam as rotas administrativas e públicas com Multer, JWT, PostgreSQL e arquivos reais em ambiente descartável. O cliente Mobile consulta os metadados em loopback. A verificação cobre destaque, fallback por data, mudança de bytes entre chamadas a `latest`, intervalos do Express e falha após mover o arquivo. A homologação de assinatura e instalação requer APK e aparelho próprios. [Contrato](api/mobile-releases.md) · [Evidência](validation/2026-11-19-mobile-releases.md)
+`pnpm test:contracts` verifica as [rotas administrativas e públicas](../apps/api/test/mobile-release.http.cjs) com Multer, JWT, PostgreSQL e arquivos reais em ambiente descartável. Cobre destaque, fallback por data, intervalos do Express e falha após mover o arquivo. Os testes concorrentes verificam destaque único, bytes preservados no conflito de build e edições parciais que mantêm os campos omitidos. A simulação de perda da confirmação após o commit verifica o download da APK aceita e o conflito no reenvio. A limpeza após rejeição do DTO preserva outro arquivo na pasta e o erro original mesmo se a remoção falhar. [Limpeza](validation/2026-12-15-android-upload-cleanup.md) · [Concorrência](validation/2026-12-18-android-release-concurrency.md)
+
+O teste HTTP usa o cliente Mobile e dois arquivos sintéticos de tamanho idêntico em loopback. Troca a publicação após consultar `latest`, baixa a versão correta após nova consulta, altera um byte no cache e retira a publicação. Confere se o app só compartilha a cópia válida com o instalador. O cálculo do SHA-256 é real. O cache do Expo e as chamadas ao Android são simulados.
+
+`pnpm validate:mobile` testa [leitura em blocos e falhas de integridade](../apps/mobile/src/features/app-update/services/apk-integrity.test.ts) e [seleção e nova confirmação da oferta](../apps/mobile/src/features/app-update/services/app-update-policy.test.ts). Assinatura, desempenho no coletor, permissões do Android e atualização sobre uma instalação anterior exigem o [roteiro em aparelho](applications/mobile/android-build.md#verificar-a-atualização-no-coletor). [Contrato](api/mobile-releases.md)
+
+## Conferência de releases Android
+
+`pnpm run test:api --runInBand mobile-updates` verifica a [comparação com o volume](../apps/api/src/mobile-updates/android-release-audit.spec.ts) em diretórios temporários. Inclui nomes legados e UUIDs, arquivos com o mesmo tamanho e bytes diferentes, registros duplicados, caminhos inconsistentes, links e alteração durante a leitura.
+
+`pnpm test:contracts` executa o [diagnóstico](operations/storage.md#conferir-apks-após-uma-interrupção) com a role de leitura do PostgreSQL descartável no [teste HTTP de releases](../apps/api/test/mobile-release.http.cjs). O teste interrompe a sequência após mover uma APK e antes do `INSERT`, mantém uma release que perdeu a confirmação do commit e inclui um registro Display sem arquivo. Compara o banco e os arquivos antes e depois da conferência. Só a preparação do teste corrige a cópia para verificar a resposta sem pendências.
 
 ## Exemplos de componentes Web
 
 Os [exemplos verificáveis](components/README.md#exemplos-verificáveis) são consumidores reais dos componentes, com imports, estado local e props checados por TypeScript. Puppeteer usa React, MUI e o CSS PDT compilado pelo mesmo helper dos testes de dashboard; não substitui componentes, estilos nem callbacks por implementações paralelas. O carregamento de GIF/SVG é local/embutido. Requests de API ou destinos externos falham explicitamente.
 
-Cada cenário abre e fecha sua própria página, evitando que um modal deixado por uma falha contamine outros cenários. Cliques aguardam hit-testing, e nomes acessíveis de campos/dialog são consultados pela árvore de acessibilidade do Chromium. Estados de envio, input/select, política de fechamento do diálogo, loader, tabela, tema e viewport estreito são exercitados. A checagem de tipos pertence ao perfil Web; o navegador pertence à integração, onde a CI já seleciona Chrome. [Comandos](ci.md)
+Cada cenário abre e fecha sua própria página, evitando que um modal deixado por uma falha contamine outros cenários. Cliques aguardam hit-testing, e nomes acessíveis de campos/dialog são consultados pela árvore de acessibilidade do Chromium. Estados de envio, input/select, política de fechamento do diálogo, loader, tabela, tema e viewport estreito são exercitados. No SimpleTable, os testes verificam a ordem das linhas exportadas em PDF e Excel depois da ordenação em tela. A checagem de tipos pertence ao perfil Web; o navegador pertence à integração, onde a CI já seleciona Chrome. [Comandos](ci.md)
 
 Os exemplos de ConfirmModal e NotificationDetailsModal acrescentam seis cenários: cancelamento sem confirmação, bloqueio durante loading, falha/retry, ausência de item, texto/datas e fechamento. São consumidores reais com respostas locais explícitas, sem simular transporte ou efeitos de negócio. A prova delimita as diferenças de foco/Escape frente às implementações MUI e não as trata como acessibilidade completa. [Guia](components/dialogs.md) · [Evidência](validation/2026-11-18-living-modal-examples.md)
 
@@ -168,17 +182,41 @@ Seis cenários HTTP cobrem 12 rotas. O PostgreSQL descartável abriga o PDT e um
 
 ## Releases do PDT Display
 
-O ensaio usa controllers, permissões, Prisma, Multer e armazenamento reais com banco migrado e diretório temporário próprios. Oito cenários exercitam os canais, rascunhos, publicação, arquivos, cache e exclusão. Uma restrição PostgreSQL instalada pela conexão administradora induz falha após mover o arquivo. O teste confere rollback do destaque e remoção da APK final. Os cenários também observam arquivos temporários após rejeições do DTO e deixam o diretório descartável a cargo da fixture.
+O ensaio usa controllers, permissões, Prisma, Multer e armazenamento reais com banco migrado e diretório temporário próprios. Dez cenários exercitam os canais, rascunhos, publicação, arquivos, cache e exclusão. Uma restrição PostgreSQL instalada pela conexão administradora induz falha após mover o arquivo. O teste confere rollback do destaque e remoção da APK final. Versão inválida e build fracionário retornam `400` sem adicionar temporários, arquivos finais ou registros de release. Duas requisições simultâneas verificam a regra de build crescente e, em outro cenário, a edição durante a exclusão.
 
-O cliente da TV usa a API de loopback com vínculo e credencial reais. Seu parser e a checagem de tamanho/SHA-256 validam os metadados e bytes transferidos. As APKs da fixture são bytes sintéticos. Instalação, assinatura, atualização em TV, proxy/CDN e falhas concorrentes de upload têm verificação própria. [Contrato](api/display-releases.md) · [Evidência](validation/2026-11-16-display-releases.md)
+O cliente da TV usa a API de loopback com vínculo e credencial reais. Seu parser e a checagem de tamanho/SHA-256 validam os metadados e bytes transferidos. As APKs da fixture são bytes sintéticos. Instalação, assinatura, atualização em TV e proxy/CDN têm verificação própria. [Contrato](api/display-releases.md) · [Limpeza](validation/2026-12-15-android-upload-cleanup.md) · [Concorrência](validation/2026-12-18-android-release-concurrency.md)
 
 ## Tipos de rateio e efeitos entre bancos
 
-Os [tipos de rateio](api/cost-center-types.md) têm nove cenários HTTP no mesmo comando de contratos. A fixture cria um segundo banco ERP com as três tabelas mínimas usadas pelo SQL real de `CostCentersService`. JWT, concessões, Prisma, `PgService` e notificações internas são reais; e-mail e Sankhya externos são bloqueados. O ensaio verifica percentual/participação, conversões existentes, nulls legados, retorno vazio na consulta ausente, exclusão recusada por FK e permissões independentes.
+Os [tipos de rateio](api/cost-center-types.md) são exercitados por `pnpm test:contracts`. A fixture cria um segundo banco ERP com três tabelas de negócio e aplica o bootstrap do schema auxiliar. JWT, concessões, Prisma, `PgService` e notificações internas são reais. E-mail e Sankhya externos são bloqueados. O ensaio verifica percentual/participação, conversões existentes, nulls legados, retorno vazio na consulta ausente, exclusão recusada por FK e permissões independentes.
 
-As importações ampliam essa estrutura ERP e exercitam o adapter real do Sankhya contra um servidor sintético em loopback. Os testes verificam acesso, agrupamento, itens nulos, sessão do provedor, cópia do tipo de referência, repetição e gravações parciais nos dois bancos. [Contrato](api/cost-center-imports.md) · [Evidência](validation/2026-11-16-cost-center-imports.md)
+Para [criação manual com chave](api/cost-center-types.md#chave-de-criação-manual), a prova HTTP cobre dois POSTs simultâneos, perda de resposta após reservar o cabeçalho, mudança de autor ou conteúdo, edição posterior, troca de vínculo após falha e item externo inserido antes da confirmação. Revoga a permissão de confirmar o recibo para testar o rollback dos itens. Também confere os recibos após repetir o bootstrap e a compatibilidade do POST sem chave quando falta a tabela.
 
-Uma FK inválida demonstra o rollback da edição local. Um CHECK temporário no ERP causa falha depois do commit PDT e de um primeiro item externo: a prova confere o estado parcial, conflito no POST repetido e convergência por PATCH depois de corrigir a causa. Outro cenário registra o item local cujo centro não tem correspondência ERP. O teste preserva essas fronteiras; coordenação distribuída e a homologação do ERP completo requerem trabalho próprio. [Evidência](validation/2026-11-16-cost-center-types.md)
+Para [recuperar o aviso](api/cost-center-types.md#recuperação-do-aviso), a fixture perde a resposta após o commit do ERP ou rejeita o commit da notificação por gatilho adiado. Abre duas repetições concorrentes e verifica a caixa e o SSE por HTTP. Também cobre a ausência de destinatários, a exclusão de um vínculo e a interrupção após o commit da caixa. A prova de upgrade mantém um tipo legado sem criar pendência retroativa.
+
+Execute `pnpm test:journey:cost-center-types` na raiz com Docker e Chromium. A [jornada no navegador](../apps/web/test/cost-center-types-journey.cjs) usa a [mesma preparação dos testes HTTP](../apps/api/test/support/cost-center-types-application.cjs). O formulário consulta centros e lojas, mostra o nome da loja quando a descrição está vazia e envia o rateio com a sessão do usuário de teste.
+
+1. Um gatilho rejeita o commit do aviso. A Web recebe `500`, orienta o reenvio e mantém o formulário preenchido. A caixa está vazia. O [teste de integração](../scripts/testing/cost-center-types-journey.cjs) verifica o rateio nos dois bancos, o recibo confirmado e a pendência local.
+2. Após remover o gatilho, o mesmo formulário envia a mesma chave e o mesmo corpo. A resposta `201` identifica o cadastro original. O teste compara os IDs dos itens, os cabeçalhos e o recibo para detectar até uma exclusão seguida de reinserção.
+3. Depois de recarregar a grade, o cliente Web consulta a caixa e encontra um aviso não lido vinculado ao rateio. A pendência terminou. A jornada usa login e permissões reais com identidade sintética, entrada simplificada e layout isolado. O SSE fica na prova HTTP acima.
+
+Execute `pnpm --filter ./apps/web run test:cost-center-types` para o [teste isolado do formulário](../apps/web/src/pages/configuracoes/cadastro/cost-center-types/CostCenterTypesPage.browser-test.cjs). A página usa o formulário e o cliente HTTP reais com respostas interceptadas. Uma origem HTTP simula a intranet sem `crypto.randomUUID`. O teste confere a identificação da loja, reenvio, alteração após falha, cancelamento, nova inclusão e bloqueio se faltar aleatoriedade. Na edição, o PATCH preserva o ID VR original após dois conflitos. Recarregar e reabrir permite enviar o novo ID esperado. A Web bloqueia a edição sem vínculo.
+
+Para a [troca de vínculo](api/cost-center-types.md#vínculo-com-o-vrmaster-na-edição), a prova HTTP coloca três PATCHs na fila do ID original e observa os bloqueios pelo PostgreSQL. A troca é a primeira a concluir. As duas edições seguintes, inclusive de clientes sem `expectedVrTypeId`, recebem `409`. A prova compara itens, cabeçalhos e registro local. Também cobre a rejeição de troca junto com sincronização, a edição com o mesmo ID e o reenvio após nova leitura.
+
+As [importações](api/cost-center-imports.md) ampliam essa estrutura ERP e exercitam o adapter real do Sankhya contra um servidor sintético em loopback. O [teste HTTP](../apps/api/test/cost-center-import.http.cjs) cobre acesso, agrupamento, itens nulos, sessão, modelo vazio ou misto, falha na cópia e repetição de lote parcialmente concluído. Um gatilho adiado até o commit rejeita a notificação após a gravação aninhada. O teste confere o rollback do vínculo e a ausência de SSE. A própria fixture também simula um conflito de código durante a reimportação.
+
+A fixture executa o bootstrap real do schema auxiliar com uma conexão separada. A role da API só pode consultar e inserir recibos. A prova interrompe a resposta após o commit real do ERP, repete o bootstrap e retoma pelo serviço do job. Verifica o ID e os itens originais, o vínculo, a notificação e a repetição sem efeito. Também altera a origem, um item sem correspondência e o cabeçalho durante a reimportação. Testa a ausência da tabela, a recusa do INSERT, o desaparecimento da cópia e vínculos concorrentes. A perda de resposta é simulada no retorno de `PgService.transaction`. [Preparação e limites](api/cost-center-imports.md#preparação-e-compatibilidade)
+
+Para reproduzir a concorrência, a fixture pausa a associação local após confirmar o ERP e chama o mesmo método usado pelo job enquanto a requisição HTTP aguarda. O teste verifica uma única cópia e uma única notificação, sem executar o agendador completo. Uma [barreira na tabela de teste](../apps/api/test/support/cost-center-concurrency.cjs) permite observar dois cadastros manuais ou um cadastro e uma importação disputando o próximo ID. Os testes consultam os bloqueios reais do PostgreSQL, conferem IDs e itens de cada tipo e verificam o `409` quando a espera expira. O banco de cadastro manual usa `REPEATABLE READ` por padrão.
+
+Para isolar cadastro manual, importação e entrega de avisos, use `pnpm --filter ./apps/api exec node --test test/cost-center-types.http.cjs test/cost-center-import.http.cjs test/notifications.http.cjs`. Os testes unitários cobrem [descarte de conexão](../apps/api/src/adm/cost-centers/cost-center-vr-locks.spec.ts) e [entrega de avisos após gravação](../apps/api/src/notifications/notifications.service.spec.ts). [Falhas e retomada](api/cost-center-imports.md#falhas-e-retomada)
+
+No [cadastro manual](../apps/api/test/cost-center-types.http.cjs), uma FK inválida demonstra o rollback da edição local. No ERP, um CHECK rejeita o segundo item e um gatilho adiado rejeita o commit de um POST que reaproveita o cabeçalho. O teste confere a versão anterior no VRMaster, o novo estado no PDT, a ausência de aviso da criação interrompida e a [recuperação por PATCH](api/cost-center-types.md#falhas-e-retomada-manual).
+
+Para a [correspondência dos centros](api/cost-center-types.md#correspondência-dos-centros-no-vrmaster), a prova cobre ID ausente, nível incorreto e hierarquia incompleta. Uma conexão independente retira o segundo mapeamento após observar a gravação no PDT. POST e PATCH devem devolver `409`, preservar a lista anterior do ERP e manter o cadastro local. A prova distingue reserva reutilizável, criação pendente e reenvio já confirmado.
+
+Uma segunda prova pausa a inserção do último item de um PATCH. Uma conexão independente ainda lê a versão anterior completa no ERP. A segunda edição do mesmo tipo aguarda antes de gravar no PDT enquanto outro tipo pode avançar. Ao liberar o bloqueio, a fixture confere que os dois bancos refletem a última edição e que não restam bloqueios de sessão. O teste de timeout verifica o `409` e permite editar flags exclusivamente locais. A [evidência inicial](validation/2026-11-16-cost-center-types.md) documenta as falhas anteriores à correção.
 
 ## Cadastro do Resultado Diário
 
@@ -200,7 +238,15 @@ Seis cenários HTTP cobrem a rota fixa e a parametrizada, a escolha mensal da fo
 
 ## Apuração do Resultado Diário
 
-Sete cenários HTTP conferem permissões, intervalos parciais, estimativas de embalagem e despesas, distribuição do centro `0`, precedência do estorno e leitura direta dos valores gravados. A fixture usa Prisma e as cinco consultas operacionais reais em um segundo PostgreSQL. Um registro estornado à meia-noite UTC do primeiro dia do mês fica fora do histórico de embalagem em `America/Sao_Paulo` e em `UTC`. O teste revoga a leitura de vendas para provar a falha na apuração e a disponibilidade da consulta gravada. [Contrato](api/dre-results.md) · [Regressão](validation/2026-11-19-dre-packaging-timezone.md) · [Cobertura original](validation/2026-11-19-dre-results.md)
+Os cenários HTTP conferem permissões, intervalos parciais, estimativas de embalagem e despesas, distribuição do centro `0`, precedência do estorno e leitura direta dos valores gravados. A fixture usa Prisma e as cinco consultas operacionais reais em um segundo PostgreSQL. Um registro estornado à meia-noite UTC do primeiro dia do mês fica fora do histórico de embalagem em `America/Sao_Paulo` e em `UTC`. O teste revoga a leitura de vendas para provar a falha na apuração e a disponibilidade da consulta gravada. [Contrato](api/dre-results.md) · [Regressão](validation/2026-11-19-dre-packaging-timezone.md) · [Cobertura original](validation/2026-11-19-dre-results.md)
+
+A prova de [Secos](api/dre-results.md#provisão-de-secos) compara ponto e vírgula decimal antes do rateio, perdas sem vendas e falhas de percentual histórico ou cálculo não finito. Confere que os resultados já gravados continuam acessíveis. Para reproduzir a edição e a leitura, execute `pnpm --filter ./apps/api exec node --test --test-concurrency=1 test/parameters-openapi.test.cjs test/parameters.http.cjs test/dre-results-openapi.test.cjs test/dre-results.http.cjs`.
+
+O [teste do fechamento](../apps/api/src/adm/dre/dre.service.spec.ts) combina os serviços de apuração e consolidação com dados fiscais e persistência simulados. Verifica que um percentual inválido interrompe a simulação e a confirmação antes da transação mensal, sem expor o texto nos diagnósticos. Rode `pnpm run test:api --runInBand --runTestsByPath src/adm/dre/dre.service.spec.ts src/config/parameters/dry-goods-provision.spec.ts`.
+
+## Fluxo de Caixa Real
+
+`pnpm test:journey:fluxo-real` percorre a consulta por loja e período, a composição da abertura, os lançamentos e as exportações com a API em loopback. A jornada verifica a recuperação após uma falha de leitura. Os testes HTTP complementam a cobertura com autorização, referência entre lojas, deduções e baixas de nove origens. [Contrato e comandos](api/fluxo-real.md) · [Conferência com dados sintéticos](validation/2026-12-18-fluxo-real.md)
 
 ## Comparativo de vendas
 
@@ -216,9 +262,13 @@ Os dez cenários HTTP de departamentos usam JWT, controller, serviço, Prisma e 
 
 ## Lojas e opções dos seletores
 
-Os onze cenários HTTP de lojas usam JWT, guards, serviço, Prisma e SQL reais. A fixture ERP possui somente leitura e mantém `loja` e `fornecedor` sintéticos. Os testes distinguem as permissões do cadastro das opções por código, inclusive concessões inativas e globais. Conferem nulls, unicidade concorrente, conversão de IDs, mudança de chave com cascata, exclusão recusada por dependência restritiva e concessão que passa a global por `ON DELETE SET NULL`.
+Os [testes HTTP de lojas](../apps/api/test/stores.http.cjs) usam JWT, guards, serviço, Prisma e SQL reais. A fixture ERP possui somente leitura e mantém `loja` e `fornecedor` sintéticos. Os testes distinguem as permissões do cadastro das opções por código, inclusive concessões inativas e globais. Conferem valores nulos, unicidade concorrente, conversão de IDs e mudança de chave com cascata.
 
-A importação é interrompida por trigger após uma nova loja confirmada e repetida depois de remover a causa. O ensaio confere a preservação do nome/CNPJ/estado local, os CNPJs numéricos e textuais, origem removida e perda de SELECT sem escrita no ERP. O portal verifica o link direto para opções. Os estados visuais dos seletores foram revisados no código e mantêm verificação de navegador própria como evolução. [Contrato](api/stores.md) · [Evidência](validation/2026-11-17-stores.md)
+Para a [exclusão de loja](api/stores.md#exclusão-com-permissões-vinculadas), `pnpm test:contracts` verifica separadamente o cache do Display e as concessões. A prova revoga a permissão por HTTP no escopo da loja e repete a exclusão. Nos dois cenários concorrentes, a primeira transação só confirma depois que o PostgreSQL registra a espera da segunda. Com a concessão confirmada, o DELETE recebe `400` e a lista permitida mantém seu escopo. Com a exclusão confirmada, o PATCH de permissões recebe `400` e não cria concessão.
+
+O [ensaio de upgrade](../apps/api/test/database-upgrade.test.cjs) compara concessões globais e restritas antes e depois das migrations. Executa um DELETE direto em uma loja que só tem vínculo de permissão e confere o código `23503` e a restrição `UserPermission_storeId_fkey`. Rode `pnpm test:database:upgrade` na raiz.
+
+A importação é interrompida por trigger após uma nova loja confirmada e repetida depois de remover a causa. O ensaio confere a preservação do nome/CNPJ/estado local, os CNPJs numéricos e textuais, origem removida e perda de SELECT sem escrita no ERP. O portal verifica o link direto para opções. Os estados visuais dos seletores foram revisados no código e mantêm verificação de navegador própria como evolução. [Contrato](api/stores.md) · [Evidência anterior à restrição](validation/2026-11-17-stores.md)
 
 ## Despesas e pré-despesas
 
@@ -228,15 +278,54 @@ Os testes conferem coerções numéricas, datas com/sem horário, nulls, campos 
 
 ## Permissões de usuário
 
-Os dez cenários HTTP verificam catálogo ativo, JWT/guards reais, leitura própria/administrativa, visão global/lojas, habilitação/repetição e revogação isolada por escopo. Incluem FKs, códigos inválidos/inativos/repetidos, nulls e campos ausentes no PATCH parcial. A fixture preserva as permissões criadas pelas migrations e usa dados sintéticos próprios para as asserções.
+`pnpm test:contracts` verifica o [schema do PATCH](../apps/api/test/permissions-openapi.test.cjs) e as [operações HTTP](../apps/api/test/permissions.http.cjs) com JWT, guards, Prisma e PostgreSQL 16. Com concessões globais e por loja já presentes, a prova envia decisões ausentes, nulas ou de tipo incorreto e códigos inválidos ou repetidos. Compara os registros antes e depois para detectar revogações indevidas. Confere também leitura própria, catálogo ativo, escopo, FKs e reenvio.
 
-Uma trigger recusa a segunda inserção do lote: o ensaio confere rollback integral no PostgreSQL e retry após remover a causa. A exportação OpenAPI ocorre com conexão/listen bloqueados, é determinística e rejeita o antigo schema de strings/array externo. O portal confere o link direto para o PATCH. A prova não cobre concorrência entre escritores, o conjunto de PATCHs paralelos do Salvar Web nem o cache Mobile em aparelho. [Contrato](api/permissions.md) · [Evidência](validation/2026-11-17-permissions.md)
+Gatilhos temporários na base descartável seguram as escritas até que o PostgreSQL confirme a espera dos pedidos HTTP. A suíte inverte a ordem dos códigos em concessões concorrentes e coloca uma revogação atrás de uma concessão que inclui um código antigo e um novo. Em ambos os escopos verifica o lote inteiro e preserva o outro escopo. Um índice sintético e uma falha SQL exercitam conflito, rollback e reenvio.
+
+A suíte diferencia acesso negado, conta ausente e conta sem concessões. Com a exclusão em andamento, GET e PATCH aguardam e recebem `404`. Na ordem inversa, o PATCH devolve a concessão e a exclusão remove a conta e o vínculo. A prova confere também a identidade da linha por loja com `useStorePermission=false` até a revogação explícita naquele escopo. O portal confere o link direto para o PATCH. [Contrato](api/permissions.md) · [Evidência do contrato anterior](validation/2026-11-17-permissions.md)
+
+### Recuperação das permissões na Web
+
+`pnpm --filter ./apps/web run test:permissions` verifica agrupamento, cópia e preservação de alterações externas no [cálculo do reenvio](../apps/web/src/pages/configuracoes/permissions/permissionChanges.test.ts).
+
+Na raiz, rode `pnpm test:journey:permissions` com Node 24, Docker e Chrome. A [base sintética](../scripts/testing/permissions-journey.cjs) usa autenticação e guards reais. A [jornada no navegador](../apps/web/test/permissions-journey.cjs) monta a página e a modal separadamente e retém respostas HTTP reais para controlar a ordem de entrega.
+
+1. Uma restrição temporária gera um `500` esperado na gravação por loja. O teste verifica o bloqueio enquanto a outra resposta está pendente, os IDs preservados no banco e o reenvio somente da loja. Na modal também confere uma edição de outro usuário oculto pelo filtro.
+2. Um gatilho retira a permissão do operador depois de uma revogação. O GET seguinte retorna `403`. O teste exige que não haja aviso de sucesso e que **Recarregar**, após restabelecer o acesso, confirme o estado sem repetir a escrita.
+3. Na página, o teste desfaz a seleção global e verifica a loja preservada. Atrasos nas consultas de seleção e cópia exercitam a troca de usuário sem transferir alterações.
+4. A exclusão da origem da cópia preserva as mudanças do destino. A exclusão do destino antes do PATCH permite selecionar outro usuário sem sucesso indevido.
+5. A modal recebe uma lista desatualizada. Entre os PATCHs e a confirmação, um usuário é excluído e outra concessão é revogada. A grade retira o usuário excluído e reenvia só a diferença do outro. A troca de tela recarrega os códigos. Nas duas interfaces, alterar **Global** preserva o ID do vínculo por loja de um código sem seleção de lojas.
+
+O ensaio isola o Layout e usa somente a API local. A navegação pelo menu, a sincronização Mobile e uma sessão real de produção ficam fora dessa prova. [Comportamento da Web](api/permissions.md#salvamento-e-recuperação-na-web)
 
 ## Parâmetros da aplicação
 
-Os onze cenários HTTP usam autenticação, guards, serviço, Prisma e PostgreSQL reais. Conferem permissões independentes, fallback/query, tipos e JSON escalar/null, escrita por escopo, unicidade sequencial, máscara dos dois segredos reconhecidos e preservação após falha SQL. Exercitam também JSON legado inválido e a exclusão de loja que remove a FK sem mudar tenantKey. Não há chamadas a provedores nem valores de parâmetros reais.
+`pnpm test:contracts` usa autenticação, guards, serviço, Prisma e PostgreSQL reais com dados sintéticos. Os cenários de [parâmetros](../apps/api/test/parameters.http.cjs) verificam autorização antes da validação, seleção explícita de loja, fallback, tipos, máscara e falha SQL. Comparam os registros antes e depois de consultas ambíguas e gravações inválidas, inclusive com valores antigos nas lojas zero e negativa. Ao reutilizar um código, um vínculo antigo divergente fica fora da leitura e uma tentativa de sobrescrevê-lo retorna `409`, inclusive com a máscara.
 
-A exportação OpenAPI é determinística, com conexão/listen bloqueados. Seus schemas distinguem ausência de valor, JSON null, BOOL textual e o body textual obrigatório. O portal verifica a listagem e a explicação do mascaramento. A prova não cobre a jornada Web, precisão acima dos limites de Number ou concorrência de escritores. [Contrato](api/parameters.md) · [Evidência](validation/2026-11-18-parameters.md)
+Os cenários de [lojas](../apps/api/test/stores.http.cjs) disputam a exclusão com a primeira gravação por loja nas duas ordens. Também verificam a mudança da chave ao renumerar, o rollback em colisão ou vínculo divergente e a independência dos valores globais. `pnpm test:database:upgrade` reproduz um órfão com a regra da `v1.1.2`, aplica as migrations pendentes e verifica preservação dos dados, restrição de exclusão e renumeração por SQL no PostgreSQL 16.
+
+Os testes de JSON comparam ausência, literal `null` e texto inválido. Conferem o diagnóstico por origem na lista, o `409` individual, a máscara antes da interpretação, a recusa de um PATCH inválido e o reparo da mesma linha. O [teste da sincronização](../apps/api/src/config/code-jobs/code-jobs-parameters.spec.ts) usa o serviço de parâmetros com persistência simulada. Rode `pnpm run test:api --runInBand code-jobs-parameters` para verificar que um JSON inválido de prestadores interrompe o processamento antes das consultas a Sankhya e VR.
+
+Os testes de [precisão numérica](api/parameters.md#precisão-numérica) verificam os dois limites de INT, grafias legadas exatas, frações arredondadas, expoentes que reduziriam um valor não nulo a zero e a recuperação por origem. Para DECIMAL, comparam o texto recebido, persistido e devolvido. A cobertura dos consumidores inclui [Sankhya](../apps/api/test/snk-api.http.cjs) e [Resultado Diário](../apps/api/test/dre-results.http.cjs). Rode `pnpm run test:api --runInBand email/email.service` para verificar a [porta SMTP](../apps/api/src/email/email.service.spec.ts) com Nodemailer simulado.
+
+Os [sete códigos protegidos](api/parameters.md#segredos-e-falhas) passam por listagem, GET individual e PATCH. Os testes comparam o texto interno e as respostas mascaradas, inclusive após troca de valor, e garantem que reenviar a máscara preserve o registro sem criar um valor de loja. O [login Sankhya](../apps/api/test/snk-api.http.cjs) e a [importação de centros de custo](../apps/api/test/cost-center-import.http.cjs) usam o serviço real de parâmetros e um provedor em loopback. Rode `pnpm run test:api --runInBand code-jobs-drive-parameters` para verificar [OAuth e rotação do token](../apps/api/src/config/code-jobs/code-jobs-drive-parameters.spec.ts) com Prisma e Google simulados.
+
+A exportação OpenAPI é determinística, com conexões bloqueadas. Os schemas cobrem origem, diagnóstico de JSON e INT, BOOL textual e o corpo textual obrigatório. O portal verifica os códigos protegidos na descrição da listagem. [Contrato](api/parameters.md) · [Evidência anterior à proteção dos vínculos](validation/2026-11-18-parameters.md)
+
+### Edição de parâmetros na Web
+
+`pnpm --filter ./apps/web run test:parameters` verifica requisições, respostas inconsistentes, escalares JSON, inteiros exatos e casas decimais no [cliente Web](../apps/web/src/pages/configuracoes/parameters/services/parametersApi.test.ts).
+
+Rode `pnpm test:journey:parameters` com Node 24, Docker e Chrome. A [jornada](../apps/web/test/parameters-journey.cjs) monta a página real com o Layout isolado. A [fixture](../scripts/testing/parameters-journey.cjs) usa JWT, três lojas sintéticas e PostgreSQL descartável.
+
+1. A loja A conserva seu valor próprio. B e C recebem o global atualizado, inclusive quando o navegador entrega uma leitura antiga de C depois da gravação.
+2. Um gatilho rejeita a escrita de B após uma alteração global. O teste confere a referência usada para desfazer a edição e o reenvio apenas para B.
+3. Uma definição removida bloqueia o campo. Depois de restaurá-la, **Recarregar** reconhece a ausência do valor. A prova grava os primeiros valores de texto e booleano `false` e compara os IDs, escopos e valores persistidos.
+4. Com JSON inválido no global e em B, a jornada verifica o alerta por origem, rascunhos incompletos ocultos, cancelamento por destino e correção do global. A conserva seu valor próprio, C herda o global corrigido e B recebe o literal `null` em gravação independente. A prova confere os PATCHs, os registros por ID e a leitura após recarregar a tela.
+5. Uma grafia equivalente do inteiro herdado mantém a loja A sem valor próprio. Na loja B, um INT inválido abre a substituição explícita. O rascunho com fração que seria arredondada permanece oculto enquanto o decimal global é salvo com todas as casas. O teste verifica o envio isolado do decimal e a correção posterior do inteiro no mesmo ID, sem alterar o global.
+6. Uma definição sintética de senha aceita global e loja para exercitar os dois destinos. A prova confere máscara, abertura do campo vazio, recusa da máscara com espaços e cancelamento independente. Apenas a loja B recebe o novo valor. A comparação por ID inclui o registro global e a ausência de um valor próprio em A.
+
+A jornada não chama provedores externos. O teste de DECIMAL verifica o texto de ponta a ponta. A precisão de cálculos posteriores e dos números dentro de um JSON fica fora dessa prova. [Comportamento da tela](api/parameters.md#edição-e-recuperação-na-web)
 
 ## Recuperação de backup
 
@@ -248,4 +337,4 @@ A revisão de 2026-11-12 encontrou 12 testes antigos que apenas esperavam `toBeD
 
 A base de 2026-11-12 tinha **880 testes unitários aprovados e 21 ignorados**, conforme a [evidência histórica](validation/2026-11-12-http-contracts.md). Os 21 agora pertencem à suíte PostgreSQL obrigatória acima. Os testes unitários, de contratos/HTTP, navegador e PostgreSQL mantêm comandos próprios e compõem os perfis canônicos.
 
-Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. A CI está preparada localmente, com execução remota pendente; portal e homologação em aparelhos continuam no [plano](implementation-plan.md).
+Uma criação limpa de banco não comprova upgrade de todas as versões instaladas. Mobile, Display, assinatura de APK, recuperação de backup e integrações externas mantêm seus cenários e pré-requisitos próprios. A [CI no GitHub](ci.md) exige os perfis automatizados. A distribuição interna do portal e a homologação em aparelhos continuam no [plano](implementation-plan.md).

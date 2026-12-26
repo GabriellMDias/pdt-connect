@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { Prisma } = require('@prisma/client');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { createDictionaryApplication, fixtureEnvironment, seedCatalog } = require('./support/dictionary-application.cjs');
 const { dictionaryOpenApi } = require('../scripts/data-dictionary-openapi.cjs');
@@ -41,7 +42,11 @@ test('dictionary HTTP contract, real JWT/permissions, Prisma transactions and re
           await checked('post', '/entities/import', '/entities/import', 403, tokens.reader, {});
           await checked('post', '/sync/pdt-connect', '/sync/pdt-connect', 403, tokens.reader);
           const existing = await checked('get', '/entities', '/entities', 200, tokens.reader);
-          assert.equal(existing.length, 76); // Real onApplicationBootstrap reconciled all owned models.
+          // Compare the reconciled catalog to the actual client, including additions and renames.
+          assert.deepEqual(existing.map(entity => entity.prismaModel).sort(),
+            Prisma.dmmf.datamodel.models.map(model => model.name).sort());
+          const pending = existing.find(entity => entity.prismaModel === 'PendingCostCenterTypeNotification');
+          assert.equal(pending._count.fields, 3);
           assert.equal((await checked('get', '/sync/status', '/sync/status', 200, tokens.reader)).state, 'success');
           await system.prisma.user.update({ where: { id: system.users.denied.id }, data: { activeStatus: false } });
           await checked('get', '/entities', '/entities', 401, tokens.denied);

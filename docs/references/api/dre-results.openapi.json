@@ -129,7 +129,7 @@
     },
     "/api/dre/not-consolidated-dre": {
       "get": {
-        "description": "Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.",
+        "description": "Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis. A provisão de Secos usa dre.prov_perda_secos antes do rateio. Com vendas e perdas, um percentual inválido retorna 500. Sem vendas, a provisão é zero.",
         "operationId": "DreController_getNotConsolidatedDre",
         "parameters": [
           {
@@ -255,7 +255,7 @@
     },
     "/api/dre/unified": {
       "get": {
-        "description": "Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.",
+        "description": "Combina totais gravados e apuração operacional segundo a situação de cada loja e competência. Um percentual inválido em dre.prov_perda_secos retorna 500 se a apuração precisar calcular a provisão. Recortes inteiramente consolidados independem do parâmetro.",
         "operationId": "DreController_getUnified",
         "parameters": [
           {

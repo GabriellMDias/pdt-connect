@@ -1,6 +1,6 @@
 // CI and local validation use these same repository-owned commands.
 const app = (name, script, ...args) => ['--filter', `./apps/${name}`, 'run', script, ...args];
-const webUnit = ['data-dictionary', 'mobile-devices', 'display-product-listings', 'display-themes', 'report-builder', 'dashboards'];
+const webUnit = ['data-dictionary', 'mobile-devices', 'permissions', 'parameters', 'display-product-listings', 'display-themes', 'fluxo-real', 'report-builder', 'dashboards'];
 module.exports = {
   foundation: [
     ['Documentation freshness', ['run', 'docs:check']],
@@ -40,7 +40,12 @@ module.exports = {
     ['PostgreSQL 16 schema parity', ['run', 'docs:postgres16']],
     ['Dictionary browser/API journey', ['run', 'test:journey:dictionary']],
     ['Daily result browser/API journey', ['run', 'test:journey:daily-result']],
+    ['Fluxo Real browser/API journey', ['run', 'test:journey:fluxo-real']],
+    ['Manual allocation notification recovery in the browser', ['run', 'test:journey:cost-center-types']],
+    ['Permission changes and recovery in the browser', ['run', 'test:journey:permissions']],
+    ['Parameter scope and recovery in the browser', ['run', 'test:journey:parameters']],
     ['Shared Web component examples', app('web', 'test:components:browser')],
+    ['Manual allocation creation retries', app('web', 'test:cost-center-types')],
     ['Documentation portal browser journeys', app('web', 'test:documentation')],
     ['Documentation product build isolation', app('web', 'test:documentation:build')],
     ['Storage browser regression', app('web', 'test:storage')],

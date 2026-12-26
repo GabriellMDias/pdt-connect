@@ -64,6 +64,7 @@ import MobileDeviceDetailsPage from "../pages/configuracoes/mobile-devices/Mobil
 import DailyResultLineConfigPage from "../pages/configuracoes/cadastro/resultado-diario/DailyResultLineConfigPage";
 import SpedAnalysisGroupsPage from "../pages/configuracoes/fiscal/sped-analysis-groups/SpedAnalysisGroupsPage";
 import FluxoMensalPage from "../pages/financeiro/fluxo-mensal/FluxoMensalPage";
+import FluxoRealPage from "../pages/financeiro/fluxo-real/FluxoRealPage";
 import DisplaysPage from "../pages/configuracoes/displays/DisplaysPage";
 import DisplayDetailsPage from "../pages/configuracoes/displays/DisplayDetailsPage";
 import MediaPlaylistsPage from "../pages/configuracoes/display-media/MediaPlaylistsPage";
@@ -271,6 +272,15 @@ export const protectedRoutes: ProtectedRoute[] = [
         showInSidebar: true,
         requiredPermissions: ["fluxo-mensal:consultar"],
         keywords: ["fluxo de caixa", "financeiro", "mensal"],
+      },
+      {
+        path: "/financeiro/fluxo-real",
+        label: "Fluxo de Caixa Real",
+        icon: <AccountBalanceWalletIcon />,
+        element: <FluxoRealPage />,
+        showInSidebar: true,
+        requiredPermissions: ["fluxo-real:consultar"],
+        keywords: ["financeiro", "realizado", "pagamentos", "recebimentos", "adiantamentos"],
       },
     ],
   },

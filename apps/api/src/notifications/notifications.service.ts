@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException, type MessageEvent } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { Observable, Subject, interval, merge } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -8,6 +9,7 @@ import { ParametersService } from 'src/config/parameters/parameters.service';
 
 type ScheduledActionType = 'db-script' | 'code-job' | 'report-email';
 type ScheduledActionStatus = 'SUCCESS' | 'FAILED';
+type CreatedNotification = Prisma.NotificationGetPayload<{ include: { recipients: true } }>;
 
 @Injectable()
 export class NotificationsService {
@@ -39,9 +41,15 @@ export class NotificationsService {
   }
 
   async create(createNotificationDto: CreateNotificationDto) {
+    const created = await this.persist(this.prisma, createNotificationDto);
+    this.dispatchCreated(created);
+    return created;
+  }
+
+  private persist(db: Prisma.TransactionClient, createNotificationDto: CreateNotificationDto) {
     const { userIds, ...data } = createNotificationDto;
 
-    const created = await this.prisma.notification.create({
+    return db.notification.create({
       data: {
         ...data,
         recipients: {
@@ -50,7 +58,10 @@ export class NotificationsService {
       },
       include: { recipients: true },
     });
+  }
 
+  // SSE and email cannot be rolled back. Call only after the database commit.
+  dispatchCreated(created: CreatedNotification) {
     created.recipients.forEach((recipient) => {
       this.emit(recipient.userId, 'notification.created', { notificationId: created.id });
     });
@@ -60,8 +71,6 @@ export class NotificationsService {
         `Falha ao processar envio de e-mail da notificacao ${created.id}: ${this.getErrorMessage(error)}`,
       );
     });
-
-    return created;
   }
 
   async findMyNotifications(userId: number, page = 1, pageSize = 10) {
@@ -130,10 +139,15 @@ export class NotificationsService {
     return result;
   }
 
-  async notifyCostCenterTypeCreated(costCenterTypeId: number, costCenterTypeDesc: string,userIds: number[]) {
+  async saveCostCenterTypeCreated(
+    db: Prisma.TransactionClient,
+    costCenterTypeId: number,
+    costCenterTypeDesc: string,
+    userIds: number[],
+  ) {
     if (userIds.length === 0) return null;
 
-    return this.create({
+    return this.persist(db, {
       type: 'cost-center-type.created',
       title: 'Novo tipo de centro de custo criado',
       message: `Um novo tipo de centro de custo foi criado e precisa de rateio configurado (${costCenterTypeId} - ${costCenterTypeDesc}).`,

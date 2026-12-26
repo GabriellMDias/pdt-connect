@@ -11,6 +11,7 @@ Para baixar o Chrome for Testing na instalação do workspace, mantenha `tar.exe
 - Use `pnpm --filter "./apps/<app>" run <script>` para scripts e `pnpm --filter "./apps/<app>" exec <binário>` para ferramentas instaladas. Em CI, execute a instalação congelada com a mesma versão do pnpm. Vincule o cache do store pnpm ao lockfile. O perfil Android do EAS usa a mesma versão do CLI. [Configuração do EAS](../apps/mobile/eas.json)
 - Para rodar a API no host, prepare um PostgreSQL de desenvolvimento. Configure `DATABASE_URL`, `JWT_SECRET`, `SWAGGER_USER`, `SWAGGER_PASSWORD` e `PORT=4495` no `.env` da raiz ou no ambiente do processo. O Vite usa essa porta como destino do proxy. O [`.env.example`](../.env.example) documenta configurações adicionais. Use credenciais locais e configure integrações externas apenas para os fluxos que precisam delas.
 - A API também abre a conexão do [adapter PostgreSQL do VRMaster](../apps/api/src/db/pg/pg.service.ts) ao iniciar. Configure `PG_DATABASE_HOST`, `PG_DATABASE_PORT`, `PG_DATABASE_DATABASE`, `PG_DATABASE_USER` e `PG_DATABASE_PASSWORD` para um banco de teste acessível. O bootstrap padrão pode executar DDL no schema `pdtconnect` nessa conexão. Para rodar sem esse bootstrap em ambiente isolado, use `PDTCONNECT_BOOTSTRAP=false`. Ao restaurar uma cópia para desenvolvimento, revise jobs e scripts agendados antes de iniciar. [Bootstrap](../apps/api/src/db/pg/pdtconnect.bootstrap.service.ts)
+- Com o bootstrap desativado, prepare as tabelas de recibos de rateio no schema auxiliar da integração antes de testar a [sincronização Sankhya](api/cost-center-imports.md#preparação-e-compatibilidade) ou a [inclusão manual pela Web](api/cost-center-types.md#preparação-e-compatibilidade).
 - Após instalar ou atualizar o código, confira o destino local de `DATABASE_URL`, execute `pnpm run db:migrate:api` na raiz e então `pnpm run dev:api`. A geração do Prisma Client durante a instalação e o build não aplica migrations.
 - Para popular um banco local novo, configure `ADMIN_PASSWORD` no ambiente e execute `pnpm exec prisma db seed` em `apps/api` após as migrations.
 - Inicie a Web em outro terminal com `pnpm run dev:web`. Para aparelhos, consulte [PDT Mobile](../apps/mobile/README.md) e [PDT Display](../apps/pdt-display/README.md) para configuração de rede, SDK e execução.
@@ -56,7 +57,7 @@ Leia os pré-requisitos dos testes de integração antes de rodá-los. Use banco
 
 Guias, contratos Mobile e operação ficam em `docs/`. Para alterações em schemas, componentes ou controllers, siga as [fontes e comandos de geração](living-documentation.md). A ferramenta usa Node 24, bancos em memória e não carrega `.env`. Rode `pnpm docs:generate`, `pnpm docs:check` e `pnpm docs:test`; revise saídas junto aos metadados. Isso não substitui os checks do domínio.
 
-Use `pnpm docs:serve` para abrir o [portal local](living-documentation.md#portal-local) com os guias e as referências do checkout.
+Com `pnpm run dev:web`, abra `/docs` na URL local indicada pelo Vite. O [portal local](living-documentation.md#portal-local) também funciona sozinho com `pnpm docs:serve`.
 
 ## Contratos e jornada descartável
 

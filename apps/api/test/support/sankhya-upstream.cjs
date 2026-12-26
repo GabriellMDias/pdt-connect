@@ -69,9 +69,14 @@ async function startSankhya({ metadata = [], checkSql = () => {} } = {}) {
     services: { login, query, logout },
     http: new HttpService(axios.create({ proxy: false, maxRedirects: 0, timeout: 5000 })),
     expectCookie(value) { expectedCookie = value; },
-    async getEffectiveByCode(code) {
-      assert.ok(parameters.has(code));
-      return { value: parameters.get(code) };
+    async seedParameters(prisma) {
+      for (const [code, value] of parameters) {
+        await prisma.parameterDefinition.create({ data: {
+          code, description: 'Synthetic Sankhya parameter', scope: 'GLOBAL',
+          type: code === 'sankhya.port' ? 'INT' : 'STRING',
+          values: { create: { tenantKey: 'GLOBAL', value: String(value) } },
+        } });
+      }
     },
     async close() {
       const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));

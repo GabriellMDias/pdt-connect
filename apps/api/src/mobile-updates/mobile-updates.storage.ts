@@ -3,12 +3,13 @@ import {
   Injectable,
   InternalServerErrorException,
 } from "@nestjs/common";
-import { createHash } from "crypto";
-import { createReadStream, existsSync } from "fs";
+import { createHash, randomUUID } from "crypto";
+import { createReadStream, existsSync, mkdir as makeUploadDir } from "fs";
 import { mkdir, open, rename, rm, stat } from "fs/promises";
+import { diskStorage } from "multer";
 import { join, resolve } from "path";
 import { AppReleaseProduct } from "@prisma/client";
-import { getStorageLayout } from '../storage/storage-layout';
+import { getStorageLayout } from "../storage/storage-layout";
 
 type FinalizeUploadResult = {
   storagePath: string;
@@ -35,6 +36,26 @@ function slugify(input: string): string {
     .toLowerCase();
 }
 
+function storageNamespace(product: AppReleaseProduct): string {
+  return product === AppReleaseProduct.PDT_DISPLAY
+    ? "display-updates"
+    : "mobile-updates";
+}
+
+function tempUploadsDir(uploadsRoot: string, product: AppReleaseProduct) {
+  return join(uploadsRoot, storageNamespace(product), "tmp");
+}
+
+export function androidUploadStorage(product: AppReleaseProduct) {
+  return diskStorage({
+    destination: (_req, _file, done) => {
+      const dir = tempUploadsDir(getStorageLayout().uploads, product);
+      makeUploadDir(dir, { recursive: true }, (error) => done(error, dir));
+    },
+    filename: (_req, _file, done) => done(null, `${randomUUID()}.apk`),
+  });
+}
+
 @Injectable()
 export class MobileUpdatesStorage {
   private readonly uploadsRoot = getStorageLayout().uploads;
@@ -42,13 +63,13 @@ export class MobileUpdatesStorage {
   getTempUploadsDir(
     product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
   ): string {
-    return join(this.uploadsRoot, this.storageNamespace(product), "tmp");
+    return tempUploadsDir(this.uploadsRoot, product);
   }
 
   getAndroidUploadsDir(
     product: AppReleaseProduct = AppReleaseProduct.PDT_MOBILE,
   ): string {
-    return join(this.uploadsRoot, this.storageNamespace(product), "android");
+    return join(this.uploadsRoot, storageNamespace(product), "android");
   }
 
   resolveAbsolutePath(storagePath: string): string {
@@ -96,9 +117,10 @@ export class MobileUpdatesStorage {
     const productSlug =
       product === AppReleaseProduct.PDT_DISPLAY ? "pdt-display" : "pdt-mobile";
     const downloadFilename = `${productSlug}-${params.versionName}+${params.buildNumber}.apk`;
-    const storedFilename = `${Date.now()}-${params.buildNumber}-${slugify(params.versionName)}.apk`;
+    // A rejected concurrent upload must never compensate another upload's file.
+    const storedFilename = `${randomUUID()}-${params.buildNumber}-${slugify(params.versionName)}.apk`;
     const relativeStoragePath = [
-      this.storageNamespace(product),
+      storageNamespace(product),
       "android",
       storedFilename,
     ].join("/");
@@ -162,12 +184,6 @@ export class MobileUpdatesStorage {
     if (file.size <= 0) {
       throw new BadRequestException("O arquivo APK enviado está vazio.");
     }
-  }
-
-  private storageNamespace(product: AppReleaseProduct): string {
-    return product === AppReleaseProduct.PDT_DISPLAY
-      ? "display-updates"
-      : "mobile-updates";
   }
 
   private sha256File(path: string): Promise<string> {

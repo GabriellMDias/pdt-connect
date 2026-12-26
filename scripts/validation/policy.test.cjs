@@ -75,10 +75,10 @@ test('workflow actions are immutable, credentials are ephemeral and checks canno
 
 test('the default validation includes browser/API journeys, portal checks and artifact isolation', () => {
   const checks = selectedProfiles([]).flatMap(profile => profiles[profile]);
-  for (const script of ['test:journey:dictionary', 'test:journey:daily-result']) {
+  for (const script of ['test:journey:dictionary', 'test:journey:daily-result', 'test:journey:fluxo-real', 'test:journey:cost-center-types', 'test:journey:permissions', 'test:journey:parameters']) {
     assert.ok(checks.some(([, command]) => command.includes(script)), script);
   }
-  for (const script of ['test:documentation', 'test:documentation:build']) {
+  for (const script of ['test:documentation', 'test:documentation:build', 'test:cost-center-types']) {
     assert.ok(checks.some(([, command]) => command.includes('./apps/web') && command.includes(script)), script);
   }
 });

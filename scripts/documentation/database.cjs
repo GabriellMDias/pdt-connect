@@ -46,6 +46,11 @@ async function collectDatabase({ postgres } = {}) {
     const tables = (await pg.query(`SELECT n.nspname AS schema, c.relname AS name
       FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE c.relkind='r' AND n.nspname IN ('public','pdtconnect') ORDER BY 1,2`)).rows;
+    // Foreign keys already appear as constraints. Omit PostgreSQL's internal triggers.
+    const triggers = (await pg.query(`SELECT n.nspname AS schema, c.relname AS relation,
+      t.tgname AS name, pg_get_triggerdef(t.oid) AS definition
+      FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname IN ('public','pdtconnect') AND NOT t.tgisinternal ORDER BY t.tgname`)).rows;
     const result = [];
     for (const table of tables) {
       const params = [table.schema, table.name];
@@ -59,6 +64,8 @@ async function collectDatabase({ postgres } = {}) {
         FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace
         WHERE n.nspname=$1 AND c.relname=$2
         UNION ALL SELECT indexname, indexdef FROM pg_indexes WHERE schemaname=$1 AND tablename=$2 ORDER BY 1,2`, params)).rows;
+      const attached = triggers.filter(t => t.schema === table.schema && t.relation === table.name);
+      if (attached.length) table.triggers = attached.map(({ name, definition }) => ({ name, definition }));
       result.push({ store: table.schema === 'public' ? 'api' : 'integration', ...table, columns, objects });
     }
     const { migrations: mobileMigrations } = loadSource('apps/mobile/src/database/migrations/index.ts', { aliases: { '@/': 'apps/mobile/' } });

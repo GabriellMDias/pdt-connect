@@ -97,10 +97,11 @@ export class PgService implements OnModuleDestroy, OnModuleInit {
 
   /**
    * Executa um bloco transacional com BEGIN/COMMIT/ROLLBACK.
-   * O callback recebe o PoolClient da transação.
+   * Uma sessão já reservada pelo chamador continua sob responsabilidade dele.
+   * Não inicie uma segunda transação em um client com transação aberta.
    */
-  async transaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-    return this.withClient(async (c) => {
+  async transaction<T>(fn: (c: PoolClient) => Promise<T>, session?: PoolClient): Promise<T> {
+    const run = async (c: PoolClient) => {
       await c.query('BEGIN');
       try {
         const result = await fn(c);
@@ -110,6 +111,7 @@ export class PgService implements OnModuleDestroy, OnModuleInit {
         try { await c.query('ROLLBACK'); } catch {}
         throw e;
       }
-    });
+    };
+    return session ? run(session) : this.withClient(run);
   }
 }

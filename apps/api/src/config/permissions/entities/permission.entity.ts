@@ -37,3 +37,8 @@ export class PermissionErrorEntity {
   @ApiPropertyOptional()
   error?: string;
 }
+
+export class PermissionNotFoundEntity extends PermissionErrorEntity {
+  @ApiPropertyOptional({ enum: ['permission_user_not_found'], description: 'Presente quando o usuário não existe. Ausente para códigos de permissão inválidos.' })
+  code?: string;
+}

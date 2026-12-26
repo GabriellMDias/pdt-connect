@@ -6,7 +6,7 @@
 
 O DTO exige uma string de pelo menos cinco caracteres. O texto conserva espaços e campos extras do body são descartados. Cinco espaços passam na validação. O serviço encaminha inclusive comandos diferentes de SELECT e o alcance executável depende do usuário configurado no Sankhya. O ensaio desse comportamento usa somente o servidor sintético, que registra o texto sem executá-lo. [DTO](../../apps/api/src/snk-api/dto/execute-query.dto.ts) · [Decisão de acesso H-07](../human-actions.md#h-07)
 
-Os parâmetros `sankhya.base_url`, `sankhya.port`, `sankhya.username` e `sankhya.password` são resolvidos sem loja pelo serviço de parâmetros. O endpoint usa protocolo, hostname e porta da configuração, com caminho `/mge/service.sbr?outputType=json`. Usuário e senha têm espaços externos removidos antes do login. [Serviço](../../apps/api/src/snk-api/snk-api.service.ts) · [Parâmetros](../../apps/api/src/config/parameters/parameters.service.ts)
+Os parâmetros `sankhya.base_url`, `sankhya.port`, `sankhya.username` e `sankhya.password` são resolvidos sem loja. O endpoint usa protocolo, hostname e porta da configuração, com caminho `/mge/service.sbr?outputType=json`. O [adapter](../../apps/api/src/snk-api/snk-api.service.ts) lê usuário e senha internamente por `getRawEffectiveByCode` e remove espaços externos antes do login. As [respostas administrativas](parameters.md#segredos-e-falhas) mascaram a senha.
 
 ## Sessão do provedor
 

@@ -454,6 +454,25 @@ upload automático.
 A prioridade de publicação, as permissões e a diferença entre download por ID
 e download da release atual estão no [contrato da API](../../api/mobile-releases.md).
 
+### Verificar a atualização no coletor
+
+Use um coletor de teste e uma API isolada. A versão instalada deve incluir
+a [verificação do arquivo](../../api/mobile-releases.md#verificação-no-coletor).
+Prepare dois builds mais novos assinados com o mesmo certificado.
+
+1. Confira se a oferta corresponde ao primeiro build. Antes de tocar em
+   **Atualizar**, altere a publicação para o segundo build no ambiente de teste.
+2. Confirme que o app recusa a APK diferente sem abrir o instalador. Toque em
+   **Tentar novamente** e confira a nova oferta antes de aceitar o download.
+3. Observe a resposta da interface durante a verificação em um coletor típico.
+   Cancele a instalação no Android e use **Abrir instalador** para repetir a
+   verificação da cópia local. Confira também a retomada após permitir a instalação.
+4. Conclua a atualização sobre a versão anterior. Verifique o build instalado,
+   o acesso ao app e a preservação das pendências locais de sincronização.
+
+O download pelo navegador fica fora desta verificação. Confira a assinatura
+do artefato no preflight de cada build.
+
 ## 20. EAS Build como alternativa
 
 O fluxo anterior permanece disponível:

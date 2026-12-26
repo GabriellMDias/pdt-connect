@@ -2,16 +2,15 @@ import { Modal, ScrollView, StyleSheet, Text, View, type DimensionValue } from '
 import { Card, Button } from '@/src/components/ui';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useAppTheme, useThemedStyles, type AppTheme } from '@/src/theme/theme-provider';
-import type { AndroidReleaseMetadata, InstalledAndroidVersion } from '@/src/features/app-update/types';
-
-type AppUpdateModalPhase =
-  | 'available'
-  | 'downloading'
-  | 'downloaded'
-  | 'error';
+import type {
+  AndroidReleaseMetadata,
+  AppUpdateModalPhase,
+  InstalledAndroidVersion,
+} from '@/src/features/app-update/types';
 
 type AppUpdateModalProps = {
   visible: boolean;
+  canRetryInstall: boolean;
   phase: AppUpdateModalPhase;
   latestRelease: AndroidReleaseMetadata | null;
   installedVersion: InstalledAndroidVersion | null;
@@ -40,6 +39,7 @@ function formatFileSize(bytes: number) {
 
 export function AppUpdateModal({
   visible,
+  canRetryInstall,
   phase,
   latestRelease,
   installedVersion,
@@ -59,7 +59,7 @@ export function AppUpdateModal({
   }
 
   const isRequired = latestRelease.required;
-  const canDismiss = !isRequired && phase !== 'downloading';
+  const canDismiss = !isRequired && phase !== 'downloading' && phase !== 'verifying';
   const progressPercent = `${Math.max(0, Math.min(100, Math.round(progress * 100)))}%`;
   const progressWidth = progressPercent as DimensionValue;
 
@@ -70,14 +70,20 @@ export function AppUpdateModal({
   if (phase === 'downloading') {
     title = 'Baixando atualização';
     description = 'A APK está sendo baixada para iniciar a instalação em seguida.';
+  } else if (phase === 'verifying') {
+    title = 'Verificando atualização';
+    description = 'Aguarde enquanto o app confere o arquivo antes de abrir o instalador.';
   } else if (phase === 'downloaded') {
     title = 'APK pronta para instalar';
     description =
-      'O instalador do Android foi aberto. Se ele não aparecer, toque em "Abrir instalador" novamente.';
+      'Se o instalador não aparecer, toque em "Abrir instalador". O app só verifica arquivos baixados por ele.';
+  } else if (phase === 'invalid') {
+    title = 'Não foi possível confirmar a atualização';
+    description = 'Toque em "Tentar novamente" para consultar a versão atual e baixar de novo.';
   } else if (phase === 'error') {
     title = 'Não foi possível atualizar';
     description =
-      'O download ou a abertura do instalador falhou. Você pode tentar novamente ou usar o link público da APK.';
+      'Tente novamente. Se baixar pelo navegador, o app não poderá verificar o arquivo.';
   }
 
   return (
@@ -134,7 +140,7 @@ export function AppUpdateModal({
             </ScrollView>
           </View>
 
-          {phase === 'downloading' ? (
+          {phase === 'downloading' || phase === 'verifying' ? (
             <View style={styles.progressBlock}>
               <View style={styles.progressTrack}>
                 <View
@@ -151,7 +157,7 @@ export function AppUpdateModal({
             </View>
           ) : null}
 
-          {phase === 'error' && errorMessage ? (
+          {errorMessage ? (
             <Text style={styles.errorMessage}>{errorMessage}</Text>
           ) : null}
 
@@ -169,40 +175,33 @@ export function AppUpdateModal({
               <Button block disabled label="Baixando APK..." />
             ) : null}
 
-            {phase === 'downloaded' ? (
-              <>
-                <Button
-                  block
-                  label="Abrir instalador"
-                  onPress={onRetryInstall}
-                />
-                <Button
-                  block
-                  label="Baixar pelo navegador"
-                  variant="ghost"
-                  onPress={onOpenBrowser}
-                />
-                {canDismiss ? (
-                  <Button block label="Fechar" variant="ghost" onPress={onDismiss} />
-                ) : null}
-              </>
+            {phase === 'verifying' ? (
+              <Button block disabled label="Verificando APK..." />
             ) : null}
 
-            {phase === 'error' ? (
+            {phase === 'downloaded' || phase === 'error' || phase === 'invalid' ? (
               <>
-                <Button block label="Tentar novamente" onPress={onConfirmDownload} />
-                <Button
-                  block
-                  label="Abrir configuração de instalação"
-                  variant="ghost"
-                  onPress={onOpenUnknownSourcesSettings}
-                />
-                <Button
-                  block
-                  label="Baixar pelo navegador"
-                  variant="ghost"
-                  onPress={onOpenBrowser}
-                />
+                {canRetryInstall ? (
+                  <Button block label="Abrir instalador" onPress={onRetryInstall} />
+                ) : (
+                  <Button block label="Tentar novamente" onPress={onConfirmDownload} />
+                )}
+                {phase === 'error' ? (
+                  <Button
+                    block
+                    label="Abrir configuração de instalação"
+                    variant="ghost"
+                    onPress={onOpenUnknownSourcesSettings}
+                  />
+                ) : null}
+                {phase !== 'invalid' ? (
+                  <Button
+                    block
+                    label="Baixar pelo navegador"
+                    variant="ghost"
+                    onPress={onOpenBrowser}
+                  />
+                ) : null}
                 {canDismiss ? (
                   <Button block label="Fechar" variant="ghost" onPress={onDismiss} />
                 ) : null}

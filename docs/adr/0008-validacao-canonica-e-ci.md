@@ -20,6 +20,6 @@ Corrigir a base Web com alterações de tipos apagadas pelo compilador e separa�
 
 Uma falha pode ser reproduzida pelo perfil correspondente. Windows aceita tanto o CLI JavaScript quanto o executável nativo do pnpm, sem interpolação de shell. Globs de testes Mobile são repassados literalmente ao runner, preservando descoberta recursiva no Linux.
 
-O pipeline preparado não configura proteção da branch nem automatiza deploy, merge, atualização de dependências ou publicação. A execução remota e a política do gate permanecem na H-01. Resultados locais, análise de workflow e execução no GitHub são evidências distintas.
+O pipeline preparado não configura proteção da branch nem automatiza deploy, merge, atualização de dependências ou publicação. A [H-01](../human-actions.md#h-01) registra a execução remota e a configuração da regra no GitHub. Resultados locais, análise de workflow e execução no GitHub são evidências distintas.
 
 [Comandos e limites](../ci.md) · [Plano](../implementation-plan.md) · [Ações humanas](../human-actions.md)

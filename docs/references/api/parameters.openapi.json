@@ -3,17 +3,19 @@
   "paths": {
     "/api/parameters": {
       "get": {
-        "description": "Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE por tenantKey e depois GLOBAL; sem valor retorna null. Somente SMTP_PASSWORD e WEATHER_API_KEY são mascarados. JSON legado inválido pode causar 500.",
+        "description": "Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE e depois GLOBAL apenas quando tenantKey e storeId correspondem. Sem valor retorna source e value nulos. JSON ou INT inválido preserva source e retorna value nulo com valueError apenas no item afetado. A lista, o GET individual e o PATCH mascaram os valores não vazios de SMTP_PASSWORD, WEATHER_API_KEY, sankhya.password, sankhya.client_secret, sankhya.x-token, backup.gdrive.client_secret, backup.gdrive.refresh_token.",
         "operationId": "ParametersController_list",
         "parameters": [
           {
             "name": "storeId",
             "required": false,
             "in": "query",
-            "description": "Convertido por Number sem DTO; zero, vazio e NaN seguem o fallback global. Não valida existência ou autorização da loja.",
             "schema": {
-              "type": "string"
-            }
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Informe uma única vez em dígitos decimais. Omitir consulta o valor global. Um ID positivo sem valor específico mantém o fallback global."
           }
         ],
         "responses": {
@@ -26,6 +28,16 @@
                   "items": {
                     "$ref": "#/components/schemas/ParameterListEntity"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
                 }
               }
             }
@@ -74,7 +86,7 @@
     },
     "/api/parameters/{code}": {
       "get": {
-        "description": "Requer parameters:consultar ativa. Escolhe STORE por tenantKey e depois GLOBAL; definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.",
+        "description": "Requer parameters:consultar ativa. Escolhe STORE e depois GLOBAL apenas quando tenantKey e storeId correspondem. Definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.",
         "operationId": "ParametersController_getOne",
         "parameters": [
           {
@@ -89,10 +101,12 @@
             "name": "storeId",
             "required": false,
             "in": "query",
-            "description": "Mesma conversão permissiva da listagem; o serviço não verifica escopo por loja do operador.",
             "schema": {
-              "type": "string"
-            }
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Informe uma única vez em dígitos decimais. Omitir consulta o valor global. Um ID positivo sem valor específico mantém o fallback global."
           }
         ],
         "responses": {
@@ -102,6 +116,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ParameterEffectiveEntity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
                 }
               }
             }
@@ -127,11 +151,21 @@
             }
           },
           "404": {
-            "description": "",
+            "description": "Definição ausente ou valor ainda não configurado. Somente o segundo caso inclui parameter_value_not_set.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                  "$ref": "#/components/schemas/ParameterNotFoundEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JSON inválido ou INT armazenado sem representação inteira segura. Informa a origem do valor sem expor seu conteúdo nem recorrer a outro escopo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterInvalidValueEntity"
                 }
               }
             }
@@ -158,7 +192,7 @@
         ]
       },
       "patch": {
-        "description": "Requer parameters:editar ativa. GLOBAL recusa storeId e STORE o exige; BOTH aceita os dois. Upsert por definição/tenantKey, sem criar definições. Valor sempre chega como string; segredos reconhecidos retornam máscara. A máscara enviada preserva o registro existente, mas não cria um segredo novo.",
+        "description": "Requer parameters:editar ativa. Envie storeId apenas no corpo. GLOBAL recusa loja e STORE exige ID positivo. BOTH aceita os dois escopos. Valor textual por definição e tenantKey. A máscara preserva um segredo reconhecido já existente. O JSON de vr.prest_serv exige um objeto com o campo cpfs em forma de lista. O DECIMAL dre.prov_perda_secos exige um percentual numérico com ponto ou vírgula decimal, sem agrupamento ou símbolo de porcentagem. Texto inválido retorna 400 sem gravação.",
         "operationId": "ParametersController_patch",
         "parameters": [
           {
@@ -223,6 +257,16 @@
           },
           "404": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterErrorEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Vínculo inconsistente entre tenantKey e storeId. O valor anterior é preservado, inclusive ao enviar a máscara.",
             "content": {
               "application/json": {
                 "schema": {
@@ -296,7 +340,7 @@
             ]
           },
           "value": {
-            "description": "STRING/DECIMAL retornam string; INT retorna número; BOOL retorna \"true\"/\"false\" como string; JSON admite qualquer valor JSON. Segredos reconhecidos retornam máscara ou string vazia.",
+            "description": "STRING e DECIMAL retornam texto. INT retorna inteiro entre -9007199254740991 e 9007199254740991. BOOL retorna \"true\" ou \"false\" como string. JSON admite qualquer valor JSON. Segredos configurados retornam ******** ou string vazia se o texto armazenado estiver vazio.",
             "oneOf": [
               {
                 "type": "string"
@@ -353,6 +397,14 @@
               }
             ],
             "description": "Null quando não há valor global ou override aplicável; nesse caso value também é null."
+          },
+          "valueError": {
+            "type": "string",
+            "enum": [
+              "parameter_invalid_json",
+              "parameter_invalid_integer"
+            ],
+            "description": "Presente apenas se a origem indicada contiver JSON inválido ou INT fora do contrato. Ausente para o literal JSON null."
           }
         },
         "required": [
@@ -419,7 +471,7 @@
             ]
           },
           "value": {
-            "description": "STRING/DECIMAL retornam string; INT retorna número; BOOL retorna \"true\"/\"false\" como string; JSON admite qualquer valor JSON. Segredos reconhecidos retornam máscara ou string vazia.",
+            "description": "STRING e DECIMAL retornam texto. INT retorna inteiro entre -9007199254740991 e 9007199254740991. BOOL retorna \"true\" ou \"false\" como string. JSON admite qualquer valor JSON. Segredos configurados retornam ******** ou string vazia se o texto armazenado estiver vazio.",
             "oneOf": [
               {
                 "type": "string"
@@ -463,18 +515,99 @@
           "source"
         ]
       },
+      "ParameterNotFoundEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "parameter_value_not_set"
+            ],
+            "description": "A definição existe, mas não possui valor efetivo neste escopo."
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "ParameterInvalidValueEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "parameter_invalid_json",
+              "parameter_invalid_integer"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "STORE"
+            ]
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "code",
+          "source"
+        ]
+      },
       "UpdateParameterDto": {
         "type": "object",
         "properties": {
           "value": {
             "type": "string",
             "minLength": 1,
-            "description": "Valor textual obrigatório; o serviço normaliza pelo tipo da definição. Para manter um segredo reconhecido já existente, envie a máscara de oito asteriscos."
+            "description": "Valor textual obrigatório. INT exige um inteiro exato entre -9007199254740991 e 9007199254740991. DECIMAL mantém o texto recebido. Para segredos, oito asteriscos preservam o valor existente no destino escolhido. A máscara não cria um valor nem copia o global para uma loja."
           },
           "storeId": {
             "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
             "nullable": true,
-            "description": "Ausente ou null representa GLOBAL; inteiro representa STORE. O DTO não exige ID positivo nem converte strings numéricas."
+            "description": "Omitido ou null seleciona GLOBAL. Para STORE, envie um número inteiro positivo no corpo."
           }
         },
         "required": [

@@ -35,7 +35,7 @@
     },
     {
       "file": "docs/references/api/CostCentersController.md",
-      "sha256": "17f444a7c026d35080e319236f20201473db0a7674adc543734dbdbf7b9d274c"
+      "sha256": "be50080bb065ebd547e41f89209c885c6f21cd918a7f02748184f8cc1eefc91b"
     },
     {
       "file": "docs/references/api/CurvaAbcController.md",
@@ -107,7 +107,7 @@
     },
     {
       "file": "docs/references/api/DisplayUpdatesAdminController.md",
-      "sha256": "e302165640ad11189034afdfef1cf6d7ebccc45b399b78f85e020f751914f366"
+      "sha256": "c13c47a4d13f0ded735ef075d14f87a29384cb4f9d813cb95b702f0e245a3890"
     },
     {
       "file": "docs/references/api/DisplayUpdatesPublicController.md",
@@ -115,7 +115,7 @@
     },
     {
       "file": "docs/references/api/DreController.md",
-      "sha256": "5d3b952a498d6a39597ea96d94291e9352b82a8f4bedd2c8ab810e2945c77289"
+      "sha256": "d8be36ba0c8d26df4cd98ab1dd02c268736c89d0e63d4819c3791eb3f79de811"
     },
     {
       "file": "docs/references/api/EmailTestController.md",
@@ -128,6 +128,10 @@
     {
       "file": "docs/references/api/FinanceiroFluxoMensalController.md",
       "sha256": "9321eab1f03b2162edfbd9aebd7c53023b04a11b949a32aa603af43d7335d920"
+    },
+    {
+      "file": "docs/references/api/FluxoRealController.md",
+      "sha256": "a209bdb265088b0c81ab2d8ac855ed2e9354d5ddb4a26d8263f18d398ea3086c"
     },
     {
       "file": "docs/references/api/IaMnsController.md",
@@ -159,7 +163,7 @@
     },
     {
       "file": "docs/references/api/MobileUpdatesAdminController.md",
-      "sha256": "6c01e9a27cb3bdf13181d9a43bcc3dfaa17141a389f0468a9b4ab38478d274eb"
+      "sha256": "385645be10fd9bb6d94a680e93be36688a9ccd0cb41160ad7ce88a9827ac3c59"
     },
     {
       "file": "docs/references/api/MobileUpdatesPublicController.md",
@@ -179,15 +183,15 @@
     },
     {
       "file": "docs/references/api/ParametersController.md",
-      "sha256": "224547ffcc07c488a7517f4905715571ecd56d1d49e75c8451711895dd96e224"
+      "sha256": "3bbfce6578a19af678ee0893ebc58875e8cd194584301bfebb25d7a2212f19e3"
     },
     {
       "file": "docs/references/api/PermissionsController.md",
-      "sha256": "a7a5c50dd3fd495b2a191d35eedcb87c83f517cd0d629681d808ccf591e2f865"
+      "sha256": "03df635aa7f8fb27105165759f65f37e1f6b356616b25f95a176650a258a1721"
     },
     {
       "file": "docs/references/api/README.md",
-      "sha256": "fca7b081b513df4e41c2ad15227b70a835d30bdc75a336ab4f78c774d39e350c"
+      "sha256": "feb08f18f2d8ec6fe2a3cda4bfb0b8ebd678f9f76e5e77c40c6ff2682e303c59"
     },
     {
       "file": "docs/references/api/ReportBuilderController.md",
@@ -239,7 +243,7 @@
     },
     {
       "file": "docs/references/api/StoresController.md",
-      "sha256": "760036e61cef813cf7cdfe521ebdaccad1049eeeeb6d1eae5bd1e9005e894e4e"
+      "sha256": "1d7f27d14aac69454120c73b54dffe168352d5d75f87963379cd3e8c2b08ef68"
     },
     {
       "file": "docs/references/api/TopController.md",
@@ -267,7 +271,7 @@
     },
     {
       "file": "docs/references/api/cost-centers.openapi.json",
-      "sha256": "b9af11b83f86bf51ca942831e11f36e92282e186cbc988836d687f51acdd4eb1"
+      "sha256": "c64093189e286e3881e6194e1822b5dc8dbcffd23c590b92d2e5b595af7bcede"
     },
     {
       "file": "docs/references/api/daily-result-config.openapi.json",
@@ -319,15 +323,19 @@
     },
     {
       "file": "docs/references/api/dre-results.openapi.json",
-      "sha256": "06f0fabc4616fd03f41c1255e18accbff9c23426efb3d6e9dcba295a6eff3d59"
+      "sha256": "64fb489aedd0b27764c841cf6928182cfe1b3846370e64f3cf33e02e3b1e3ac7"
     },
     {
       "file": "docs/references/api/dtos.md",
-      "sha256": "81d6854f4e768339176b2fbddcaa4c486d2f2c2853efa89259a4b78d61efd00f"
+      "sha256": "3af342775f136e1d450601598a639368f9574306a90285e1fa894506fcd33e8f"
     },
     {
       "file": "docs/references/api/expenses.openapi.json",
       "sha256": "7fafa0709ffd03bca42ab067671be55ae9586db242a47c303f8aacd16d5ca5ff"
+    },
+    {
+      "file": "docs/references/api/fluxo-real.openapi.json",
+      "sha256": "61fa6c49260a87bbc33200c15726a18bdba2a91e9fe110f17eb00a1f424ab45f"
     },
     {
       "file": "docs/references/api/launcher-menu.openapi.json",
@@ -351,11 +359,11 @@
     },
     {
       "file": "docs/references/api/parameters.openapi.json",
-      "sha256": "2be2a1b1a68a54647a428f49548b8c5ce64b26f2f8c13e6f7016a9aaf174b449"
+      "sha256": "2fb1ee4eb53b3a8a4eda0e2c8a51e626fd1eab24950e01b2570d88bd1183afec"
     },
     {
       "file": "docs/references/api/permissions.openapi.json",
-      "sha256": "e984587b665fc6556291e60fbe53c06abfdf6123019018e34c9080f126a7e314"
+      "sha256": "7d2794116be189c9014ea44dcf00836e6222f5b29568fdfd87a67127ccf3cba3"
     },
     {
       "file": "docs/references/api/result-line-details.openapi.json",
@@ -363,7 +371,7 @@
     },
     {
       "file": "docs/references/api/routes.json",
-      "sha256": "04d296b06199e9f484b08eb9285cb2e7e7bef1d6caa6e10805994ccf0925fccc"
+      "sha256": "14aa8438b6443c2b9a59a33bbfbc2e5c905a744271b489e38b8ba8a638b04ed5"
     },
     {
       "file": "docs/references/api/snk-api.openapi.json",
@@ -371,15 +379,15 @@
     },
     {
       "file": "docs/references/api/stores.openapi.json",
-      "sha256": "1372776aae50494f82eab69ae0edcafc634fb471f8c147ed1c0a4975b9de5ea5"
+      "sha256": "b288fa4e7139c30da4486a49df74aaf8c360e34fbefd0fc18fc00c2457748d90"
     },
     {
       "file": "docs/references/components/README.md",
-      "sha256": "014ffef928029f5cd54ff1f0cd152bbefb9cef069ac388d270c9e57cdc40da3f"
+      "sha256": "3c5d0489d3c9fe6ec4cb136e06efef39e1615f58e375c48c384c424df0c76cce"
     },
     {
       "file": "docs/references/components/inventory.md",
-      "sha256": "66e7cbed34a7b8a8baf40140da59a795f92aaae3cbc5736be03929e962ea5f1c"
+      "sha256": "03ee210d6bee5a4d027120fdfb6bf2b09e998ddd6756329957fd4903faa33f1d"
     },
     {
       "file": "docs/references/components/mobile.md",
@@ -391,11 +399,11 @@
     },
     {
       "file": "docs/references/components/web.md",
-      "sha256": "14a579b0b8294761463ef9974fec1f2450af5206e168de38090a5e0220bbded4"
+      "sha256": "4ff52c9e4b3d7528758d912f0849844e55a8395c6e71d1c9e3290b4606add3d6"
     },
     {
       "file": "docs/references/database/README.md",
-      "sha256": "350ef24b7494062332ff8ff8ab8268661aa59da2b51e88366a9cc58603e58ab4"
+      "sha256": "59b7e3236c9134140b2cefd900675ccf445db51e0fe45784996e123d8124eeec"
     },
     {
       "file": "docs/references/database/analysis.md",
@@ -407,7 +415,7 @@
     },
     {
       "file": "docs/references/database/configuration.md",
-      "sha256": "f88a6d3a8a1e987bcc2c042cf3a41754fa5048ee35ac8df6249ac50d660d84c2"
+      "sha256": "7a31f46dbdee0ea7836a29e0b9434758565e820efd4c968eed1d6f2f4202ccc2"
     },
     {
       "file": "docs/references/database/dashboards.md",
@@ -431,15 +439,15 @@
     },
     {
       "file": "docs/references/database/finance.md",
-      "sha256": "36cda74c5f32e07f7f9e86f896cf14e988f424cbab51e329ca5926747d025eb7"
+      "sha256": "6dd52c45f2b594bb47f21320a224629487a5f087cb1dd7b0ee580a96654fcebb"
     },
     {
       "file": "docs/references/database/identity.md",
-      "sha256": "d2764cd39f3bdc8b691d6dc9493975965607583a9b11935352f7a339f99d2bee"
+      "sha256": "043521b42e92bfacf074d9b7e9c71c404fa1d34724f2662806b80033275454d1"
     },
     {
       "file": "docs/references/database/integration.md",
-      "sha256": "352798311ec13e0e95aca29cb6097216c51e110cec2bc5394e3d18e2fa9316a7"
+      "sha256": "0233c003676a2aeaae5b799f8e0a7bcddb904ea5bb76f21fbc9fd6f932a2d056"
     },
     {
       "file": "docs/references/database/mobile.md",
@@ -455,11 +463,11 @@
     },
     {
       "file": "docs/references/database/schema.json",
-      "sha256": "099257c2387a22d584888fdb26646752bace9adba267cf7bb5dafa65c8d7f7eb"
+      "sha256": "e5b7163b690e448d23641d63b219f93b997f40573a24f7e90820389b021f68aa"
     },
     {
       "file": "docs/references/database/tables.json",
-      "sha256": "1b461ee2c7ce5ceacb46575b3b247affc8a4f04a52565563c5e0969ec2d01ac8"
+      "sha256": "fe267df989cf511c388c2dd9f536b7509672860c277cf088769c8466fbe117f1"
     }
   ]
 }

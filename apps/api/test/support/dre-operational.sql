@@ -49,7 +49,9 @@ INSERT INTO notasaida VALUES (1, 8701, '2026-10-04', 1), (2, 8701, '2026-10-04',
 INSERT INTO notasaidaitem VALUES (1, 101, 9, 12, 1, 0), (2, 101, 9, 999, 0, 0), (1, 101, 1, 999, 0, 0);
 INSERT INTO quebra VALUES
   (101, 8701, '2026-10-03', 1, 4, 1), (101, 8701, '2026-10-03', -1, 10, 1), (101, 8701, '2026-10-03', 1, 999, 2);
-INSERT INTO perda VALUES (101, 8701, '2026-10-03', 1, 3, 1);
+INSERT INTO perda VALUES
+  (101, 8701, '2026-10-03', 1, 3, 1),
+  (101, 8701, '2026-11-03', 1, 7, 1); -- dry goods loss in a month without sales
 INSERT INTO tipomotivoquebra VALUES (1, true), (2, false);
 INSERT INTO tipomotivoperda VALUES (1, true);
 INSERT INTO notaentrada VALUES (1, 8701, '2026-10-03');

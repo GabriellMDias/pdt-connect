@@ -23,6 +23,7 @@ import {
   CodeJobParameterRules,
 } from "./code-job.decorator";
 import { ParametersService } from "src/config/parameters/parameters.service";
+import { CONTRACTOR_LIST_ERROR, CONTRACTOR_PARAMETER, isContractorList } from "src/config/parameters/contractor-list";
 import { UpdateCodeJobDto } from "./dto/update-code-job.dto";
 import { UpsertGoogleDriveBackupConfigDto } from "./dto/upsert-google-drive-backup-config.dto";
 import { GoogleDriveOauthUrlDto } from "./dto/google-drive-oauth-url.dto";
@@ -551,7 +552,7 @@ export class CodeJobsService implements OnApplicationBootstrap {
   }
 
   private async getGlobalParameterValue(code: string): Promise<string> {
-    const param = await this.parameters.getEffectiveByCode<string>(code);
+    const param = await this.parameters.getRawEffectiveByCode<string>(code);
     return String(param?.value ?? "");
   }
 
@@ -1930,12 +1931,10 @@ export class CodeJobsService implements OnApplicationBootstrap {
   })
   private async syncFuncionariosClubeVantagem() {
     // === 0) Prestadores de serviÃƒÂ§o (parÃƒÂ¢metro) ===
-    const prest = (
-      await this.parameters.getEffectiveByCode<{ cpfs?: string[] }>(
-        "vr.prest_serv",
-      )
-    )?.value;
-    const prestCpfsRaw = Array.isArray(prest?.cpfs) ? prest!.cpfs! : [];
+    const { value: prest } =
+      await this.parameters.getEffectiveByCode<unknown>(CONTRACTOR_PARAMETER);
+    if (!isContractorList(prest)) throw new Error(CONTRACTOR_LIST_ERROR);
+    const prestCpfsRaw = prest.cpfs;
 
     // === 1) Tipos e utilidades ===
     type Funcionario = {

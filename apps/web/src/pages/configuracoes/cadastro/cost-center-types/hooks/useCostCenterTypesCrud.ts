@@ -11,6 +11,9 @@ export function useCostCenterTypesCrud(token?: string | null) {
   }, [token]);
 
   const updateItem = useCallback(async (id: Id, data: UpdateCostCenterTypePayload) => {
+    if (!Number.isInteger(data.expectedVrTypeId)) {
+      throw new Error("Não foi possível identificar o vínculo VR. Recarregue a página antes de editar.");
+    }
     await api(`${API_BASE}/api/cost-centers/update-cost-center-type/${id}`, {
       method: "PATCH",
       headers: authHeaders(token),
@@ -18,10 +21,11 @@ export function useCostCenterTypesCrud(token?: string | null) {
     });
   }, [token]);
 
-  const createItem = useCallback(async (data: CreateCostCenterTypePayload) => {
+  const createItem = useCallback(async ({ idempotencyKey, ...data }: CreateCostCenterTypePayload) => {
+    if (!idempotencyKey) throw new Error("Não foi possível gerar a chave do cadastro. Tente novamente.");
     await api(`${API_BASE}/api/cost-centers/create-cost-center-type`, {
       method: "POST",
-      headers: authHeaders(token),
+      headers: { ...authHeaders(token), "Idempotency-Key": idempotencyKey },
       body: JSON.stringify(data),
     });
   }, [token]);

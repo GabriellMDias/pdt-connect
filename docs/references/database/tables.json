@@ -856,6 +856,20 @@
   {
     "store": "api",
     "schema": "public",
+    "name": "PendingCostCenterTypeNotification",
+    "domain": "finance",
+    "description": "Pendência de aviso para um tipo de rateio criado manualmente com chave. A presença da linha não comprova a confirmação dos itens no VRMaster.",
+    "owner": "API de Centros de Custo",
+    "classification": "INTERNAL",
+    "columnCount": 3,
+    "reference": {
+      "file": "docs/references/database/finance.md",
+      "anchor": "publicpendingcostcentertypenotification"
+    }
+  },
+  {
+    "store": "api",
+    "schema": "public",
     "name": "PreExpense",
     "domain": "finance",
     "description": "Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.",
@@ -1010,6 +1024,20 @@
   {
     "store": "integration",
     "schema": "pdtconnect",
+    "name": "manual_cost_center_type_receipts",
+    "domain": "integration",
+    "description": "Recibos de criação manual de tipos de rateio com Idempotency-Key. Vinculam cada tentativa ao autor, ao conteúdo normalizado e aos identificadores do cadastro.",
+    "owner": "API de Centros de Custo",
+    "classification": "PERSONAL",
+    "columnCount": 7,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnectmanual_cost_center_type_receipts"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
     "name": "mobile_event_receipts",
     "domain": "integration",
     "description": "Recibos idempotentes de eventos Mobile. O serviço coordena recibo e efeitos de negócio na mesma transação ERP; event_id mantém a identidade do reenvio, enquanto receipt_id identifica o processamento no servidor.",
@@ -1019,6 +1047,20 @@
     "reference": {
       "file": "docs/references/database/integration.md",
       "anchor": "pdtconnectmobile_event_receipts"
+    }
+  },
+  {
+    "store": "integration",
+    "schema": "pdtconnect",
+    "name": "sankhya_cost_center_type_receipts",
+    "domain": "integration",
+    "description": "Comprova a criação de um tipo de rateio e seus itens no VRMaster para um código Sankhya. Permite retomar o vínculo no PDT após uma interrupção.",
+    "owner": "API de Centros de Custo",
+    "classification": "INTERNAL",
+    "columnCount": 4,
+    "reference": {
+      "file": "docs/references/database/integration.md",
+      "anchor": "pdtconnectsankhya_cost_center_type_receipts"
     }
   },
   {

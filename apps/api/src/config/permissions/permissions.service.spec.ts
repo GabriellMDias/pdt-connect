@@ -1,4 +1,4 @@
-import { ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { PermissionsService } from "./permissions.service";
 
 describe("PermissionsService", () => {
@@ -28,6 +28,16 @@ describe("PermissionsService", () => {
       ctx.service.assertCanReadUserPermissions(0, 7),
     ).resolves.toBeUndefined();
   });
+
+  it.each([undefined, null, "false", 0])(
+    "rejects implicit intent (%p) even when called without the HTTP validation pipe",
+    async (enable) => {
+      const { service } = setup();
+      await expect(service.updateUserPermission(7, {
+        permissionsCode: ["synthetic:read"], enable: enable as never,
+      })).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
 
   it("requires an active management permission to inspect another user", async () => {
     const ctx = setup();

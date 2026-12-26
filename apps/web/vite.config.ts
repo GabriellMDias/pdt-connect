@@ -13,26 +13,30 @@ const rootPackage = JSON.parse(readFileSync(rootPackagePath, 'utf8')) as {
 const appVersion = rootPackage.version ?? '0.0.0'
 
 export default defineConfig(({ command, mode, isPreview }) => {
-  const documentation = mode === 'documentation'
-  if (documentation && (command !== 'serve' || isPreview)) {
+  const devServer = command === 'serve' && !isPreview
+  const docsOnly = mode === 'documentation'
+  if (docsOnly && !devServer) {
     throw new Error('Use pnpm docs:serve para abrir a documentação local.')
   }
+  const portal = devServer && (mode === 'development' || mode === 'documentation') ? mode : false
+  const fs = { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/docs/**', '**/.temp/**'] }
   return {
-    plugins: [react(), localDocumentation(resolve(currentDir, '../..'), documentation)],
-    appType: documentation ? 'custom' : undefined,
-    optimizeDeps: documentation ? { entries: ['src/documentation/main.tsx'] } : undefined,
-    envDir: documentation ? false : undefined,
+    plugins: [react(), localDocumentation(resolve(currentDir, '../..'), portal)],
+    appType: docsOnly ? 'custom' : undefined,
+    optimizeDeps: portal ? {
+      entries: docsOnly ? ['src/documentation/main.tsx'] : ['index.html', 'src/documentation/main.tsx'],
+    } : undefined,
+    envDir: docsOnly ? false : undefined,
     define: {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
-    server: documentation ? {
+    server: docsOnly ? {
       host: '127.0.0.1',
       strictPort: true,
       cors: false,
-      fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/docs/**', '**/.temp/**'],
-      },
+      fs,
     } : {
+      fs,
       proxy: {
         '/api': {
           target: 'http://localhost:4495', // URL da sua API

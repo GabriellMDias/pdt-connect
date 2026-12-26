@@ -54,13 +54,42 @@ test('cost centers export all thirteen operations including the actual ERP impor
   assert.equal(listing(record), false);
   assert.equal(listing({ ...record, costCenterTypeItems: [{ id: 2, costCenterTypeId: 1,
     costCenterId: null, storeId: null, percentage: null, participation: null }] }), true);
-  const create = compile(spec.paths['/api/cost-centers/create-cost-center-type'].post.requestBody.content['application/json'].schema);
+  const post = spec.paths['/api/cost-centers/create-cost-center-type'].post;
+  const header = post.parameters.find(parameter => parameter.in === 'header' && parameter.name === 'Idempotency-Key');
+  assert.equal(header.required, false);
+  assert.equal(header.schema.format, 'uuid');
+  assert.match(post.description, /aviso pendente/);
+  assert.match(post.responses['500'].description, /mesma chave/);
+  assert.equal('pendingNotification' in spec.components.schemas.CostCenterTypeRecordEntity.properties, false);
+  assert.ok(!spec.paths[allocation].patch.parameters.some(parameter => parameter.name === 'Idempotency-Key'));
+  const create = compile(post.requestBody.content['application/json'].schema);
+  for (const operation of [post, spec.paths[allocation].patch]) {
+    assert.match(operation.responses['409'].description, /nível 3/);
+  }
   const body = { description: 'Synthetic allocation', verified: false, useParticipationStore: false,
     useParticipationCostCenter: false, costCenterTypeItems: [{ costCenterId: 1, storeId: 1, percentage: 100 }] };
   assert.equal(create(body), true);
   assert.equal(create({ ...body, costCenterTypeItems: [{ costCenterId: 1, storeId: 1, participation: false }] }), true);
   assert.equal(create({ ...body, costCenterTypeItems: [] }), false);
   const patch = compile(spec.paths[allocation].patch.requestBody.content['application/json'].schema);
+  for (const field of ['costCenterId', 'storeId']) {
+    for (const value of [false, 0, 1.5, 2147483648]) {
+      const costCenterTypeItems = [{ ...body.costCenterTypeItems[0], [field]: value }];
+      assert.equal(create({ ...body, costCenterTypeItems }), false);
+      assert.equal(patch({ costCenterTypeItems }), false);
+    }
+  }
+  const link = spec.components.schemas.UpdateCostCenterTypeDto.properties;
+  assert.equal(link.expectedVrTypeId.type, 'integer');
+  assert.equal(link.id_costcentertype_vr.type, 'integer');
+  assert.equal(patch({ expectedVrTypeId: 51, id_costcentertype_vr: 52 }), true);
+  for (const field of ['expectedVrTypeId', 'id_costcentertype_vr']) {
+    assert.equal(patch({ [field]: null }), false);
+    assert.equal(patch({ [field]: 51.5 }), false);
+  }
+  assert.equal(patch({ id_costcentertype_vr: 0 }), false);
+  assert.equal('expectedVrTypeId' in spec.components.schemas.CreateCostCenterTypeDto.properties, false);
+  assert.match(spec.paths[allocation].patch.responses['409'].description, /vínculo/i);
   assert.equal(patch({ costCenterTypeItems: null }), true);
   assert.equal(patch({ costCenterTypeItems: [] }), false);
   assert.match(spec.paths['/api/cost-centers/find-one-cost-center-type/{id}'].get.responses['200'].description, /vazio/);

@@ -2,6 +2,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Application from 'expo-application';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as WebBrowser from 'expo-web-browser';
+import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { ENV } from '@/src/config/env';
@@ -10,44 +11,22 @@ import type {
   DownloadedApkInfo,
   InstalledAndroidVersion,
 } from '@/src/features/app-update/types';
+import { ApkIntegrityError, assertApkMetadata, verifyAndroidApk } from './apk-integrity';
 
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
 const FLAG_ACTIVITY_NEW_TASK = 268435456;
 const APK_MIME_TYPE = 'application/vnd.android.package-archive';
 const INSTALL_PACKAGE_ACTION = 'android.intent.action.INSTALL_PACKAGE';
 
-async function assertDownloadedApkLooksValid(fileUri: string) {
-  if (!fileUri?.startsWith('file://')) {
-    throw new Error('A APK baixada não ficou em um caminho local válido.');
+function getUpdatesDirectory() {
+  if (!FileSystem.cacheDirectory?.startsWith('file://')) {
+    throw new Error('O diretório de cache do app não está disponível.');
   }
-
-  if (!fileUri.toLowerCase().endsWith('.apk')) {
-    throw new Error('O arquivo baixado não possui extensão .apk.');
-  }
-
-  const fileInfo = await FileSystem.getInfoAsync(fileUri);
-  if (!fileInfo.exists || fileInfo.isDirectory) {
-    throw new Error('A APK baixada não foi encontrada no armazenamento local.');
-  }
-
-  if (typeof fileInfo.size === 'number' && fileInfo.size <= 0) {
-    throw new Error('A APK baixada está vazia ou corrompida.');
-  }
+  return `${FileSystem.cacheDirectory}updates/`;
 }
 
-function compareSemver(left: string, right: string): number {
-  const leftParts = left.split('.').map((part) => Number(part) || 0);
-  const rightParts = right.split('.').map((part) => Number(part) || 0);
-  const maxLength = Math.max(leftParts.length, rightParts.length);
-
-  for (let index = 0; index < maxLength; index += 1) {
-    const a = leftParts[index] ?? 0;
-    const b = rightParts[index] ?? 0;
-    if (a > b) return 1;
-    if (a < b) return -1;
-  }
-
-  return 0;
+async function discardApk(fileUri: string) {
+  await FileSystem.deleteAsync(fileUri, { idempotent: true }).catch(() => undefined);
 }
 
 export function isNativeAndroidUpdateRuntimeSupported(): boolean {
@@ -79,26 +58,12 @@ export function getInstalledAndroidVersion(): InstalledAndroidVersion {
   };
 }
 
-export function hasAndroidUpdateAvailable(
-  installed: InstalledAndroidVersion,
-  latest: AndroidReleaseMetadata,
-): boolean {
-  if (latest.buildNumber > 0 && installed.buildNumber > 0) {
-    return latest.buildNumber > installed.buildNumber;
-  }
-
-  return compareSemver(latest.versionName, installed.versionName) > 0;
-}
-
 export async function downloadAndroidApk(params: {
   metadata: AndroidReleaseMetadata;
   onProgress?: (fraction: number) => void;
 }): Promise<DownloadedApkInfo> {
-  if (!FileSystem.cacheDirectory) {
-    throw new Error('O diretório de cache do app não está disponível.');
-  }
-
-  const updatesDirectory = `${FileSystem.cacheDirectory}updates/`;
+  assertApkMetadata(params.metadata);
+  const updatesDirectory = getUpdatesDirectory();
   await FileSystem.makeDirectoryAsync(updatesDirectory, {
     intermediates: true,
   }).catch(() => undefined);
@@ -123,35 +88,55 @@ export async function downloadAndroidApk(params: {
     },
   );
 
-  const result = await downloadTask.downloadAsync();
-  if (!result?.uri) {
-    throw new Error('A APK foi baixada, mas o arquivo local não ficou disponível.');
-  }
-
-  await assertDownloadedApkLooksValid(result.uri);
-
-  const contentUri = await FileSystem.getContentUriAsync(result.uri);
-  if (!contentUri?.startsWith('content://')) {
-    throw new Error('Não foi possível expor a APK como content:// para o Android.');
+  try {
+    const result = await downloadTask.downloadAsync();
+    if (!result?.uri || result.status !== 200) {
+      throw new ApkIntegrityError('O servidor não entregou a APK completa.');
+    }
+  } catch (error) {
+    await discardApk(targetFileUri);
+    throw error;
   }
 
   return {
-    fileUri: result.uri,
-    contentUri,
+    fileUri: targetFileUri,
+    sha256: params.metadata.sha256,
+    fileSizeBytes: params.metadata.fileSizeBytes,
   };
 }
 
 export async function launchAndroidApkInstaller(
   downloadedApk: DownloadedApkInfo,
+  callbacks: {
+    onProgress?: (fraction: number) => void;
+    onVerified?: (apk: DownloadedApkInfo) => void;
+  } = {},
 ): Promise<void> {
-  await assertDownloadedApkLooksValid(downloadedApk.fileUri);
+  const { fileUri } = downloadedApk;
+  const directory = getUpdatesDirectory();
+  if (
+    !fileUri.startsWith(directory) ||
+    !/^pdt-mobile-[\w.+-]+\.apk$/.test(fileUri.slice(directory.length))
+  ) {
+    throw new ApkIntegrityError('O caminho da APK no cache do app é inválido.');
+  }
 
-  if (!downloadedApk.contentUri?.startsWith('content://')) {
-    throw new Error('A APK não foi convertida para content:// antes da instalação.');
+  try {
+    await verifyAndroidApk(new File(fileUri), downloadedApk, callbacks.onProgress);
+  } catch (error) {
+    await discardApk(fileUri);
+    if (error instanceof ApkIntegrityError) throw error;
+    throw new ApkIntegrityError('Não foi possível verificar a APK no armazenamento local.');
+  }
+
+  callbacks.onVerified?.(downloadedApk);
+  const contentUri = await FileSystem.getContentUriAsync(fileUri);
+  if (!contentUri?.startsWith('content://')) {
+    throw new Error('Não foi possível expor a APK como content:// para o Android.');
   }
 
   await IntentLauncher.startActivityAsync(INSTALL_PACKAGE_ACTION, {
-    data: downloadedApk.contentUri,
+    data: contentUri,
     type: APK_MIME_TYPE,
     flags: FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK,
   });

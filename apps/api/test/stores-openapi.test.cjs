@@ -35,6 +35,11 @@ test('stores export seven operations with CRUD permissions, nullable history and
       for (const response of Object.values(operation.responses)) compile(response.content['application/json'].schema);
     }
   }
+  const remove = spec.paths['/api/stores/{id}'].delete;
+  assert.match(remove.description, /permissões vinculadas.*impedem a exclusão/i);
+  assert.match(remove.responses['400'].description, /permissões/i);
+  assert.match(remove.responses['400'].description, /parâmetros/i);
+  assert.match(spec.paths['/api/stores/{id}'].patch.description, /chave dos parâmetros/i);
   const row = { id: 1, cnpj: 'synthetic', storeName: null, description: null, activeStatus: null };
   assert.equal(compile({ $ref: '#/components/schemas/StoreEntity' })(row), true);
   const input = compile(spec.paths['/api/stores'].post.requestBody.content['application/json'].schema);

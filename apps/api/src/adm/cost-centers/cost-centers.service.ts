@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { CreateCostCenterDto } from './dto/create-cost-center.dto';
 import { UpdateCostCenterDto } from './dto/update-cost-center.dto';
 import { PrismaService } from 'src/db/prisma/prisma.service';
@@ -8,10 +8,20 @@ import { CostCenterTypeItemDto, CreateCostCenterTypeDto } from './dto/create-cos
 import { UpdateCostCenterTypeDto } from './dto/update-cost-center-type.dto';
 import { CostCenter, Prisma } from '@prisma/client';
 import { CostCenterTypeVr, CostCenterTypeVrGrouped } from './entities/cost-center-type-vr.entity';
-import { CostCenterEntity } from './entities/cost-center.entity';
 import { SnkApiService } from 'src/snk-api/snk-api.service';
 import { CostCenterSnk } from './entities/cost-center-snk.entity';
 import { NotificationsService } from 'src/notifications/notifications.service';
+import type { PoolClient } from 'pg';
+import { nextVrCostCenterTypeId, withManualTypeWrite, withSankhyaImport } from './cost-center-vr-locks';
+import { assertSankhyaCopy, copyOrResumeSankhyaType, levelThreeCenterJoin } from './cost-center-vr-import';
+import {
+  checkManualCreation, checkManualHeader, completeManualReceipt, findManualReceipt, manualTypeRequest, reserveManualReceipt,
+  startManualReceipt,
+  type ManualTypeAttempt, type ManualTypeHeader, type ManualTypeRequest,
+} from './manual-type-receipts';
+
+const completeVrCenter = `nivel = 3 AND centrocusto1 IS NOT NULL
+  AND centrocusto2 IS NOT NULL AND centrocusto3 IS NOT NULL`;
 
 @Injectable()
 export class CostCentersService {
@@ -45,7 +55,7 @@ export class CostCentersService {
     return this.prisma.costCenter.delete({where: {id}});
   }
 
-  async getCostCenterFromVR() {
+  async getCostCenterFromVR(client: Pick<PoolClient, 'query'> = this.pg.pool) {
     try {
       const costCentersFromVrQuery = `
               SELECT 
@@ -58,7 +68,7 @@ export class CostCentersService {
               FROM centrocusto WHERE nivel = 3;
       `
 
-      const costCentersFromVrResult = await this.pg.query<CostCenterVr>(costCentersFromVrQuery)
+      const costCentersFromVrResult = await client.query<CostCenterVr>(costCentersFromVrQuery)
 
       for(const costCenterFromVr of costCentersFromVrResult.rows) {
         await this.prisma.costCenter.upsert({
@@ -80,7 +90,7 @@ export class CostCentersService {
     }
   }
 
-  async getCostCenterTypeFromVR() {
+  async getCostCenterTypeFromVR(client: Pick<PoolClient, 'query'> = this.pg.pool) {
     try {
       const costCenterTypesFromVrQuery = `
         select 
@@ -92,10 +102,10 @@ export class CostCentersService {
           cci.percentual as percentage
         from tipocentrocusto tcc
         left join centrocustoitem cci on cci.id_centrocusto = tcc.id
-        join centrocusto cc on cc.centrocusto1 = cci.centrocusto1 and cc.centrocusto2  = cci.centrocusto2 and cc.centrocusto3  = cci.centrocusto3 and cc.nivel = 3
+        ${levelThreeCenterJoin}
         order by tcc.id;
       `
-      const costCenterTypesFromVrResult = await this.pg.query<CostCenterTypeVr>(costCenterTypesFromVrQuery)
+      const costCenterTypesFromVrResult = await client.query<CostCenterTypeVr>(costCenterTypesFromVrQuery)
 
       const costCenterTypesFromVrGrouped: CostCenterTypeVrGrouped[] = Object.values(
         costCenterTypesFromVrResult.rows.reduce((acc: Record<number, any>, item: CostCenterTypeVr) => {
@@ -177,82 +187,122 @@ export class CostCentersService {
     }
   }
 
-  async getCostCenterFromSankhya() { 
-    const sql = `SELECT 
+  async getCostCenterFromSankhya() {
+    const sql = `SELECT
         CODCENCUS,
         DESCRCENCUS
-    FROM TSICUS WHERE CODCENCUSPAI = 201300 AND ATIVO = 'S'`
+    FROM TSICUS WHERE CODCENCUSPAI = 201300 AND ATIVO = 'S'`;
 
-    const costCentersSnk = await this.snk.executeQueryTyped<CostCenterSnk>(sql)
+    const centers = await this.snk.executeQueryTyped<CostCenterSnk>(sql);
+    if (!centers.length) return [];
 
-    const costCenterTypesPrisma = await this.prisma.costCenterType.findMany()
+    // Keep an already-synchronized batch independent of VRMaster availability.
+    const linkedCodes = await this.linkedSankhyaCodes();
+    if (centers.every(center => linkedCodes.has(center.CODCENCUS))) return [];
 
-    const newCostCenterTypes = costCentersSnk.filter((ccSnk) => !costCenterTypesPrisma.map((ccP) => ccP.codcencus_sankhya).includes(ccSnk.CODCENCUS))
-
-    for(const newCostCenterType of newCostCenterTypes){
-      const sqlNewId = `select max(id) + 1 as new_id from tipocentrocusto`
-
-      const newId = (await this.pg.query<{new_id: number}>(sqlNewId)).rows[0].new_id
-
-      const sqlInsertCostCenterTypeInVr = `insert into tipocentrocusto
-        (id, descricao, id_situacaocadastro, id_grupoeconomico, utilizapercentual) values
-        ($1, $2, 1, 1, true)`
-
-      await this.pg.query(sqlInsertCostCenterTypeInVr, [newId, newCostCenterType.DESCRCENCUS])
-
-      const sqlInsertCostCenterTypeItemInVr = `insert into centrocustoitem (id_centrocusto, centrocusto1, centrocusto2, centrocusto3, id_loja, percentual)
-        select 
-        $1, centrocusto1, centrocusto2, centrocusto3, id_loja, percentual
-        from
-        centrocustoitem  where id_centrocusto = 21`
-
-      await this.pg.query(sqlInsertCostCenterTypeItemInVr, [newId])
-
-      await this.getCostCenterFromVR()
-      await this.getCostCenterTypeFromVR()
-
-      await this.notifyCostCenterTypeCreated(newId, newCostCenterType.DESCRCENCUS);
-
-      await this.prisma.costCenterType.update({where: {id_costcentertype_vr: newId}, data: {codcencus_sankhya: newCostCenterType.CODCENCUS}})
-    }
-
-
-    return newCostCenterTypes
+    return withSankhyaImport(this.pg, session => this.importSankhyaCenters(session, centers));
   }
 
-  async createCostCenterType(createCostCenterTypeDto: CreateCostCenterTypeDto) {
+  private async linkedSankhyaCodes() {
+    const existing = await this.prisma.costCenterType.findMany({ select: { codcencus_sankhya: true } });
+    return new Set(existing.map(row => row.codcencus_sankhya));
+  }
+
+  private async importSankhyaCenters(session: PoolClient, centers: CostCenterSnk[]) {
+    // Re-read after waiting for any concurrent Web or scheduled import.
+    const linkedCodes = await this.linkedSankhyaCodes();
+    const imported: CostCenterSnk[] = [];
+
+    for (const center of centers) {
+      if (linkedCodes.has(center.CODCENCUS)) continue;
+      const receipt = await copyOrResumeSankhyaType(this.pg, session, center);
+      const vrId = receipt.vr_type_id;
+      const where = { id_costcentertype_vr: vrId };
+      const local = await this.prisma.costCenterType.findUnique({ where, select: { codcencus_sankhya: true } });
+      if (local?.codcencus_sankhya != null && local.codcencus_sankhya !== center.CODCENCUS) {
+        throw new ConflictException('O tipo de rateio já está vinculado a outro código Sankhya.');
+      }
+
+      // Reuse the lock owner even when all other pool connections are waiting.
+      await this.getCostCenterFromVR(session);
+      await this.getCostCenterTypeFromVR(session);
+      // A refresh can take long enough for another VRMaster writer to edit the copy.
+      await assertSankhyaCopy(session, center, receipt);
+
+      const result = await this.prisma.$transaction(async (tx) => {
+        // A manual edit or a second session after a disconnect may win this race.
+        const { count } = await tx.costCenterType.updateMany({
+          where: { ...where, codcencus_sankhya: null },
+          data: { codcencus_sankhya: center.CODCENCUS },
+        });
+        if (count === 0) {
+          const current = await tx.costCenterType.findUniqueOrThrow({ where });
+          if (current.codcencus_sankhya === center.CODCENCUS) return null;
+          throw new ConflictException('O tipo de rateio já está vinculado a outro código Sankhya.');
+        }
+        const notification = await this.saveCostCenterTypeNotification(tx, vrId, center.DESCRCENCUS);
+        return { notification };
+      });
+      linkedCodes.add(center.CODCENCUS);
+      if (!result) continue;
+      if (result.notification) this.notificationsService.dispatchCreated(result.notification);
+      imported.push(center);
+    }
+
+    return imported;
+  }
+
+  async createCostCenterType(createCostCenterTypeDto: CreateCostCenterTypeDto, attempt?: ManualTypeAttempt) {
     const { costCenterTypeItems, ...data } = createCostCenterTypeDto;
 
     this.validateCostCenterTypeItems(costCenterTypeItems);
+    const request = attempt && manualTypeRequest(createCostCenterTypeDto, attempt);
 
-    const costCenterTypeVrId = await this.ensureCostCenterTypeInVr({
+    const header = {
       description: data.description,
       activeStatus: data.activeStatus,
       hasPercentage: this.hasPercentageRateio(costCenterTypeItems),
-      existingVrId: data.id_costcentertype_vr,
+    };
+    const existingVrId = data.id_costcentertype_vr;
+    const vrId = existingVrId ?? await this.createCostCenterTypeInVr(header, costCenterTypeItems, request);
+
+    const { result, notice } = await withManualTypeWrite(this.pg, vrId, async session => {
+      let result = request && await checkManualCreation(session, this.prisma, request, vrId, header);
+      if (!result) {
+        // A reservation may have waited for the type lock or survived an earlier interruption.
+        await this.assertVrCenters(session, costCenterTypeItems);
+        if (request) await startManualReceipt(session, request, vrId);
+        result = await this.prisma.costCenterType.create({
+          data: {
+            ...data,
+            activeStatus: data.activeStatus ?? true,
+            id_costcentertype_vr: vrId,
+            costCenterTypeItems: { create: costCenterTypeItems },
+            pendingNotification: request && { create: { requestId: request.key } },
+          },
+        });
+
+        // A reused header must not change if PDT rejects the creation (e.g. duplicate ID).
+        await this.syncCostCenterTypeToVr(session, vrId, existingVrId ? header : {}, costCenterTypeItems,
+          request && { request, pdtId: result.id, header });
+      }
+
+      // Both the successful ERP write and a verified replay can finish the same pending notice.
+      const notice = request && await this.completeManualNotification(request.key, result.id, result.description);
+      return { result, notice };
     });
 
-    const result = await this.prisma.costCenterType.create({
-      data: {
-        ...data,
-        activeStatus: data.activeStatus ?? true,
-        id_costcentertype_vr: costCenterTypeVrId,
-        costCenterTypeItems: {
-          create: costCenterTypeItems,
-        },
-      },
-    });
-
-    await this.syncCostCenterTypeItemsToVr(costCenterTypeVrId, costCenterTypeItems);
-
-    await this.notifyCostCenterTypeCreated(result.id, data.description);
+    const notification = request ? notice : await this.saveCostCenterTypeNotification(this.prisma, result.id, data.description);
+    if (notification) this.notificationsService.dispatchCreated(notification);
 
     return result;
   }
 
   async updateCostCenterType(id: number, updateCostCenterTypeDto: UpdateCostCenterTypeDto) {
-    const { costCenterTypeItems, ...data } = updateCostCenterTypeDto;
-    const costCenterType = await this.prisma.costCenterType.findUnique({ where: { id } });
+    const { costCenterTypeItems, expectedVrTypeId, ...data } = updateCostCenterTypeDto;
+    const costCenterType = await this.prisma.costCenterType.findUnique({
+      where: { id }, select: { id_costcentertype_vr: true },
+    });
 
     if (!costCenterType) {
       throw new NotFoundException(`Cost center type with ${id} does not exist.`);
@@ -262,7 +312,25 @@ export class CostCentersService {
       this.validateCostCenterTypeItems(costCenterTypeItems);
     }
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const vrId = costCenterType.id_costcentertype_vr;
+    const staleLink = 'O vínculo com o VRMaster mudou. Atualize a listagem e abra a edição novamente.';
+    if (expectedVrTypeId !== undefined && expectedVrTypeId !== vrId) throw new ConflictException(staleLink);
+
+    const hasLink = data.id_costcentertype_vr !== undefined;
+    const sync = data.activeStatus !== undefined || !!data.description || !!costCenterTypeItems;
+    if (hasLink && data.id_costcentertype_vr !== vrId && (sync || data.description !== undefined)) {
+      throw new ConflictException('Troque o vínculo com o VRMaster separadamente da descrição, situação e itens.');
+    }
+
+    const saveLocal = () => this.prisma.$transaction(async (tx) => {
+      // The link may have changed while waiting for the VR session. Check it before deleting any items.
+      if (sync || hasLink || expectedVrTypeId !== undefined) {
+        const [current] = await tx.$queryRaw<{ id_costcentertype_vr: number }[]>`
+          SELECT id_costcentertype_vr FROM "CostCenterType" WHERE id = ${id} FOR UPDATE
+        `;
+        if (!current) throw new NotFoundException(`Cost center type with ${id} does not exist.`);
+        if (current.id_costcentertype_vr !== vrId) throw new ConflictException(staleLink);
+      }
       if (costCenterTypeItems) {
         await tx.costCenterTypeItem.deleteMany({ where: { costCenterTypeId: id } });
       }
@@ -280,19 +348,19 @@ export class CostCentersService {
       });
     });
 
-    if (data.activeStatus !== undefined || data.description || costCenterTypeItems) {
-      await this.syncCostCenterTypeToVr(costCenterType.id_costcentertype_vr, {
+    if (!sync && !hasLink) return saveLocal();
+
+    return withManualTypeWrite(this.pg, vrId, async session => {
+      if (costCenterTypeItems) await this.assertVrCenters(session, costCenterTypeItems);
+      const result = await saveLocal();
+      if (!sync) return result;
+      await this.syncCostCenterTypeToVr(session, vrId, {
         activeStatus: data.activeStatus,
         description: data.description,
         hasPercentage: costCenterTypeItems ? this.hasPercentageRateio(costCenterTypeItems) : undefined,
-      });
-    }
-
-    if (costCenterTypeItems) {
-      await this.syncCostCenterTypeItemsToVr(costCenterType.id_costcentertype_vr, costCenterTypeItems);
-    }
-
-    return result;
+      }, costCenterTypeItems);
+      return result;
+    });
   }
 
   async removeCostCenterType(id: number) {
@@ -353,36 +421,42 @@ export class CostCentersService {
     return costCenterTypeItems.some((item) => item.percentage !== null && item.percentage !== undefined);
   }
 
-  private async ensureCostCenterTypeInVr({
+  private async assertVrCenters(client: PoolClient, items: CostCenterTypeItemDto[]) {
+    const ids = [...new Set(items.map(item => item.costCenterId))];
+    const { rows } = await client.query<{ id: number }>(`
+      SELECT id FROM centrocusto WHERE id = ANY($1::integer[]) AND ${completeVrCenter}
+    `, [ids]);
+    const available = new Set(rows.map(row => row.id));
+    const index = items.findIndex(item => item.costCenterId == null || !available.has(item.costCenterId));
+    if (index !== -1) {
+      throw new ConflictException(`O centro do item ${index + 1} não tem correspondência de nível 3 no VRMaster. Confira o cadastro.`);
+    }
+  }
+
+  private async createCostCenterTypeInVr({
     description,
     activeStatus,
     hasPercentage,
-    existingVrId,
-  }: {
-    description: string;
-    activeStatus?: boolean | null;
-    hasPercentage: boolean;
-    existingVrId?: number;
-  }) {
-    if (existingVrId) {
-      await this.syncCostCenterTypeToVr(existingVrId, { description, activeStatus, hasPercentage });
-      return existingVrId;
-    }
-
-    const sqlNewId = `select max(id) + 1 as new_id from tipocentrocusto`;
-    const newId = (await this.pg.query<{ new_id: number }>(sqlNewId)).rows[0].new_id;
-    const status = activeStatus === false ? 0 : 1;
-
-    const sqlInsertCostCenterTypeInVr = `insert into tipocentrocusto
-      (id, descricao, id_situacaocadastro, id_grupoeconomico, utilizapercentual) values
-      ($1, $2, $3, 1, $4)`;
-
-    await this.pg.query(sqlInsertCostCenterTypeInVr, [newId, description, status, hasPercentage]);
-
-    return newId;
+  }: ManualTypeHeader, items: CostCenterTypeItemDto[], request?: ManualTypeRequest) {
+    return this.pg.transaction(async (client) => {
+      const newId = await nextVrCostCenterTypeId(client);
+      if (request) {
+        const receipt = await findManualReceipt(client, request);
+        if (receipt) return receipt.vr_type_id;
+      }
+      await this.assertVrCenters(client, items);
+      const status = activeStatus === false ? 0 : 1;
+      await client.query(`
+        INSERT INTO tipocentrocusto (id, descricao, id_situacaocadastro, id_grupoeconomico, utilizapercentual)
+        VALUES ($1, $2, $3, 1, $4)
+      `, [newId, description, status, hasPercentage]);
+      if (request) await reserveManualReceipt(client, request, newId);
+      return newId;
+    });
   }
 
   private async syncCostCenterTypeToVr(
+    session: PoolClient,
     costCenterTypeVrId: number,
     {
       description,
@@ -392,7 +466,9 @@ export class CostCentersService {
       description?: string;
       activeStatus?: boolean | null;
       hasPercentage?: boolean;
-    }
+    },
+    items?: CostCenterTypeItemDto[],
+    creation?: { request: ManualTypeRequest; pdtId: number; header: ManualTypeHeader },
   ) {
     const fields: string[] = [];
     const params: Array<string | number | boolean> = [];
@@ -412,56 +488,66 @@ export class CostCentersService {
       fields.push(`utilizapercentual = $${params.length}`);
     }
 
-    if (fields.length === 0) {
-      return;
-    }
-
-    params.push(costCenterTypeVrId);
-    await this.pg.query(`update tipocentrocusto set ${fields.join(', ')} where id = $${params.length}`, params);
+    await this.pg.transaction(async client => {
+      if (creation) {
+        await checkManualHeader(client, costCenterTypeVrId, creation.header, 'insert');
+      } else if (fields.length) {
+        params.push(costCenterTypeVrId);
+        await client.query(`update tipocentrocusto set ${fields.join(', ')} where id = $${params.length}`, params);
+      }
+      if (items) {
+        if (!creation) await client.query('delete from centrocustoitem where id_centrocusto = $1', [costCenterTypeVrId]);
+        await this.insertCostCenterTypeItemsToVr(client, costCenterTypeVrId, items);
+      }
+      if (creation) await completeManualReceipt(client, creation.request, costCenterTypeVrId, creation.pdtId);
+    }, session);
   }
 
-  private async syncCostCenterTypeItemsToVr(costCenterTypeVrId: number, costCenterTypeItems: CostCenterTypeItemDto[]) {
-    await this.pg.query('delete from centrocustoitem where id_centrocusto = $1', [costCenterTypeVrId]);
-
-    for (const item of costCenterTypeItems) {
-      if (!item.costCenterId || !item.storeId) {
-        continue;
+  private async insertCostCenterTypeItemsToVr(client: PoolClient, costCenterTypeVrId: number, costCenterTypeItems: CostCenterTypeItemDto[]) {
+    // Keep one INSERT per item, including repeated centers. Read the mapping in the write itself.
+    for (const [index, item] of costCenterTypeItems.entries()) {
+      const { rowCount } = await client.query(`
+        INSERT INTO centrocustoitem (id_centrocusto, centrocusto1, centrocusto2, centrocusto3, id_loja, percentual)
+        SELECT $1, centrocusto1, centrocusto2, centrocusto3, $3, $4
+        FROM centrocusto WHERE id = $2 AND ${completeVrCenter}
+      `, [costCenterTypeVrId, item.costCenterId, item.storeId, item.percentage ?? 0]);
+      if (rowCount !== 1) {
+        throw new ConflictException(`O PDT foi salvo, mas o VRMaster não confirmou o item ${index + 1}. Confira o centro de nível 3 e edite o rateio salvo.`);
       }
-
-      const costCenterVr = await this.pg.query<{ centrocusto1: number; centrocusto2: number; centrocusto3: number }>(
-        'select centrocusto1, centrocusto2, centrocusto3 from centrocusto where id = $1 and nivel = 3',
-        [item.costCenterId]
-      );
-
-      const costCenterVrRow = costCenterVr.rows[0];
-      if (!costCenterVrRow) {
-        continue;
-      }
-
-      await this.pg.query(
-        `insert into centrocustoitem (id_centrocusto, centrocusto1, centrocusto2, centrocusto3, id_loja, percentual)
-         values ($1, $2, $3, $4, $5, $6)`,
-        [
-          costCenterTypeVrId,
-          costCenterVrRow.centrocusto1,
-          costCenterVrRow.centrocusto2,
-          costCenterVrRow.centrocusto3,
-          item.storeId,
-          item.percentage ?? 0,
-        ]
-      );
     }
   }
 
-  private async notifyCostCenterTypeCreated(costCenterTypeId: number, costCenterTypeDesc: string) {
-    const rows = await this.prisma.user.findMany({
+  private async completeManualNotification(requestId: string, costCenterTypeId: number, description: string) {
+    try {
+      return await this.prisma.$transaction(async tx => {
+        // Rollback restores the claim if saving the notification or its recipients fails.
+        const { count } = await tx.pendingCostCenterTypeNotification.deleteMany({
+          where: { costCenterTypeId, requestId },
+        });
+        if (count === 0) return null;
+        return this.saveCostCenterTypeNotification(tx, costCenterTypeId, description);
+      });
+    } catch (cause) {
+      throw new InternalServerErrorException(
+        'O rateio foi salvo, mas não foi possível confirmar o aviso. Reenvie os mesmos dados sem fechar o formulário.',
+        { cause },
+      );
+    }
+  }
+
+  private async saveCostCenterTypeNotification(
+    db: Prisma.TransactionClient,
+    costCenterTypeId: number,
+    costCenterTypeDesc: string,
+  ) {
+    const rows = await db.user.findMany({
       where: { notifyCostCenterType: true, activeStatus: true },
       select: { id: true },
     });
 
-    const admin = await this.prisma.user.findUnique({ where: { id: 0 }, select: { id: true } });
+    const admin = await db.user.findUnique({ where: { id: 0 }, select: { id: true } });
     const userIds = Array.from(new Set([...(admin ? [admin.id] : []), ...rows.map((row) => row.id)]));
 
-    await this.notificationsService.notifyCostCenterTypeCreated(costCenterTypeId, costCenterTypeDesc, userIds);
+    return this.notificationsService.saveCostCenterTypeCreated(db, costCenterTypeId, costCenterTypeDesc, userIds);
   }
 }

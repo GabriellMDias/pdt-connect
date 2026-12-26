@@ -21,7 +21,7 @@ async function main() {
     const expected = JSON.parse(fs.readFileSync(path.join(root, 'docs/references/database/schema.json'), 'utf8'));
     // node:sqlite returns rows with a null prototype; compare the serialized reference contract.
     assert.deepStrictEqual(JSON.parse(JSON.stringify(actual)), expected, 'Generated schema differs from PostgreSQL 16 / actual SQLite initializers');
-    console.log(`Verified PostgreSQL 16 parity: ${actual.tables.length} tables, ${actual.tables.reduce((n, t) => n+t.columns.length, 0)} columns, constraints, indexes and enums.`);
+    console.log(`Verified PostgreSQL 16 parity: ${actual.tables.length} tables, ${actual.tables.reduce((n, t) => n+t.columns.length, 0)} columns, constraints, indexes, triggers and enums.`);
   } finally {
     console.log = log;
     await fixture.close();

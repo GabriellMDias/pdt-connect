@@ -171,7 +171,7 @@ Mantido pelos fluxos de identidade e autorização; preservar relações e trilh
 | id | integer | não | nextval('"Permission_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | code | text | não | — | — | INTERNAL | Código funcional usado nos contratos da aplicação. | Não aceita NULL. |
 | label | text | não | — | — | INTERNAL | Rótulo amigável usado na interface. | Não aceita NULL. |
-| useStorePermission | boolean | não | false | — | INTERNAL | Indica se a permissão exige avaliação do escopo de loja. | Não aceita NULL. |
+| useStorePermission | boolean | não | false | — | INTERNAL | Indica se o editor de permissões oferece seleção de lojas para o código. Quando falso, vínculos por loja ainda podem existir em UserPermission e continuam distintos da concessão global. | Não aceita NULL. |
 | groupPath | text | sim | — | — | INTERNAL | Caminho de agrupamento da permissão no catálogo administrativo. | Valor opcional não informado ou ainda não obtido pela origem; ausência não equivale a zero, falso ou texto vazio. |
 | sourceType | "PermissionSourceType" | não | 'STATIC'::"PermissionSourceType" | — | INTERNAL | Tipo de origem usado para obter o valor ou identificar o proprietário dinâmico. | Não aceita NULL. |
 | sourceId | uuid | sim | — | — | INTERNAL | Identidade do recurso que originou uma permissão dinâmica. | Sem ocorrência ou vínculo registrado para este campo no estado atual do fluxo; consultar o serviço do domínio antes de atribuir outro significado. |
@@ -223,21 +223,21 @@ Concessão de uma permissão ao usuário, global ou limitada a uma loja.
 
 Responsável: **API de Identidade e Dispositivos** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/identity.json).
 
-Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.
+A API coordena os lotes por usuário e escopo. Ao excluir a conta, bloqueia o usuário antes de remover suas concessões na mesma transação. O índice parcial limita cada código a uma concessão global por usuário e a chave composta limita a uma por loja. A troca do ID da loja atualiza o vínculo. Enquanto a concessão estiver vinculada a uma loja, o banco impede a exclusão dessa loja, inclusive se o código estiver inativo.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | userId | integer | não | — | — | INTERNAL | Usuário associado ao registro ou à operação; consulte a relação física quando existir. | Não aceita NULL. |
 | permissionId | integer | não | — | — | INTERNAL | Permissão concedida ao usuário. | Não aceita NULL. |
 | id | integer | não | nextval('"UserPermission_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
-| storeId | integer | sim | — | — | INTERNAL | Loja do contexto operacional ou da autorização; não implica acesso a outras lojas. | Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço. |
+| storeId | integer | sim | — | — | INTERNAL | Loja vinculada à concessão. A aplicação do escopo depende da operação autorizada. | Concessão global. Em registros anteriores à restrição de exclusão, o valor também pode resultar da remoção de uma loja. A coluna isolada não identifica a origem. |
 
 ### Chaves, restrições e índices de UserPermission
 
 - **UserPermission_permissionId_fkey**: `FOREIGN KEY ("permissionId") REFERENCES "Permission"(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - **UserPermission_pkey**: `CREATE UNIQUE INDEX "UserPermission_pkey" ON public."UserPermission" USING btree (id)`
 - **UserPermission_pkey**: `PRIMARY KEY (id)`
-- **UserPermission_storeId_fkey**: `FOREIGN KEY ("storeId") REFERENCES "Store"(id) ON UPDATE CASCADE ON DELETE SET NULL`
+- **UserPermission_storeId_fkey**: `FOREIGN KEY ("storeId") REFERENCES "Store"(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - **UserPermission_userId_fkey**: `FOREIGN KEY ("userId") REFERENCES "User"(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - **UserPermission_userId_permissionId_storeId_key**: `CREATE UNIQUE INDEX "UserPermission_userId_permissionId_storeId_key" ON public."UserPermission" USING btree ("userId", "permissionId", "storeId")`
 - **user_perm_global_unique**: `CREATE UNIQUE INDEX user_perm_global_unique ON public."UserPermission" USING btree ("userId", "permissionId") WHERE ("storeId" IS NULL)`

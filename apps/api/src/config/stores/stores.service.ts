@@ -1,4 +1,5 @@
-import { Injectable, InternalServerErrorException } from "@nestjs/common";
+import { BadRequestException, Injectable, InternalServerErrorException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { CreateStoreDto } from "./dto/create-store.dto";
 import { UpdateStoreDto } from "./dto/update-store.dto";
 import { PrismaService } from "src/db/prisma/prisma.service";
@@ -76,15 +77,33 @@ export class StoresService {
     return this.prisma.store.findUnique({ where: { id } });
   }
 
-  update(id: number, updateStoreDto: UpdateStoreDto) {
-    return this.prisma.store.update({
-      where: { id },
-      data: updateStoreDto,
-    });
+  async update(id: number, updateStoreDto: UpdateStoreDto) {
+    try {
+      return await this.prisma.store.update({
+        where: { id },
+        data: updateStoreDto,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        throw new BadRequestException(
+          "Não é possível alterar o código da loja. Revise os vínculos dos parâmetros.",
+        );
+      }
+      throw error;
+    }
   }
 
-  remove(id: number) {
-    return this.prisma.store.delete({ where: { id } });
+  async remove(id: number) {
+    try {
+      return await this.prisma.store.delete({ where: { id } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        throw new BadRequestException(
+          "Não é possível excluir a loja. Revise as permissões, os parâmetros e os demais vínculos antes de tentar novamente.",
+        );
+      }
+      throw error;
+    }
   }
 
   async getStoresFromVR() {

@@ -171,7 +171,7 @@
           "path": "/api/cost-centers",
           "handler": "createCostCenter",
           "summary": "Cadastrar um centro de custo no banco próprio",
-          "line": 34,
+          "line": 35,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -195,7 +195,7 @@
           "path": "/api/cost-centers",
           "handler": "findAllCostCenters",
           "summary": "Listar os centros de custo cadastrados no banco próprio",
-          "line": 47,
+          "line": 48,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -214,7 +214,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "updateCostCenter",
           "summary": "Atualizar campos de um centro de custo pelo ID atual",
-          "line": 57,
+          "line": 58,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -240,7 +240,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "removeCostCenter",
           "summary": "Excluir um centro de custo e retornar o registro removido",
-          "line": 71,
+          "line": 72,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -263,7 +263,7 @@
           "path": "/api/cost-centers/get-cost-center-vr",
           "handler": "getCostCenterFromVR",
           "summary": "Importar centros de custo de nível 3 do VRMaster para o PDT",
-          "line": 83,
+          "line": 84,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -280,19 +280,19 @@
           "path": "/api/cost-centers/get-cost-center-snk",
           "handler": "getCostCenterFromSnk",
           "summary": "Importar novos centros do Sankhya como tipos de rateio",
-          "line": 94,
+          "line": 95,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Post('get-cost-center-snk')",
-            "@ApiOperation({\n    summary: 'Importar novos centros do Sankhya como tipos de rateio',\n    description: 'Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.',\n  })",
+            "@ApiOperation({\n    summary: 'Importar novos centros do Sankhya como tipos de rateio',\n    description: 'Requer cost-center-types:editar. Web e job reconsultam os vínculos após aguardar outra importação. Por código novo, grava tipo, itens e recibo juntos no VRMaster. Se faltar o vínculo no PDT, retoma a cópia conferida pelo recibo. Confirma vínculo e notificação interna na mesma transação local. Retorna apenas os códigos vinculados nesta execução.',\n  })",
             "@ApiCreatedResponse({ type: CostCenterSnkEntity, isArray: true })",
             "@ApiBadRequestResponse({ type: CostCenterErrorEntity, description: 'Parâmetros de integração ausentes ou consulta recusada pelo Sankhya.' })",
             "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity, description: 'JWT recusado pela API ou login recusado pelo Sankhya.' })",
             "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
-            "@ApiNotFoundResponse({ type: CostCenterErrorEntity, description: 'Parâmetro ausente ou tipo local ausente na associação final.' })",
-            "@ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Conflito de unicidade na associação do código Sankhya.' })",
-            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
+            "@ApiNotFoundResponse({ type: CostCenterErrorEntity, description: 'Parâmetro ausente, tipo 21 sem itens vinculados a centro de nível 3 no VRMaster ou tipo local ausente na associação final.' })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Conflito de vínculo ou recibo, divergência entre origem e cópia registrada ou espera de 5 s pela importação ou reserva de ID. Confira os dois bancos antes de repetir.' })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity, description: 'Falha de integração ou persistência. A cópia exige acesso aos recibos no schema pdtconnect do VRMaster.' })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:editar')"
@@ -305,7 +305,7 @@
           "path": "/api/cost-centers/get-cost-center-type-vr",
           "handler": "getCostCenterTypeFromVR",
           "summary": "Importar tipos de rateio e itens do VRMaster para o PDT",
-          "line": 113,
+          "line": 114,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -327,24 +327,27 @@
           "path": "/api/cost-centers/create-cost-center-type",
           "handler": "createCostCenterType",
           "summary": "Criar tipo de rateio e sincronizar os itens com o ERP",
-          "line": 129,
+          "line": 130,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Post('create-cost-center-type')",
-            "@ApiOperation({ summary: 'Criar tipo de rateio e sincronizar os itens com o ERP' })",
+            "@ApiHeader({\n    name: 'Idempotency-Key',\n    required: false,\n    schema: { type: 'string', format: 'uuid' },\n    description: 'UUID v4 da tentativa de criação com ID automático. Reenvie a mesma chave com o mesmo usuário e conteúdo. Não combine com id_costcentertype_vr.',\n  })",
+            "@ApiOperation({\n    summary: 'Criar tipo de rateio e sincronizar os itens com o ERP',\n    description: 'Com ID automático, cria primeiro o cabeçalho no VRMaster. Com chave, insere itens somente em cabeçalho vazio. O reenvio compatível retoma a reserva ou devolve o cadastro confirmado e recupera um aviso pendente sem duplicá-lo. Sem chave, substitui os itens após salvar no PDT e atualiza o cabeçalho na mesma transação do VRMaster quando o ID é informado.',\n  })",
             "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
             "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
             "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
-            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
-            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Centro sem correspondência de nível 3, item não confirmado no ERP, chave incompatível, cadastro alterado ou pendente, conflito de unicidade ou espera de 5 s pelo bloqueio. Se a falha ocorrer na inserção dos itens, o PDT já foi salvo.' })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity, description: 'A criação pode estar confirmada no PDT. Se falhar a confirmação do aviso, reenvie com a mesma chave, autor e dados. Confira os dois bancos antes de abrir outra inclusão.' })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:incluir')",
             "@ApiCreatedResponse({type: CostCenterTypeRecordEntity})"
           ],
           "parameters": [
-            "@Body() createCostCenterTypeDto: CreateCostCenterTypeDto"
+            "@Body() body: CreateCostCenterTypeDto",
+            "@Req() request: { user: { id: number } }",
+            "@Headers('idempotency-key') key?: string"
           ],
           "returnType": null
         },
@@ -353,18 +356,18 @@
           "path": "/api/cost-centers/update-cost-center-type/:id",
           "handler": "updateCostCenterType",
           "summary": "Editar tipo de rateio e sincronizar os campos enviados com o ERP",
-          "line": 144,
+          "line": 158,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
             "@Patch('update-cost-center-type/:id')",
-            "@ApiOperation({ summary: 'Editar tipo de rateio e sincronizar os campos enviados com o ERP' })",
+            "@ApiOperation({\n    summary: 'Editar tipo de rateio e sincronizar os campos enviados com o ERP',\n    description: 'expectedVrTypeId confere o vínculo visto pelo cliente. Para trocar o ID, envie id_costcentertype_vr sem descrição, situação ou substituição dos itens. A troca altera apenas o PDT. Na edição sincronizada, o VRMaster confirma cabeçalho e itens juntos após o commit local. Omitir os itens ou enviar null preserva a lista.',\n  })",
             "@ApiBadRequestResponse({ type: CostCenterErrorEntity })",
             "@ApiUnauthorizedResponse({ type: CostCenterErrorEntity })",
             "@ApiForbiddenResponse({ type: CostCenterErrorEntity })",
             "@ApiNotFoundResponse({ type: CostCenterErrorEntity })",
-            "@ApiConflictResponse({ type: CostCenterErrorEntity })",
-            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity })",
+            "@ApiConflictResponse({ type: CostCenterErrorEntity, description: 'Vínculo divergente, troca junto com sincronização, conflito de unicidade, espera de 5 s pelo bloqueio ou centro sem correspondência de nível 3. Se um item não for confirmado na inserção, o PDT mantém a edição e a transação do ERP é desfeita.' })",
+            "@ApiInternalServerErrorResponse({ type: CostCenterErrorEntity, description: 'A edição pode estar confirmada somente no PDT. Confira o cadastro e reenvie os campos e itens necessários após corrigir a causa.' })",
             "@ApiBearerAuth()",
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Permissions('cost-center-types:editar')",
@@ -381,7 +384,7 @@
           "path": "/api/cost-centers/delete-cost-center-type/:id",
           "handler": "removeCostCenterType",
           "summary": "Excluir o tipo de rateio no banco próprio",
-          "line": 160,
+          "line": 177,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -406,7 +409,7 @@
           "path": "/api/cost-centers/find-all-cost-center-types",
           "handler": "findAllCostCenterTypes",
           "summary": "Listar os tipos de rateio com os itens do banco próprio",
-          "line": 174,
+          "line": 191,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -427,7 +430,7 @@
           "path": "/api/cost-centers/find-one-cost-center-type/:id",
           "handler": "findOneCostCenterType",
           "summary": "Consultar os campos de um tipo de rateio pelo ID",
-          "line": 186,
+          "line": 203,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -451,7 +454,7 @@
           "path": "/api/cost-centers/:id",
           "handler": "findOneCostCenter",
           "summary": "Consultar um centro de custo pelo ID",
-          "line": 199,
+          "line": 216,
           "policy": [
             "@Controller('cost-centers')",
             "@ApiTags('cost-centers')",
@@ -1125,7 +1128,7 @@
             "@ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })",
             "@Get('not-consolidated-dre')",
             "@Permissions(\"dre:consultar\")",
-            "@ApiOperation({\n    summary: 'Apurar totais operacionais do Resultado Diário',\n    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.',\n  })",
+            "@ApiOperation({\n    summary: 'Apurar totais operacionais do Resultado Diário',\n    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis. A provisão de Secos usa dre.prov_perda_secos antes do rateio. Com vendas e perdas, um percentual inválido retorna 500. Sem vendas, a provisão é zero.',\n  })",
             "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })",
             "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
             "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
@@ -1155,7 +1158,7 @@
             "@ApiQuery({ name: 'finalDate', required: true, type: String, example: '2025-10-26' })",
             "@Get('unified')",
             "@Permissions(\"dre:consultar\")",
-            "@ApiOperation({\n    summary: 'Consultar o Resultado Diário por centro de custo',\n    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.',\n  })",
+            "@ApiOperation({\n    summary: 'Consultar o Resultado Diário por centro de custo',\n    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência. Um percentual inválido em dre.prov_perda_secos retorna 500 se a apuração precisar calcular a provisão. Recortes inteiramente consolidados independem do parâmetro.',\n  })",
             "@ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })",
             "@ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })",
             "@ApiUnauthorizedResponse({ type: DailyResultConfigErrorEntity })",
@@ -3812,15 +3815,16 @@
           "path": "/api/parameters",
           "handler": "list",
           "summary": "Listar parâmetros e o valor efetivo opcional por loja",
-          "line": 21,
+          "line": 29,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Get()",
-            "@ApiOperation({ summary: 'Listar parâmetros e o valor efetivo opcional por loja', description: 'Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE por tenantKey e depois GLOBAL; sem valor retorna null. Somente SMTP_PASSWORD e WEATHER_API_KEY são mascarados. JSON legado inválido pode causar 500.' })",
-            "@ApiQuery({ name: 'storeId', required: false, type: String, description: 'Convertido por Number sem DTO; zero, vazio e NaN seguem o fallback global. Não valida existência ou autorização da loja.' })",
+            "@ApiOperation({\n    summary: 'Listar parâmetros e o valor efetivo opcional por loja',\n    description: 'Requer parameters:consultar ativa, independentemente da loja da concessão. Escolhe STORE e depois GLOBAL apenas quando tenantKey e storeId correspondem. Sem valor retorna source e value nulos. JSON ou INT inválido preserva source e retorna value nulo com valueError apenas no item afetado. ' +\n      `A lista, o GET individual e o PATCH mascaram os valores não vazios de ${[...SECRET_PARAMETER_CODES].join(', ')}.`,\n  })",
+            "@ApiQuery(storeQuery)",
+            "@ApiBadRequestResponse({ type: ParameterErrorEntity })",
             "@ApiOkResponse({ type: ParameterListEntity, isArray: true })",
             "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
             "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
@@ -3828,7 +3832,7 @@
             "@Permissions('parameters:consultar')"
           ],
           "parameters": [
-            "@Query('storeId') storeId?: string"
+            "@Query() query: Record<string, unknown>"
           ],
           "returnType": null
         },
@@ -3837,26 +3841,28 @@
           "path": "/api/parameters/:code",
           "handler": "getOne",
           "summary": "Consultar o valor efetivo de um parâmetro",
-          "line": 34,
+          "line": 47,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Get(':code')",
-            "@ApiOperation({ summary: 'Consultar o valor efetivo de um parâmetro', description: 'Requer parameters:consultar ativa. Escolhe STORE por tenantKey e depois GLOBAL; definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.' })",
+            "@ApiOperation({ summary: 'Consultar o valor efetivo de um parâmetro', description: 'Requer parameters:consultar ativa. Escolhe STORE e depois GLOBAL apenas quando tenantKey e storeId correspondem. Definição ou valor ausente retorna 404. BOOL retorna string, DECIMAL permanece texto e JSON é desserializado. O fallback também se aplica a definições STORE sem override.' })",
             "@ApiParam({ name: 'code', type: String })",
-            "@ApiQuery({ name: 'storeId', required: false, type: String, description: 'Mesma conversão permissiva da listagem; o serviço não verifica escopo por loja do operador.' })",
+            "@ApiQuery(storeQuery)",
+            "@ApiBadRequestResponse({ type: ParameterErrorEntity })",
             "@ApiOkResponse({ type: ParameterEffectiveEntity })",
             "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
             "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
-            "@ApiNotFoundResponse({ type: ParameterErrorEntity })",
+            "@ApiNotFoundResponse({ type: ParameterNotFoundEntity, description: 'Definição ausente ou valor ainda não configurado. Somente o segundo caso inclui parameter_value_not_set.' })",
+            "@ApiConflictResponse({ type: ParameterInvalidValueEntity, description: 'JSON inválido ou INT armazenado sem representação inteira segura. Informa a origem do valor sem expor seu conteúdo nem recorrer a outro escopo.' })",
             "@ApiInternalServerErrorResponse({ type: ParameterErrorEntity })",
             "@Permissions('parameters:consultar')"
           ],
           "parameters": [
             "@Param('code') code: string",
-            "@Query('storeId') storeId?: string"
+            "@Query() query: Record<string, unknown>"
           ],
           "returnType": null
         },
@@ -3865,17 +3871,18 @@
           "path": "/api/parameters/:code",
           "handler": "patch",
           "summary": "Gravar valor global ou override de um parâmetro existente",
-          "line": 52,
+          "line": 77,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller('parameters')",
             "@ApiTags('parameters')",
             "@ApiBearerAuth()",
             "@Patch(':code')",
-            "@ApiOperation({ summary: 'Gravar valor global ou override de um parâmetro existente', description: 'Requer parameters:editar ativa. GLOBAL recusa storeId e STORE o exige; BOTH aceita os dois. Upsert por definição/tenantKey, sem criar definições. Valor sempre chega como string; segredos reconhecidos retornam máscara. A máscara enviada preserva o registro existente, mas não cria um segredo novo.' })",
+            "@ApiOperation({\n    summary: 'Gravar valor global ou override de um parâmetro existente',\n    description: 'Requer parameters:editar ativa. Envie storeId apenas no corpo. GLOBAL recusa loja e STORE exige ID positivo. BOTH aceita os dois escopos. Valor textual por definição e tenantKey. A máscara preserva um segredo reconhecido já existente. O JSON de vr.prest_serv exige um objeto com o campo cpfs em forma de lista. O DECIMAL dre.prov_perda_secos exige um percentual numérico com ponto ou vírgula decimal, sem agrupamento ou símbolo de porcentagem. Texto inválido retorna 400 sem gravação.',\n  })",
             "@ApiParam({ name: 'code', type: String })",
             "@ApiOkResponse({ type: ParameterEffectiveEntity })",
             "@ApiBadRequestResponse({ type: ParameterErrorEntity })",
+            "@ApiConflictResponse({ type: ParameterErrorEntity, description: 'Vínculo inconsistente entre tenantKey e storeId. O valor anterior é preservado, inclusive ao enviar a máscara.' })",
             "@ApiUnauthorizedResponse({ type: ParameterErrorEntity })",
             "@ApiForbiddenResponse({ type: ParameterErrorEntity })",
             "@ApiNotFoundResponse({ type: ParameterErrorEntity })",
@@ -3884,7 +3891,8 @@
           ],
           "parameters": [
             "@Param('code') code: string",
-            "@Body() dto: UpdateParameterDto"
+            "@Body() dto: UpdateParameterDto",
+            "@Query() query: Record<string, unknown>"
           ],
           "returnType": null
         }
@@ -3899,7 +3907,7 @@
           "path": "/api/permissions",
           "handler": "findAllPermissions",
           "summary": "Listar o catálogo ativo de permissões",
-          "line": 42,
+          "line": 43,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"permissions\")",
@@ -3920,17 +3928,18 @@
           "path": "/api/permissions/:userId",
           "handler": "findPermissionsPerUser",
           "summary": "Consultar concessões de um usuário",
-          "line": 54,
+          "line": 55,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"permissions\")",
             "@ApiTags(\"permissions\")",
             "@Get(\":userId\")",
-            "@ApiOperation({ summary: 'Consultar concessões de um usuário', description: 'O próprio usuário e o usuário zero podem consultar; para outro usuário, requer permissions:consultar ou permissions:editar ativa. Agrupa global e lojas por código ativo. Usuário sem concessões ou inexistente retorna permissions vazio.' })",
-            "@ApiParam({ name: 'userId', schema: { type: 'integer' } })",
+            "@ApiOperation({ summary: 'Consultar concessões de um usuário', description: 'O próprio usuário e o usuário zero podem consultar. Para outro usuário, requer permissions:consultar ou permissions:editar ativa. Agrupa global e lojas por código ativo. A lista vazia indica um usuário existente sem concessões ativas.' })",
+            "@ApiParam({ name: 'userId', schema: { type: 'integer', format: 'int32', minimum: -2147483648, maximum: 2147483647 } })",
             "@ApiBadRequestResponse({ type: PermissionErrorEntity })",
             "@ApiUnauthorizedResponse({ type: PermissionErrorEntity })",
             "@ApiForbiddenResponse({ type: PermissionErrorEntity })",
+            "@ApiNotFoundResponse({ type: PermissionNotFoundEntity, description: 'Usuário não encontrado.' })",
             "@ApiBearerAuth()",
             "@ApiOkResponse({ type: UserPermissionEntity })"
           ],
@@ -3945,18 +3954,19 @@
           "path": "/api/permissions/:userId",
           "handler": "update",
           "summary": "Habilitar ou remover concessões no escopo informado",
-          "line": 77,
+          "line": 79,
           "policy": [
             "@UseGuards(JwtAuthGuard, PermissionsGuard)",
             "@Controller(\"permissions\")",
             "@ApiTags(\"permissions\")",
             "@Patch(\":userId\")",
-            "@ApiOperation({ summary: 'Habilitar ou remover concessões no escopo informado', description: 'Requer permissions:editar. Aplica o lote em transação e retorna a visão agrupada com status 200. Omissão/null de storeId representa global. O DTO parcial aceita enable ausente/null como remoção; permissionsCode ausente/null causa 500. Não valida useStorePermission nem restringe o alcance administrativo por loja.' })",
-            "@ApiParam({ name: 'userId', schema: { type: 'integer' } })",
+            "@ApiOperation({\n    summary: 'Habilitar ou remover concessões no escopo informado',\n    description: 'Requer permissions:editar. Envie permissionsCode sem repetições e enable booleano. Somente enable=false revoga. Omitir storeId ou enviar null seleciona o escopo global. Cada lote é transacional e retorna a visão agrupada. O serviço não exige useStorePermission nem restringe o alcance administrativo por loja.',\n  })",
+            "@ApiParam({ name: 'userId', schema: { type: 'integer', format: 'int32', minimum: -2147483648, maximum: 2147483647 } })",
             "@ApiBadRequestResponse({ type: PermissionErrorEntity })",
             "@ApiUnauthorizedResponse({ type: PermissionErrorEntity })",
             "@ApiForbiddenResponse({ type: PermissionErrorEntity })",
-            "@ApiNotFoundResponse({ type: PermissionErrorEntity })",
+            "@ApiNotFoundResponse({ type: PermissionNotFoundEntity, description: 'Usuário não encontrado, inclusive em lote vazio, ou código inexistente ou inativo.' })",
+            "@ApiConflictResponse({ type: PermissionErrorEntity, description: 'Conflito ao confirmar o conjunto de concessões. As gravações deste lote foram desfeitas.' })",
             "@ApiInternalServerErrorResponse({ type: PermissionErrorEntity })",
             "@ApiBearerAuth()",
             "@Permissions(\"permissions:editar\")",
@@ -4080,7 +4090,7 @@
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Patch(':id')",
-            "@ApiOperation({ summary: 'Atualizar os campos enviados de uma loja', description: 'Requer stores:editar. O ID pode ser alterado pelo body.' })",
+            "@ApiOperation({ summary: 'Atualizar os campos enviados de uma loja', description: 'Requer stores:editar. A troca do ID atualiza também a chave dos parâmetros vinculados. Um vínculo inconsistente impede a troca com 400. Colisão de chave retorna 409 e desfaz a alteração.' })",
             "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
             "@ApiBadRequestResponse({ type: StoreErrorEntity })",
             "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
@@ -4109,9 +4119,9 @@
             "@Controller('stores')",
             "@ApiTags('stores')",
             "@Delete(':id')",
-            "@ApiOperation({ summary: 'Excluir a loja e retornar o registro removido', description: 'Requer stores:excluir. Dependências restritivas impedem a exclusão por FK; concessões UserPermission mantidas recebem storeId nulo, de alcance global.' })",
+            "@ApiOperation({ summary: 'Excluir a loja e retornar o registro removido', description: 'Requer stores:excluir. Permissões vinculadas à loja, parâmetros por loja e outras dependências restritivas impedem a exclusão. O escopo das permissões é preservado.' })",
             "@ApiParam({ name: 'id', schema: { type: 'integer' } })",
-            "@ApiBadRequestResponse({ type: StoreErrorEntity })",
+            "@ApiBadRequestResponse({ type: StoreErrorEntity, description: 'ID inválido ou loja com permissões, parâmetros ou outras dependências restritivas.' })",
             "@ApiUnauthorizedResponse({ type: StoreErrorEntity })",
             "@ApiForbiddenResponse({ type: StoreErrorEntity })",
             "@ApiNotFoundResponse({ type: StoreErrorEntity })",
@@ -6916,6 +6926,39 @@
       ]
     },
     {
+      "name": "FluxoRealController",
+      "file": "apps/api/src/financeiro/fluxo-real/fluxo-real.controller.ts",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/financeiro/fluxo-real",
+          "handler": "getFluxoReal",
+          "summary": "Consultar o Fluxo de Caixa Real",
+          "line": 27,
+          "policy": [
+            "@Controller(\"financeiro/fluxo-real\")",
+            "@ApiTags(\"financeiro\")",
+            "@UseGuards(JwtAuthGuard, PermissionsGuard)",
+            "@ApiBearerAuth()",
+            "@Get()",
+            "@Header(\"Cache-Control\", \"private, no-store\")",
+            "@Permissions(\"fluxo-real:consultar\")",
+            "@ApiOperation({\n    summary: \"Consultar o Fluxo de Caixa Real\",\n    description:\n      \"Requer fluxo-real:consultar em todas as lojas. Período inclusivo de até 93 dias, até hoje em São Paulo. Valores em centavos inteiros.\",\n  })",
+            "@ApiOkResponse({ type: FluxoRealResponse })",
+            "@ApiBadRequestResponse({ type: PermissionErrorEntity })",
+            "@ApiUnauthorizedResponse({ type: PermissionErrorEntity })",
+            "@ApiForbiddenResponse({ type: PermissionErrorEntity })",
+            "@ApiInternalServerErrorResponse({ type: PermissionErrorEntity })"
+          ],
+          "parameters": [
+            "@Query() filters: FluxoRealQueryDto",
+            "@Req() req: { user: { id: number } }"
+          ],
+          "returnType": null
+        }
+      ]
+    },
+    {
       "name": "TopController",
       "file": "apps/api/src/fiscal/top/top.controller.ts",
       "routes": [
@@ -7831,7 +7874,7 @@
           "path": "/api/display-updates/android/releases",
           "handler": "list",
           "summary": "Listar releases do PDT Display, inclusive rascunhos",
-          "line": 91,
+          "line": 71,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
@@ -7854,7 +7897,7 @@
           "path": "/api/display-updates/android/releases",
           "handler": "upload",
           "summary": "Enviar APK para o canal do PDT Display",
-          "line": 106,
+          "line": 86,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
@@ -7870,7 +7913,7 @@
             "@ApiPayloadTooLargeResponse({ type: DisplayReleaseErrorEntity })",
             "@ApiInternalServerErrorResponse({ type: DisplayReleaseErrorEntity })",
             "@Permissions(\"display-releases:publicar\")",
-            "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: tempStorage,\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_DISPLAY),\n      },\n    }),\n  )",
+            "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: androidUploadStorage(AppReleaseProduct.PDT_DISPLAY),\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_DISPLAY),\n      },\n    }),\n    AndroidReleaseCleanupInterceptor,\n  )",
             "@ApiConsumes(\"multipart/form-data\")",
             "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.0\", maxLength: 32 },\n        buildNumber: { type: \"integer\", example: 12, minimum: 1 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
           ],
@@ -7886,7 +7929,7 @@
           "path": "/api/display-updates/android/releases/:id",
           "handler": "update",
           "summary": "Alterar publicação, destaque e changelog da release do Display",
-          "line": 157,
+          "line": 134,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
@@ -7914,7 +7957,7 @@
           "path": "/api/display-updates/android/releases/:id",
           "handler": "remove",
           "summary": "Excluir release do canal do PDT Display",
-          "line": 175,
+          "line": 152,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
@@ -7940,7 +7983,7 @@
           "path": "/api/display-updates/android/releases/:id/download",
           "handler": "download",
           "summary": "Baixar APK do Display pela administração, inclusive rascunho",
-          "line": 189,
+          "line": 166,
           "policy": [
             "@ApiTags(\"display-updates-admin\")",
             "@ApiBearerAuth()",
@@ -8052,7 +8095,7 @@
           "path": "/api/mobile-updates/android/releases",
           "handler": "listAndroidReleases",
           "summary": "Listar releases Android do PDT Mobile, inclusive rascunhos",
-          "line": 91,
+          "line": 68,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
@@ -8075,7 +8118,7 @@
           "path": "/api/mobile-updates/android/releases",
           "handler": "uploadAndroidRelease",
           "summary": "Enviar APK para o canal Android do PDT Mobile",
-          "line": 106,
+          "line": 83,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
@@ -8091,7 +8134,7 @@
             "@ApiPayloadTooLargeResponse({ type: AndroidReleaseErrorEntity })",
             "@ApiInternalServerErrorResponse({ type: AndroidReleaseErrorEntity })",
             "@Permissions(\"mobile-releases:publicar\")",
-            "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: tempApkStorage(),\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_MOBILE),\n      },\n    }),\n  )",
+            "@UseInterceptors(\n    FileInterceptor(\"file\", {\n      storage: androidUploadStorage(AppReleaseProduct.PDT_MOBILE),\n      limits: {\n        fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_MOBILE),\n      },\n    }),\n    AndroidReleaseCleanupInterceptor,\n  )",
             "@ApiConsumes(\"multipart/form-data\")",
             "@ApiBody({\n    schema: {\n      type: \"object\",\n      properties: {\n        file: { type: \"string\", format: \"binary\" },\n        versionName: { type: \"string\", example: \"1.2.1\", maxLength: 32 },\n        buildNumber: { type: \"integer\", example: 10201, minimum: 1 },\n        changelog: { type: \"string\" },\n        required: { type: \"boolean\" },\n        publishNow: { type: \"boolean\" },\n      },\n      required: [\"file\", \"versionName\", \"buildNumber\"],\n    },\n  })"
           ],
@@ -8107,7 +8150,7 @@
           "path": "/api/mobile-updates/android/releases/:id",
           "handler": "updateAndroidRelease",
           "summary": "Alterar publicação, destaque, exigência ou changelog do PDT Mobile",
-          "line": 157,
+          "line": 131,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
@@ -8135,7 +8178,7 @@
           "path": "/api/mobile-updates/android/releases/:id/download",
           "handler": "downloadAndroidRelease",
           "summary": "Baixar APK do PDT Mobile pela administração, inclusive rascunho",
-          "line": 175,
+          "line": 149,
           "policy": [
             "@ApiTags(\"mobile-updates-admin\")",
             "@ApiBearerAuth()",
@@ -9318,10 +9361,11 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
-            "@IsNumber()",
+            "@ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647, description: 'Centro com hierarquia completa no nível 3 do VRMaster.' })",
+            "@IsInt()",
+            "@Max(2147483647)",
             "@IsPositive()",
-            "@Type(() => Number)"
+            "@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)"
           ]
         },
         {
@@ -9329,10 +9373,11 @@
           "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiProperty()",
-            "@IsNumber()",
+            "@ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })",
+            "@IsInt()",
+            "@Max(2147483647)",
             "@IsPositive()",
-            "@Type(() => Number)"
+            "@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)"
           ]
         },
         {
@@ -9491,9 +9536,32 @@
       "file": "apps/api/src/adm/cost-centers/dto/update-cost-center-type.dto.ts",
       "name": "UpdateCostCenterTypeDto",
       "heritage": [
-        "extends PartialType(CreateCostCenterTypeDto)"
+        "extends PartialType(OmitType(CreateCostCenterTypeDto, ['id_costcentertype_vr']))"
       ],
       "fields": [
+        {
+          "name": "id_costcentertype_vr",
+          "type": "number",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 2147483647,\n        description: 'Novo vínculo local. Para trocar o ID, omita descrição, situação e a substituição dos itens.' })",
+            "@ValidateIf((_, value) => value !== undefined)",
+            "@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)",
+            "@IsInt()",
+            "@Min(1)",
+            "@Max(2147483647)"
+          ]
+        },
+        {
+          "name": "expectedVrTypeId",
+          "type": "number",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({ type: 'integer',\n        description: 'ID VR lido ao abrir a edição. Uma divergência gera 409 sem alterar o cadastro.' })",
+            "@ValidateIf((_, value) => value !== undefined)",
+            "@IsInt()"
+          ]
+        },
         {
           "name": "costCenterTypeItems",
           "type": "CostCenterTypeItemDto[]",
@@ -13077,59 +13145,23 @@
           "type": "string",
           "optional": false,
           "decorators": [
-            "@ApiProperty({ type: String, minLength: 1, description: 'Valor textual obrigatório; o serviço normaliza pelo tipo da definição. Para manter um segredo reconhecido já existente, envie a máscara de oito asteriscos.' })",
+            "@ApiProperty({ type: String, minLength: 1, description: 'Valor textual obrigatório. INT exige um inteiro exato entre -9007199254740991 e 9007199254740991. DECIMAL mantém o texto recebido. Para segredos, oito asteriscos preservam o valor existente no destino escolhido. A máscara não cria um valor nem copia o global para uma loja.' })",
             "@IsString()",
             "@IsNotEmpty()"
           ]
         },
         {
           "name": "storeId",
-          "type": "number",
+          "type": "number | null",
           "optional": true,
           "decorators": [
-            "@ApiPropertyOptional({ type: 'integer', nullable: true, description: 'Ausente ou null representa GLOBAL; inteiro representa STORE. O DTO não exige ID positivo nem converte strings numéricas.' })",
+            "@ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: MAX_STORE_ID, nullable: true, description: 'Omitido ou null seleciona GLOBAL. Para STORE, envie um número inteiro positivo no corpo.' })",
+            "@Expose()",
+            "@Transform(({ obj, value }) => {\n      assertStoreField(obj);\n      return value;\n    }, { toClassOnly: true })",
             "@IsOptional()",
-            "@ValidateIf((o) => o.storeId !== undefined)",
-            "@IsInt()"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "apps/api/src/config/permissions/dto/create-user-permission.dto.ts",
-      "name": "CreateUserPermissionDto",
-      "heritage": [],
-      "fields": [
-        {
-          "name": "permissionsCode",
-          "type": "string[]",
-          "optional": false,
-          "decorators": [
-            "@ApiProperty({ type: [String], description: 'Códigos ativos, sem repetição. O array vazio não altera concessões.' })",
-            "@IsArray()",
-            "@IsNotEmpty()"
-          ]
-        },
-        {
-          "name": "enable",
-          "type": "boolean",
-          "optional": false,
-          "decorators": [
-            "@ApiProperty()",
-            "@IsBoolean()",
-            "@IsNotEmpty()"
-          ]
-        },
-        {
-          "name": "storeId",
-          "type": "number",
-          "optional": true,
-          "decorators": [
-            "@ApiPropertyOptional({ type: 'integer', minimum: 1, nullable: true, description: 'Omitido ou null => global; inteiro positivo => por loja. Não valida useStorePermission.' })",
-            "@IsOptional()",
-            "@Type(() => Number)",
             "@IsInt()",
-            "@Min(1)"
+            "@Min(1)",
+            "@Max(MAX_STORE_ID)"
           ]
         }
       ]
@@ -13137,10 +13169,43 @@
     {
       "file": "apps/api/src/config/permissions/dto/update-user-permission.dto.ts",
       "name": "UpdateUserPermissionDto",
-      "heritage": [
-        "extends PartialType(CreateUserPermissionDto)"
-      ],
-      "fields": []
+      "heritage": [],
+      "fields": [
+        {
+          "name": "permissionsCode",
+          "type": "string[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({\n    type: \"array\",\n    items: { type: \"string\", pattern: \"\\\\S\" },\n    uniqueItems: true,\n    description: \"Códigos ativos distintos. Uma lista vazia não altera concessões.\",\n  })",
+            "@IsArray()",
+            "@ArrayUnique()",
+            "@IsString({ each: true })",
+            "@Matches(/\\S/, { each: true })"
+          ]
+        },
+        {
+          "name": "enable",
+          "type": "boolean",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ description: \"Use true para conceder e false para revogar.\" })",
+            "@IsBoolean()"
+          ]
+        },
+        {
+          "name": "storeId",
+          "type": "number | null",
+          "optional": true,
+          "decorators": [
+            "@ApiPropertyOptional({\n    type: \"integer\", minimum: 1, maximum: 2147483647, nullable: true,\n    description: \"Omitido ou null indica escopo global. Para uma loja, informe o ID positivo. A API também aceita uma string de dígitos decimais.\",\n  })",
+            "@IsOptional()",
+            "@Transform(({ value }: { value: unknown }) =>\n    typeof value === \"string\" && /^\\d+$/.test(value.trim()) ? Number(value) : value,\n  )",
+            "@IsInt()",
+            "@Min(1)",
+            "@Max(2147483647)"
+          ]
+        }
+      ]
     },
     {
       "file": "apps/api/src/config/stores/dto/create-store.dto.ts",
@@ -16956,6 +17021,49 @@
             "@ApiProperty({\n    example: \"2026-02-19\",\n    description: \"Data final no formato YYYY-MM-DD\",\n  })",
             "@IsNotEmpty({ message: \"finalDate e obrigatorio.\" })",
             "@Matches(ISO_DATE_ONLY_REGEX, {\n    message: \"finalDate deve estar no formato YYYY-MM-DD.\",\n  })"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/api/src/financeiro/fluxo-real/dto/fluxo-real.query.dto.ts",
+      "name": "FluxoRealQueryDto",
+      "heritage": [
+        "implements FluxoFilters"
+      ],
+      "fields": [
+        {
+          "name": "storeIds",
+          "type": "number[]",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({\n    type: [Number],\n    example: [1, 2],\n    description: \"IDs repetidos ou separados por vírgulas.\",\n  })",
+            "@Transform(({ value }) => parseStoreIds(value))",
+            "@IsArray()",
+            "@ArrayNotEmpty({ message: \"Informe pelo menos uma loja.\" })",
+            "@IsInt({ each: true, message: \"Informe códigos de loja inteiros.\" })",
+            "@Min(1, { each: true })",
+            "@Max(2147483647, { each: true })"
+          ]
+        },
+        {
+          "name": "initialDate",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date\", example: \"2025-05-10\" })",
+            "@Matches(/^\\d{4}-\\d{2}-\\d{2}$/)",
+            "@IsDateString({ strict: true }, { message: \"Data inicial inválida.\" })"
+          ]
+        },
+        {
+          "name": "finalDate",
+          "type": "string",
+          "optional": false,
+          "decorators": [
+            "@ApiProperty({ format: \"date\", example: \"2025-05-16\" })",
+            "@Matches(/^\\d{4}-\\d{2}-\\d{2}$/)",
+            "@IsDateString({ strict: true }, { message: \"Data final inválida.\" })"
           ]
         }
       ]

@@ -90,6 +90,34 @@ describe('NotificationsService', () => {
     );
   });
 
+  it('keeps the cost center notification on the supplied client and defers delivery until dispatch', async () => {
+    const { service, prisma, emailService, parameters, created } = makeService();
+    const tx = { notification: { create: jest.fn().mockResolvedValue(created) } };
+    const events: unknown[] = [];
+    const subscription = service.stream(1).subscribe(event => events.push(event));
+    try {
+      const saved = await service.saveCostCenterTypeCreated(tx as any, 101, 'Synthetic type', [1, 2]);
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+      expect(tx.notification.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({
+          type: 'cost-center-type.created',
+          data: { costCenterTypeId: 101 },
+          recipients: { create: [{ userId: 1 }, { userId: 2 }] },
+        }),
+      }));
+      expect(events).toEqual([]);
+      expect(parameters.getRawEffectiveByCode).not.toHaveBeenCalled();
+      expect(emailService.sendMail).not.toHaveBeenCalled();
+
+      service.dispatchCreated(saved);
+      await flushPromises();
+      expect(events).toEqual([{ type: 'notification.created', data: JSON.stringify({ notificationId: created.id }) }]);
+      expect(emailService.sendMail).toHaveBeenCalledTimes(2);
+    } finally {
+      subscription.unsubscribe();
+    }
+  });
+
   it('lists notifications with pagination, unread count and an explicit stable contract', async () => {
     const { service, prisma } = makeService();
     const item = {

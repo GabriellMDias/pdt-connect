@@ -205,15 +205,17 @@ mode: CompareMode;
 
 ```ts
 class CostCenterTypeItemDto  {
-@ApiProperty()
-@IsNumber()
+@ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647, description: 'Centro com hierarquia completa no nível 3 do VRMaster.' })
+@IsInt()
+@Max(2147483647)
 @IsPositive()
-@Type(() => Number)
+@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)
 costCenterId?: number | null;
-@ApiProperty()
-@IsNumber()
+@ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
+@IsInt()
+@Max(2147483647)
 @IsPositive()
-@Type(() => Number)
+@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)
 storeId?: number | null;
 @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })
 @IsOptional()
@@ -302,7 +304,20 @@ activeStatus: boolean;
 [Fonte](../../../apps/api/src/adm/cost-centers/dto/update-cost-center-type.dto.ts)
 
 ```ts
-class UpdateCostCenterTypeDto extends PartialType(CreateCostCenterTypeDto) {
+class UpdateCostCenterTypeDto extends PartialType(OmitType(CreateCostCenterTypeDto, ['id_costcentertype_vr'])) {
+@ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 2147483647,
+        description: 'Novo vínculo local. Para trocar o ID, omita descrição, situação e a substituição dos itens.' })
+@ValidateIf((_, value) => value !== undefined)
+@Transform(({ value }) => typeof value === 'string' ? Number(value) : value)
+@IsInt()
+@Min(1)
+@Max(2147483647)
+id_costcentertype_vr?: number;
+@ApiPropertyOptional({ type: 'integer',
+        description: 'ID VR lido ao abrir a edição. Uma divergência gera 409 sem alterar o cadastro.' })
+@ValidateIf((_, value) => value !== undefined)
+@IsInt()
+expectedVrTypeId?: number;
 @ApiPropertyOptional({ type: [CostCenterTypeItemDto], nullable: true, minItems: 1,
         description: 'Substitui os itens quando informado; null preserva os itens existentes.' })
 costCenterTypeItems?: CostCenterTypeItemDto[];
@@ -2674,38 +2689,21 @@ class UpdateDbScriptDto extends PartialType(CreateDbScriptDto) {
 
 ```ts
 class UpdateParameterDto  {
-@ApiProperty({ type: String, minLength: 1, description: 'Valor textual obrigatório; o serviço normaliza pelo tipo da definição. Para manter um segredo reconhecido já existente, envie a máscara de oito asteriscos.' })
+@ApiProperty({ type: String, minLength: 1, description: 'Valor textual obrigatório. INT exige um inteiro exato entre -9007199254740991 e 9007199254740991. DECIMAL mantém o texto recebido. Para segredos, oito asteriscos preservam o valor existente no destino escolhido. A máscara não cria um valor nem copia o global para uma loja.' })
 @IsString()
 @IsNotEmpty()
 value: string;
-@ApiPropertyOptional({ type: 'integer', nullable: true, description: 'Ausente ou null representa GLOBAL; inteiro representa STORE. O DTO não exige ID positivo nem converte strings numéricas.' })
+@ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: MAX_STORE_ID, nullable: true, description: 'Omitido ou null seleciona GLOBAL. Para STORE, envie um número inteiro positivo no corpo.' })
+@Expose()
+@Transform(({ obj, value }) => {
+      assertStoreField(obj);
+      return value;
+    }, { toClassOnly: true })
 @IsOptional()
-@ValidateIf((o) => o.storeId !== undefined)
-@IsInt()
-storeId?: number;
-}
-```
-
-## CreateUserPermissionDto
-
-[Fonte](../../../apps/api/src/config/permissions/dto/create-user-permission.dto.ts)
-
-```ts
-class CreateUserPermissionDto  {
-@ApiProperty({ type: [String], description: 'Códigos ativos, sem repetição. O array vazio não altera concessões.' })
-@IsArray()
-@IsNotEmpty()
-permissionsCode: string[];
-@ApiProperty()
-@IsBoolean()
-@IsNotEmpty()
-enable: boolean;
-@ApiPropertyOptional({ type: 'integer', minimum: 1, nullable: true, description: 'Omitido ou null => global; inteiro positivo => por loja. Não valida useStorePermission.' })
-@IsOptional()
-@Type(() => Number)
 @IsInt()
 @Min(1)
-storeId?: number;
+@Max(MAX_STORE_ID)
+storeId?: number | null;
 }
 ```
 
@@ -2714,8 +2712,33 @@ storeId?: number;
 [Fonte](../../../apps/api/src/config/permissions/dto/update-user-permission.dto.ts)
 
 ```ts
-class UpdateUserPermissionDto extends PartialType(CreateUserPermissionDto) {
-
+class UpdateUserPermissionDto  {
+@ApiProperty({
+    type: "array",
+    items: { type: "string", pattern: "\\S" },
+    uniqueItems: true,
+    description: "Códigos ativos distintos. Uma lista vazia não altera concessões.",
+  })
+@IsArray()
+@ArrayUnique()
+@IsString({ each: true })
+@Matches(/\S/, { each: true })
+permissionsCode: string[];
+@ApiProperty({ description: "Use true para conceder e false para revogar." })
+@IsBoolean()
+enable: boolean;
+@ApiPropertyOptional({
+    type: "integer", minimum: 1, maximum: 2147483647, nullable: true,
+    description: "Omitido ou null indica escopo global. Para uma loja, informe o ID positivo. A API também aceita uma string de dígitos decimais.",
+  })
+@IsOptional()
+@Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : value,
+  )
+@IsInt()
+@Min(1)
+@Max(2147483647)
+storeId?: number | null;
 }
 ```
 
@@ -5075,6 +5098,35 @@ initialDate: string;
 @Matches(ISO_DATE_ONLY_REGEX, {
     message: "finalDate deve estar no formato YYYY-MM-DD.",
   })
+finalDate: string;
+}
+```
+
+## FluxoRealQueryDto
+
+[Fonte](../../../apps/api/src/financeiro/fluxo-real/dto/fluxo-real.query.dto.ts)
+
+```ts
+class FluxoRealQueryDto implements FluxoFilters {
+@ApiProperty({
+    type: [Number],
+    example: [1, 2],
+    description: "IDs repetidos ou separados por vírgulas.",
+  })
+@Transform(({ value }) => parseStoreIds(value))
+@IsArray()
+@ArrayNotEmpty({ message: "Informe pelo menos uma loja." })
+@IsInt({ each: true, message: "Informe códigos de loja inteiros." })
+@Min(1, { each: true })
+@Max(2147483647, { each: true })
+storeIds: number[];
+@ApiProperty({ format: "date", example: "2025-05-10" })
+@Matches(/^\d{4}-\d{2}-\d{2}$/)
+@IsDateString({ strict: true }, { message: "Data inicial inválida." })
+initialDate: string;
+@ApiProperty({ format: "date", example: "2025-05-16" })
+@Matches(/^\d{4}-\d{2}-\d{2}$/)
+@IsDateString({ strict: true }, { message: "Data final inválida." })
 finalDate: string;
 }
 ```

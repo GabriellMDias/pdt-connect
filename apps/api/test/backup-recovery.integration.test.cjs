@@ -120,6 +120,25 @@ async function checkRecovery(fixture, root) {
     'INSERT INTO "NotificationRecipient" ("notificationId", "userId") VALUES ($1, $2)',
     [notification.id, user.id],
   );
+  const { rows: [pending] } = await source.query(`
+    WITH allocation AS (
+      INSERT INTO "CostCenterType" (description, id_costcentertype_vr, "useParticipationStore", "useParticipationCostCenter")
+      VALUES ('Pending allocation', 51, false, true) RETURNING id
+    )
+    INSERT INTO "PendingCostCenterTypeNotification" ("costCenterTypeId", "requestId")
+    SELECT id, $1 FROM allocation RETURNING *
+  `, [randomUUID()]);
+  const { rows: [override] } = await source.query(`
+    WITH store AS (
+      INSERT INTO "Store" (id, "storeName", cnpj, "activeStatus")
+      VALUES (71, 'Recovery store', 'fixture-recovery', true) RETURNING id
+    ), definition AS (
+      INSERT INTO "ParameterDefinition" (code, description, "updatedAt")
+      VALUES ('FIXTURE_RECOVERY', 'Restored store override', CURRENT_TIMESTAMP) RETURNING id
+    )
+    INSERT INTO "ParameterValue" ("definitionId", "storeId", "tenantKey", value)
+    SELECT definition.id, store.id, 'STORE:71', 'synthetic' FROM definition CROSS JOIN store RETURNING *
+  `);
 
   const history = await migrationHistory(source);
   assert.ok(history.length > 0);
@@ -226,6 +245,20 @@ async function checkRecovery(fixture, root) {
     JOIN "Notification" n ON n.id = r."notificationId"
   `);
   assert.deepEqual(rows, [{ ...user, message: notification.message }]);
+  const restoredPending = await client.query(`
+    SELECT p.* FROM "PendingCostCenterTypeNotification" p
+    JOIN "CostCenterType" t ON t.id = p."costCenterTypeId" WHERE t.id_costcentertype_vr = 51
+  `);
+  assert.deepEqual(restoredPending.rows, [pending]);
+  // Exercise the restored trigger, not just the migration history.
+  await client.query('UPDATE "Store" SET id = 72 WHERE id = 71');
+  const restoredOverride = await client.query('SELECT * FROM "ParameterValue" WHERE id = $1', [override.id]);
+  assert.deepEqual(restoredOverride.rows, [{ ...override, storeId: 72, tenantKey: 'STORE:72' }]);
+  await assert.rejects(client.query('DELETE FROM "Store" WHERE id = 72'), {
+    code: '23503', constraint: 'ParameterValue_storeId_fkey',
+  });
+  await client.query('DELETE FROM "CostCenterType" WHERE id = $1', [pending.costCenterTypeId]);
+  assert.equal((await client.query('SELECT 1 FROM "PendingCostCenterTypeNotification"')).rowCount, 0);
   const next = await client.query(`
     INSERT INTO "Notification" (type, title, message) VALUES ('test', 'Second notice', 'after recovery') RETURNING id
   `);

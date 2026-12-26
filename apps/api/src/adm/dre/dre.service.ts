@@ -15,6 +15,7 @@ import { CommercialRevenue } from './entities/get-commercial-revenue.entity';
 import { PrismaService } from 'src/db/prisma/prisma.service';
 import { GetConsolidatedDreQueryDto } from './dto/get-consolidated-dre.query.dto';
 import { ParametersService } from 'src/config/parameters/parameters.service';
+import { DRY_GOODS_PROVISION, dryGoodsProvisionRate, INVALID_DRY_GOODS_PROVISION } from 'src/config/parameters/dry-goods-provision';
 import { GetNotConsolidatedDreQueryDto } from './dto/get-not-consolidated-dre.dto';
 import { UpdateMonthlyResultDto } from './dto/update-monthly-result.dto';
 import { CreateMonthlyResultDto } from './dto/create-monthly-result.dto';
@@ -724,12 +725,16 @@ export class DreService {
       const lossAndConsumption = await this.getLossAndConsumption(dto)
       const commercialRevenue = await this.getCommercialRevenue(dto)
 
-      /* Insere a provisão  de quebra no setor secos */
+      // A provisão incide sobre as vendas de Secos antes do rateio do centro zero.
       const secos = lossAndConsumption.find(it => it.costCenterId === 10);
-      if (secos) {
-        const provisionPercentageParameter = await this.parameters.getEffectiveByCode('dre.prov_perda_secos')
-        const provisionValue = costCenterSales.find(it => it.costCenterId === 10).saleValue * (parseFloat(provisionPercentageParameter.value) / 100)
-        secos.totalValue -= provisionValue;
+      const dryGoodsSales = costCenterSales.find(it => it.costCenterId === 10)?.saleValue ?? 0;
+      if (secos && dryGoodsSales !== 0) {
+        const { value } = await this.parameters.getEffectiveByCode<string>(DRY_GOODS_PROVISION);
+        const rate = dryGoodsProvisionRate(value);
+        if (rate === null) throw new Error(INVALID_DRY_GOODS_PROVISION);
+        const adjustedLoss = secos.totalValue - dryGoodsSales * rate;
+        if (!Number.isFinite(adjustedLoss)) throw new Error(INVALID_DRY_GOODS_PROVISION);
+        secos.totalValue = adjustedLoss;
       }
 
       const end = this.stripTime(getNotConsolidatedDreDto.finalDate);
@@ -760,6 +765,9 @@ export class DreService {
       // Remove linhas zeradas e Soma o centro de custo 0 proporcionalmente aos demais (peso = recBruta)
       const dreData = this.redistributePool(dreDataRaw, 'recBruta');
 
+      if (dreData.some(row => !Number.isFinite(row.data.quebra))) {
+        throw new Error('Valor de quebra fora do intervalo numérico após o rateio.');
+      }
       return dreData.filter((it) => filteredCostCentersIds?.includes(it.costCenterId) || filteredCostCentersIds === undefined)
     } catch (error) {
       console.error('Database query failed at getNotConsolidatedDre:', error);

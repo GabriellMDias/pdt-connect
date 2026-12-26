@@ -31,6 +31,10 @@ Marcar/desmarcar muda só o vínculo do chamador. Marcar tudo de novo retorna co
 
 ## Stream e efeitos após gravar
 
+Na [importação de tipos do Sankhya](cost-center-imports.md#sankhya-para-vrmaster-e-pdt), o vínculo local, a notificação e os destinatários usam a mesma transação. O serviço dispara `notification.created` e inicia a etapa de e-mail após o commit. Se o processo parar entre a confirmação e o disparo, a notificação persistida continua disponível na caixa de entrada. Esse fluxo não reenvia eventos ou e-mails automaticamente.
+
+Na [criação manual com chave](cost-center-types.md#recuperação-do-aviso), um reenvio compatível pode concluir o aviso após falha. A API consome a pendência junto com a gravação da caixa. O reenvio preserva as decisões de leitura e exclusão dos usuários e não repete o disparo de um aviso já persistido.
+
 A Web usa [EventSource](../../apps/web/src/context/NotificationsProvider.tsx) com token na query, alternativa reconhecida pelo guard comum ao Bearer. Não copie URLs autenticadas para logs ou evidências. O stream é autenticado ao abrir; não encerra automaticamente após desativação do usuário. A prova verificou que a conexão aberta continua recebendo e uma nova recebe `401`. Expiração durante a conexão não foi exercitada.
 
 | Evento | `data` transmitido |

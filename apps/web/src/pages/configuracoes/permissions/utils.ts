@@ -1,7 +1,34 @@
 import type { PermissionCatalogEntry, UserPermissionState } from "./types";
 
-export function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj));
+export function preservedStoresNotice(stores: number[]) {
+  return `Vínculos por loja preservados (${stores.map(id => `#${id}`).join(", ")}). Alterar Global mantém esses vínculos.`;
+}
+
+export function setGlobal(value: UserPermissionState[string], enabled: boolean, byStore: boolean) {
+  if (!byStore) return { ...value, global: enabled };
+  return enabled
+    ? { global: true, stores: [], storesBeforeGlobal: value.stores }
+    : { global: false, stores: value.storesBeforeGlobal ?? value.stores };
+}
+
+export function copyPermissions(
+  source: UserPermissionState,
+  target: UserPermissionState,
+  catalog: PermissionCatalogEntry[],
+) {
+  const copy: UserPermissionState = {};
+  for (const { code, useStorePermission } of catalog) {
+    const { global, stores } = source[code];
+    const previous = target[code];
+    // Códigos globais não editam vínculos legados. Uma cópia global não concede
+    // também as lojas explícitas da origem.
+    if (!useStorePermission || (global && previous.global)) {
+      copy[code] = { global, stores: previous.stores };
+    } else {
+      copy[code] = global ? setGlobal(previous, true, true) : { global, stores };
+    }
+  }
+  return copy;
 }
 
 const PREFIX_GROUP_MAP: Record<string, string> = {

@@ -172,6 +172,11 @@
     "useStorePermission": true
   },
   {
+    "code": "fluxo-real:consultar",
+    "label": "Consultar Fluxo de Caixa Real",
+    "useStorePermission": true
+  },
+  {
     "code": "mobile-sync-logs:consultar",
     "label": "Consultar logs de transmissao mobile",
     "useStorePermission": true

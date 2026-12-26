@@ -10,8 +10,8 @@ O cadastro `Store` é compartilhado por filtros, permissões e domínios operaci
 | `GET /api/stores` | JWT e `stores:consultar` | `200`, lojas com ID positivo, em ordem crescente |
 | `GET /api/stores/options` | JWT | `200`, opções conforme `permissionCode` |
 | `GET /api/stores/:id` | JWT e `stores:consultar` | `200`, loja pelo ID |
-| `PATCH /api/stores/:id` | JWT e `stores:editar` | `200`, loja atualizada |
-| `DELETE /api/stores/:id` | JWT e `stores:excluir` | `200`, registro removido |
+| `PATCH /api/stores/:id` | JWT e `stores:editar` | `200` com a loja atualizada. A [renumeração](parameters.md#exclusão-e-troca-de-código-da-loja) pode falhar por vínculo incoerente ou colisão de chave. |
+| `DELETE /api/stores/:id` | JWT e `stores:excluir` | `200` com o registro removido ou `400` se houver [permissões](#exclusão-com-permissões-vinculadas), [parâmetros da loja](parameters.md#exclusão-e-troca-de-código-da-loja) ou outros vínculos restritivos |
 | `POST /api/stores/get-stores-vr` | JWT e `stores:editar` | `201`, array selecionado no VRMaster |
 
 JWT ausente ou inválido e usuário inativo recebem `401`. Nas rotas administrativas, uma concessão ativa da permissão nomeada permite a operação globalmente; a concessão por loja não limita esse cadastro. Usuários sem a permissão recebem `403`. O usuário de ID zero mantém o bypass administrativo existente. [Guard](../../apps/api/src/auth/guards/permissions.guard.ts)
@@ -26,7 +26,15 @@ O PATCH deriva de `PartialType`, admite body vazio e pode trocar o ID. Descriç�
 
 ID malformado no caminho recebe `400`. Registro inexistente recebe `404` em consulta, edição e exclusão. Duplicidade de ID ou CNPJ recebe `409`. Alterar o ID propaga a chave para as FKs com `ON UPDATE CASCADE`. Dependências restritivas, como o cache de imagens do Display, impedem a exclusão com `400` e preservam o cadastro.
 
-A FK de `UserPermission.storeId` usa `ON DELETE SET NULL`. Se não houver dependência restritiva, excluir a loja conserva a concessão e torna seu escopo global. O ensaio comprova esse efeito também na consulta de opções. Avaliar a regra de exclusão em mudança própria antes de alterar a política de acesso. [Migration da FK](../../apps/api/prisma/migrations/20250819122309_user_permission_by_id/migration.sql) · [Plano](../implementation-plan.md#próximos-incrementos-de-documentação)
+### Exclusão com permissões vinculadas
+
+Se houver uma concessão com `UserPermission.storeId` igual ao ID da loja, o banco impede a exclusão com `ON DELETE RESTRICT`. A API responde `400` e orienta a revisão dos vínculos. A loja e as permissões ficam intactas. A restrição também vale para o administrador, códigos inativos e códigos com `useStorePermission=false`. Concessões globais têm `storeId=null` e não vinculam uma loja.
+
+Antes de repetir o DELETE, revise as dependências com os responsáveis. Para uma concessão ativa cuja retirada foi autorizada, use a [revogação por loja](permissions.md#atualização-e-falhas) com o código, `enable=false` e o ID da loja. Omitir o ID seleciona o escopo global. Códigos inativos não aparecem na visão agrupada e o PATCH não os aceita. Encaminhe esses vínculos à administração de acessos para análise. Revogar permissões não remove outras dependências restritivas.
+
+**Atualização do banco.** Aplique a [migration de restrição](../../apps/api/prisma/migrations/20261219100000_restrict_store_deletion_with_grants/migration.sql) do PDT antes de liberar a API atualizada. Planeje a janela para a troca e validação da FK nas tabelas de concessões e lojas. A proteção depende do banco migrado e continua válida ao retornar à API anterior. Mantenha a restrição durante a reversão do código. A troca de ID conserva `ON UPDATE CASCADE`.
+
+A [FK anterior](../../apps/api/prisma/migrations/20250819122309_user_permission_by_id/migration.sql) atribuía `NULL` ao excluir a loja. A migration preserva os dados atuais. Se houver histórico de exclusões, confira as concessões globais com evidências anteriores e com o responsável pelos acessos antes de qualquer correção. O valor `NULL` sozinho não identifica a origem da concessão. [ADR 0015](../adr/0015-preservar-escopo-na-exclusao-de-loja.md)
 
 ## Opções por permissão
 
@@ -72,4 +80,4 @@ O cadastro Web usa `GridForm` para editar e importar; criação e exclusão fica
 
 ## Verificação
 
-`pnpm test:contracts` usa JWT, guards, controller, serviço, Prisma e `PgService` reais, com migrations do PDT e ERP sintético em bancos descartáveis. Verifica permissões, opções, integridade, efeitos das FKs, erros, importação parcial e repetição. A exportação OpenAPI roda sem conexões. O navegador do portal verifica o acesso direto à operação de opções. A prova não homologa uma instalação ERP ou a interação visual dos seletores. [Estratégia](../testing.md) · [Evidência](../validation/2026-11-17-stores.md)
+`pnpm test:contracts` usa JWT, guards, controller, serviço, Prisma e `PgService` reais, com migrations do PDT e ERP sintético em bancos descartáveis. Verifica permissões, opções, integridade, efeitos das FKs, erros, importação parcial e repetição. A exportação OpenAPI roda sem conexões. O navegador do portal verifica o acesso direto à operação de opções. A prova não homologa uma instalação ERP ou a interação visual dos seletores. [Concorrência e upgrade](../testing.md#lojas-e-opções-dos-seletores) · [Evidência anterior à restrição](../validation/2026-11-17-stores.md)

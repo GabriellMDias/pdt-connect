@@ -8,6 +8,7 @@ import {
   AppReleaseProduct,
   MobileAppPlatform,
   MobileAppRelease,
+  Prisma,
 } from "@prisma/client";
 import { PrismaService } from "src/db/prisma/prisma.service";
 import { CreateMobileReleaseDto } from "./dto/create-mobile-release.dto";
@@ -147,14 +148,14 @@ export class MobileUpdatesService {
   }
 
   getAndroidReleaseDownload(id: number): Promise<MobileAppRelease> {
-    return this.releaseDownload(AppReleaseProduct.PDT_MOBILE, id, false);
+    return this.findReleaseOrThrow(this.prisma, AppReleaseProduct.PDT_MOBILE, id);
   }
 
   getDisplayAndroidReleaseDownload(
     id: number,
     publicOnly = false,
   ): Promise<MobileAppRelease> {
-    return this.releaseDownload(AppReleaseProduct.PDT_DISPLAY, id, publicOnly);
+    return this.findReleaseOrThrow(this.prisma, AppReleaseProduct.PDT_DISPLAY, id, publicOnly);
   }
 
   deleteDisplayAndroidRelease(id: number): Promise<void> {
@@ -175,6 +176,22 @@ export class MobileUpdatesService {
     );
   }
 
+  private withReleaseWrite<T>(
+    product: AppReleaseProduct,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    // The channel may have no rows yet. Read its state only after the previous
+    // writer commits, including when the requests reach different API workers.
+    const key = `app-release:${product}:${MobileAppPlatform.ANDROID}`;
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text`;
+        return write(tx);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+  }
+
   private async createRelease(
     product: AppReleaseProduct,
     params: {
@@ -184,7 +201,8 @@ export class MobileUpdatesService {
       req: RequestLike;
     },
   ): Promise<ReleaseView> {
-    await this.assertBuildCanBeCreated(product, params.dto.buildNumber);
+    // Reject known conflicts before hashing the APK, then recheck under lock.
+    await this.assertBuildCanBeCreated(this.prisma, product, params.dto.buildNumber);
     const finalized = await this.storage.finalizeAndroidUpload({
       file: params.file,
       versionName: params.dto.versionName,
@@ -192,8 +210,11 @@ export class MobileUpdatesService {
       product,
     });
 
+    let created;
+    let insertedId: number | undefined;
     try {
-      const created = await this.prisma.$transaction(async (tx) => {
+      created = await this.withReleaseWrite(product, async (tx) => {
+        await this.assertBuildCanBeCreated(tx, product, params.dto.buildNumber);
         if (params.dto.publishNow) {
           await tx.mobileAppRelease.updateMany({
             where: {
@@ -204,7 +225,7 @@ export class MobileUpdatesService {
             data: { isLatest: false },
           });
         }
-        return tx.mobileAppRelease.create({
+        const release = await tx.mobileAppRelease.create({
           data: {
             product,
             platform: MobileAppPlatform.ANDROID,
@@ -225,10 +246,18 @@ export class MobileUpdatesService {
           },
           include: { createdByUser: { select: { id: true, name: true } } },
         });
+        insertedId = release.id;
+        return release;
       });
-      return this.serializeRelease(product, created, params.req);
     } catch (error) {
-      await this.storage.deleteStoredFile(finalized.storagePath);
+      // After INSERT succeeds a lost COMMIT response can mean the row exists.
+      if (insertedId === undefined) {
+        await this.removeReleaseFile(finalized.storagePath);
+      } else {
+        this.logger.warn(
+          `Confirmação pendente da release ${insertedId} do ${PRODUCT_CONFIG[product].label}. APK preservada para conferência.`,
+        );
+      }
       if ((error as { code?: string })?.code === "P2002") {
         throw new ConflictException(
           `Já existe uma release ${PRODUCT_CONFIG[product].label} com build ${params.dto.buildNumber}.`,
@@ -236,6 +265,7 @@ export class MobileUpdatesService {
       }
       throw error;
     }
+    return this.serializeRelease(product, created, params.req);
   }
 
   private async updateRelease(
@@ -244,29 +274,24 @@ export class MobileUpdatesService {
     dto: UpdateMobileReleaseDto,
     req: RequestLike,
   ): Promise<ReleaseView> {
-    const current = await this.prisma.mobileAppRelease.findFirst({
-      where: { id, product, platform: MobileAppPlatform.ANDROID },
-      include: { createdByUser: { select: { id: true, name: true } } },
-    });
-    if (!current) throw this.notFound(product);
-
-    const nextIsPublished = dto.isPublished ?? current.isPublished;
-    const nextIsLatest = dto.isLatest ?? current.isLatest;
-    const effectiveIsLatest = nextIsLatest && nextIsPublished;
-    const publishingDisplay =
-      product === AppReleaseProduct.PDT_DISPLAY &&
-      nextIsPublished &&
-      (!current.isPublished || effectiveIsLatest);
-    if (publishingDisplay && PRODUCT_CONFIG[product].enforceIncreasingBuild) {
-      const highest = await this.highestBuild(product, current.id);
-      if (highest && current.buildNumber < highest.buildNumber) {
-        throw new ConflictException(
-          `O build ${current.buildNumber} não pode substituir o build mais recente ${highest.buildNumber}.`,
-        );
+    const updated = await this.withReleaseWrite(product, async (tx) => {
+      const current = await this.findReleaseOrThrow(tx, product, id);
+      const nextIsPublished = dto.isPublished ?? current.isPublished;
+      const nextIsLatest = dto.isLatest ?? current.isLatest;
+      const effectiveIsLatest = nextIsLatest && nextIsPublished;
+      const publishingDisplay =
+        PRODUCT_CONFIG[product].enforceIncreasingBuild &&
+        nextIsPublished &&
+        (!current.isPublished || effectiveIsLatest);
+      if (publishingDisplay) {
+        const highest = await this.highestBuild(tx, product, current.id);
+        if (highest && current.buildNumber < highest.buildNumber) {
+          throw new ConflictException(
+            `O build ${current.buildNumber} não pode substituir o build mais recente ${highest.buildNumber}.`,
+          );
+        }
       }
-    }
 
-    const updated = await this.prisma.$transaction(async (tx) => {
       if (effectiveIsLatest) {
         await tx.mobileAppRelease.updateMany({
           where: {
@@ -370,12 +395,13 @@ export class MobileUpdatesService {
     return latest;
   }
 
-  private async releaseDownload(
+  private async findReleaseOrThrow(
+    client: Prisma.TransactionClient,
     product: AppReleaseProduct,
     id: number,
-    publicOnly: boolean,
+    publicOnly = false,
   ): Promise<MobileAppRelease> {
-    const release = await this.prisma.mobileAppRelease.findFirst({
+    const release = await client.mobileAppRelease.findFirst({
       where: {
         id,
         product,
@@ -391,8 +417,8 @@ export class MobileUpdatesService {
     product: AppReleaseProduct,
     id: number,
   ): Promise<void> {
-    const release = await this.releaseDownload(product, id, false);
-    await this.prisma.$transaction(async (tx) => {
+    const storagePath = await this.withReleaseWrite(product, async (tx) => {
+      const release = await this.findReleaseOrThrow(tx, product, id);
       await tx.mobileAppRelease.delete({ where: { id: release.id } });
       if (release.isLatest) {
         const replacement = await tx.mobileAppRelease.findFirst({
@@ -411,21 +437,25 @@ export class MobileUpdatesService {
           });
         }
       }
+      return release.storagePath;
     });
+    await this.removeReleaseFile(storagePath);
+  }
+
+  private async removeReleaseFile(storagePath: string): Promise<void> {
     try {
-      await this.storage.deleteStoredFile(release.storagePath);
-    } catch (error) {
-      this.logger.warn(
-        `Release ${release.id} removida do banco, mas o arquivo órfão não pôde ser excluído: ${error instanceof Error ? error.message : "erro desconhecido"}`,
-      );
+      await this.storage.deleteStoredFile(storagePath);
+    } catch {
+      this.logger.warn("Não foi possível excluir a APK sem registro de release.");
     }
   }
 
   private async assertBuildCanBeCreated(
+    client: Prisma.TransactionClient,
     product: AppReleaseProduct,
     buildNumber: number,
   ): Promise<void> {
-    const existing = await this.prisma.mobileAppRelease.findUnique({
+    const existing = await client.mobileAppRelease.findUnique({
       where: {
         product_platform_buildNumber: {
           product,
@@ -440,7 +470,7 @@ export class MobileUpdatesService {
       );
     }
     if (PRODUCT_CONFIG[product].enforceIncreasingBuild) {
-      const highest = await this.highestBuild(product);
+      const highest = await this.highestBuild(client, product);
       if (highest && buildNumber <= highest.buildNumber) {
         throw new ConflictException(
           `O build do PDT Display deve ser maior que ${highest.buildNumber}.`,
@@ -449,8 +479,12 @@ export class MobileUpdatesService {
     }
   }
 
-  private highestBuild(product: AppReleaseProduct, exceptId?: number) {
-    return this.prisma.mobileAppRelease.findFirst({
+  private highestBuild(
+    client: Prisma.TransactionClient,
+    product: AppReleaseProduct,
+    exceptId?: number,
+  ) {
+    return client.mobileAppRelease.findFirst({
       where: {
         product,
         platform: MobileAppPlatform.ANDROID,
