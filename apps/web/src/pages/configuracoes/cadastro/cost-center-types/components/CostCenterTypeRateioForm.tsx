@@ -27,9 +27,25 @@ type StoreOption = {
   storeName?: string | null;
 };
 
+function createRequestKey(): string | null {
+  try {
+    if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+
+    // HTTP intranets can expose getRandomValues without randomUUID.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  } catch {
+    return null;
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, submitting, isEdit, maySubmit }: any) {
   const { token } = useAuth();
+  const creationKey = React.useRef<string | null>(null);
   const [items, setItems] = React.useState<RateioRow[]>([]);
   const [description, setDescription] = React.useState("");
   const [activeStatus, setActiveStatus] = React.useState(true);
@@ -168,7 +184,7 @@ export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, 
     () =>
       stores.map((row) => ({
         code: row.id,
-        description: row.description ?? row.storeName ?? "-",
+        description: [row.description, row.storeName].find(label => label?.trim()) ?? "-",
       })),
     [stores],
   );
@@ -205,6 +221,7 @@ export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, 
 
         if (isEdit) {
           const payload: UpdateCostCenterTypePayload = {
+            expectedVrTypeId: initial.id_costcentertype_vr,
             activeStatus,
             useParticipationStore: false,
             useParticipationCostCenter: mode === "participation",
@@ -214,7 +231,10 @@ export default function CostCenterTypeRateioForm({ initial, onCancel, onSubmit, 
           return;
         }
 
+        // GridForm keeps this form mounted on failure, including an unknown commit outcome.
+        creationKey.current ??= createRequestKey();
         const payload: CreateCostCenterTypePayload = {
+          idempotencyKey: creationKey.current,
           description: description.trim(),
           activeStatus,
           useParticipationStore: false,

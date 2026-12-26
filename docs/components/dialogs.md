@@ -8,6 +8,7 @@ As implementações existentes têm contratos diferentes. Consulte o [catálogo 
 | `ConfirmDialog` em `crud/primitives.tsx` | Confirmação usada pelo GridForm, com `busy`, callbacks e textos próprios | MUI, título/descrição associados e Cancelar como foco inicial; bloqueia Escape/backdrop/botões durante busy |
 | `ConfirmModal` | Confirmação controlada por `open`/`loading`, usada por arquivos, notificações, Display, dashboards e outras features | Botões e backdrop próprios; não oferece a coordenação de foco/Escape das implementações MUI |
 | `NotificationDetailsModal` | Apresentação de `NotificationRecipient` em Layout e NotificationsPage | Botão Fechar e backdrop próprios; não consulta API, altera leitura ou navega pelo payload |
+| `ScreenPermissionsModal` | [Administração dos acessos da tela](../api/permissions.md#salvamento-e-recuperação-na-web) para vários usuários | Bloqueia Fechar, Cancelar e clique no fundo enquanto grava e confirma. Recarregar faz apenas leitura. A exclusão confirmada de uma conta retira só a linha afetada. |
 
 ## ConfirmModal
 
@@ -25,6 +26,6 @@ Fechar e `mousedown` diretamente no fundo chamam `onClose`; o consumidor altera 
 
 ## Acessibilidade e limites da prova
 
-As duas modais próprias declaram `role=dialog`/`aria-modal` e nomeiam Fechar, mas não ligam título/descrição por ARIA nem coordenam foco inicial, confinamento, restauração ou Escape. `aria-modal` sozinho não implementa essas interações. Não atribua a elas as garantias verificadas do WorkspaceDialog ou do ConfirmDialog. A padronização desses comportamentos deve ser uma mudança própria, com revisão dos consumidores, sobreposição de diálogos e identidade visual.
+As três modais próprias declaram `role=dialog`/`aria-modal` e nomeiam Fechar, mas não ligam título/descrição por ARIA nem coordenam foco inicial, confinamento, restauração ou Escape. `aria-modal` sozinho não implementa essas interações. Não atribua a elas as garantias verificadas do WorkspaceDialog ou do ConfirmDialog. A padronização desses comportamentos deve ser uma mudança própria, com revisão dos consumidores, sobreposição de diálogos e identidade visual.
 
 Seis cenários de `pnpm test:components` verificam cancelamento sem confirmação, botões nativos por teclado, bloqueio durante loading, falha/retry, ausência de item, texto/datas e encaixe de conteúdo sintético em 390×844: confirmação clara e detalhes escuros. O portal exercita os mesmos exports isolados. Não há API, destinatário real ou chamada externa, e a prova não certifica leitor de tela, contraste, foco completo ou conteúdo arbitrariamente longo. [Evidência](../validation/2026-11-18-living-modal-examples.md)

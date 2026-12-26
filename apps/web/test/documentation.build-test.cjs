@@ -42,8 +42,14 @@ test('product builds reject direct imports of portal, generated references and s
 });
 
 test('the documentation mode accepts only its local development entry point', async () => {
-  const { build } = await import('vite');
+  const { build, preview } = await import('vite');
   await assert.rejects(build({
     root: web, mode: 'documentation', logLevel: 'silent', build: { write: false },
   }), /Use pnpm docs:serve/);
+  await assert.rejects(async () => {
+    const server = await preview({
+      root: web, mode: 'documentation', logLevel: 'silent', preview: { host: '127.0.0.1', port: 0 },
+    });
+    await server.close();
+  }, /Use pnpm docs:serve/);
 });

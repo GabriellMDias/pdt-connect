@@ -1,0 +1,530 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/financeiro/fluxo-real": {
+      "get": {
+        "description": "Requer fluxo-real:consultar em todas as lojas. Período inclusivo de até 93 dias, até hoje em São Paulo. Valores em centavos inteiros.",
+        "operationId": "FluxoRealController_getFluxoReal",
+        "parameters": [
+          {
+            "name": "storeIds",
+            "required": true,
+            "in": "query",
+            "description": "IDs repetidos ou separados por vírgulas.",
+            "schema": {
+              "example": [
+                1,
+                2
+              ],
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "initialDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2025-05-10",
+              "type": "string"
+            }
+          },
+          {
+            "name": "finalDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2025-05-16",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FluxoRealResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionErrorEntity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar o Fluxo de Caixa Real",
+        "tags": [
+          "financeiro"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PdT",
+    "description": "Pilar da Terra API — contrato parcial: Fluxo de Caixa Real por loja e período.",
+    "version": "0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "FluxoFilters": {
+        "type": "object",
+        "properties": {
+          "storeIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "initialDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "finalDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "storeIds",
+          "initialDate",
+          "finalDate"
+        ]
+      },
+      "FlowStore": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "OpeningAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "finalized": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Valor em centavos.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "storeId",
+          "bank",
+          "date",
+          "finalized",
+          "balance"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "document": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "net": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "supplier",
+              "advance"
+            ]
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "increase": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "deductions": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "applied": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "unused": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "storeId",
+          "document",
+          "method",
+          "net",
+          "description",
+          "type",
+          "supplier",
+          "amount",
+          "increase",
+          "deductions",
+          "applied",
+          "unused",
+          "remaining"
+        ]
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "storeId": {
+            "type": "integer"
+          },
+          "document": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "net": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "vrAmount": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "viaCash": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "fees": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "review": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "storeId",
+          "document",
+          "method",
+          "net",
+          "description",
+          "source",
+          "vrAmount",
+          "viaCash",
+          "offset",
+          "fees",
+          "review"
+        ]
+      },
+      "DailyFlow": {
+        "type": "object",
+        "properties": {
+          "initial": {
+            "type": "integer",
+            "description": "Valor em centavos.",
+            "nullable": true
+          },
+          "receipts": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "suppliers": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "advances": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "paid": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "change": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "closing": {
+            "type": "integer",
+            "description": "Valor em centavos.",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "initial",
+          "receipts",
+          "suppliers",
+          "advances",
+          "paid",
+          "change",
+          "closing",
+          "date"
+        ]
+      },
+      "FlowTotals": {
+        "type": "object",
+        "properties": {
+          "initial": {
+            "type": "integer",
+            "description": "Valor em centavos.",
+            "nullable": true
+          },
+          "receipts": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "suppliers": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "advances": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "paid": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "change": {
+            "type": "integer",
+            "description": "Valor em centavos."
+          },
+          "closing": {
+            "type": "integer",
+            "description": "Valor em centavos.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "initial",
+          "receipts",
+          "suppliers",
+          "advances",
+          "paid",
+          "change",
+          "closing"
+        ]
+      },
+      "FluxoRealResponse": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/FluxoFilters"
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowStore"
+            }
+          },
+          "queriedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningAccount"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Receipt"
+            }
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyFlow"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FlowTotals"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "filters",
+          "stores",
+          "queriedAt",
+          "accounts",
+          "payments",
+          "receipts",
+          "daily",
+          "totals",
+          "warnings"
+        ]
+      },
+      "PermissionErrorEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      }
+    }
+  }
+}

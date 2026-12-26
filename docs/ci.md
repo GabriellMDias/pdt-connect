@@ -11,10 +11,10 @@ O runner usa limite de heap de 4 GiB nos processos de validação, igual ao buil
 | `pnpm validate` | Todos os perfis abaixo, exceto a compatibilidade separada com Node 20; falha no primeiro check que falhar |
 | `pnpm validate:foundation` | Freshness de documentação, verificadores e política da CI |
 | `pnpm validate:api` | Build, lint sem `--fix`, testes unitários e generator Prisma |
-| `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, dispositivos, Display, relatórios e dashboards |
-| `pnpm validate:mobile` | Typecheck, lint, 215 testes e testes dos scripts Android |
+| `pnpm validate:web` | Lint, build, tipos dos exemplos UI e testes locais de dados, permissões, parâmetros, dispositivos, Display, Fluxo de Caixa Real, relatórios e dashboards |
+| `pnpm validate:mobile` | Typecheck, lint, testes do app (incluindo [integridade de APK](testing.md#releases-android-do-mobile)) e dos scripts Android |
 | `pnpm validate:display` | Typecheck, 106 testes existentes, quatro cenários de continuidade com arquivos e SQLite em disco e testes dos scripts de release |
-| `pnpm validate:integration` | OpenAPI/HTTP, sondas de saúde, concorrência/recuperação Mobile, restauração de backup, paridade e upgrade do PostgreSQL da API, jornadas do Dicionário e do fechamento mensal, exemplos UI, navegação do portal, isolamento do build de produto e regressões de navegador de armazenamento, backup e relatórios |
+| `pnpm validate:integration` | OpenAPI/HTTP, sondas de saúde, concorrência/recuperação Mobile, restauração de backup, paridade e upgrade do PostgreSQL da API, jornadas do Dicionário, do fechamento mensal, do Fluxo de Caixa Real, do [rateio manual](testing.md#tipos-de-rateio-e-efeitos-entre-bancos), das [permissões](testing.md#recuperação-das-permissões-na-web) e dos [parâmetros](testing.md#edição-de-parâmetros-na-web), exemplos UI, navegação do portal, isolamento do build de produto e regressões de navegador de rateio, armazenamento, backup e relatórios |
 | `pnpm validate:node20-build` | Builds API/Web executados sob Node 20, compatível com o runtime de implantação |
 
 Os totais crescem com os cenários. A [suíte PostgreSQL obrigatória](testing.md#transmissão-mobile-e-estoque) inclui os 21 testes antes ignorados e o reenvio da outbox entre Mobile e API. Avisos de lint permanecem identificados nas evidências. Um aviso não é erro de lint; os perfis falham diante de qualquer erro. Não há baseline que libere novos erros nem `continue-on-error`.
@@ -85,7 +85,7 @@ A Web usa Vite 7.3.8 e Rollup 4.59.0. Web e Expo resolvem PostCSS 8.5.28 e `sour
 
 Os overrides de glob mantêm as séries dos consumidores e corrigem `minimatch` 5.1.8 e `brace-expansion` 1.1.20, 2.1.6 e 5.0.11. Valide a geração da CLI e os arquivos de backup ao alterar essas resoluções. [Avisos do minimatch](https://github.com/isaacs/minimatch/security/advisories) · [Aviso do brace-expansion](https://github.com/advisories/GHSA-qhr7-859c-m2p7)
 
-`PDT required gate` é o check previsto para proteger a `main`. A proteção depende de uma execução aprovada e de o workflow estar disponível aos PRs baseados na branch protegida. A [H-01](human-actions.md#h-01) acompanha a validação e a regra efetiva.
+A [regra da `main`](https://github.com/GabriellMDias/pdt-connect/rules/28439777) exige o check `PDT required gate` do GitHub Actions com a branch atualizada e bloqueia exclusão e force push. Ao mudar o nome do job ou a origem do check, confira a regra e valide o novo check em PR antes da troca. A [H-01](human-actions.md#h-01) registra as execuções verificadas.
 
 ## Limites e manutenção
 

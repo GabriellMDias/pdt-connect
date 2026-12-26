@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { ParametersService } from "./parameters.service";
 
 function weatherDefinition() {
@@ -22,6 +23,18 @@ function weatherDefinition() {
     ],
   };
 }
+
+describe("ParametersService store selection", () => {
+  it.each([0, -1, 1.5, NaN, Infinity, 2147483648, "1", false])(
+    "rejects invalid store %p before accessing data even outside HTTP",
+    async (storeId) => {
+      const service = new ParametersService({} as never);
+      await expect(service.patchValue("SYN_TEXT", {
+        storeId: storeId as number, value: "synthetic",
+      })).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
+});
 
 describe("ParametersService secrets", () => {
   it("mascara WEATHER_API_KEY nas respostas administrativas", async () => {

@@ -18,6 +18,7 @@ export type CostCenterType = {
 };
 
 export type UpdateCostCenterTypePayload = {
+  expectedVrTypeId: number;
   activeStatus?: boolean | null;
   useParticipationCostCenter?: boolean;
   useParticipationStore?: boolean;
@@ -25,6 +26,7 @@ export type UpdateCostCenterTypePayload = {
 };
 
 export type CreateCostCenterTypePayload = {
+  idempotencyKey: string | null;
   description: string;
   activeStatus?: boolean | null;
   useParticipationStore: boolean;

@@ -263,7 +263,7 @@
           "classification": "INTERNAL"
         },
         "useStorePermission": {
-          "description": "Indica se a permissão exige avaliação do escopo de loja.",
+          "description": "Indica se o editor de permissões oferece seleção de lojas para o código. Quando falso, vínculos por loja ainda podem existir em UserPermission e continuam distintos da concessão global.",
           "classification": "INTERNAL"
         },
         "groupPath": {
@@ -350,7 +350,7 @@
     "public.UserPermission": {
       "owner": "API de Identidade e Dispositivos",
       "description": "Concessão de uma permissão ao usuário, global ou limitada a uma loja.",
-      "lifecycle": "Mantido pelos fluxos de identidade e autorização; preservar relações e trilhas ao revogar ou desativar. Não há expurgo automático geral definido para o domínio.",
+      "lifecycle": "A API coordena os lotes por usuário e escopo. Ao excluir a conta, bloqueia o usuário antes de remover suas concessões na mesma transação. O índice parcial limita cada código a uma concessão global por usuário e a chave composta limita a uma por loja. A troca do ID da loja atualiza o vínculo. Enquanto a concessão estiver vinculada a uma loja, o banco impede a exclusão dessa loja, inclusive se o código estiver inativo.",
       "classification": "INTERNAL",
       "columns": {
         "userId": {
@@ -366,9 +366,9 @@
           "classification": "INTERNAL"
         },
         "storeId": {
-          "description": "Loja do contexto operacional ou da autorização; não implica acesso a outras lojas.",
+          "description": "Loja vinculada à concessão. A aplicação do escopo depende da operação autorizada.",
           "classification": "INTERNAL",
-          "nullMeaning": "Escopo sem loja específica, conforme a regra da permissão ou do parâmetro; validar o escopo efetivo no serviço."
+          "nullMeaning": "Concessão global. Em registros anteriores à restrição de exclusão, o valor também pode resultar da remoção de uma loja. A coluna isolada não identifica a origem."
         }
       }
     }

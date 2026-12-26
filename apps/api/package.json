@@ -33,6 +33,7 @@
     "backup:verify": "ts-node src/backup/backup-cli.ts verify",
     "backup:restore": "ts-node src/backup/backup-cli.ts restore",
     "storage:migrate": "ts-node src/storage/storage-migrate.ts",
+    "releases:audit": "ts-node src/mobile-updates/android-release-audit-cli.ts",
     "test:storage": "node --max-old-space-size=6144 node_modules/jest/bin/jest.js --runInBand storage backup mobile-updates display-media display-product-image sped-storage",
     "test:storage:permissions": "node --test test/storage-permissions.migration.test.cjs",
     "test:cov": "jest --coverage",

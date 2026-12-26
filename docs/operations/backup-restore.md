@@ -49,6 +49,15 @@ Roles globais, grants, extensões, DNS, firewall e serviços do sistema também 
 recomposição no destino. Arquivos de proxy/TLS e assinatura Android podem ser
 incluídos explicitamente, mas não são descobertos nem lidos automaticamente.
 
+No VRMaster, os recibos de rateio da [importação Sankhya](../api/cost-center-imports.md#preparação-e-compatibilidade)
+e da [criação manual](../api/cost-center-types.md#preparação-e-compatibilidade)
+precisam ser restaurados no mesmo ponto dos respectivos tipos e itens. Se o PDT e
+o ERP voltarem a pontos diferentes, confira os vínculos antes de reativar a
+sincronização pela Web ou pelo job. Recriar as tabelas vazias não recupera os recibos.
+Confira também as [pendências de aviso](../api/cost-center-types.md#recuperação-do-aviso)
+no PDT junto com os recibos manuais. Restaurar um ponto anterior à gravação da caixa
+pode reabrir uma pendência mesmo que o e-mail já tenha sido enviado.
+
 ## Chave e identidade da instalação
 
 Gere uma chave **fora do repositório**; o comando não exibe o conteúdo e não sobrescreve
@@ -285,6 +294,11 @@ e recupera um pacote sintético em um segundo banco, com chave e arquivos
 temporários. `pg_dump` e `pg_restore` rodam no contêiner descartável. O teste
 confere o histórico de migrations, os vínculos e sequências, o layout dos sete
 domínios de arquivos e a recusa de chave incorreta ou de banco já populado.
+Após a restauração, verifica também se o rateio preservou a chave e a data da
+pendência de aviso e se a exclusão do tipo remove essa pendência. O recibo
+externo do VRMaster continua fora do pacote. No banco restaurado, a suíte
+renumera uma loja com [parâmetro próprio](../api/parameters.md#exclusão-e-troca-de-código-da-loja),
+confere a mudança da chave e a preservação do valor e verifica se a FK impede a exclusão.
 Drive, volumes reais e validação funcional após a troca de servidor seguem os
 passos operacionais acima. [Evidência do ensaio](../validation/2026-11-13-backup-recovery.md)
 

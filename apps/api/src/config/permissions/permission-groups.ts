@@ -25,6 +25,7 @@ const PREFIX_GROUP_MAP: Record<string, string> = {
   "top-restrictions": "fiscal/restricoes-top",
   "accounting-reconc": "contabil/conciliacao-contabil",
   "fluxo-mensal": "financeiro/fluxo-mensal",
+  "fluxo-real": "financeiro/fluxo-real",
   "mobile-devices": "configuracoes/mobile/dispositivos",
   "mobile-device-audit": "configuracoes/mobile/dispositivos",
   "mobile-device-sessions": "configuracoes/mobile/dispositivos",

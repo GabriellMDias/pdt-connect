@@ -239,7 +239,7 @@ const html = `<!doctype html>
 </body>
 </html>`
 
-export function localDocumentation(repository: string, enabled: boolean): Plugin {
+export function localDocumentation(repository: string, mode: 'development' | 'documentation' | false): Plugin {
   return {
     name: 'pdt-local-documentation',
     generateBundle() {
@@ -253,7 +253,7 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
       }
     },
     configureServer(server) {
-      if (!enabled) return
+      if (!mode) return
       let catalog: ReturnType<typeof readCatalog> | undefined
       const docs = resolve(repository, 'docs')
       const metadata = resolve(repository, previewMetadata)
@@ -263,14 +263,18 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
         if (absolute !== metadata && !absolute.replaceAll('\\', '/').startsWith(docs.replaceAll('\\', '/') + '/')) return
         if (!['add', 'change', 'unlink'].includes(event)) return
         catalog = undefined
-        server.ws.send({ type: 'full-reload', path: '*' })
+        // Uma edição nos guias não deve descartar rascunhos em abas da aplicação.
+        server.ws.send({ type: 'custom', event: 'pdt:documentation-changed' })
       })
       server.middlewares.use((request, response, next) => {
         const address = request.url ?? '/'
         if (!address.startsWith('/') || address.startsWith('//')) return next()
         const url = new URL(address, 'http://localhost')
         const route = url.pathname.replace(/\/$/, '')
-        if (route !== '' && route !== docsRoute && !route.startsWith(docsRoute + '/')) return next()
+        const redirectHome = mode === 'documentation' && route === ''
+        if (!redirectHome && route !== docsRoute && !route.startsWith(docsRoute + '/')) return next()
+        // O CORS padrão do Vite também permite outras origens locais.
+        response.removeHeader('Access-Control-Allow-Origin')
         if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
           response.writeHead(403).end()
           return
@@ -281,7 +285,7 @@ export function localDocumentation(repository: string, enabled: boolean): Plugin
         }
         response.setHeader('Cache-Control', 'no-store')
         response.setHeader('X-Content-Type-Options', 'nosniff')
-        if (route === '') {
+        if (redirectHome) {
           response.writeHead(302, { Location: docsRoute }).end()
           return
         }

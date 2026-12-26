@@ -8,4 +8,9 @@ export interface PermissionCatalogEntry {
   groupPath?: string; // ex: "configuracoes/cadastro/usuarios"
 }
 
-export type UserPermissionState = Record<string, { global: boolean; stores: number[] }>;
+export type UserPermissionState = Record<string, {
+  global: boolean;
+  stores: number[];
+  // Apenas no rascunho, para desfazer a seleção global antes de gravar.
+  storesBeforeGlobal?: number[];
+}>;

@@ -26,6 +26,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Despesas e pré-despesas | API Administrativa / Financeiro | [Acesso, roteamento e limites dos rateios](api/expenses.md) |
 | Tipos de rateio | API Administrativa / Web Financeiro | [Contrato, efeitos e recuperação](api/cost-center-types.md) |
 | Importações de centros e tipos de rateio do VRMaster e do Sankhya | API Administrativa / Web Financeiro | [Acesso, ordem das gravações e falhas](api/cost-center-imports.md) |
+| Fluxo de Caixa Real | API e Web Financeiro | [Abertura, movimentos, conferência e acesso](api/fluxo-real.md) |
 | Comparativo de vendas da Gestão a Vista | API Administrativa / Web de Gestão a Vista | [Períodos, agrupamento, indicadores e acesso](api/cost-center-comparative.md) |
 | Sessões e execução SQL pela integração Sankhya | API de Integrações | [Entrada, conversões, erros e acesso](api/sankhya-query.md) |
 | Exceções de contas, configuração e restauração das linhas do Resultado Diário | API e Web de Resultado Diário | [Uso e apuração](features/daily-result.md) · [Contrato do cadastro](api/daily-result-config.md) |
@@ -64,6 +65,7 @@ Para composição Web, o [guia de diálogos](components/dialogs.md) diferencia c
 | Assunto | Área responsável | Referência |
 | --- | --- | --- |
 | Raiz de arquivos, migração e gerenciador | API de Armazenamento e Operação | [Armazenamento de arquivos](operations/storage.md) |
+| Conferência de APKs após interrupção ou restauração | API de Releases e Operação | [Recuperação de publicações Android](operations/storage.md#recuperação-de-publicações-android) |
 | Backup criptografado, Google Drive e recuperação | API de Backup e Operação | [Backup e restauração](operations/backup-restore.md) |
 | Saúde do processo da API e acesso ao PostgreSQL principal | API e Operação | [Saúde da API](operations/api-health.md) |
 | Versão do monorepo e contadores de build | Mantenedor e responsáveis pelas releases | [Versionamento](operations/versioning.md) |

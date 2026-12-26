@@ -54,7 +54,7 @@
     },
     "/api/permissions/{userId}": {
       "get": {
-        "description": "O próprio usuário e o usuário zero podem consultar; para outro usuário, requer permissions:consultar ou permissions:editar ativa. Agrupa global e lojas por código ativo. Usuário sem concessões ou inexistente retorna permissions vazio.",
+        "description": "O próprio usuário e o usuário zero podem consultar. Para outro usuário, requer permissions:consultar ou permissions:editar ativa. Agrupa global e lojas por código ativo. A lista vazia indica um usuário existente sem concessões ativas.",
         "operationId": "PermissionsController_findPermissionsPerUser",
         "parameters": [
           {
@@ -62,7 +62,10 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
             }
           }
         ],
@@ -106,6 +109,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Usuário não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionNotFoundEntity"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -119,7 +132,7 @@
         ]
       },
       "patch": {
-        "description": "Requer permissions:editar. Aplica o lote em transação e retorna a visão agrupada com status 200. Omissão/null de storeId representa global. O DTO parcial aceita enable ausente/null como remoção; permissionsCode ausente/null causa 500. Não valida useStorePermission nem restringe o alcance administrativo por loja.",
+        "description": "Requer permissions:editar. Envie permissionsCode sem repetições e enable booleano. Somente enable=false revoga. Omitir storeId ou enviar null seleciona o escopo global. Cada lote é transacional e retorna a visão agrupada. O serviço não exige useStorePermission nem restringe o alcance administrativo por loja.",
         "operationId": "PermissionsController_update",
         "parameters": [
           {
@@ -127,7 +140,10 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
             }
           }
         ],
@@ -183,7 +199,17 @@
             }
           },
           "404": {
-            "description": "",
+            "description": "Usuário não encontrado, inclusive em lote vazio, ou código inexistente ou inativo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionNotFoundEntity"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito ao confirmar o conjunto de concessões. As gravações deste lote foram desfeitas.",
             "content": {
               "application/json": {
                 "schema": {
@@ -355,26 +381,69 @@
           "permissions"
         ]
       },
+      "PermissionNotFoundEntity": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "permission_user_not_found"
+            ],
+            "description": "Presente quando o usuário não existe. Ausente para códigos de permissão inválidos."
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
       "UpdateUserPermissionDto": {
         "type": "object",
         "properties": {
           "permissionsCode": {
-            "description": "Códigos ativos, sem repetição. O array vazio não altera concessões.",
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "uniqueItems": true,
+            "description": "Códigos ativos distintos. Uma lista vazia não altera concessões."
           },
           "enable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Use true para conceder e false para revogar."
           },
           "storeId": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 2147483647,
             "nullable": true,
-            "description": "Omitido ou null => global; inteiro positivo => por loja. Não valida useStorePermission."
+            "description": "Omitido ou null indica escopo global. Para uma loja, informe o ID positivo. A API também aceita uma string de dígitos decimais."
           }
-        }
+        },
+        "required": [
+          "permissionsCode",
+          "enable"
+        ]
       }
     }
   }

@@ -53,8 +53,8 @@ export class SnkApiService {
   }
 
   private async getCredentials(): Promise<{ username: string; password: string }> {
-    const username = String((await this.parameters.getEffectiveByCode('sankhya.username')).value ?? '').trim();
-    const password = String((await this.parameters.getEffectiveByCode('sankhya.password')).value ?? '').trim();
+    const username = String((await this.parameters.getRawEffectiveByCode('sankhya.username')).value ?? '').trim();
+    const password = String((await this.parameters.getRawEffectiveByCode('sankhya.password')).value ?? '').trim();
     if (!username || !password) throw new BadRequestException('Parâmetros de credencial ausentes (username/password).');
     return { username, password };
   }

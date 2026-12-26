@@ -15,6 +15,7 @@
 - [public.MonthlyResult](#publicmonthlyresult)
 - [public.MonthlyResultConsolidation](#publicmonthlyresultconsolidation)
 - [public.MonthlyResultManualEditLog](#publicmonthlyresultmanualeditlog)
+- [public.PendingCostCenterTypeNotification](#publicpendingcostcentertypenotification)
 - [public.PreExpense](#publicpreexpense)
 - [public.PreExpenseApportionment](#publicpreexpenseapportionment)
 - [public.Store](#publicstore)
@@ -383,6 +384,27 @@ O PUT de ajustes registra uma linha de auditoria por campo alterado na mesma tra
 - **MonthlyResultManualEditLog_pkey**: `PRIMARY KEY (id)`
 - **MonthlyResultManualEditLog_storeId_month_idx**: `CREATE INDEX "MonthlyResultManualEditLog_storeId_month_idx" ON public."MonthlyResultManualEditLog" USING btree ("storeId", month)`
 
+## public.PendingCostCenterTypeNotification
+
+Pendência de aviso para um tipo de rateio criado manualmente com chave. A presença da linha não comprova a confirmação dos itens no VRMaster.
+
+Responsável: **API de Centros de Custo** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
+
+Criada com o tipo e os itens no PDT. Após confirmação do ERP, a API remove a linha na transação que grava o aviso e os destinatários, inclusive na retomada. Sem destinatários, encerra a pendência sem aviso. Falhas preservam a linha para reenvio ou conciliação. A exclusão do tipo remove a pendência.
+
+| Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| costCenterTypeId | integer | não | — | sim | INTERNAL | ID local do tipo de rateio. Cada tipo pode ter no máximo uma pendência de criação. | Não aceita NULL. |
+| requestId | uuid | não | — | — | INTERNAL | UUID da tentativa de criação. Corresponde ao request_id do recibo manual no banco da integração. | Não aceita NULL. |
+| createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Início da transação local que gravou o tipo e a pendência. Permite identificar a antiguidade de avisos pendentes de conciliação. | Não aceita NULL. |
+
+### Chaves, restrições e índices de PendingCostCenterTypeNotification
+
+- **PendingCostCenterTypeNotification_costCenterTypeId_fkey**: `FOREIGN KEY ("costCenterTypeId") REFERENCES "CostCenterType"(id) ON UPDATE CASCADE ON DELETE CASCADE`
+- **PendingCostCenterTypeNotification_pkey**: `CREATE UNIQUE INDEX "PendingCostCenterTypeNotification_pkey" ON public."PendingCostCenterTypeNotification" USING btree ("costCenterTypeId")`
+- **PendingCostCenterTypeNotification_pkey**: `PRIMARY KEY ("costCenterTypeId")`
+- **PendingCostCenterTypeNotification_requestId_key**: `CREATE UNIQUE INDEX "PendingCostCenterTypeNotification_requestId_key" ON public."PendingCostCenterTypeNotification" USING btree ("requestId")`
+
 ## public.PreExpense
 
 Modelo de despesa por loja e tipo, com estado isActived; o cadastro não gera lançamentos automaticamente.
@@ -437,7 +459,7 @@ Lojas do PDT Connect utilizadas nos filtros e nas permissões de acesso.
 
 Responsável: **API de Configuração / Web de Lojas** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/finance.json).
 
-Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes; novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. A exclusão respeita as FKs de cada consumidor; UserPermission.storeId passa a NULL, tornando a concessão global. Consulte o contrato de lojas antes de alterar IDs ou excluir registros.
+Cadastro compartilhado por filtros, permissões e domínios operacionais. A importação VRMaster atualiza somente a descrição dos IDs existentes. Novos registros recebem nome da origem e começam inativos. Linhas removidas da origem permanecem no PDT. Concessões em UserPermission, parâmetros em ParameterValue e outros vínculos restritivos impedem a exclusão. A troca de ID atualiza os vínculos e as chaves dos parâmetros da loja.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |

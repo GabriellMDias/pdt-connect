@@ -106,7 +106,7 @@ Definições mantidas por migrations/seeds e serviços internos; as rotas de par
 | id | integer | não | nextval('"ParameterDefinition_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | code | text | não | — | — | INTERNAL | Código único e sensível a maiúsculas usado na consulta e edição do parâmetro. | Não aceita NULL. |
 | description | text | não | — | — | INTERNAL | Descrição funcional apresentada ao usuário ou retornada pela origem. | Não aceita NULL. |
-| type | "ParameterType" | não | 'STRING'::"ParameterType" | — | INTERNAL | STRING e DECIMAL mantêm texto; INT converte para número; BOOL é apresentado como string true/false; JSON é desserializado. A coluna value mantém o texto bruto. | Não aceita NULL. |
+| type | "ParameterType" | não | 'STRING'::"ParameterType" | — | INTERNAL | STRING e DECIMAL mantêm texto, inclusive a escala decimal. INT retorna um inteiro exato na faixa segura do JavaScript. BOOL retorna a string true ou false. JSON é desserializado. A coluna value mantém o texto bruto. | Não aceita NULL. |
 | scope | "ParameterScope" | não | 'BOTH'::"ParameterScope" | — | INTERNAL | GLOBAL só aceita gravação sem loja; STORE exige storeId; BOTH aceita global e override. A leitura resolve tenantKey com fallback global independentemente deste discriminador. | Não aceita NULL. |
 | groupId | integer | sim | — | — | INTERNAL | Grupo de apresentação da definição; não participa da resolução do valor efetivo. | Definição sem grupo de apresentação; listAll retorna group e groupName nulos. A exclusão do grupo também desfaz o vínculo por SET NULL. |
 | createdAt | timestamp(3) without time zone | não | CURRENT_TIMESTAMP | — | INTERNAL | Instante de criação do registro. | Não aceita NULL. |
@@ -146,15 +146,15 @@ Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE
 
 Responsável: **API de Configuração** · Classificação: **RESTRICTED** · [Metadados canônicos](../../../apps/api/prisma/documentation/configuration.json).
 
-Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exclusão. Consumidores internos podem ler o valor bruto; as respostas administrativas mascaram somente os códigos reconhecidos pelo serviço.
+A API grava por definição e chave de escopo, sem endpoint de exclusão. O vínculo impede a exclusão da loja. Na renumeração, o gatilho sincroniza a chave com o novo ID. Leituras ignoram pares inconsistentes e o PATCH recusa uma chave com vínculo divergente. A API mascara os códigos de SECRET_PARAMETER_CODES antes de responder. Reenviar a máscara preserva apenas um valor já existente no destino escolhido.
 
 | Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | integer | não | nextval('"ParameterValue_id_seq"'::regclass) | sim | INTERNAL | Identificador do registro; consulte a chave e as relações físicas abaixo para seu escopo. | Não aceita NULL. |
 | definitionId | integer | não | — | — | INTERNAL | Definição do parâmetro cujo valor está configurado. | Não aceita NULL. |
-| storeId | integer | sim | — | — | INTERNAL | Vínculo físico opcional com Store. A resolução efetiva usa tenantKey, sem verificar a existência da loja consultada. | Normalmente acompanha tenantKey GLOBAL. ON DELETE SET NULL também remove o vínculo de um override sem mudar tenantKey; NULL isolado não comprova que o valor passou a global. |
-| tenantKey | text | não | — | — | INTERNAL | Chave textual obrigatória GLOBAL ou STORE:<id>, usada para selecionar e fazer upsert do valor. Unicidade é por definitionId/tenantKey; não há CHECK de coerência com storeId. | Não aceita NULL. |
-| value | text | não | — | — | RESTRICTED | Texto bruto obrigatório normalizado conforme ParameterDefinition.type; apenas o tipo JSON contém texto JSON. Pode armazenar segredos, e o mascaramento da API não é criptografia da coluna. Não publicar conteúdo. | Não aceita NULL. |
+| storeId | integer | sim | — | — | INTERNAL | Loja do valor específico. Deve corresponder ao ID indicado em tenantKey. A referência acompanha a troca de ID da loja. A API administrativa aceita apenas IDs positivos. Revise vínculos antigos com IDs não positivos antes de renumerar a loja. | Valor global somente com tenantKey GLOBAL. Uma chave STORE:<id> sem vínculo pode ser resíduo de uma exclusão antiga. A leitura ignora esse registro. |
+| tenantKey | text | não | — | — | INTERNAL | Chave GLOBAL ou STORE:<id>, única por definição. A resolução exige coerência com storeId. O gatilho parameter_store_key_on_renumber acompanha a atualização em cascata desse ID. | Não aceita NULL. |
+| value | text | não | — | — | RESTRICTED | Texto obrigatório tratado conforme ParameterDefinition.type. Para JSON, o literal null é um valor configurado. JSON inválido ou INT sem representação inteira segura mantém o registro e sua origem até a correção explícita. DECIMAL conserva o texto original. A API valida o percentual de Secos na gravação e ao calcular a provisão. A coluna pode conter segredos. A máscara nas respostas não criptografa os dados. Não publicar conteúdo. | Não aceita NULL. |
 
 ### Chaves, restrições e índices de ParameterValue
 
@@ -162,5 +162,9 @@ Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exc
 - **ParameterValue_definitionId_tenantKey_key**: `CREATE UNIQUE INDEX "ParameterValue_definitionId_tenantKey_key" ON public."ParameterValue" USING btree ("definitionId", "tenantKey")`
 - **ParameterValue_pkey**: `CREATE UNIQUE INDEX "ParameterValue_pkey" ON public."ParameterValue" USING btree (id)`
 - **ParameterValue_pkey**: `PRIMARY KEY (id)`
-- **ParameterValue_storeId_fkey**: `FOREIGN KEY ("storeId") REFERENCES "Store"(id) ON UPDATE CASCADE ON DELETE SET NULL`
+- **ParameterValue_storeId_fkey**: `FOREIGN KEY ("storeId") REFERENCES "Store"(id) ON UPDATE CASCADE ON DELETE RESTRICT`
 - **ParameterValue_storeId_idx**: `CREATE INDEX "ParameterValue_storeId_idx" ON public."ParameterValue" USING btree ("storeId")`
+
+### Gatilhos de ParameterValue
+
+- **parameter_store_key_on_renumber**: `CREATE TRIGGER parameter_store_key_on_renumber BEFORE UPDATE OF "storeId" ON public."ParameterValue" FOR EACH ROW WHEN ((old."storeId" <> new."storeId")) EXECUTE FUNCTION sync_parameter_store_key()`

@@ -16,7 +16,16 @@ export type InstalledAndroidVersion = {
   applicationId: string | null;
 };
 
-export type DownloadedApkInfo = {
+export type ApkIntegrity = Pick<AndroidReleaseMetadata, 'sha256' | 'fileSizeBytes'>;
+
+export type DownloadedApkInfo = ApkIntegrity & {
   fileUri: string;
-  contentUri: string;
 };
+
+export type AppUpdateModalPhase =
+  | 'available'
+  | 'downloading'
+  | 'verifying'
+  | 'downloaded'
+  | 'invalid'
+  | 'error';

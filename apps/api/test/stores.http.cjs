@@ -5,7 +5,14 @@ const request = require('supertest');
 const { createPostgresFixture, withEnvironment } = require('../../../scripts/testing/postgres.cjs');
 const { createAuthenticatedApplication, seedUsers, fixtureEnvironment } = require('./support/authenticated-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { waitForBlockedRuntimeTransactions } = require('./support/postgres-locks.cjs');
+const { parametersOpenApi } = require('../scripts/parameters-openapi.cjs');
+const { permissionsOpenApi } = require('../scripts/permissions-openapi.cjs');
 const { storesOpenApi } = require('../scripts/stores-openapi.cjs');
+const { ParametersController } = require('../src/config/parameters/parameters.controller');
+const { ParametersService } = require('../src/config/parameters/parameters.service');
+const { PermissionsController } = require('../src/config/permissions/permissions.controller');
+const { PermissionsService } = require('../src/config/permissions/permissions.service');
 const { StoresController } = require('../src/config/stores/stores.controller');
 const { StoresService } = require('../src/config/stores/stores.service');
 
@@ -17,7 +24,8 @@ test('stores preserve CRUD, selector options and ERP import with real authentica
     await erp.client.query(readFileSync(require.resolve('./support/stores.sql'), 'utf8'));
     await withEnvironment({ ...fixtureEnvironment(fixture), PG_DATABASE_DATABASE: erp.database }, async () => {
       const system = await createAuthenticatedApplication({
-        controllers: [StoresController], providers: [StoresService],
+        controllers: [StoresController, PermissionsController, ParametersController],
+        providers: [StoresService, PermissionsService, ParametersService],
         seed: async prisma => {
           const result = await seedUsers(prisma, ['reader', 'creator', 'editor', 'deleter', 'full', 'scoped', 'global', 'unscoped', 'denied']);
           result.users.admin = await prisma.user.create({ data: { id: 0, name: 'Synthetic admin', email: 'admin@example.invalid',
@@ -55,6 +63,8 @@ test('stores preserve CRUD, selector options and ERP import with real authentica
         const { prisma } = system;
         const http = request(system.app.getHttpServer());
         const validate = responseContract(await storesOpenApi());
+        const validatePermissions = responseContract(await permissionsOpenApi());
+        const validateParameters = responseContract(await parametersOpenApi());
         const root = '/api/stores';
         const itemRoute = root + '/{id}';
         const optionsRoute = root + '/options';
@@ -80,6 +90,51 @@ test('stores preserve CRUD, selector options and ERP import with real authentica
         const snapshot = () => prisma.store.findMany({ orderBy: { id: 'asc' } });
         const options = (role, permissionCode) => call('get', optionsRoute, { role, query: permissionCode === undefined ? {} : { permissionCode } });
         const importStores = (status = 201) => call('post', importRoute, { role: 'editor', status });
+        const scopedGrant = async (userId, storeId, enable, status = 200) => {
+          const response = await http.patch('/api/permissions/' + userId).auth(tokens.admin, { type: 'bearer' })
+            .send({ permissionsCode: ['fixture:scoped'], enable, storeId }).expect(status);
+          validatePermissions('patch', '/api/permissions/{userId}', response);
+          return response.body;
+        };
+        const grants = () => prisma.userPermission.findMany({ orderBy: { id: 'asc' } });
+
+        async function parameterFixture(storeId) {
+          const store = await create(input(storeId));
+          const code = 'SYN_STORE_RACE_' + storeId;
+          const { id: definitionId } = await prisma.parameterDefinition.create({
+            data: { code, description: 'Synthetic store setting', type: 'STRING', scope: 'BOTH' },
+          });
+          const fallback = await prisma.parameterValue.create({
+            data: { definitionId, tenantKey: 'GLOBAL', value: 'fallback' },
+          });
+          const values = () => prisma.parameterValue.findMany({ where: { definitionId }, orderBy: { id: 'asc' } });
+          const insert = tx => tx.parameterValue.create({
+            data: { definitionId, storeId, tenantKey: 'STORE:' + storeId, value: 'local' },
+          });
+          const effective = async id => {
+            const response = await http.get('/api/parameters/' + code).auth(tokens.admin, { type: 'bearer' })
+              .query({ storeId: id }).expect(200);
+            validateParameters('get', '/api/parameters/{code}', response);
+            return [response.body.source, response.body.value];
+          };
+          return { store, code, fallback, values, insert, effective };
+        }
+
+        // Keep the first write uncommitted until PostgreSQL confirms the HTTP writer is waiting.
+        async function raceStoreWrite(first, second) {
+          let pending, settled;
+          try {
+            await prisma.$transaction(async tx => {
+              await first(tx);
+              pending = second();
+              settled = Promise.allSettled([pending]);
+              await waitForBlockedRuntimeTransactions(fixture.client, 1);
+            });
+          } finally {
+            await settled;
+          }
+          return pending;
+        }
 
         await t.test('JWT and named permissions protect each administrative operation before validation or writes', async () => {
           const before = await snapshot();
@@ -195,15 +250,109 @@ test('stores preserve CRUD, selector options and ERP import with real authentica
             await call('patch', itemRoute, { id: 9003, body, status: 500 });
             assert.deepEqual(await read(9003), changed);
           }
+          await scopedGrant(system.users.denied.id, 9003, false);
           await call('delete', itemRoute, { id: 9003, status: 400 });
           assert.deepEqual(await read(9003), changed);
-          assert.equal((await prisma.userPermission.findUniqueOrThrow({ where: { id: grant.id } })).storeId, 9003);
           await prisma.displayProductImageCache.delete({ where: { id: cache.id } });
-          assert.deepEqual(await call('delete', itemRoute, { id: 9003 }), changed);
-          assert.equal((await prisma.userPermission.findUniqueOrThrow({ where: { id: grant.id } })).storeId, null);
-          const available = await options('denied', 'fixture:scoped');
-          assert.deepEqual(available.map(row => row.id), [9201, 9202, 9203, 9301]);
+          await scopedGrant(system.users.denied.id, 9003, true);
+          const before = await grants();
+          const blocked = await call('delete', itemRoute, { id: 9003, role: 'deleter', status: 400 });
+          assert.match(blocked.message, /permissões.*vínculos/i);
+          assert.doesNotMatch(blocked.message, /Prisma|UserPermission|fkey/i);
+          assert.deepEqual(await read(9003), changed);
+          assert.deepEqual(await grants(), before);
+          assert.deepEqual((await options('denied', 'fixture:scoped')).map(row => row.id), [9003]);
+          await scopedGrant(system.users.denied.id, 9003, false);
+          assert.deepEqual(await call('delete', itemRoute, { id: 9003, role: 'deleter' }), changed);
+          assert.deepEqual(await options('denied', 'fixture:scoped'), []);
+          assert.deepEqual(await grants(), before.filter(row => row.storeId !== 9003));
+        });
+
+        await t.test('inactive and non-scoped permission codes still protect linked stores, even for admin', async () => {
+          const extra = await create(input(9008));
+          const permission = await prisma.permission.findUniqueOrThrow({ where: { code: 'fixture:unscoped' } });
+          const grant = await prisma.userPermission.create({ data: {
+            userId: system.users.unscoped.id, permissionId: permission.id, storeId: extra.id,
+          } });
+          const before = await grants();
+          for (const id of [9203, extra.id]) {
+            const store = await read(id);
+            await call('delete', itemRoute, { id, role: 'admin', status: 400 });
+            assert.deepEqual(await read(id), store);
+          }
+          assert.deepEqual(await grants(), before);
           await prisma.userPermission.delete({ where: { id: grant.id } });
+          await call('delete', itemRoute, { id: extra.id });
+        });
+
+        await t.test('a concurrent grant blocks DELETE without widening access to other stores', async () => {
+          const store = await create(input(9006));
+          const userId = system.users.scoped.id;
+          const permission = await prisma.permission.findUniqueOrThrow({ where: { code: 'fixture:scoped' } });
+          const before = await grants();
+          await raceStoreWrite(
+            tx => tx.userPermission.create({ data: { userId, permissionId: permission.id, storeId: store.id } }),
+            () => call('delete', itemRoute, { id: store.id, role: 'deleter', status: 400 }),
+          );
+          assert.deepEqual(await read(store.id), store);
+          assert.deepEqual((await options('scoped', 'fixture:scoped')).map(row => row.id), [9006, 9201, 9202]);
+          await scopedGrant(userId, store.id, false);
+          assert.deepEqual(await grants(), before);
+          await call('delete', itemRoute, { id: store.id });
+        });
+
+        await t.test('a committed deletion rejects a concurrent permission PATCH without leaving a grant', async () => {
+          const store = await create(input(9007));
+          const before = await grants();
+          await raceStoreWrite(
+            tx => tx.store.delete({ where: { id: store.id } }),
+            () => scopedGrant(system.users.scoped.id, store.id, true, 400),
+          );
+          assert.equal(await read(store.id), null);
+          assert.deepEqual(await grants(), before);
+          assert.deepEqual((await options('scoped', 'fixture:scoped')).map(row => row.id), [9201, 9202]);
+        });
+
+        await t.test('a concurrent first parameter override blocks DELETE and keeps its original store scope', async () => {
+          const { store, insert, values, fallback, effective } = await parameterFixture(9009);
+          let original;
+          const blocked = await raceStoreWrite(
+            async tx => { original = await insert(tx); },
+            () => call('delete', itemRoute, { id: store.id, role: 'deleter', status: 400 }),
+          );
+          assert.match(blocked.message, /parâmetros/i);
+          assert.doesNotMatch(blocked.message, /Prisma|ParameterValue|fkey/i);
+          assert.deepEqual(await read(store.id), store);
+          assert.deepEqual(await values(), [fallback, original]);
+          assert.deepEqual(await effective(store.id), ['STORE', 'local']);
+        });
+
+        await t.test('a committed deletion rejects a concurrent first parameter PATCH without leaving an override', async () => {
+          const { store, code, values, fallback, effective } = await parameterFixture(9010);
+          const response = await raceStoreWrite(
+            tx => tx.store.delete({ where: { id: store.id } }),
+            async () => http.patch('/api/parameters/' + code).auth(tokens.admin, { type: 'bearer' })
+              .send({ storeId: store.id, value: 'local' }).expect(400),
+          );
+          validateParameters('patch', '/api/parameters/{code}', response);
+          assert.equal(await read(store.id), null);
+          assert.deepEqual(await values(), [fallback]);
+          assert.deepEqual(await effective(store.id), ['GLOBAL', 'fallback']);
+        });
+
+        await t.test('renumbering after a concurrent first override moves both the store FK and parameter key', async () => {
+          const { store, insert, values, fallback, effective } = await parameterFixture(9011);
+          const newId = 9012;
+          let original;
+          const changed = await raceStoreWrite(
+            async tx => { original = await insert(tx); },
+            () => call('patch', itemRoute, { id: store.id, role: 'editor', body: { id: newId } }),
+          );
+          assert.deepEqual(changed, { ...store, id: newId });
+          assert.equal(await read(store.id), null);
+          assert.deepEqual(await values(), [fallback, { ...original, storeId: newId, tenantKey: 'STORE:' + newId }]);
+          assert.deepEqual(await effective(store.id), ['GLOBAL', 'fallback']);
+          assert.deepEqual(await effective(newId), ['STORE', 'local']);
         });
 
         await t.test('concurrent duplicate IDs and duplicate CNPJs are rejected by PostgreSQL without partial rows', async () => {

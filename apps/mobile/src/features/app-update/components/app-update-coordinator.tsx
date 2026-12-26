@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/src/features/auth/store/use-auth-store';
 import { AppUpdateModal } from '@/src/features/app-update/components/app-update-modal';
 import { fetchLatestAndroidReleaseMetadata } from '@/src/features/app-update/services/app-update-api';
+import { ApkIntegrityError } from '@/src/features/app-update/services/apk-integrity';
+import {
+  hasAndroidUpdateAvailable,
+  resolveUpdateRetry,
+} from '@/src/features/app-update/services/app-update-policy';
 import {
   downloadAndroidApk,
   getInstalledAndroidVersion,
-  hasAndroidUpdateAvailable,
   isNativeAndroidUpdateRuntimeSupported,
   launchAndroidApkInstaller,
   openApkDownloadInBrowser,
@@ -13,11 +17,10 @@ import {
 } from '@/src/features/app-update/services/app-update-service';
 import type {
   AndroidReleaseMetadata,
+  AppUpdateModalPhase,
   DownloadedApkInfo,
   InstalledAndroidVersion,
 } from '@/src/features/app-update/types';
-
-type ModalPhase = 'available' | 'downloading' | 'downloaded' | 'error';
 
 export function AppUpdateCoordinator() {
   const status = useAuthStore((state) => state.status);
@@ -26,12 +29,13 @@ export function AppUpdateCoordinator() {
   const [modalVisible, setModalVisible] = useState(false);
   const [latestRelease, setLatestRelease] = useState<AndroidReleaseMetadata | null>(null);
   const [installedVersion, setInstalledVersion] = useState<InstalledAndroidVersion | null>(null);
-  const [phase, setPhase] = useState<ModalPhase>('available');
-  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [phase, setPhase] = useState<AppUpdateModalPhase>('available');
+  const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [downloadedApk, setDownloadedApk] = useState<DownloadedApkInfo | null>(null);
 
   const hasCheckedRef = useRef(false);
+  const installingRef = useRef(false);
   const dismissedBuildRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -62,59 +66,80 @@ export function AppUpdateCoordinator() {
         setInstalledVersion(installed);
         setLatestRelease(latest);
         setDownloadedApk(null);
-        setDownloadProgress(0);
+        setProgress(0);
         setErrorMessage(null);
         setPhase('available');
         setModalVisible(true);
       } catch {
-        // Nao interrompe a entrada no app quando a verificacao de update falha.
+        // A falha na consulta inicial não deve interromper a entrada no app.
       }
     })();
   }, [connectivityStatus, status]);
 
-  async function handleStartDownload() {
-    if (!latestRelease) return;
+  async function handleInstall(cachedApk?: DownloadedApkInfo) {
+    if (!latestRelease || !installedVersion || installingRef.current) return;
 
-    setPhase('downloading');
-    setDownloadProgress(0);
+    installingRef.current = true;
+    setDownloadedApk(null);
+    setProgress(0);
     setErrorMessage(null);
 
+    let integrityPending = phase === 'invalid';
     try {
-      const nextDownloadedApk = await downloadAndroidApk({
-        metadata: latestRelease,
-        onProgress: setDownloadProgress,
+      let apk = cachedApk;
+      if (!apk) {
+        setPhase('downloading');
+        let metadata = latestRelease;
+        if (phase === 'error' || phase === 'invalid') {
+          const retry = resolveUpdateRetry(
+            installedVersion,
+            latestRelease,
+            await fetchLatestAndroidReleaseMetadata(),
+          );
+          if (retry.action === 'dismiss') {
+            setModalVisible(false);
+            return;
+          }
+          metadata = retry.release;
+          setLatestRelease(metadata);
+          if (retry.action === 'confirm') {
+            setPhase('available');
+            return;
+          }
+        }
+
+        apk = await downloadAndroidApk({ metadata, onProgress: setProgress });
+      }
+
+      setProgress(0);
+      setPhase('verifying');
+      await launchAndroidApkInstaller(apk, {
+        onProgress: setProgress,
+        onVerified(verified) {
+          integrityPending = false;
+          setDownloadedApk(verified);
+          setPhase('downloaded');
+        },
       });
-      setDownloadedApk(nextDownloadedApk);
-      setPhase('downloaded');
-      await launchAndroidApkInstaller(nextDownloadedApk);
     } catch (error) {
-      setPhase('error');
+      setPhase(integrityPending || error instanceof ApkIntegrityError ? 'invalid' : 'error');
       setErrorMessage(
         error instanceof Error
           ? error.message
           : 'Não foi possível baixar ou abrir a APK.',
       );
-    }
-  }
-
-  async function handleRetryInstall() {
-    if (!downloadedApk) return;
-
-    try {
-      await launchAndroidApkInstaller(downloadedApk);
-    } catch (error) {
-      setPhase('error');
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível abrir o instalador novamente.',
-      );
+    } finally {
+      installingRef.current = false;
     }
   }
 
   async function handleOpenBrowser() {
-    if (!latestRelease) return;
-    await openApkDownloadInBrowser(latestRelease);
+    if (!latestRelease || phase === 'invalid') return;
+    try {
+      await openApkDownloadInBrowser(latestRelease);
+    } catch {
+      setErrorMessage('Não foi possível abrir o navegador.');
+    }
   }
 
   async function handleOpenUnknownSourcesSettings() {
@@ -130,6 +155,7 @@ export function AppUpdateCoordinator() {
   }
 
   function handleDismiss() {
+    if (installingRef.current) return;
     if (latestRelease) {
       dismissedBuildRef.current = latestRelease.buildNumber;
     }
@@ -140,13 +166,14 @@ export function AppUpdateCoordinator() {
   return (
     <AppUpdateModal
       errorMessage={errorMessage}
+      canRetryInstall={!!downloadedApk}
       installedVersion={installedVersion}
       latestRelease={latestRelease}
       phase={phase}
-      progress={downloadProgress}
+      progress={progress}
       visible={modalVisible}
       onConfirmDownload={() => {
-        void handleStartDownload();
+        void handleInstall();
       }}
       onDismiss={handleDismiss}
       onOpenBrowser={() => {
@@ -156,7 +183,7 @@ export function AppUpdateCoordinator() {
         void handleOpenUnknownSourcesSettings();
       }}
       onRetryInstall={() => {
-        void handleRetryInstall();
+        if (downloadedApk) void handleInstall(downloadedApk);
       }}
     />
   );

@@ -2065,32 +2065,21 @@ export function NotificationDetailsExample() {
 
 ## ScreenPermissionsModal
 
-Consulta/manutenção das permissões da tela.
+Edita as permissões de uma tela para vários usuários, no escopo global ou por loja.
 
 [Fonte](../../../apps/web/src/components/modals/ScreenPermissionsModal.tsx) · Exports: `ScreenPermissionsModal` · Responsável: **Web** · Escopo: **application**.
 
-Uso administrativo; a API continua validando quem pode consultar ou alterar concessões.
+Informe os códigos da tela e a identidade do operador. O filtro de nomes preserva as edições ocultas. O operador e o usuário zero ficam bloqueados na grade. A API autoriza cada pedido.
 
-Acessibilidade: Verificar nome acessível, foco, teclado e contraste na tela consumidora. O catálogo descreve a implementação existente e não certifica conformidade.
+Acessibilidade: Cada caixa Global identifica a permissão e o usuário. Falhas usam role=alert. O diálogo tem botão Fechar e não coordena captura de foco nem Escape.
 
-Estados a verificar: Conferir valor vazio, preenchido e indisponibilidade de interação no consumidor.
+Estados a verificar: Salvar fica disponível quando há mudanças. A edição e o fechamento ficam bloqueados durante as gravações e a confirmação. Após uma falha parcial, Alterado identifica as diferenças pendentes. Salvar reenvia apenas essas diferenças. Se a API confirmar que um usuário foi excluído, a modal avisa e retira somente a linha dele. Os demais rascunhos continuam disponíveis. Quando o catálogo desabilita a seleção por loja, vínculos existentes aparecem como informação. Alterar Global preserva esses vínculos. Se a consulta de confirmação falhar, Recarregar consulta os acessos sem repetir as gravações. Fechar a modal descarta o rascunho local.
 
 ### Tipos e assinatura da fonte
 
 Tipos importados continuam definidos no arquivo de origem. Os trechos incluem contratos auxiliares locais; não implicam que todos sejam props públicas.
 
 ```tsx
-type PermissionGrant = {
-  code: string;
-  global: boolean;
-  stores: number[];
-};
-
-type UserPermissionsResponse = {
-  userId: number;
-  permissions: PermissionGrant[];
-};
-
 type Props = {
   open: boolean;
   title: string;
@@ -2099,12 +2088,6 @@ type Props = {
   requiredPermissions: string[];
   onClose: () => void;
 };
-
-type PermissionState = Record<number, Record<string, boolean>>;
-
-type StoreState = Record<number, Record<string, number[]>>;
-
-type ScreenPermissionEntry = PermissionCatalogEntry & { code: string };
 
 ScreenPermissionsModal({
   open,

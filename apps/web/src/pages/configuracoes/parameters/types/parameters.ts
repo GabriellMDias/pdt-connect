@@ -1,6 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ParameterScope = 'GLOBAL' | 'STORE' | 'BOTH';
 export type ParameterType = 'STRING' | 'INT' | 'BOOL' | 'DECIMAL' | 'JSON';
+export type ParameterSource = 'GLOBAL' | 'STORE';
+
+export interface InvalidParameterValue {
+  code: string;
+  source: ParameterSource;
+  value: null;
+  valueError: 'parameter_invalid_json' | 'parameter_invalid_integer';
+}
 
 export interface ParameterListItem {
   code: string;
@@ -10,7 +18,8 @@ export interface ParameterListItem {
   scope: ParameterScope;
   type: ParameterType;
   value: any; // AnyJson
-  source?: 'GLOBAL' | 'STORE' | null;
+  source?: ParameterSource | null;
+  valueError?: InvalidParameterValue['valueError'];
 }
 
 export interface ParameterEffective {
@@ -18,7 +27,7 @@ export interface ParameterEffective {
   type: ParameterType;
   scope: ParameterScope;
   value: any; // AnyJson
-  source: 'GLOBAL' | 'STORE';
+  source: ParameterSource;
 }
 
 export type PatchGlobalBody = { value: any };

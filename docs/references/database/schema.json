@@ -3,6 +3,80 @@
     {
       "store": "integration",
       "schema": "pdtconnect",
+      "name": "manual_cost_center_type_receipts",
+      "columns": [
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary": true
+        },
+        {
+          "name": "user_id",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "request_sha256",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "vr_type_id",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "pdt_started_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "pdt_type_id",
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "primary": false
+        }
+      ],
+      "objects": [
+        {
+          "name": "manual_cost_center_type_receipts_pkey",
+          "definition": "CREATE UNIQUE INDEX manual_cost_center_type_receipts_pkey ON pdtconnect.manual_cost_center_type_receipts USING btree (request_id)"
+        },
+        {
+          "name": "manual_cost_center_type_receipts_pkey",
+          "definition": "PRIMARY KEY (request_id)"
+        },
+        {
+          "name": "manual_cost_center_type_receipts_vr_type_id_key",
+          "definition": "CREATE UNIQUE INDEX manual_cost_center_type_receipts_vr_type_id_key ON pdtconnect.manual_cost_center_type_receipts USING btree (vr_type_id)"
+        },
+        {
+          "name": "manual_cost_center_type_receipts_vr_type_id_key",
+          "definition": "UNIQUE (vr_type_id)"
+        }
+      ]
+    },
+    {
+      "store": "integration",
+      "schema": "pdtconnect",
       "name": "mobile_event_receipts",
       "columns": [
         {
@@ -152,6 +226,59 @@
         {
           "name": "uq_mobile_event_receipts_event_id",
           "definition": "CREATE UNIQUE INDEX uq_mobile_event_receipts_event_id ON pdtconnect.mobile_event_receipts USING btree (event_id)"
+        }
+      ]
+    },
+    {
+      "store": "integration",
+      "schema": "pdtconnect",
+      "name": "sankhya_cost_center_type_receipts",
+      "columns": [
+        {
+          "name": "codcencus",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary": true
+        },
+        {
+          "name": "vr_type_id",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "copy_sha256",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "primary": false
+        }
+      ],
+      "objects": [
+        {
+          "name": "sankhya_cost_center_type_receipts_pkey",
+          "definition": "CREATE UNIQUE INDEX sankhya_cost_center_type_receipts_pkey ON pdtconnect.sankhya_cost_center_type_receipts USING btree (codcencus)"
+        },
+        {
+          "name": "sankhya_cost_center_type_receipts_pkey",
+          "definition": "PRIMARY KEY (codcencus)"
+        },
+        {
+          "name": "sankhya_cost_center_type_receipts_vr_type_id_key",
+          "definition": "CREATE UNIQUE INDEX sankhya_cost_center_type_receipts_vr_type_id_key ON pdtconnect.sankhya_cost_center_type_receipts USING btree (vr_type_id)"
+        },
+        {
+          "name": "sankhya_cost_center_type_receipts_vr_type_id_key",
+          "definition": "UNIQUE (vr_type_id)"
         }
       ]
     },
@@ -6240,6 +6367,12 @@
       "store": "api",
       "schema": "public",
       "name": "ParameterValue",
+      "triggers": [
+        {
+          "name": "parameter_store_key_on_renumber",
+          "definition": "CREATE TRIGGER parameter_store_key_on_renumber BEFORE UPDATE OF \"storeId\" ON public.\"ParameterValue\" FOR EACH ROW WHEN ((old.\"storeId\" <> new.\"storeId\")) EXECUTE FUNCTION sync_parameter_store_key()"
+        }
+      ],
       "columns": [
         {
           "name": "id",
@@ -6296,11 +6429,57 @@
         },
         {
           "name": "ParameterValue_storeId_fkey",
-          "definition": "FOREIGN KEY (\"storeId\") REFERENCES \"Store\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+          "definition": "FOREIGN KEY (\"storeId\") REFERENCES \"Store\"(id) ON UPDATE CASCADE ON DELETE RESTRICT"
         },
         {
           "name": "ParameterValue_storeId_idx",
           "definition": "CREATE INDEX \"ParameterValue_storeId_idx\" ON public.\"ParameterValue\" USING btree (\"storeId\")"
+        }
+      ]
+    },
+    {
+      "store": "api",
+      "schema": "public",
+      "name": "PendingCostCenterTypeNotification",
+      "columns": [
+        {
+          "name": "costCenterTypeId",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "primary": true
+        },
+        {
+          "name": "requestId",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "primary": false
+        },
+        {
+          "name": "createdAt",
+          "type": "timestamp(3) without time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "primary": false
+        }
+      ],
+      "objects": [
+        {
+          "name": "PendingCostCenterTypeNotification_costCenterTypeId_fkey",
+          "definition": "FOREIGN KEY (\"costCenterTypeId\") REFERENCES \"CostCenterType\"(id) ON UPDATE CASCADE ON DELETE CASCADE"
+        },
+        {
+          "name": "PendingCostCenterTypeNotification_pkey",
+          "definition": "CREATE UNIQUE INDEX \"PendingCostCenterTypeNotification_pkey\" ON public.\"PendingCostCenterTypeNotification\" USING btree (\"costCenterTypeId\")"
+        },
+        {
+          "name": "PendingCostCenterTypeNotification_pkey",
+          "definition": "PRIMARY KEY (\"costCenterTypeId\")"
+        },
+        {
+          "name": "PendingCostCenterTypeNotification_requestId_key",
+          "definition": "CREATE UNIQUE INDEX \"PendingCostCenterTypeNotification_requestId_key\" ON public.\"PendingCostCenterTypeNotification\" USING btree (\"requestId\")"
         }
       ]
     },
@@ -8606,7 +8785,7 @@
         },
         {
           "name": "UserPermission_storeId_fkey",
-          "definition": "FOREIGN KEY (\"storeId\") REFERENCES \"Store\"(id) ON UPDATE CASCADE ON DELETE SET NULL"
+          "definition": "FOREIGN KEY (\"storeId\") REFERENCES \"Store\"(id) ON UPDATE CASCADE ON DELETE RESTRICT"
         },
         {
           "name": "UserPermission_userId_fkey",

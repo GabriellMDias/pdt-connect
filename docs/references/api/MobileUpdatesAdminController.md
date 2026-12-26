@@ -8,7 +8,7 @@
 
 Listar releases Android do PDT Mobile, inclusive rascunhos
 
-Handler: `listAndroidReleases` (linha 91).
+Handler: `listAndroidReleases` (linha 68).
 
 ```ts
 @ApiTags("mobile-updates-admin")
@@ -35,7 +35,7 @@ listAndroidReleases(@Req() req: any)
 
 Enviar APK para o canal Android do PDT Mobile
 
-Handler: `uploadAndroidRelease` (linha 106).
+Handler: `uploadAndroidRelease` (linha 83).
 
 ```ts
 @ApiTags("mobile-updates-admin")
@@ -57,11 +57,12 @@ Handler: `uploadAndroidRelease` (linha 106).
 @Permissions("mobile-releases:publicar")
 @UseInterceptors(
     FileInterceptor("file", {
-      storage: tempApkStorage(),
+      storage: androidUploadStorage(AppReleaseProduct.PDT_MOBILE),
       limits: {
         fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_MOBILE),
       },
     }),
+    AndroidReleaseCleanupInterceptor,
   )
 @ApiConsumes("multipart/form-data")
 @ApiBody({
@@ -85,7 +86,7 @@ uploadAndroidRelease(@UploadedFile() file: Express.Multer.File, @Body() dto: Cre
 
 Alterar publicação, destaque, exigência ou changelog do PDT Mobile
 
-Handler: `updateAndroidRelease` (linha 157).
+Handler: `updateAndroidRelease` (linha 131).
 
 ```ts
 @ApiTags("mobile-updates-admin")
@@ -111,7 +112,7 @@ updateAndroidRelease(@Param("id", ParseIntPipe) id: number, @Body() dto: UpdateM
 
 Baixar APK do PDT Mobile pela administração, inclusive rascunho
 
-Handler: `downloadAndroidRelease` (linha 175).
+Handler: `downloadAndroidRelease` (linha 149).
 
 ```ts
 @ApiTags("mobile-updates-admin")

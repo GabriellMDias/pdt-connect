@@ -183,6 +183,8 @@ export class UsersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // Espere as edições de permissões antes de remover os vínculos do usuário.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
       await tx.userPermission.deleteMany({ where: { userId: id } });
       await tx.notificationRecipient.deleteMany({ where: { userId: id } });
       return tx.user.delete({ where: { id } });

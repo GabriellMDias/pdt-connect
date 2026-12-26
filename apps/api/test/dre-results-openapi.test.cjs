@@ -11,6 +11,9 @@ test('DRE aggregate reads generate a stable contract from the controller without
     '/api/dre/consolidated-dre', '/api/dre/not-consolidated-dre', '/api/dre/unified',
   ]);
   const ajv = new Ajv({ strict: false });
+  for (const suffix of ['not-consolidated-dre', 'unified']) {
+    assert.match(spec.paths['/api/dre/' + suffix].get.description, /dre\.prov_perda_secos.*500/);
+  }
   for (const methods of Object.values(spec.paths)) {
     assert.deepEqual(Object.keys(methods), ['get']);
     const { get } = methods;

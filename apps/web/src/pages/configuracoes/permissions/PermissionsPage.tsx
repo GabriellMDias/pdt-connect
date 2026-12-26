@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 
 import Layout from "../../../components/Layout";
 import { useAuth } from "../../../hooks/useAuth";
-import { getGroupPath, topGroupFromPath } from "./utils";
+import { getGroupPath, isEqualPerm, setGlobal, topGroupFromPath } from "./utils";
 import Section from "./components/Section";
 import Toolbar from "./components/Toolbar";
 import UsersSidebar from "./components/UsersSidebar";
@@ -100,6 +100,10 @@ export default function PermissionsPage() {
     setWorking,
     loading,
     saving,
+    needsReload,
+    userUnavailable,
+    canEdit,
+    canSave,
     error,
     changedCodes,
     resetChanges,
@@ -128,13 +132,8 @@ export default function PermissionsPage() {
     setGroupsOpen(groups);
   }, [catalog]);
 
-  const isChanged = useCallback((code: string): boolean => {
-    const prev = original[code] || EMPTY;
-    const curr = working[code] || EMPTY;
-    const prevStores = [...(prev.stores || [])].sort((a, b) => a - b).join(",");
-    const currStores = [...(curr.stores || [])].sort((a, b) => a - b).join(",");
-    return prev.global !== curr.global || prevStores !== currStores;
-  }, [original, working]);
+  const isChanged = useCallback((code: string) =>
+    !isEqualPerm(original[code], working[code]), [original, working]);
 
   const filteredCatalog = useMemo(() => {
     const q = permQuery.trim().toLowerCase();
@@ -189,9 +188,8 @@ export default function PermissionsPage() {
 
   const hasChanges = changedCodes.length > 0;
   const canUseEditor = selectedUserId !== null && selectedUserId !== undefined;
-  const canSave = canUseEditor && hasChanges && !saving && !loading;
-  const canReset = hasChanges && !saving;
-  const canReload = canUseEditor && !saving && !loading;
+  const canReset = canEdit && hasChanges;
+  const canReload = canUseEditor && !userUnavailable && !saving && !loading;
   const selectedUser = useMemo(
     () => users.find((u) => u.id === selectedUserId),
     [selectedUserId, users],
@@ -222,32 +220,18 @@ export default function PermissionsPage() {
     setGroupsOpen((prev) => ({ ...prev, [path]: open ?? !prev[path] }));
   }
 
-  function setCodes(codes: string[], enable: boolean) {
-    if (codes.length === 0) return;
+  function setGroup(prefix: string, enable: boolean) {
+    const entries = catalog.filter(item => {
+      const path = getGroupPath(item);
+      return path === prefix || path.startsWith(`${prefix}/`);
+    });
     setWorking((prev) => {
       const next = { ...prev };
-      for (const code of codes) {
-        next[code] = enable ? { global: true, stores: [] } : { global: false, stores: [] };
+      for (const { code, useStorePermission } of entries) {
+        next[code] = { global: enable, stores: useStorePermission ? [] : prev[code].stores };
       }
       return next;
     });
-  }
-
-  function codesByGroupPrefix(prefix: string): string[] {
-    return catalog
-      .filter((item) => {
-        const path = getGroupPath(item);
-        return path === prefix || path.startsWith(`${prefix}/`);
-      })
-      .map((item) => item.code);
-  }
-
-  function applyRootGroup(root: string, enable: boolean) {
-    setCodes(codesByGroupPrefix(root), enable);
-  }
-
-  function applyPathGroup(path: string, enable: boolean) {
-    setCodes(codesByGroupPrefix(path), enable);
   }
 
   async function handleSave() {
@@ -265,15 +249,6 @@ export default function PermissionsPage() {
         draggable: true,
         theme,
       });
-    } else {
-      toast.error("Nao foi possivel salvar as permissoes.", {
-        position: "top-right",
-        autoClose: 6000,
-        hideProgressBar: false,
-        pauseOnHover: true,
-        draggable: true,
-        theme,
-      });
     }
   }
 
@@ -285,6 +260,8 @@ export default function PermissionsPage() {
             users={users}
             selectedUserId={selectedUserId}
             onSelectUser={setSelectedUserId}
+            selectionLocked={saving || needsReload}
+            canEdit={canEdit}
             userQuery={userQuery}
             onChangeUserQuery={setUserQuery}
             copyFromId={copyFromId}
@@ -313,19 +290,18 @@ export default function PermissionsPage() {
                 />
               }
             >
-            {selectedUserId === null || selectedUserId === undefined ? (
+            {error && (
+              <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                {error}
+              </div>
+            )}
+            {!canUseEditor || userUnavailable ? (
               <div className="grid min-h-[320px] place-items-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center text-sm text-neutral-500 dark:border-white/15 dark:bg-pilar-default-bg-dark/40 dark:text-neutral-400">
                 <InfoOutlinedIcon className="mb-2" />
                 Selecione um usuario a esquerda para editar.
               </div>
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-3">
-                {error && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-                    <strong>Erro:</strong> {error}
-                  </div>
-                )}
-
                 <div className="flex flex-none flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-3 dark:border-white/10 dark:bg-pilar-default-bg-dark/35 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -467,14 +443,16 @@ export default function PermissionsPage() {
                                 {rootNode.changedCount > 0 && <Badge tone="info">{rootNode.changedCount} alteradas</Badge>}
                                 <button
                                   type="button"
-                                  onClick={() => applyRootGroup(rootNode.root, true)}
+                                  onClick={() => setGroup(rootNode.root, true)}
+                                  disabled={!canEdit}
                                   className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
                                 >
                                   Liberar grupo
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => applyRootGroup(rootNode.root, false)}
+                                  onClick={() => setGroup(rootNode.root, false)}
+                                  disabled={!canEdit}
                                   className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/30"
                                 >
                                   Remover grupo
@@ -515,14 +493,16 @@ export default function PermissionsPage() {
                                         {groupNode.changedCount > 0 && <Badge tone="info">{groupNode.changedCount} alteradas</Badge>}
                                         <button
                                           type="button"
-                                          onClick={() => applyPathGroup(groupNode.path, true)}
+                                          onClick={() => setGroup(groupNode.path, true)}
+                                          disabled={!canEdit}
                                           className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/20 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/10"
                                         >
                                           Liberar
                                         </button>
                                         <button
                                           type="button"
-                                          onClick={() => applyPathGroup(groupNode.path, false)}
+                                          onClick={() => setGroup(groupNode.path, false)}
+                                          disabled={!canEdit}
                                           className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/20 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/10"
                                         >
                                           Remover
@@ -545,10 +525,11 @@ export default function PermissionsPage() {
                                             groupPath={groupNode.path}
                                             value={working[p.code] || EMPTY}
                                             stores={stores}
+                                            disabled={!canEdit}
                                             onToggleGlobal={(checked) =>
                                               setWorking((prev) => ({
                                                 ...prev,
-                                                [p.code]: { ...(prev[p.code] || EMPTY), global: checked },
+                                                [p.code]: setGlobal(prev[p.code], checked, p.useStorePermission),
                                               }))
                                             }
                                             onSetStores={(storeIds) =>

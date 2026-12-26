@@ -591,6 +591,15 @@ model CostCenterType {
   useParticipationCostCenter Boolean
   verified                   Boolean              @default(false)
   costCenterTypeItems        CostCenterTypeItem[]
+  pendingNotification        PendingCostCenterTypeNotification?
+}
+
+model PendingCostCenterTypeNotification {
+  costCenterTypeId Int      @id
+  requestId        String   @unique @db.Uuid
+  createdAt        DateTime @default(now())
+
+  costCenterType CostCenterType @relation(fields: [costCenterTypeId], references: [id], onDelete: Cascade)
 }
 
 model CostCenterTypeItem {
@@ -1152,7 +1161,7 @@ model UserPermission {
 
   user       User       @relation(fields: [userId], references: [id])
   permission Permission @relation(fields: [permissionId], references: [id])
-  store      Store?     @relation(fields: [storeId], references: [id])
+  store      Store?     @relation(fields: [storeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   // Garante que não existam duplicatas do mesmo (user, perm, store)
   @@unique([userId, permissionId, storeId])
@@ -1819,8 +1828,8 @@ model ParameterValue {
   definitionId Int
   definition   ParameterDefinition @relation(fields: [definitionId], references: [id])
 
-  storeId Int? // quando null = GLOBAL
-  store   Store? @relation(fields: [storeId], references: [id])
+  storeId Int? // GLOBAL exige também tenantKey = "GLOBAL"
+  store   Store? @relation(fields: [storeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   tenantKey String // "GLOBAL" | `STORE:${storeId}`
   value     String // valor bruto como string; serviço faz parse por type

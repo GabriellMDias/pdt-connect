@@ -2,10 +2,37 @@
 
 > Gerado por `pnpm docs:generate`. Edite as fontes e os metadados, não este arquivo.
 
+- [pdtconnect.manual_cost_center_type_receipts](#pdtconnectmanual_cost_center_type_receipts)
 - [pdtconnect.mobile_event_receipts](#pdtconnectmobile_event_receipts)
+- [pdtconnect.sankhya_cost_center_type_receipts](#pdtconnectsankhya_cost_center_type_receipts)
 - [pdtconnect.top_restricao](#pdtconnecttop_restricao)
 - [pdtconnect.top_tipmov](#pdtconnecttop_tipmov)
 - [pdtconnect.top_tiporestricao](#pdtconnecttop_tiporestricao)
+
+## pdtconnect.manual_cost_center_type_receipts
+
+Recibos de criação manual de tipos de rateio com Idempotency-Key. Vinculam cada tentativa ao autor, ao conteúdo normalizado e aos identificadores do cadastro.
+
+Responsável: **API de Centros de Custo** · Classificação: **PERSONAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/integration.json).
+
+O bootstrap cria a tabela auxiliar no VRMaster. O recibo nasce com o cabeçalho e recebe o ID do PDT na confirmação dos itens. Mantido sem expiração automática para reconhecer reenvios tardios. Restaurar com os tipos e itens do ERP.
+
+| Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| request_id | uuid | não | — | sim | INTERNAL | UUID v4 gerado pelo cliente para uma inclusão. É único no banco da integração e continua o mesmo nos reenvios. | Não aceita NULL. |
+| user_id | integer | não | — | — | PERSONAL | ID do usuário do PDT autenticado na criação. O servidor recusa reutilização da chave por outro autor. | Não aceita NULL. |
+| request_sha256 | text | não | — | — | INTERNAL | Resumo SHA-256 dos campos normalizados do cadastro e da lista ordenada de itens. Identifica divergências sem armazenar a requisição completa. | Não aceita NULL. |
+| vr_type_id | integer | não | — | — | INTERNAL | ID do cabeçalho tipocentrocusto reservado na transação que cria este recibo. Único entre recibos de criação manual. | Não aceita NULL. |
+| pdt_started_at | timestamp with time zone | sim | — | — | INTERNAL | Momento em que a API reservou a única tentativa de gravação local, antes de chamar o Prisma. Se faltar a confirmação dos itens, exige conciliação mesmo sem vínculo local. | A API ainda não iniciou a gravação no PDT. O cabeçalho reservado pode ser retomado após conferência. |
+| pdt_type_id | integer | sim | — | — | INTERNAL | ID local de CostCenterType confirmado na transação que grava os itens no VRMaster. | A transação dos itens ainda não foi confirmada pelo recibo. O cadastro pode já existir no PDT. |
+| created_at | timestamp with time zone | não | now() | — | INTERNAL | Início da transação que reservou o ID no VRMaster, independente da conclusão posterior. | Não aceita NULL. |
+
+### Chaves, restrições e índices de manual_cost_center_type_receipts
+
+- **manual_cost_center_type_receipts_pkey**: `CREATE UNIQUE INDEX manual_cost_center_type_receipts_pkey ON pdtconnect.manual_cost_center_type_receipts USING btree (request_id)`
+- **manual_cost_center_type_receipts_pkey**: `PRIMARY KEY (request_id)`
+- **manual_cost_center_type_receipts_vr_type_id_key**: `CREATE UNIQUE INDEX manual_cost_center_type_receipts_vr_type_id_key ON pdtconnect.manual_cost_center_type_receipts USING btree (vr_type_id)`
+- **manual_cost_center_type_receipts_vr_type_id_key**: `UNIQUE (vr_type_id)`
 
 ## pdtconnect.mobile_event_receipts
 
@@ -43,6 +70,28 @@ Criado idempotentemente pelo bootstrap no schema pdtconnect do PostgreSQL ERP, s
 - **mobile_event_receipts_pkey**: `CREATE UNIQUE INDEX mobile_event_receipts_pkey ON pdtconnect.mobile_event_receipts USING btree (receipt_id)`
 - **mobile_event_receipts_pkey**: `PRIMARY KEY (receipt_id)`
 - **uq_mobile_event_receipts_event_id**: `CREATE UNIQUE INDEX uq_mobile_event_receipts_event_id ON pdtconnect.mobile_event_receipts USING btree (event_id)`
+
+## pdtconnect.sankhya_cost_center_type_receipts
+
+Comprova a criação de um tipo de rateio e seus itens no VRMaster para um código Sankhya. Permite retomar o vínculo no PDT após uma interrupção.
+
+Responsável: **API de Centros de Custo** · Classificação: **INTERNAL** · [Metadados canônicos](../../../apps/api/prisma/documentation/integration.json).
+
+O bootstrap cria a estrutura no schema auxiliar do ERP. Cada recibo é inserido na mesma transação da cópia e permanece após a associação no PDT. Sem expiração automática. Restaurar junto com os tipos e itens do VRMaster.
+
+| Coluna | Tipo físico | Nulo | Default físico | PK | Classificação | Significado | Ausência |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| codcencus | integer | não | — | sim | INTERNAL | Código de centro do Sankhya. Identifica uma importação por banco VRMaster, compartilhada pela Web e pela rotina agendada. | Não aceita NULL. |
+| vr_type_id | integer | não | — | — | INTERNAL | ID único do cabeçalho criado em tipocentrocusto no VRMaster. Corresponde a id_costcentertype_vr no PDT. | Não aceita NULL. |
+| copy_sha256 | text | não | — | — | INTERNAL | Resumo SHA-256 da entrada Sankhya e da cópia ordenada no ERP. Permite detectar divergência na retomada sem guardar o conteúdo no recibo. | Não aceita NULL. |
+| created_at | timestamp with time zone | não | now() | — | INTERNAL | Instante de início da transação ERP que gravou o recibo. A conclusão no PDT é verificada pelo vínculo local. | Não aceita NULL. |
+
+### Chaves, restrições e índices de sankhya_cost_center_type_receipts
+
+- **sankhya_cost_center_type_receipts_pkey**: `CREATE UNIQUE INDEX sankhya_cost_center_type_receipts_pkey ON pdtconnect.sankhya_cost_center_type_receipts USING btree (codcencus)`
+- **sankhya_cost_center_type_receipts_pkey**: `PRIMARY KEY (codcencus)`
+- **sankhya_cost_center_type_receipts_vr_type_id_key**: `CREATE UNIQUE INDEX sankhya_cost_center_type_receipts_vr_type_id_key ON pdtconnect.sankhya_cost_center_type_receipts USING btree (vr_type_id)`
+- **sankhya_cost_center_type_receipts_vr_type_id_key**: `UNIQUE (vr_type_id)`
 
 ## pdtconnect.top_restricao
 

@@ -49,17 +49,37 @@ async function migrationHistory(client) {
 async function seedReleasedSchema(client) {
   await client.query(`
     INSERT INTO "Store" (id, "storeName", cnpj, "activeStatus") VALUES
-      (1, 'Fixture store 1', 'fixture-store-1', true), (2, 'Fixture store 2', 'fixture-store-2', true);
+      (1, 'Fixture store 1', 'fixture-store-1', true), (2, 'Fixture store 2', 'fixture-store-2', true),
+      (3, 'Grant only', 'fixture-store-3', true),
+      (4, 'Parameter only', 'fixture-store-4', true),
+      (5, 'Legacy deletion', 'fixture-store-5', true);
+    WITH definition AS (
+      INSERT INTO "ParameterDefinition" (code, description, "updatedAt")
+      VALUES ('FIXTURE_UPGRADE', 'Fixture store overrides', CURRENT_TIMESTAMP) RETURNING id
+    )
+    INSERT INTO "ParameterValue" ("definitionId", "storeId", "tenantKey", value)
+    SELECT definition.id, v.store_id, v.tenant, v.content FROM definition CROSS JOIN (VALUES
+      (NULL, 'GLOBAL', 'fixture global'), (4, 'STORE:4', 'fixture override'), (5, 'STORE:5', 'fixture legacy')
+    ) AS v(store_id, tenant, content);
+    -- Reproduce an orphan through the released ON DELETE SET NULL constraint.
+    DELETE FROM "Store" WHERE id = 5;
     INSERT INTO "CostCenter" (id, description) VALUES (10, 'Fixture cost center');
+    INSERT INTO "CostCenterType" (description, id_costcentertype_vr, "useParticipationStore", "useParticipationCostCenter")
+    VALUES ('Existing allocation', 51, false, true);
     INSERT INTO "User" (name, email, password, "codigoUsuarioVrMaster", "activeStatus") VALUES
       ('Active fixture', 'active@example.invalid', 'unused-synthetic', 101, true),
       ('Inactive fixture', 'inactive@example.invalid', 'unused-synthetic', NULL, false);
     WITH permission AS (
       INSERT INTO "Permission" (code, label, "useStorePermission")
-      VALUES ('fixture:consultar', 'Fixture store permission', true) RETURNING id
+      VALUES ('fixture:consultar', 'Fixture store permission', true),
+             ('fixture:global', 'Fixture global grant', true)
+      RETURNING id, code
     )
     INSERT INTO "UserPermission" ("userId", "permissionId", "storeId")
-    SELECT u.id, permission.id, 1 FROM "User" u CROSS JOIN permission WHERE u.email = 'active@example.invalid';
+    SELECT u.id, permission.id, scope.store_id FROM "User" u CROSS JOIN permission
+    JOIN (VALUES ('fixture:consultar', 1), ('fixture:consultar', 3), ('fixture:global', NULL))
+      AS scope(code, store_id) ON scope.code = permission.code
+    WHERE u.email = 'active@example.invalid';
     INSERT INTO "MonthlyResult" (
       "storeId", "costCenterId", date, "recBruta", devolucao, imposto, custo, embalagem,
       quebra, "recCom", "despesaPessoal", "despesaPessoalRat", "despesaOperacional"
@@ -71,6 +91,14 @@ async function seedReleasedSchema(client) {
   `);
 }
 
+async function readFixtureParameters(client) {
+  return (await client.query(`
+    SELECT v.id, v."definitionId", v."storeId", v."tenantKey", v.value
+    FROM "ParameterValue" v JOIN "ParameterDefinition" d ON d.id = v."definitionId"
+    WHERE d.code = 'FIXTURE_UPGRADE' ORDER BY v.id
+  `)).rows;
+}
+
 async function readReleasedData(client) {
   return {
     users: (await client.query(`
@@ -79,9 +107,12 @@ async function readReleasedData(client) {
     grants: (await client.query(`
       SELECT g.id, g."userId", g."permissionId", p.code, p."useStorePermission", g."storeId", s."storeName"
       FROM "UserPermission" g JOIN "Permission" p ON p.id = g."permissionId"
-      JOIN "Store" s ON s.id = g."storeId" WHERE p.code = 'fixture:consultar' ORDER BY g.id
+      LEFT JOIN "Store" s ON s.id = g."storeId"
+      WHERE p.code IN ('fixture:consultar', 'fixture:global') ORDER BY p.code, g."storeId"
     `)).rows,
     results: (await client.query('SELECT * FROM "MonthlyResult" ORDER BY id')).rows,
+    allocationTypes: (await client.query('SELECT * FROM "CostCenterType" ORDER BY id')).rows,
+    parameters: await readFixtureParameters(client),
   };
 }
 
@@ -117,14 +148,38 @@ test('published v1.1.2 PostgreSQL data survives the current Prisma migration cha
       await seedReleasedSchema(client);
       const releasedData = await readReleasedData(client);
       assert.equal(releasedData.users.length, 2);
-      assert.equal(releasedData.grants.length, 1);
+      assert.deepEqual(releasedData.grants.map(g => [g.code, g.storeId]), [
+        ['fixture:consultar', 1], ['fixture:consultar', 3], ['fixture:global', null],
+      ]);
       assert.equal(releasedData.results.length, 4);
+      assert.equal(releasedData.allocationTypes.length, 1);
+      assert.deepEqual(releasedData.parameters.map(p => [p.tenantKey, p.storeId]).sort(), [
+        ['GLOBAL', null], ['STORE:4', 4], ['STORE:5', null],
+      ]);
 
       await fixture.deployMigrations();
       const upgradedHistory = await migrationHistory(client);
       assert.deepEqual(upgradedHistory.map((row) => row.migration_name), currentNames);
       assert.deepEqual(upgradedHistory.slice(0, releasedHistory.length), releasedHistory);
+      // Store 3 has no financial rows or other dependencies that could mask a missing grant restriction.
+      await assert.rejects(client.query('DELETE FROM "Store" WHERE id = 3'), {
+        code: '23503', constraint: 'UserPermission_storeId_fkey',
+      });
+      await assert.rejects(client.query('DELETE FROM "Store" WHERE id = 4'), {
+        code: '23503', constraint: 'ParameterValue_storeId_fkey',
+      });
+      assert.deepEqual(await readFixtureParameters(client), releasedData.parameters);
+      await client.query('BEGIN');
+      try {
+        assert.equal((await client.query('UPDATE "Store" SET id = 6 WHERE id = 4')).rowCount, 1);
+        assert.deepEqual(await readFixtureParameters(client), releasedData.parameters.map(p =>
+          p.storeId === 4 ? { ...p, storeId: 6, tenantKey: 'STORE:6' } : p
+        ));
+      } finally {
+        await client.query('ROLLBACK');
+      }
       assert.deepEqual(await readReleasedData(client), releasedData);
+      assert.equal((await client.query('SELECT 1 FROM "PendingCostCenterTypeNotification"')).rowCount, 0);
 
       const upgraded = await readUpgradedData(client);
       assert.deepEqual(upgraded.consolidations, [

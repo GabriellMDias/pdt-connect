@@ -15,11 +15,18 @@ As rotas exigem JWT e `dre:consultar`. Informe `storeId`, `initialDate` e `final
 ## Cálculo operacional
 
 - Vendas compõem receita bruta, impostos e custo. Devoluções, embalagens, perdas e consumo e receitas comerciais vêm das consultas próprias, com os critérios fiscais e os parâmetros de perdas aplicáveis.
+- A [provisão de Secos](#provisão-de-secos) incide sobre as vendas do centro `10` antes do rateio.
 - Antes do último dia do mês final, a embalagem usa, para os centros com histórico, a última data gravada em `MonthlyResult` das lojas solicitadas que seja anterior ao primeiro dia desse mês às `00:00 UTC`. A estimativa substitui o valor desses centros e aplica a proporção de dias do recorte no mês final com sinal de custo. Ao incluir o último dia, usa os lançamentos do VRMaster.
 - As despesas de pessoal, RAT e operacionais usam a última data de resultado consolidada de cada loja antes do mês final. A projeção considera a fração do mês até `finalDate` e ignora resultados de competências explicitamente estornadas.
 - A apuração redistribui o centro `0` pelos centros com valores, ponderando pela receita bruta não negativa. Com peso total zero, divide igualmente. Quando só o centro `0` tem valores, preserva essa linha. O filtro de centros é aplicado depois da redistribuição.
 
 Essas consultas são de leitura. Uma falha no ERP impede a apuração operacional e aparece como `500` nas consultas que dependem dela. A leitura direta de `MonthlyResult` e a consulta unificada inteiramente consolidada continuam disponíveis com o banco do PDT. [Serviço](../../apps/api/src/adm/dre/dre.service.ts) · [Consolidação e estorno](daily-result-consolidation.md) · [Detalhe por linha](result-line-details.md)
+
+### Provisão de Secos
+
+Quando há uma linha de perdas, quebras e consumo de Secos e vendas diferentes de zero, a apuração subtrai das perdas o valor das vendas multiplicado pela taxa de [`dre.prov_perda_secos`](parameters.md#percentual-de-secos). Com R$ 300 de vendas e saldo de −R$ 9, o percentual de 2,5% resulta em −R$ 16,50 antes de redistribuir o centro `0`. Sem vendas, o cálculo preserva as perdas e dispensa a leitura do parâmetro. Sem linha de perdas, a apuração não cria uma provisão.
+
+Se o percentual histórico for inválido quando necessário, ou se a quebra deixar de ser finita, a consulta operacional falha com `500` sem expor o texto configurado. Isso também interrompe a consulta unificada que depende desse recorte. Confira o percentual antes de repetir a consulta, o detalhamento operacional ou a simulação do fechamento. A leitura de períodos inteiramente consolidados permanece disponível. Nenhum valor mensal gravado é recalculado automaticamente.
 
 ## Validação local
 

@@ -1,9 +1,12 @@
 // src/permissions/permissions.service.ts
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { UpdateUserPermissionDto } from "./dto/update-user-permission.dto";
 import { PrismaService } from "src/db/prisma/prisma.service";
 import { getPermissionGroupPath } from "./permission-groups";
@@ -55,7 +58,31 @@ export class PermissionsService {
   }
 
   async findPermissionsPerUser(userId: number) {
-    const rows = await this.prisma.userPermission.findMany({
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockTarget(tx, userId);
+      return this.readGrants(tx, userId);
+    });
+  }
+
+  private async lockTarget(tx: Prisma.TransactionClient, userId: number) {
+    if (!Number.isInteger(userId) || userId < -2147483648 || userId > 2147483647) {
+      throw new BadRequestException("Identificador de usuário inválido.");
+    }
+    // Compatível com outros escopos. UsersService.remove bloqueia o pai antes dos vínculos.
+    const [target] = await tx.$queryRaw<{ id: number }[]>`
+      SELECT id FROM "User" WHERE id = ${userId} FOR KEY SHARE
+    `;
+    if (!target) {
+      throw new NotFoundException({
+        statusCode: 404,
+        code: "permission_user_not_found",
+        message: "Usuário não encontrado.",
+      });
+    }
+  }
+
+  private async readGrants(tx: Prisma.TransactionClient, userId: number) {
+    const rows = await tx.userPermission.findMany({
       where: { userId, permission: { active: true } },
       include: { permission: true },
     });
@@ -82,13 +109,6 @@ export class PermissionsService {
       }
     }
 
-    // Permissões com `useStorePermission = true` que o usuário não tem ainda não aparecem.
-    // Se quiser forçar a aparecer todas com valor "vazio", descomente:
-    // const all = await this.prisma.permission.findMany();
-    // for (const p of all) if (!map.has(p.code)) {
-    //   map.set(p.code, { code: p.code, global: false, stores: [], useStorePermission: p.useStorePermission });
-    // }
-
     const permissions = Array.from(map.values()).sort((a, b) =>
       a.code.localeCompare(b.code),
     );
@@ -97,11 +117,15 @@ export class PermissionsService {
 
   async updateUserPermission(userId: number, dto: UpdateUserPermissionDto) {
     const { permissionsCode, enable, storeId } = dto;
+    if (typeof enable !== "boolean") {
+      throw new BadRequestException("Informe enable como true ou false.");
+    }
 
     // Resolve IDs e valida códigos inexistentes
     const perms = await this.prisma.permission.findMany({
       where: { code: { in: permissionsCode }, active: true },
       select: { id: true, code: true },
+      orderBy: { id: "asc" },
     });
     if (perms.length !== permissionsCode.length) {
       const found = new Set(perms.map((p) => p.code));
@@ -110,47 +134,35 @@ export class PermissionsService {
         `Código(s) de permissão inválido(s): ${missing.join(", ")}`,
       );
     }
-    const permissionIds = perms.map((p) => p.id);
+    if (!perms.length) return this.findPermissionsPerUser(userId);
 
-    await this.prisma.$transaction(async (tx) => {
-      if (enable) {
-        if (storeId == null) {
-          // GLOBAL: não dá pra usar where unique com null => find/create
-          for (const permissionId of permissionIds) {
-            const exists = await tx.userPermission.findFirst({
-              where: { userId, permissionId, storeId: null },
-              select: { id: true },
-            });
-            if (!exists) {
-              await tx.userPermission.create({
-                data: { userId, permissionId, storeId: null },
-              });
-            }
-          }
-        } else {
-          // POR LOJA: usa unique composta [userId, permissionId, storeId]
-          for (const permissionId of permissionIds) {
-            await tx.userPermission.upsert({
-              where: {
-                userId_permissionId_storeId: { userId, permissionId, storeId },
-              },
-              update: {},
-              create: { userId, permissionId, storeId },
-            });
-          }
-        }
-      } else {
-        // DESABILITAR
-        await tx.userPermission.deleteMany({
-          where: {
-            userId,
-            permissionId: { in: permissionIds },
-            ...(storeId == null ? { storeId: null } : { storeId }),
-          },
-        });
+    const scope = { userId, storeId: storeId ?? null };
+    const where = { ...scope, permissionId: { in: perms.map((p) => p.id) } };
+    const lockKey = `user-permissions:${userId}:${storeId ?? "global"}`;
+    return this.prisma.$transaction(async (tx) => {
+      // Uma revogação deve enxergar o lote anterior inteiro, inclusive após esperar.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text`;
+      await this.lockTarget(tx, userId);
+      if (enable === false) {
+        await tx.userPermission.deleteMany({ where });
+        return this.readGrants(tx, userId);
       }
-    });
 
-    return this.findPermissionsPerUser(userId);
+      // Ordem estável para lotes sobrepostos. O índice parcial cobre o escopo global.
+      const inserted = await tx.userPermission.createMany({
+        data: perms.map(({ id }) => ({ ...scope, permissionId: id })),
+        skipDuplicates: true,
+      });
+      // Um conflito em outra chave não comprova que a concessão pedida existe.
+      if (
+        inserted.count !== perms.length &&
+        (await tx.userPermission.count({ where })) !== perms.length
+      ) {
+        throw new ConflictException(
+          "Não foi possível confirmar todas as permissões. Recarregue os acessos antes de tentar novamente.",
+        );
+      }
+      return this.readGrants(tx, userId);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }
 }

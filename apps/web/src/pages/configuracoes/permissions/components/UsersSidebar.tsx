@@ -8,6 +8,8 @@ type Props = {
   users: User[];
   selectedUserId: number | null;
   onSelectUser: (id: number) => void;
+  selectionLocked: boolean;
+  canEdit: boolean;
   userQuery: string;
   onChangeUserQuery: (q: string) => void;
   copyFromId: number | "";
@@ -19,6 +21,8 @@ export default function UsersSidebar({
   users,
   selectedUserId,
   onSelectUser,
+  selectionLocked,
+  canEdit,
   userQuery,
   onChangeUserQuery,
   copyFromId,
@@ -33,7 +37,7 @@ export default function UsersSidebar({
       )
     : users;
 
-  const canCopy = copyFromId !== "" && copyFromId !== selectedUserId;
+  const canCopy = canEdit && copyFromId !== "" && copyFromId !== selectedUserId;
 
   return (
     <Section
@@ -68,6 +72,7 @@ export default function UsersSidebar({
             <button
               type="button"
               key={u.id}
+              disabled={selectionLocked}
               onClick={() => onSelectUser(u.id)}
               className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
                 active
@@ -96,6 +101,7 @@ export default function UsersSidebar({
         </div>
         <select
           value={copyFromId}
+          disabled={!canEdit}
           onChange={(e) =>
             onChangeCopyFromId(e.target.value === "" ? "" : Number(e.target.value))
           }

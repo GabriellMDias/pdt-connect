@@ -241,6 +241,29 @@ export class PdtConnectBootstrapService implements OnApplicationBootstrap {
         CREATE INDEX IF NOT EXISTS idx_mobile_event_receipts_user_store
         ON pdtconnect.mobile_event_receipts (user_id, store_id, created_at DESC);
       `);
+
+      // The receipt and the VRMaster copy must survive or roll back together.
+      await c.query(`
+        CREATE TABLE IF NOT EXISTS pdtconnect.sankhya_cost_center_type_receipts (
+          codcencus INTEGER PRIMARY KEY,
+          vr_type_id INTEGER NOT NULL UNIQUE,
+          copy_sha256 TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+      `);
+
+      // Manual creation starts with an ERP header. Its items confirm the PDT ID later.
+      await c.query(`
+        CREATE TABLE IF NOT EXISTS pdtconnect.manual_cost_center_type_receipts (
+          request_id UUID PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          request_sha256 TEXT NOT NULL,
+          vr_type_id INTEGER NOT NULL UNIQUE,
+          pdt_started_at TIMESTAMPTZ NULL,
+          pdt_type_id INTEGER NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+      `);
     });
 
     this.logger.log('Schema pdtconnect garantido e seed aplicado com sucesso.');

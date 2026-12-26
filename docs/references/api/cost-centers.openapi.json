@@ -378,7 +378,7 @@
     },
     "/api/cost-centers/get-cost-center-snk": {
       "post": {
-        "description": "Requer cost-center-types:editar. Cria o tipo no VRMaster, importa para o PDT e associa o código Sankhya ao final.",
+        "description": "Requer cost-center-types:editar. Web e job reconsultam os vínculos após aguardar outra importação. Por código novo, grava tipo, itens e recibo juntos no VRMaster. Se faltar o vínculo no PDT, retoma a cópia conferida pelo recibo. Confirma vínculo e notificação interna na mesma transação local. Retorna apenas os códigos vinculados nesta execução.",
         "operationId": "CostCentersController_getCostCenterFromSnk",
         "parameters": [],
         "responses": {
@@ -426,7 +426,7 @@
             }
           },
           "404": {
-            "description": "Parâmetro ausente ou tipo local ausente na associação final.",
+            "description": "Parâmetro ausente, tipo 21 sem itens vinculados a centro de nível 3 no VRMaster ou tipo local ausente na associação final.",
             "content": {
               "application/json": {
                 "schema": {
@@ -436,7 +436,7 @@
             }
           },
           "409": {
-            "description": "Conflito de unicidade na associação do código Sankhya.",
+            "description": "Conflito de vínculo ou recibo, divergência entre origem e cópia registrada ou espera de 5 s pela importação ou reserva de ID. Confira os dois bancos antes de repetir.",
             "content": {
               "application/json": {
                 "schema": {
@@ -446,7 +446,7 @@
             }
           },
           "500": {
-            "description": "",
+            "description": "Falha de integração ou persistência. A cópia exige acesso aos recibos no schema pdtconnect do VRMaster.",
             "content": {
               "application/json": {
                 "schema": {
@@ -530,8 +530,28 @@
     },
     "/api/cost-centers/create-cost-center-type": {
       "post": {
+        "description": "Com ID automático, cria primeiro o cabeçalho no VRMaster. Com chave, insere itens somente em cabeçalho vazio. O reenvio compatível retoma a reserva ou devolve o cadastro confirmado e recupera um aviso pendente sem duplicá-lo. Sem chave, substitui os itens após salvar no PDT e atualiza o cabeçalho na mesma transação do VRMaster quando o ID é informado.",
         "operationId": "CostCentersController_createCostCenterType",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4 da tentativa de criação com ID automático. Reenvie a mesma chave com o mesmo usuário e conteúdo. Não combine com id_costcentertype_vr.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -584,7 +604,7 @@
             }
           },
           "409": {
-            "description": "",
+            "description": "Centro sem correspondência de nível 3, item não confirmado no ERP, chave incompatível, cadastro alterado ou pendente, conflito de unicidade ou espera de 5 s pelo bloqueio. Se a falha ocorrer na inserção dos itens, o PDT já foi salvo.",
             "content": {
               "application/json": {
                 "schema": {
@@ -594,7 +614,7 @@
             }
           },
           "500": {
-            "description": "",
+            "description": "A criação pode estar confirmada no PDT. Se falhar a confirmação do aviso, reenvie com a mesma chave, autor e dados. Confira os dois bancos antes de abrir outra inclusão.",
             "content": {
               "application/json": {
                 "schema": {
@@ -617,6 +637,7 @@
     },
     "/api/cost-centers/update-cost-center-type/{id}": {
       "patch": {
+        "description": "expectedVrTypeId confere o vínculo visto pelo cliente. Para trocar o ID, envie id_costcentertype_vr sem descrição, situação ou substituição dos itens. A troca altera apenas o PDT. Na edição sincronizada, o VRMaster confirma cabeçalho e itens juntos após o commit local. Omitir os itens ou enviar null preserva a lista.",
         "operationId": "CostCentersController_updateCostCenterType",
         "parameters": [
           {
@@ -690,7 +711,7 @@
             }
           },
           "409": {
-            "description": "",
+            "description": "Vínculo divergente, troca junto com sincronização, conflito de unicidade, espera de 5 s pelo bloqueio ou centro sem correspondência de nível 3. Se um item não for confirmado na inserção, o PDT mantém a edição e a transação do ERP é desfeita.",
             "content": {
               "application/json": {
                 "schema": {
@@ -700,7 +721,7 @@
             }
           },
           "500": {
-            "description": "",
+            "description": "A edição pode estar confirmada somente no PDT. Confira o cadastro e reenvie os campos e itens necessários após corrigir a causa.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1098,10 +1119,15 @@
         "type": "object",
         "properties": {
           "costCenterId": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Centro com hierarquia completa no nível 3 do VRMaster."
           },
           "storeId": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "percentage": {
             "type": "number",
@@ -1209,10 +1235,6 @@
           "description": {
             "type": "string"
           },
-          "id_costcentertype_vr": {
-            "type": "number",
-            "nullable": true
-          },
           "codcencus_sankhya": {
             "type": "number",
             "nullable": true
@@ -1238,6 +1260,16 @@
             "items": {
               "$ref": "#/components/schemas/CostCenterTypeItemDto"
             }
+          },
+          "id_costcentertype_vr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Novo vínculo local. Para trocar o ID, omita descrição, situação e a substituição dos itens."
+          },
+          "expectedVrTypeId": {
+            "type": "integer",
+            "description": "ID VR lido ao abrir a edição. Uma divergência gera 409 sem alterar o cadastro."
           }
         }
       },

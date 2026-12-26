@@ -160,7 +160,7 @@
           "classification": "INTERNAL"
         },
         "type": {
-          "description": "STRING e DECIMAL mantêm texto; INT converte para número; BOOL é apresentado como string true/false; JSON é desserializado. A coluna value mantém o texto bruto.",
+          "description": "STRING e DECIMAL mantêm texto, inclusive a escala decimal. INT retorna um inteiro exato na faixa segura do JavaScript. BOOL retorna a string true ou false. JSON é desserializado. A coluna value mantém o texto bruto.",
           "classification": "INTERNAL"
         },
         "scope": {
@@ -210,7 +210,7 @@
     "public.ParameterValue": {
       "owner": "API de Configuração",
       "description": "Texto configurado para uma definição, identificado pelo escopo GLOBAL ou STORE:<id>. Pode conter credenciais; não publicar valores.",
-      "lifecycle": "Upsert por definitionId/tenantKey nas rotas administrativas, sem endpoint de exclusão. Consumidores internos podem ler o valor bruto; as respostas administrativas mascaram somente os códigos reconhecidos pelo serviço.",
+      "lifecycle": "A API grava por definição e chave de escopo, sem endpoint de exclusão. O vínculo impede a exclusão da loja. Na renumeração, o gatilho sincroniza a chave com o novo ID. Leituras ignoram pares inconsistentes e o PATCH recusa uma chave com vínculo divergente. A API mascara os códigos de SECRET_PARAMETER_CODES antes de responder. Reenviar a máscara preserva apenas um valor já existente no destino escolhido.",
       "classification": "RESTRICTED",
       "columns": {
         "id": {
@@ -222,16 +222,16 @@
           "classification": "INTERNAL"
         },
         "storeId": {
-          "description": "Vínculo físico opcional com Store. A resolução efetiva usa tenantKey, sem verificar a existência da loja consultada.",
+          "description": "Loja do valor específico. Deve corresponder ao ID indicado em tenantKey. A referência acompanha a troca de ID da loja. A API administrativa aceita apenas IDs positivos. Revise vínculos antigos com IDs não positivos antes de renumerar a loja.",
           "classification": "INTERNAL",
-          "nullMeaning": "Normalmente acompanha tenantKey GLOBAL. ON DELETE SET NULL também remove o vínculo de um override sem mudar tenantKey; NULL isolado não comprova que o valor passou a global."
+          "nullMeaning": "Valor global somente com tenantKey GLOBAL. Uma chave STORE:<id> sem vínculo pode ser resíduo de uma exclusão antiga. A leitura ignora esse registro."
         },
         "tenantKey": {
-          "description": "Chave textual obrigatória GLOBAL ou STORE:<id>, usada para selecionar e fazer upsert do valor. Unicidade é por definitionId/tenantKey; não há CHECK de coerência com storeId.",
+          "description": "Chave GLOBAL ou STORE:<id>, única por definição. A resolução exige coerência com storeId. O gatilho parameter_store_key_on_renumber acompanha a atualização em cascata desse ID.",
           "classification": "INTERNAL"
         },
         "value": {
-          "description": "Texto bruto obrigatório normalizado conforme ParameterDefinition.type; apenas o tipo JSON contém texto JSON. Pode armazenar segredos, e o mascaramento da API não é criptografia da coluna. Não publicar conteúdo.",
+          "description": "Texto obrigatório tratado conforme ParameterDefinition.type. Para JSON, o literal null é um valor configurado. JSON inválido ou INT sem representação inteira segura mantém o registro e sua origem até a correção explícita. DECIMAL conserva o texto original. A API valida o percentual de Secos na gravação e ao calcular a provisão. A coluna pode conter segredos. A máscara nas respostas não criptografa os dados. Não publicar conteúdo.",
           "classification": "RESTRICTED"
         }
       }

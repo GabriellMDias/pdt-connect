@@ -1,6 +1,8 @@
 # Dados: estrutura e significado
 
-O [catálogo gerado](../references/database/README.md) documenta todas as tabelas e colunas mantidas pelo PDT: PostgreSQL próprio, schema auxiliar `pdtconnect` no banco da integração, SQLite Mobile e SQLite Display. Cada tabela informa dono, finalidade, ciclo de vida, classificação e estrutura física resultante. Enums, FKs, CHECKs e índices vêm dos motores de banco, sem reconstruir SQL com regex.
+O [catálogo gerado](../references/database/README.md) documenta todas as tabelas e colunas mantidas pelo PDT no PostgreSQL próprio, no schema auxiliar `pdtconnect` da integração, no SQLite Mobile e no SQLite Display. Cada tabela informa dono, finalidade, ciclo de vida, classificação e estrutura física resultante. Enums, FKs, CHECKs e índices vêm dos motores de banco.
+
+No PostgreSQL, o catálogo inclui a declaração dos gatilhos não internos. O corpo de cada função fica na migration. Confira seu comportamento nos testes do domínio, como os de [renumeração de lojas com parâmetros](../testing.md#parâmetros-da-aplicação).
 
 No [portal local](../living-documentation.md#portal-local), abra o [catálogo de tabelas](tables.md) para filtrar por banco, domínio ou significado. Cada tabela tem sua página com o conteúdo da referência gerada.
 

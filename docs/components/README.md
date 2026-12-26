@@ -40,7 +40,7 @@ Contextos como `MemoryRouter` pertencem ao exemplo isolado. Na aplicação, use 
 | ConfirmModal | Cancelamento sem efeitos, texto, teclado, bloqueio durante loading e resposta com falha/retry controlada pelo consumidor |
 | NotificationDetailsModal | Ausência de item, texto/datas, fechamento por botão/backdrop, leitura preservada e viewport estreita; limites de foco explícitos no guia |
 | ContentLoader | Montagem condicional, status polite, imagem decorativa e área relativa |
-| SimpleTable | Vazio, loading, falha pertencente ao consumidor, ordenação e seleção local |
+| SimpleTable | Vazio, loading, falha pertencente ao consumidor, seleção local, ordenação e ordem das linhas nos arquivos PDF e Excel |
 | GridForm | CRUD, busca, ordenação, gates, teclado, foco na abertura/retorno e confirmação; fixtures verificam escrita/recarga/exclusão pendentes, falha/retry, gates, paginação, células e prioridade de foco do consumidor |
 
 Na entrada do componente em `components.docs.json`, use uma referência à fonte em vez de copiar o trecho:
@@ -56,7 +56,7 @@ Na entrada do componente em `components.docs.json`, use uma referência à fonte
 O formato `source`/`export` está habilitado para Web. O gerador aceita somente `test/components/*.example.tsx` do mesmo app, sem traversal ou symlink, com o export indicado e import direto do componente documentado. Ele lê a AST e o texto; não importa nem executa exemplos. `code` continua aceito para trechos estáticos legados, mas não pode coexistir com `source` e não implica checagem de tipos. Ampliar para clientes nativos exige primeiro seus checks e ambientes de execução.
 
 1. Edite a fonte TSX e mantenha o exemplo sem API, identidade real ou operação externa. Registre-o explicitamente em `apps/web/test/components.fixture.tsx`; metadados não viram código executável automaticamente.
-2. Rode `pnpm test:components` na raiz. O comando verifica tipos e 50 cenários de navegador: 29 dos dez exemplos e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco. Cada cenário recebe uma página nova; rede externa/API é bloqueada e tratada como falha, e os assets usados são locais/embutidos.
-3. Gere e valide a documentação. `validate:web` inclui os tipos; `validate:integration` inclui o navegador, usando os mesmos comandos na CI preparada. [Validação](../ci.md)
+2. Rode `pnpm test:components` na raiz. O comando verifica tipos e 52 cenários de navegador. São 31 nos dez exemplos e 21 nas fixtures de exclusão, estado do MultiSelect, teclado e foco. Cada cenário usa uma página nova e recursos locais. Requisições externas ou à API fazem o teste falhar.
+3. Gere e valide a documentação. `validate:web` inclui os tipos e `validate:integration` executa os testes de navegador. A [CI](../ci.md) usa os mesmos comandos.
 
-Os exemplos cobrem os estados descritos acima. Avalie contraste, leitor de tela, fluxos remotos e exportação e virtualização da tabela no contexto consumidor. O exemplo de WorkspaceDialog testa `nestedDialog` com estado sintético. O [GridForm](grid-form.md#exclusão-e-acessibilidade) coordena exclusão/recarga e passa `busy` à confirmação MUI. Os exemplos Mobile e Display e as composições de feature usam suas validações próprias. [Decisão](../adr/0009-exemplos-ui-verificaveis.md)
+Os exemplos cobrem os estados descritos acima. Avalie contraste, leitor de tela, fluxos remotos e exportação de dados remotos e virtualização da tabela no contexto consumidor. O exemplo de WorkspaceDialog testa `nestedDialog` com estado sintético. O [GridForm](grid-form.md#exclusão-e-acessibilidade) coordena exclusão/recarga e passa `busy` à confirmação MUI. Os exemplos Mobile e Display e as composições de feature usam suas validações próprias. [Decisão](../adr/0009-exemplos-ui-verificaveis.md)

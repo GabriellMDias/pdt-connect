@@ -113,6 +113,10 @@ function databasePages(catalog, semantics) {
         page += `\n### Chaves, restrições e índices de ${table.name}\n\n`;
         for (const object of table.objects) page += `- **${object.name}**: \`${cell(object.definition ?? 'Índice automático da chave declarada no DDL.')}\`\n`;
       }
+      if (table.triggers?.length) {
+        page += `\n### Gatilhos de ${table.name}\n\n`;
+        for (const trigger of table.triggers) page += `- **${trigger.name}**: \`${cell(trigger.definition)}\`\n`;
+      }
       page += '\n';
     }
     output[file] = page;
@@ -181,6 +185,7 @@ function apiPages(catalog) {
   text += link(index, 'docs/references/api/mobile-release.openapi.json', 'Contrato OpenAPI de releases do PDT Mobile')+' — seis operações de publicação e download, verificadas com PostgreSQL, arquivos descartáveis e o cliente de metadados Mobile.\n\n';
   text += link(index, 'docs/references/api/cost-centers.openapi.json', 'Contrato OpenAPI de centros de custo, rateio e importações ERP')+' — 13 operações com regras de acesso e efeitos PDT/ERP verificados em bancos descartáveis.\n\n';
   text += link(index, 'docs/references/api/cost-center-comparative.openapi.json', 'Contrato OpenAPI do comparativo de vendas por centro de custo')+' — períodos, percentuais, agrupamento e acesso verificados com SQL real e ERP descartável.\n\n';
+  text += link(index, 'docs/references/api/fluxo-real.openapi.json', 'Contrato OpenAPI do Fluxo de Caixa Real')+' — abertura, pagamentos, adiantamentos e baixas por loja em PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/snk-api.openapi.json', 'Contrato OpenAPI do executor SQL Sankhya')+' — validação, sessões e conversão dos resultados verificadas com parâmetros reais da fixture e provedor em loopback.\n\n';
   text += link(index, 'docs/references/api/departments.openapi.json', 'Contrato OpenAPI de departamentos')+' — seis operações de cadastro e importação da hierarquia VRMaster verificadas em PostgreSQL descartável.\n\n';
   text += link(index, 'docs/references/api/stores.openapi.json', 'Contrato OpenAPI de lojas')+' — sete operações de cadastro, opções por permissão e importação VRMaster verificadas em PostgreSQL descartável.\n\n';
@@ -252,6 +257,8 @@ async function generate() {
   outputs['docs/references/api/cost-centers.openapi.json'] = json(await costCentersOpenApi());
   const { costCenterComparativeOpenApi } = require('../../apps/api/scripts/cost-center-comparative-openapi.cjs');
   outputs['docs/references/api/cost-center-comparative.openapi.json'] = json(await costCenterComparativeOpenApi());
+  const { fluxoRealOpenApi } = require('../../apps/api/scripts/fluxo-real-openapi.cjs');
+  outputs['docs/references/api/fluxo-real.openapi.json'] = json(await fluxoRealOpenApi());
   const { snkApiOpenApi } = require('../../apps/api/scripts/snk-api-openapi.cjs');
   outputs['docs/references/api/snk-api.openapi.json'] = json(await snkApiOpenApi());
   const { departmentsOpenApi } = require('../../apps/api/scripts/departments-openapi.cjs');

@@ -125,10 +125,91 @@ WAL, logs, imagens Docker, espaço livre da partição ou outros bancos externos
 Pastas sobrepostas conhecidas são separadas para não duplicar o cache de produtos.
 A varredura ocorre com o sistema em uso, portanto pode variar durante uploads/jobs.
 
+O campo `temporaryBytes` soma várias áreas, incluindo `uploads/mobile-updates/tmp`
+e `uploads/display-updates/tmp`. Se a API avisar que falhou ao remover uma APK
+temporária, confira o volume e a permissão de exclusão da API no canal afetado.
+A limpeza cobre apenas o envio rejeitado. Arquivos antigos ou deixados por uma
+interrupção exigem avaliação separada. Uma pasta `tmp` pode conter envios ativos.
+[Mobile](../api/mobile-releases.md) · [Display](../api/display-releases.md)
+
 **A referência do backup não é o tamanho previsto do pacote comprimido.** Ela soma
 arquivos permanentes + banco físico + arquivos adicionais. Temporários e backups
 locais entram no ocupado, mas não no novo pacote. O dump lógico, a compressão e o
-manifesto alteram o tamanho final; o tamanho exato só existe depois da geração.
+manifesto alteram o tamanho final. O tamanho exato só existe depois da geração.
+
+## Recuperação de publicações Android
+
+Para as APKs novas, cada envio usa um UUID no nome interno, inclusive quando
+dois operadores enviam a mesma versão e o mesmo build. A API usa o caminho
+`MobileAppRelease.storagePath` para localizar cada arquivo. Os caminhos antigos
+continuam válidos e o nome apresentado no download permanece igual. Preserve
+os nomes do volume ao migrar ou restaurar os dados.
+
+Durante uma atualização com versões distintas da API, evite publicações e
+edições simultâneas no mesmo canal até que todas as instâncias usem o
+[lock transacional](../validation/2026-12-18-android-release-concurrency.md).
+
+### Confirmação pendente de uma release
+
+Se a API recebeu o ID após o `INSERT` e perdeu a confirmação do `COMMIT`,
+ela registra um aviso e preserva a APK. Um erro no envio pode coexistir com
+uma release publicada. Confira o histórico administrativo do canal pelo ID
+e pelo build antes de repetir o envio. Se o registro existir, confira o
+estado de publicação e compare tamanho e SHA-256 do download por ID com a
+APK original. O endereço `latest` pode apontar para outra versão.
+
+### Conferir APKs após uma interrupção
+
+Após uma interrupção de upload, perda de confirmação ou restauração, a equipe
+de API de Releases e Operação pode conferir os dois canais com
+[`releases:audit`](../../apps/api/src/mobile-updates/android-release-audit-cli.ts).
+O comando executa um `SELECT` em transação somente leitura e encerra a conexão
+antes de ler os arquivos. Inclui rascunhos e versões antigas. A leitura integral
+das APKs vinculadas pode consumir bastante I/O.
+
+1. Confirme que o PostgreSQL e o volume são cópias isoladas da mesma instalação
+   e do mesmo momento, sem gravações em andamento. Um envio move a APK antes do
+   `INSERT`. Uma exclusão pode retirar o registro antes de remover o arquivo.
+2. Disponibilize `RELEASE_AUDIT_DATABASE_URL` apenas no ambiente do comando, com
+   usuário, host e banco explícitos e acesso de leitura a `public."MobileAppRelease"`.
+   Evite imprimir a URL ou passá-la como argumento. O diagnóstico ignora
+   `DATABASE_URL` e não carrega `.env`.
+3. Identifique a pasta **uploads** da cópia. No modo centralizado ela fica em
+   `<raiz>/uploads`. No legado, use a cópia do diretório `uploads` da API.
+   Confira se os subdiretórios dos canais correspondem ao histórico esperado.
+   Um resultado todo zerado também pode indicar seleção incorreta do banco e do volume.
+4. Na raiz do repositório, com as dependências instaladas, execute em PowerShell.
+
+```powershell
+$uploads = (Resolve-Path -LiteralPath (Read-Host "Pasta uploads da cópia isolada")).Path
+pnpm --filter ./apps/api run releases:audit --uploads "$uploads"
+```
+
+Com a API compilada, use diretamente `node apps/api/dist/mobile-updates/android-release-audit-cli.js --uploads "$uploads"` para consumir o JSON e o código de saída sem mensagens do pnpm.
+
+| Saída do processo Node | Como interpretar |
+| --- | --- |
+| `0` | Os dois canais têm `records` igual a `verified`, sem pendências nas pastas examinadas. |
+| `1` | Conferência incompleta, sem relatório. Confira os destinos, a leitura do banco e do volume, links simbólicos e alterações concorrentes. |
+| `2` | Há ocorrências para revisar. Preserve os arquivos e examine cada canal no relatório. |
+
+O JSON separa `PDT_MOBILE` e `PDT_DISPLAY`. O [inventário](../../apps/api/src/mobile-updates/android-release-audit.ts)
+considera apenas arquivos `.apk` diretamente em `android` e `tmp` de cada canal.
+
+- `temporary` conta envios possivelmente ativos. `unreferenced` conta arquivos
+  finais sem referência observada. Verifique os caminhos no ambiente autorizado
+  e repita a conferência com uma cópia estável antes de concluir que há resíduos.
+- `issues` identifica a release por ID. Em `path` ou `duplicate`, confira o
+  produto, o caminho persistido e os demais vínculos. Barras invertidas podem
+  funcionar no download e impedir o backup. O inventário preserva esse vínculo.
+- Em `missing`, `size`, `sha256` ou `metadata`, interrompa a distribuição da
+  cópia afetada e compare a origem assinada, o histórico e o backup confiável.
+  Encaminhe a divergência ao responsável pela release antes de qualquer correção.
+
+O comando não altera registros, move arquivos ou autoriza exclusões. Depois
+de uma recuperação autorizada, repita a conferência e valide o download por ID.
+O resultado não atesta a assinatura nem a instalação no aparelho.
+[Testes reproduzíveis](../testing.md#conferência-de-releases-android)
 
 ## Gerenciador de arquivos
 

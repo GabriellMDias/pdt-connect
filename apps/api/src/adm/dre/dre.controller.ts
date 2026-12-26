@@ -157,7 +157,7 @@ export class DreController {
   @Permissions("dre:consultar")
   @ApiOperation({
     summary: 'Apurar totais operacionais do Resultado Diário',
-    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis.',
+    description: 'Lê movimentos do VRMaster e usa o histórico do PDT Connect para as estimativas aplicáveis. A provisão de Secos usa dre.prov_perda_secos antes do rateio. Com vendas e perdas, um percentual inválido retorna 500. Sem vendas, a provisão é zero.',
   })
   @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
   @ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })
@@ -178,7 +178,7 @@ export class DreController {
   @Permissions("dre:consultar")
   @ApiOperation({
     summary: 'Consultar o Resultado Diário por centro de custo',
-    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência.',
+    description: 'Combina totais gravados e apuração operacional segundo a situação de cada loja e competência. Um percentual inválido em dre.prov_perda_secos retorna 500 se a apuração precisar calcular a provisão. Recortes inteiramente consolidados independem do parâmetro.',
   })
   @ApiOkResponse({ type: DreByCostCenterEntity, isArray: true })
   @ApiBadRequestResponse({ type: DailyResultConfigErrorEntity })

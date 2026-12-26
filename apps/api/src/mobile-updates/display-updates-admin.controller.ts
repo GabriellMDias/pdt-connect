@@ -36,21 +36,18 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import type { Response } from "express";
-import { mkdirSync } from "fs";
-import { diskStorage } from "multer";
-import { extname, resolve } from "path";
 import {
   Permissions,
   PermissionsAny,
 } from "src/auth/decorators/permissions.decorator";
 import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { PermissionsGuard } from "src/auth/guards/permissions.guard";
+import { AndroidReleaseCleanupInterceptor } from "./android-release-cleanup.interceptor";
 import { CreateMobileReleaseDto } from "./dto/create-mobile-release.dto";
 import { UpdateMobileReleaseDto } from "./dto/update-mobile-release.dto";
 import { releaseUploadMaxBytes } from "./mobile-updates.config";
 import { MobileUpdatesService } from "./mobile-updates.service";
-import { MobileUpdatesStorage } from "./mobile-updates.storage";
-import { getStorageLayout } from '../storage/storage-layout';
+import { androidUploadStorage, MobileUpdatesStorage } from "./mobile-updates.storage";
 import {
   DisplayAdminReleaseEntity,
   DisplayReleaseErrorEntity,
@@ -58,23 +55,6 @@ import {
   displayApkAttachmentHeaders,
   displayApkRangeHeaders,
 } from "./display-release-contract";
-
-const tempStorage = diskStorage({
-  destination: (_req, _file, callback) => {
-    const tempUploadDir = resolve(getStorageLayout().uploads, 'display-updates/tmp');
-    try {
-    mkdirSync(tempUploadDir, { recursive: true });
-    callback(null, tempUploadDir);
-    } catch (error) { callback(error as Error, tempUploadDir); }
-  },
-  filename: (_req, file, callback) => {
-    const extension = extname(file.originalname || "").toLowerCase() || ".apk";
-    callback(
-      null,
-      `${Date.now()}-${Math.round(Math.random() * 1_000_000_000)}${extension}`,
-    );
-  },
-});
 
 @ApiTags("display-updates-admin")
 @ApiBearerAuth()
@@ -116,11 +96,12 @@ export class DisplayUpdatesAdminController {
   @Permissions("display-releases:publicar")
   @UseInterceptors(
     FileInterceptor("file", {
-      storage: tempStorage,
+      storage: androidUploadStorage(AppReleaseProduct.PDT_DISPLAY),
       limits: {
         fileSize: releaseUploadMaxBytes(AppReleaseProduct.PDT_DISPLAY),
       },
     }),
+    AndroidReleaseCleanupInterceptor,
   )
   @ApiConsumes("multipart/form-data")
   @ApiBody({
@@ -137,21 +118,17 @@ export class DisplayUpdatesAdminController {
       required: ["file", "versionName", "buildNumber"],
     },
   })
-  async upload(
+  upload(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateMobileReleaseDto,
     @Req() req: any,
   ) {
-    try {
-      return await this.service.createDisplayAndroidRelease({
-        file,
-        dto,
-        createdByUserId: Number(req.user?.id ?? 0) || null,
-        req,
-      });
-    } finally {
-      await this.storage.deleteTempUpload(file);
-    }
+    return this.service.createDisplayAndroidRelease({
+      file,
+      dto,
+      createdByUserId: Number(req.user?.id ?? 0) || null,
+      req,
+    });
   }
 
   @Patch("releases/:id")

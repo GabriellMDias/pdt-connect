@@ -10,6 +10,7 @@ const { loadSource } = require('../../../scripts/documentation/runtime.cjs');
 const { fixtureEnvironment, seedUsers } = require('./support/authenticated-application.cjs');
 const { createDisplayApplication } = require('./support/display-application.cjs');
 const { responseContract } = require('./support/openapi-contract.cjs');
+const { raceReleaseWrites } = require('./support/release-concurrency.cjs');
 const { MobileUpdatesService } = require('../src/mobile-updates/mobile-updates.service');
 const { MobileUpdatesStorage } = require('../src/mobile-updates/mobile-updates.storage');
 
@@ -169,7 +170,7 @@ test('PDT Display release distribution preserves channel boundaries, storage and
           }
         });
 
-        await t.test('Multer and the service reject invalid uploads, while DTO rejection exposes temporary-file residue', async () => {
+        await t.test('Multer, DTO and service rejections leave no temporary or published APK', async () => {
           const before = await readDir('android');
           await upload(10, { status: 409 });
           await upload(9, { status: 409 });
@@ -180,10 +181,10 @@ test('PDT Display release distribution preserves channel boundaries, storage and
           await upload(11, { status: 413, bytes: Buffer.concat([apkBytes, Buffer.alloc(128)]) });
           assert.deepEqual(await readDir('tmp'), []);
           await upload(11, { status: 400, fields: { versionName: 'invalid' } });
-          await upload('1.5', { status: 400 });
-          const residue = await readDir('tmp');
-          assert.equal(residue.length, 2);
-          for (const file of residue) assert.deepEqual(await readFile(path.join(storageRoot, 'uploads/display-updates/tmp', file)), apkBytes);
+          assert.deepEqual(await readDir('tmp'), []);
+          const error = await upload('1.5', { status: 400 });
+          assert.match(error.message.join(' '), /buildNumber/);
+          assert.deepEqual(await readDir('tmp'), []);
           assert.deepEqual(await readDir('android'), before);
           assert.equal(await releases(), 1);
         });
@@ -301,6 +302,44 @@ test('PDT Display release distribution preserves channel boundaries, storage and
           await patch(first.id, { isPublished: false });
           await latest(404);
           await json('get', routes.publicDownload, 404, { id: first.id });
+          assert.deepEqual(await persisted(otherChannel.id), otherChannel);
+        });
+
+        await t.test('a concurrent lower build is rejected after the higher Display build commits', async () => {
+          await patch(first.id, { isPublished: true, isLatest: true });
+          const filesBefore = await readDir('android');
+          const fields = { publishNow: 'true' };
+          const [higher] = await raceReleaseWrites(fixture.client,
+            () => upload(14, { fields, bytes: updatedApkBytes }),
+            () => upload(13, { fields, status: 409 }),
+          );
+          const list = await json('get', routes.releases, 200, { token: tokens.reader });
+          assert.deepEqual(list.map(row => [row.buildNumber, row.isLatest]), [[14, true], [10, false]]);
+          const stored = await persisted(higher.id);
+          assert.deepEqual(await readDir('android'), [...filesBefore, path.basename(stored.storagePath)].sort());
+          assert.deepEqual(await readDir('tmp'), []);
+          assert.equal((await latest()).versionCode, 14);
+          const download = await operation('get', routes.latestDownload).buffer(true).parse(parseBytes)
+            .expect(200).expect('ETag', `"${sha256(updatedApkBytes)}"`);
+          assert.deepEqual(download.body, updatedApkBytes);
+          assert.deepEqual(await persisted(otherChannel.id), otherChannel);
+        });
+
+        await t.test('a queued edit sees a deleted Display release as missing and preserves the restored highlight', async () => {
+          const previous = await latest();
+          const [priorRelease] = await json('get', routes.releases, 200, { token: tokens.reader });
+          assert.equal(priorRelease.buildNumber, previous.buildNumber);
+          const filesBefore = await readDir('android');
+          const current = await upload(15, { fields: { publishNow: 'true' } });
+          assert.equal((await persisted(priorRelease.id)).isLatest, false);
+          await raceReleaseWrites(fixture.client,
+            () => remove(current.id),
+            () => patch(current.id, { changelog: 'Concurrent edit' }, 404),
+          );
+          assert.equal(await persisted(current.id), null);
+          assert.equal((await persisted(priorRelease.id)).isLatest, true);
+          assert.deepEqual(await latest(), previous);
+          assert.deepEqual(await readDir('android'), filesBefore);
           assert.deepEqual(await persisted(otherChannel.id), otherChannel);
         });
       } finally {

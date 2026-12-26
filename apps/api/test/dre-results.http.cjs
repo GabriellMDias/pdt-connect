@@ -98,6 +98,19 @@ test('DRE totals use the saved PDT values and real operational SQL over authenti
           validate('get', route, response);
           return response.body;
         }
+        async function withProvision(value, run) {
+          const parameters = system.prisma.parameterValue;
+          const original = await parameters.findFirstOrThrow({
+            where: { definition: { code: 'dre.prov_perda_secos' }, tenantKey: 'GLOBAL' },
+          });
+          const where = { id: original.id };
+          await parameters.update({ where, data: { value } });
+          try {
+            await run();
+          } finally {
+            await parameters.update({ where, data: { value: original.value } });
+          }
+        }
 
         await t.test('the three routes enforce JWT, dre:consultar and query validation', async () => {
           for (const route of ['consolidated-dre', 'not-consolidated-dre', 'unified']) {
@@ -113,6 +126,62 @@ test('DRE totals use the saved PDT values and real operational SQL over authenti
           assert.deepEqual(rows.sort((a, b) => a.costCenterId - b.costCenterId), octoberOperational);
           assert.deepEqual(await get('not-consolidated-dre', { ...october, costCenterId: dryGoods }), [octoberOperational[0]]);
           assert.deepEqual(await get('not-consolidated-dre', { ...october, costCenterId: 30 }), []);
+        });
+
+        async function assertLossesWithoutSales() {
+          const query = {
+            storeId: mainStore, costCenterId: dryGoods, initialDate: '2026-11-01', finalDate: '2026-11-07',
+          };
+          for (const route of ['not-consolidated-dre', 'unified']) {
+            const rows = await get(route, query);
+            assert.deepEqual(rows.map(({ costCenterId, data }) => ({
+              costCenterId, recBruta: data.recBruta, quebra: data.quebra,
+            })), [{ costCenterId: dryGoods, recBruta: 0, quebra: -7 }]);
+          }
+        }
+
+        await t.test('dry goods retain recorded losses when there are no sales', assertLossesWithoutSales);
+
+        await t.test('dry goods apply 2.5 percent to sales before redistribution with either decimal separator', async () => {
+          for (const [text, TZ] of [['2.5', 'America/Sao_Paulo'], ['2,5', 'America/Sao_Paulo'], ['2,5', 'UTC']]) {
+            await withProvision(text, async () => {
+              await withEnvironment({ TZ }, async () => {
+                for (const route of ['not-consolidated-dre', 'unified']) {
+                  const [row] = await get(route, { ...october, costCenterId: dryGoods });
+                  // The provision uses 300 in sales, before center zero adds 30.
+                  assert.equal(row.data.recBruta, 330);
+                  assert.equal(row.data.quebra, -9 - 300 * 0.025, [route, TZ, text].join(' '));
+                }
+              });
+            });
+          }
+          await withProvision('2,5', assertLossesWithoutSales);
+        });
+
+        await t.test('an invalid stored provision stops operational reads without leaking the text or blocking closed results', async () => {
+          await withProvision('2.5-marcador-sintetico', async () => {
+            for (const route of ['not-consolidated-dre', 'unified']) {
+              const error = await get(route, october, 500);
+              assert.equal(error.statusCode, 500);
+              assert.match(error.message, /^Failed to retrieve (not consolidated|unified) dre data\./);
+              assert.doesNotMatch(JSON.stringify(error), /marcador-sintetico/);
+            }
+            await assertLossesWithoutSales();
+            assert.deepEqual(await get('consolidated-dre'), [{ costCenterId: dryGoods, data: { ...zeros, recBruta: 900 } }]);
+            assert.deepEqual(await get('unified', { ...october, storeId: otherStore }), [
+              { costCenterId: dryGoods, data: { ...zeros, recBruta: 700 } },
+            ]);
+          });
+        });
+
+        await t.test('finite rates cannot turn losses into JSON null during the calculation or redistribution', async () => {
+          for (const percentage of ['1e308', '1e306']) {
+            await withProvision(percentage, async () => {
+              const error = await get('not-consolidated-dre', october, 500);
+              assert.equal(error.statusCode, 500);
+              assert.ok(!JSON.stringify(error).includes(percentage));
+            });
+          }
         });
 
         await t.test('month end uses recorded packaging and the full personnel and operating expense estimate', async () => {
