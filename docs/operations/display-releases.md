@@ -10,6 +10,12 @@ As rotas, permissões, respostas e efeitos de armazenamento estão no
 > backend, mas são canais distintos. O Display usa package, contador de build,
 > permissões, diretório de arquivos e chave de assinatura próprios.
 
+## Quando publicar
+
+Publique uma atualização do PDT Display somente quando uma mudança no aplicativo das TVs for extremamente urgente. Mesmo uma atualização opcional pode exibir um aviso nas lojas e exigir intervenção em cada aparelho.
+
+Em releases de rotina do PDT Connect, sincronize a versão do monorepo e preserve o contador Android e a publicação atual do Display. Mudanças de compilação, testes, documentação ou alinhamento de versões não justificam uma nova publicação nas TVs.
+
 ## Visão geral do fluxo
 
 1. Preparar o backend/Web e o armazenamento persistente em produção.
