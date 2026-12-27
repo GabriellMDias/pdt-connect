@@ -20,6 +20,8 @@ Para grades com larguras independentes e rolagem interna, use `pdtTableAppearanc
 
 Em consultas remotas, use `virtualRows` com o cache e a paginação pertencendo à tela. Em dados já carregados, `virtualizeLocalRows` conserva a ordenação e a exportação do conjunto inteiro. Para conteúdo completo por duplo clique, configure `expandOnDblClick` e, em células JSX, `fullFormatter`.
 
+Informe `ariaLabel` para identificar a tabela. Para expandir um registro, controle a seleção por identificador no consumidor e passe `rowDetail`. Retorne `null` para registros recolhidos. O componente mede a linha e seu detalhe juntos, inclusive com virtualização. No botão de expansão, exponha `aria-expanded` e um nome acessível que identifique o registro.
+
 Filtros locais usam `ColumnMultiSelectFilter` com `triggerVariant="icon"` em `headerAction`; listas grandes de opções são virtualizadas e o menu usa um portal para evitar cortes na rolagem. Filtros remotos dos dashboards usam o mesmo `TableColumnFilterButton`, com seu carregamento de valores e aplicação de filtros existentes.
 
 Tabelas HTML e estilos próprios de outras telas devem ser adaptados ao padrão ao serem revisados, preservando seus agrupamentos, ações e regras de negócio. A matriz principal do resultado diário mantém sua organização contábil; esta alteração padroniza seu detalhamento.

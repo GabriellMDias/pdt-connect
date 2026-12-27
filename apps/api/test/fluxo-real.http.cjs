@@ -64,6 +64,13 @@ test('Fluxo de Caixa Real com autorização e dois PostgreSQL descartáveis', { 
       assert.deepEqual(r.daily.map(d => [d.initial, d.change, d.closing]), [
         [100000,-15000,85000],[85000,0,85000],[85000,14455,99455],[99455,72500,171955],
       ]);
+      for (const d of r.daily) {
+        const items = r.receipts.filter(item => item.date === d.date);
+        assert.equal(d.receipts, items.reduce((sum, item) => sum + item.net, 0));
+      }
+      for (const item of r.receipts) {
+        assert.equal(item.net, item.vrAmount - item.fees - item.viaCash - item.offset);
+      }
       assert.doesNotMatch(JSON.stringify(r), /RESTRITO|Empresa restrita/);
       const combined = await call({ storeIds: '2,1,2' }, 'global');
       assert.deepEqual(combined.filters.storeIds, [1,2]);
@@ -89,21 +96,49 @@ test('Fluxo de Caixa Real com autorização e dois PostgreSQL descartáveis', { 
       assert.equal((await call(day('2025-05-16'))).totals.paid, 17500);
     });
 
-    await t.test('mantém o líquido da parcela quando o adiantamento finalizado tem data posterior', async () => {
+    await t.test('deduz todo vínculo da parcela e só exibe adiantamentos finalizados e pagos até o corte', async () => {
       await erp.query(`
         INSERT INTO pagarfornecedorparcela VALUES (15,1,5,'2025-05-21',1,1,200,0,1,'2025-05-21');
-        INSERT INTO pagaradiantamento VALUES (74,1,1,'DOC-74','2025-05-22',1,1,80);
-        INSERT INTO pagarfornecedorparcelaadiantamento VALUES (15,74,80),(15,71,15);
+        INSERT INTO pagaradiantamento VALUES
+          (74,1,1,'DOC-74','2025-05-22',1,1,80),
+          (75,1,1,'PENDENTE','2025-05-21',0,1,15),
+          (76,1,1,'SEM-DATA',NULL,1,1,5);
+        INSERT INTO pagarfornecedorparcelaadiantamento VALUES (15,74,80),(15,75,15),(15,76,5);
       `);
       const single = await call(day('2025-05-21'));
-      assert.equal(single.totals.paid, 12000);
-      assert.doesNotMatch(single.payments[0].description, /DOC-74|701/);
-      assert.match(single.payments[0].description, /80,00/);
+      assert.equal(single.totals.paid, 10000);
+      assert.equal(single.totals.advances, 0);
+      assert.equal(single.payments[0].deductions, 10000);
+      assert.doesNotMatch(JSON.stringify(single.payments), /DOC-74|PENDENTE|SEM-DATA/);
+      assert.match(single.payments[0].description, /100,00/);
       const both = await call({ initialDate: '2025-05-21', finalDate: '2025-05-22' });
-      assert.deepEqual(both.daily.map(row => row.paid), [12000,8000]);
-      assert.equal(both.totals.paid, 20000);
+      assert.deepEqual(both.daily.map(row => row.paid), [10000,8000]);
+      assert.equal(both.totals.paid, 18000);
+      assert.doesNotMatch(JSON.stringify(both.payments), /PENDENTE|SEM-DATA/);
       assert.match(both.payments[0].description, /DOC-74/);
       assert.equal(both.payments[1].remaining, 0);
+    });
+
+    await t.test('aplica os tipos E, D e O do VR aos pagamentos e às compensações dos recebimentos', async () => {
+      await erp.query(`
+        INSERT INTO pagarfornecedor VALUES (3,1,1,'TIPO-D',2),(4,1,1,'TIPO-O',3),(5,1,1,'EXCLUIDO',4);
+        INSERT INTO pagarfornecedorparcela VALUES
+          (16,3,1,'2025-05-24',1,1,30,0,1,'2025-05-24'),
+          (17,4,1,'2025-05-24',1,1,20,0,1,'2025-05-24'),
+          (18,5,1,'2025-05-24',1,1,100,0,1,'2025-05-24');
+        INSERT INTO pagaradiantamento VALUES (77,1,1,'DOC-77','2025-05-24',1,1,10);
+        INSERT INTO pagarfornecedorparcelaadiantamento VALUES (18,77,10);
+        INSERT INTO receberdevolucao(id) VALUES (32);
+        INSERT INTO receberdevolucaoitem(id,id_receberdevolucao,databaixa,valor,id_tiporecebimento,id_pagarfornecedorparcela)
+          VALUES (3,32,'2025-05-24',40,3,18);
+        INSERT INTO pagarfornecedorparceladevolucao VALUES (18,32,40);
+      `);
+      const r = await call(day('2025-05-24'));
+      assert.deepEqual(r.payments.map(p => p.document), ['TIPO-D-1','TIPO-O-1','DOC-77']);
+      assert.deepEqual([r.totals.suppliers, r.totals.advances, r.totals.paid], [5000,1000,6000]);
+      assert.equal(r.payments[2].remaining, 0);
+      assert.doesNotMatch(JSON.stringify(r), /EXCLUIDO/);
+      assert.deepEqual(r.receipts.map(row => [row.offset, row.net, row.review]), [[0,4000,true]]);
     });
 
     await t.test('nove origens, taxas, baixa parcial, compensação e um único recebimento via caixa', async () => {

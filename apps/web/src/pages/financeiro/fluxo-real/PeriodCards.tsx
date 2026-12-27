@@ -1,17 +1,15 @@
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import AccountBalanceOutlined from "@mui/icons-material/AccountBalanceOutlined";
 import AccountBalanceWallet from "@mui/icons-material/AccountBalanceWallet";
 import ArrowDownward from "@mui/icons-material/ArrowDownward";
 import ArrowUpward from "@mui/icons-material/ArrowUpward";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
-import WarningAmberOutlined from "@mui/icons-material/WarningAmberOutlined";
-import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import clsx from "clsx";
 import WorkspaceDialog from "../../../components/modals/WorkspaceDialog";
 import DefaultButton from "../../../components/inputs/DefaultButton";
-import SimpleTable, {
-  type Column,
-} from "../../../components/table/SimpleTable";
+import { fieldControlInteractiveClass } from "../../../components/inputs/styles";
+import SimpleTable from "../../../components/table/SimpleTable";
+import { useFlowTable, type FlowField } from "./useFlowTable";
 import {
   pdtTableAppearance,
   tableStyles,
@@ -20,7 +18,9 @@ import {
   brl,
   dateBR,
   money,
+  openingByBank,
   storeLabel,
+  type BankOpening,
   type OpenDetails,
 } from "./presentation";
 import type { FluxoRealResponse, OpeningAccount } from "./types";
@@ -40,26 +40,8 @@ export default function PeriodCards({
   opening,
   setOpening,
 }: Props) {
-  const { accounts, totals } = report;
-  const pending = accounts.filter(
-    (item) => !item.finalized && item.balance !== null,
-  ).length;
-  const missing =
-    accounts.some((item) => item.balance === null) ||
-    report.stores.some(
-      (store) => !accounts.some((item) => item.storeId === store.id),
-    );
+  const { totals } = report;
   const suffix = showPeriod ? " do período" : "";
-  const note =
-    totals.initial === null
-      ? "Sem posição de abertura"
-      : missing
-        ? "Saldo parcial"
-        : pending === 1
-          ? "1 conta em conferência"
-          : pending
-            ? pending + " contas em conferência"
-            : "";
   return (
     <div className="grid shrink-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:gap-3">
       <Card
@@ -67,53 +49,28 @@ export default function PeriodCards({
         amount={totals.initial}
         icon={<AccountBalanceOutlined fontSize="inherit" />}
         onClick={() => setOpening(true)}
-      >
-        {note ? (
-          <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
-            <WarningAmberOutlined sx={{ fontSize: 16 }} />
-            {note}
-          </span>
-        ) : (
-          <span className="text-pilar-green dark:text-emerald-300">
-            Ver composição por banco
-          </span>
-        )}
-      </Card>
+      />
       <Card
         label={"Recebimentos" + suffix}
         amount={totals.receipts}
         icon={<ArrowDownward fontSize="inherit" />}
         iconColor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
         onClick={() => openDetails("receipts")}
-      >
-        Pela data de baixa
-      </Card>
+      />
       <Card
         label={"Pagamentos" + suffix}
         amount={totals.paid}
         icon={<ArrowUpward fontSize="inherit" />}
         iconColor="bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
         onClick={() => openDetails("payments")}
-      >
-        Inclui {brl(totals.advances)} em adiantamentos
-      </Card>
+      />
       <Card
         label="Saldo final calculado"
         amount={totals.closing}
         icon={<AccountBalanceWallet fontSize="inherit" />}
         iconColor="bg-white/10"
-      >
-        Variação de {totals.change > 0 ? "+" : ""}
-        {brl(totals.change)}
-      </Card>
-      {opening && (
-        <Accounts
-          report={report}
-          pending={pending}
-          missing={missing}
-          close={() => setOpening(false)}
-        />
-      )}
+      />
+      {opening && <Accounts report={report} close={() => setOpening(false)} />}
     </div>
   );
 }
@@ -124,14 +81,12 @@ function Card({
   icon,
   iconColor,
   onClick,
-  children,
 }: {
   label: string;
   amount: number | null;
   icon: ReactNode;
   iconColor?: string;
   onClick?: () => void;
-  children: ReactNode;
 }) {
   const Tag = onClick ? "button" : "div";
   return (
@@ -172,149 +127,143 @@ function Card({
       >
         {brl(amount)}
       </strong>
-      <span
-        className={clsx(
-          "text-[13px]",
-          onClick
-            ? "text-neutral-600 dark:text-neutral-300"
-            : "text-emerald-50",
-        )}
-      >
-        {children}
-      </span>
     </Tag>
   );
 }
 
 function Accounts({
   report,
-  pending,
-  missing,
   close,
 }: {
   report: FluxoRealResponse;
-  pending: number;
-  missing: boolean;
   close: () => void;
 }) {
-  const cols: Column<OpeningAccount>[] = [
-    {
-      key: "bank",
-      field: "bank",
-      header: "Banco ou caixa",
-      width: 216,
-      expandOnDblClick: true,
-    },
-    {
-      key: "store",
-      header: "Loja",
-      width: 128,
-      cell: (row) => storeLabel(report, row.storeId),
-      expandOnDblClick: true,
-    },
-    {
-      key: "date",
-      header: "Data do saldo",
-      width: 134,
-      cell: (row) => (row.date ? dateBR(row.date) : "—"),
-    },
-    {
-      key: "status",
-      header: "Conciliação",
-      width: 182,
-      cell: (row) => {
-        const ok = row.finalized && row.balance !== null;
-        return (
+  const [detail, setDetail] = useState(false);
+  type Balance = OpeningAccount | BankOpening;
+  const rows = useMemo(
+    () => (detail ? report.accounts : openingByBank(report.accounts)),
+    [detail, report.accounts],
+  );
+  const fields = useMemo<FlowField<Balance>[]>(
+    () => [
+      {
+        key: "bank",
+        value: (row) => row.bank,
+        header: "Banco ou caixa",
+        width: detail ? 211 : 196,
+      },
+      {
+        key: "store",
+        header: detail ? "Loja" : "Contas com saldo",
+        width: detail ? 150 : 208,
+        value: (row) =>
+          "storeId" in row
+            ? storeLabel(report, row.storeId)
+            : row.available + " de " + row.count,
+      },
+      {
+        key: "date",
+        header: detail ? "Data do saldo" : "Em aberto",
+        width: detail ? 191 : 148,
+        value: (row) => ("pending" in row ? row.pending : row.date),
+        label: (row) =>
+          "pending" in row
+            ? String(row.pending)
+            : row.date
+              ? dateBR(row.date)
+              : "—",
+      },
+      {
+        key: "status",
+        header: "Conciliação",
+        width: 158,
+        value: (row) => {
+          if (row.balance === null) return "—";
+          if ("pending" in row) {
+            if (row.pending) return "Não finalizada";
+            return row.available === row.count ? "Finalizada" : "—";
+          }
+          return row.finalized ? "Finalizada" : "Não finalizada";
+        },
+      },
+      {
+        key: "balance",
+        header: "Saldo (R$)",
+        width: 156,
+        align: "right",
+        value: (row) => row.balance,
+        label: (row) => money(row.balance),
+        cell: (row) => (
           <span
             className={clsx(
-              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
-              ok
-                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                : "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
+              "font-semibold",
+              row.balance !== null &&
+                row.balance < 0 &&
+                "text-red-700 dark:text-red-300",
             )}
           >
-            {ok ? (
-              <CheckCircleOutline sx={{ fontSize: 15 }} />
-            ) : (
-              <WarningAmberOutlined sx={{ fontSize: 15 }} />
-            )}
-            {row.balance === null
-              ? "Sem posição"
-              : ok
-                ? "Finalizada"
-                : "Não finalizada"}
+            {money(row.balance)}
           </span>
-        );
+        ),
       },
-    },
-    {
-      key: "balance",
-      header: "Saldo (R$)",
-      width: 162,
-      align: "right",
-      thClassName: "[&>div]:justify-end",
-      cell: (row) => (
-        <span
-          className={clsx(
-            "font-semibold",
-            row.balance !== null &&
-              row.balance < 0 &&
-              "text-red-700 dark:text-red-300",
-          )}
-        >
-          {money(row.balance)}
-        </span>
-      ),
-    },
-  ];
+    ],
+    [detail, report],
+  );
+  const table = useFlowTable<Balance>(rows, fields);
+  const balance = table.filtered
+    ? table.matching.reduce<number | null>(
+        (sum, row) => (row.balance === null ? sum : (sum ?? 0) + row.balance),
+        null,
+      )
+    : report.totals.initial;
   return (
     <WorkspaceDialog title="Composição do saldo inicial" onClose={close}>
       <div className="space-y-4 text-sm tabular-nums">
-        <p>
-          Último saldo disponível antes de {dateBR(report.filters.initialDate)},
-          por conta habilitada no fluxo de caixa do VRMaster.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="min-w-52 flex-1">
+            Último saldo disponível antes de{" "}
+            {dateBR(report.filters.initialDate)}, por conta habilitada no fluxo
+            de caixa do VRMaster.
+          </p>
+          <select
+            aria-label="Agrupamento do saldo inicial"
+            className={clsx(fieldControlInteractiveClass, "!w-auto")}
+            value={detail ? "account" : "bank"}
+            onChange={(event) => {
+              table.reset();
+              setDetail(event.target.value === "account");
+            }}
+          >
+            <option value="bank">Por banco</option>
+            <option value="account">Por conta e loja</option>
+          </select>
+        </div>
         <SimpleTable
           {...pdtTableAppearance}
-          columns={cols}
-          data={report.accounts}
-          getRowKey={(row) => row.id}
+          key={detail ? "account" : "bank"}
+          ariaLabel="Composição do saldo inicial"
+          {...table.props}
+          getRowKey={(row) => ("id" in row ? row.id : row.bank)}
+          headerCellClassName={
+            tableStyles.headerCell + " !px-2 text-[13.5px] font-semibold"
+          }
+          cellBaseClassName="!px-2"
           stickyHeader
-          emptyMessage="Nenhuma conta habilitada para as lojas selecionadas."
+          emptyMessage={
+            table.filtered
+              ? "Nenhuma conta para os filtros selecionados."
+              : "Nenhuma conta habilitada para as lojas selecionadas."
+          }
           wrapperClassName={tableStyles.wrapper + " max-h-[45vh]"}
-          tableClassName={tableStyles.table + " !w-full"}
           footerRow={{
             sticky: true,
             cellClassName: tableStyles.footerCell + " font-semibold",
             cells: {
-              bank: "Saldo inicial",
-              balance: brl(report.totals.initial),
+              bank: table.filtered ? "Total filtrado" : "Saldo inicial",
+              balance: brl(balance),
             },
           }}
         />
-        {(pending > 0 || missing || report.totals.initial === null) && (
-          <div className="flex gap-2 rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            <WarningAmberOutlined fontSize="small" />
-            <div>
-              {report.totals.initial === null ? (
-                <p>Sem saldo de abertura, o fechamento fica indisponível.</p>
-              ) : (
-                missing && (
-                  <p>
-                    Saldo parcial. Lojas e contas sem posição anterior foram
-                    excluídas da soma.
-                  </p>
-                )
-              )}
-              {pending > 0 && (
-                <p>
-                  Saldo provisório. Há conciliações em aberto. Consulte
-                  novamente após a finalização.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
         <div className="flex justify-end">
           <DefaultButton onClick={close}>Fechar</DefaultButton>
         </div>

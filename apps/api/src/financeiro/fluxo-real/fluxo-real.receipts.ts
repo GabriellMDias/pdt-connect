@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { supplierTitles } from "./fluxo-real.payments";
 import type { Receipt } from "./fluxo-real.types";
 
 // Identificadores definidos pelo domínio. Datas e lojas são parâmetros do pg.
@@ -99,7 +100,7 @@ WITH items AS (
   FROM (${offsetOrigins.map(offsetLinks).join("\n  UNION ALL")}) d
   JOIN pagarfornecedorparcela p ON p.id = d.installment_id
     AND p.id_situacaopagarfornecedorparcela = 1
-  JOIN pagarfornecedor f ON f.id = p.id_pagarfornecedor AND f.id_loja = ANY($3::int[])
+  JOIN ${supplierTitles} f ON f.id = p.id_pagarfornecedor AND f.id_loja = ANY($3::int[])
 )
 SELECT i.origin, i.item_id::text AS item, i.title_id::text AS document,
        TO_CHAR(i.databaixa, 'YYYY-MM-DD') AS date, i.store_id AS "storeId",
@@ -163,7 +164,7 @@ function toReceipt(row: ReceiptRow): Receipt {
       `A compensação reduziu o pagamento da parcela ${row.installment} e não gerou entrada.`,
     );
   }
-  if (fees) notes.push("As taxas de caixa foram descontadas do líquido do VR.");
+  if (fees) notes.push("As taxas de caixa foram descontadas do valor da baixa.");
   const net = vrAmount - viaCash - offset - fees;
   if (![vrAmount, fees, viaCash, offset, net].every(Number.isSafeInteger)) {
     throw new Error("Valor de recebimento fora da precisão em centavos.");

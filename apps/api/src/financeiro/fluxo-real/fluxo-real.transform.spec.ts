@@ -1,7 +1,6 @@
 import { buildFlow } from "./fluxo-real.transform";
-import type { FluxoRealResponse } from "./fluxo-real.types";
 
-function input(): Omit<FluxoRealResponse, "daily" | "totals" | "warnings"> {
+function input(): Parameters<typeof buildFlow>[0] {
   return {
     filters: {
       initialDate: "2024-02-28",
@@ -50,6 +49,8 @@ describe("Fluxo de Caixa Real", () => {
       ["2024-03-01", 0, 0],
     ]);
     expect(result.totals.closing).toBe(0);
+    expect(result.receipts[0]).toMatchObject({ vrAmount: 104, fees: 3, net: 101 });
+    expect(result.totals.receipts).toBe(101);
     expect(result.warnings).toEqual([expect.stringContaining("em andamento")]);
   });
 
