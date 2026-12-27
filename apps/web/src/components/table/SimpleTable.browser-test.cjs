@@ -34,7 +34,22 @@ async function main() {
               onRangeChange:(start,end)=>{ window.metrics.range=[start,end]; }
             }} /></Profiler>;
         }
-        createRoot(document.getElementById('root')).render(<Harness/>);
+        const local = Array.from({length: 1000}, (_, id) => ({id, name: 'Item ' + id}));
+        function Details() {
+          const [expanded, setExpanded] = useState(null);
+          const [data, setData] = useState(local);
+          window.filterRows = () => setData(local.slice(100, 110).reverse());
+          return <SimpleTable data={data} columns={columns} ariaLabel="Lançamentos" wrapperClassName="viewport"
+            virtualizeLocalRows={{estimateSize:40,overscan:6,measureRows:true}}
+            getRowKey={row => row.id}
+            onRowClick={row => setExpanded(current => current === row.id ? null : row.id)}
+            rowDetail={(row, index) => expanded === row.id
+              ? <div id="detail" style={{height:120}}>{row.name} / {index}</div> : null}
+          />;
+        }
+        const root = createRoot(document.getElementById('root'));
+        window.showDetails = () => root.render(<Details/>);
+        root.render(<Harness/>);
       `,
     },
     absWorkingDir: path.resolve(__dirname, "../../.."),
@@ -99,8 +114,33 @@ async function main() {
     await page.$eval(".viewport", element => { element.scrollTop = 5000; });
     await page.waitForFunction(() => window.metrics.range[0] > 50);
     assert.ok(await page.$$eval("tr[data-index]", rows => rows.length <= 19));
+    await page.evaluate(() => window.showDetails());
+    await page.waitForSelector('table[aria-label="Lançamentos"]');
+    await page.$eval('.viewport', element => { element.scrollTop = 4000; });
+    const target = 'tbody[data-index="102"] > tr:first-child';
+    await page.waitForSelector(target);
+    const baseline = await page.$eval('.viewport', e => [e.scrollTop, e.scrollHeight]);
+    await page.click(target);
+    await page.waitForSelector('#detail');
+    assert.deepEqual(await page.$eval('#detail', e => [e.textContent, e.parentElement.colSpan]), ['Item 102 / 102', 2]);
+    await page.waitForFunction(height => document.querySelector('.viewport').scrollHeight >= height + 120, {}, baseline[1]);
+    assert.equal(await page.$eval('.viewport', e => e.scrollTop), baseline[0]);
+    // The virtualizer must retain the detail's height even outside the mounted range.
+    await page.$eval('.viewport', e => { e.scrollTop = 12000; });
+    await page.waitForSelector('#detail', { hidden: true });
+    assert.ok(await page.$eval('.viewport', e => e.scrollHeight) >= baseline[1] + 120);
+    await page.$eval('.viewport', (e, top) => { e.scrollTop = top; }, baseline[0]);
+    await page.waitForSelector('#detail');
+    await page.click(target);
+    await page.waitForSelector('#detail', { hidden: true });
+    await page.waitForFunction(height => document.querySelector('.viewport').scrollHeight === height, {}, baseline[1]);
+    assert.equal(await page.$eval('.viewport', e => e.scrollTop), baseline[0]);
+    await page.click(target);
+    await page.evaluate(() => window.filterRows());
+    await page.waitForFunction(() => document.querySelector('#detail')?.textContent === 'Item 102 / 7');
+    assert.equal(await page.$eval('.viewport', e => e.scrollTop), 0);
     assert.deepEqual(errors, []);
-    console.info(`PASS shared table performance ${JSON.stringify(scaleMetrics)}; bounded DOM, deep scroll, double-click, selection, resize, remote sort reset, measured variable rows.`);
+    console.info(`PASS shared table performance ${JSON.stringify(scaleMetrics)}; bounded DOM, deep scroll, double-click, selection, resize, remote sort reset, measured variable rows, expandable local rows.`);
   } finally {
     await browser.close();
   }

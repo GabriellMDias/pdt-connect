@@ -593,13 +593,13 @@
       "owner": "Web",
       "scope": "shared",
       "summary": "Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e virtualização.",
-      "usage": "Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.",
+      "usage": "Use virtualizeLocalRows para dados locais e virtualRows com um provedor de blocos. Para expandir linhas, controle a seleção no consumidor e use rowDetail. A tabela mede o registro e o detalhe juntos.",
       "states": [
         "Sem linhas: emptyMessage; durante loading: mensagem de carga, sem exibir linhas antigas.",
         "Falha é estado do consumidor, representado por emptyMessage/alerta e dados coerentes.",
         "Linhas locais: ordenação estável e callback de seleção; virtualização remota/local tem cenários próprios."
       ],
-      "accessibility": "Cabeçalhos e células preservam semântica HTML. O exemplo verifica ordenação e seleção por clique; rowTabIndex/onRowKeyDown e a navegação de uma tabela interativa continuam responsabilidade do consumidor.",
+      "accessibility": "Use ariaLabel para nomear a tabela. O consumidor controla a navegação por teclado com rowTabIndex e onRowKeyDown e indica aria-expanded no botão que abre o detalhe.",
       "exports": [
         "SimpleTable"
       ],

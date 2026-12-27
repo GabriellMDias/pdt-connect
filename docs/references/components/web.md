@@ -2324,9 +2324,9 @@ Tabela com ordenação, filtros de cabeçalho, pinagem, rodapé, exportação e 
 
 [Fonte](../../../apps/web/src/components/table/SimpleTable.tsx) · Exports: `SimpleTable` · Responsável: **Web** · Escopo: **shared**.
 
-Prefira para tabelas analíticas existentes. virtualizeLocalRows trabalha com dados locais; virtualRows exige provedor de blocos no consumidor. Não duplicar paginação/consulta no componente.
+Use virtualizeLocalRows para dados locais e virtualRows com um provedor de blocos. Para expandir linhas, controle a seleção no consumidor e use rowDetail. A tabela mede o registro e o detalhe juntos.
 
-Acessibilidade: Cabeçalhos e células preservam semântica HTML. O exemplo verifica ordenação e seleção por clique; rowTabIndex/onRowKeyDown e a navegação de uma tabela interativa continuam responsabilidade do consumidor.
+Acessibilidade: Use ariaLabel para nomear a tabela. O consumidor controla a navegação por teclado com rowTabIndex e onRowKeyDown e indica aria-expanded no botão que abre o detalhe.
 
 Estados a verificar: Sem linhas: emptyMessage; durante loading: mensagem de carga, sem exibir linhas antigas. Falha é estado do consumidor, representado por emptyMessage/alerta e dados coerentes. Linhas locais: ordenação estável e callback de seleção; virtualização remota/local tem cenários próprios.
 
@@ -2434,6 +2434,7 @@ type Props<T> = {
 
   wrapperClassName?: string;
   tableClassName?: string;
+  ariaLabel?: string;
 
   headerWrapperClassName?: string;
   headerRowClassName?: string;
@@ -2456,6 +2457,8 @@ type Props<T> = {
   rowClassName?: (row: T, idx: number) => string;
   rowTabIndex?: (row: T, idx: number) => number | undefined;
   rowAriaSelected?: (row: T, idx: number) => boolean | undefined;
+  /** Return null to collapse. The owner controls which records are expanded. */
+  rowDetail?: (row: T, index: number) => React.ReactNode;
 
   defaultSort?: SortState;
   sortState?: SortState | null;
@@ -2491,6 +2494,7 @@ SimpleTable<T>({
 
   wrapperClassName,
   tableClassName = `w-full text-left ${tableStyles.table}`,
+  ariaLabel,
 
   headerWrapperClassName = tableStyles.header,
   headerRowClassName,
@@ -2508,6 +2512,7 @@ SimpleTable<T>({
   rowClassName = tableRowAppearance,
   rowTabIndex,
   rowAriaSelected,
+  rowDetail,
 
   // sorting
   defaultSort,

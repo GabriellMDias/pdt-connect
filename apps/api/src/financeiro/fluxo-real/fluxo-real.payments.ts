@@ -1,6 +1,14 @@
 import type { PoolClient } from "pg";
 import type { Payment } from "./fluxo-real.types";
 
+// O tipo “Todos” da Consulta de Pagamento Fornecedor do VR inclui apenas
+// estas entradas. Usar o mesmo recorte nas referências e nas compensações.
+export const supplierTitles = `(
+  SELECT f.id, f.id_loja, f.id_fornecedor, f.numerodocumento
+  FROM pagarfornecedor f
+  JOIN tipoentrada te ON te.id = f.id_tipoentrada AND te.tipo IN ('E', 'D', 'O')
+)`;
+
 // O cheque próprio entra na data da parcela. Só o cheque recebido de
 // terceiro, usado para abatê-la, compõe as deduções.
 const PAYMENTS_QUERY = `
@@ -18,7 +26,7 @@ WITH movimentos AS (
       'Abatimento', (SELECT SUM(valor) * 100 FROM pagarfornecedorparcelaabatimento WHERE id_pagarfornecedorparcela = p.id)
     ) AS deducoes
   FROM pagarfornecedorparcela p
-  JOIN pagarfornecedor f ON f.id = p.id_pagarfornecedor
+  JOIN ${supplierTitles} f ON f.id = p.id_pagarfornecedor
   WHERE p.id_situacaopagarfornecedorparcela = 1
     AND p.datapagamento BETWEEN $1::date AND $2::date
     AND f.id_loja = ANY($3::int[])
@@ -34,18 +42,16 @@ WITH movimentos AS (
     AND a.datapagamento BETWEEN $1::date AND $2::date
     AND a.id_loja = ANY($3::int[])
 ),
--- O VR permite pagar o adiantamento em data posterior à parcela. O vínculo
--- finalizado abate a parcela e a saída segue a data do próprio adiantamento.
--- Ocultar documentos de outras lojas ou posteriores ao corte.
+-- Cada vínculo abate a parcela paga. A situação, a loja e a data do
+-- adiantamento limitam apenas os dados da referência e a saída própria.
 vinculos AS (
   SELECT m.tipo, m.id, v.valor,
-         CASE WHEN a.id_loja = ANY($3::int[]) AND a.datapagamento <= $2::date
-              THEN a.numerodocumento::text END AS documento,
-         a.datapagamento AS data
+         a.numerodocumento::text AS documento, a.datapagamento AS data
   FROM movimentos m
   JOIN pagarfornecedorparcelaadiantamento v ON v.id_pagarfornecedorparcela = m.id
-  JOIN pagaradiantamento a ON a.id = v.id_pagaradiantamento
-    AND a.id_situacaopagaradiantamento = 1 AND a.datapagamento IS NOT NULL
+  LEFT JOIN pagaradiantamento a ON a.id = v.id_pagaradiantamento
+    AND a.id_situacaopagaradiantamento = 1 AND a.datapagamento <= $2::date
+    AND a.id_loja = ANY($3::int[])
   WHERE m.tipo = 'supplier'
 
   UNION ALL
@@ -56,7 +62,7 @@ vinculos AS (
   FROM movimentos m
   JOIN pagarfornecedorparcelaadiantamento v ON v.id_pagaradiantamento = m.id
   JOIN pagarfornecedorparcela p ON p.id = v.id_pagarfornecedorparcela
-  LEFT JOIN pagarfornecedor f ON f.id = p.id_pagarfornecedor
+  LEFT JOIN ${supplierTitles} f ON f.id = p.id_pagarfornecedor
     AND f.id_loja = ANY($3::int[])
   WHERE m.tipo = 'advance'
     AND p.id_situacaopagarfornecedorparcela = 1

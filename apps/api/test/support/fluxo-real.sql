@@ -12,7 +12,9 @@ INSERT INTO conciliacaobancaria VALUES
 
 CREATE TABLE fornecedor(id bigint PRIMARY KEY, razaosocial text);
 CREATE TABLE tipopagamento(id integer PRIMARY KEY, descricao text);
-CREATE TABLE pagarfornecedor(id bigint PRIMARY KEY, id_loja integer, id_fornecedor bigint, numerodocumento text);
+CREATE TABLE tipoentrada(id integer PRIMARY KEY, tipo text);
+CREATE TABLE pagarfornecedor(id bigint PRIMARY KEY, id_loja integer, id_fornecedor bigint, numerodocumento text,
+  id_tipoentrada integer REFERENCES tipoentrada);
 CREATE TABLE pagarfornecedorparcela(id bigint PRIMARY KEY, id_pagarfornecedor bigint, numeroparcela integer,
   datapagamento date, id_situacaopagarfornecedorparcela integer, id_tipopagamento integer,
   valor numeric, valoracrescimo numeric, id_lojabaixa integer, datapagamentocontabil date);
@@ -23,7 +25,8 @@ CREATE TABLE pagarfornecedorparcelaadiantamento(id_pagarfornecedorparcela bigint
 CREATE TABLE pagarfornecedorparcelaabatimento(id_pagarfornecedorparcela bigint, valor numeric);
 INSERT INTO fornecedor VALUES (1,'Cereais Primavera'),(2,'Empresa restrita');
 INSERT INTO tipopagamento VALUES (1,'TED'),(2,'Cheque');
-INSERT INTO pagarfornecedor VALUES (1,1,1,'1234'),(2,2,2,'RESTRITO');
+INSERT INTO tipoentrada VALUES (1,'E'),(2,'D'),(3,'O'),(4,'X');
+INSERT INTO pagarfornecedor VALUES (1,1,1,'1234',1),(2,2,2,'RESTRITO',1);
 INSERT INTO pagarfornecedorparcela VALUES
   (10,1,1,'2025-05-12',1,1,400,10,2,'2025-05-20'),
   (11,1,2,'2025-05-12',0,1,500,0,1,'2025-05-12'),

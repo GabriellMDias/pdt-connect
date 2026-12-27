@@ -109,6 +109,7 @@ type Props<T> = {
 
   wrapperClassName?: string;
   tableClassName?: string;
+  ariaLabel?: string;
 
   headerWrapperClassName?: string;
   headerRowClassName?: string;
@@ -131,6 +132,8 @@ type Props<T> = {
   rowClassName?: (row: T, idx: number) => string;
   rowTabIndex?: (row: T, idx: number) => number | undefined;
   rowAriaSelected?: (row: T, idx: number) => boolean | undefined;
+  /** Return null to collapse. The owner controls which records are expanded. */
+  rowDetail?: (row: T, index: number) => React.ReactNode;
 
   defaultSort?: SortState;
   sortState?: SortState | null;
@@ -166,6 +169,7 @@ export default function SimpleTable<T>({
 
   wrapperClassName,
   tableClassName = `w-full text-left ${tableStyles.table}`,
+  ariaLabel,
 
   headerWrapperClassName = tableStyles.header,
   headerRowClassName,
@@ -183,6 +187,7 @@ export default function SimpleTable<T>({
   rowClassName = tableRowAppearance,
   rowTabIndex,
   rowAriaSelected,
+  rowDetail,
 
   // sorting
   defaultSort,
@@ -217,11 +222,11 @@ export default function SimpleTable<T>({
   const virtualCount = virtualRows?.count ?? (localVirtualEnabled ? data.length : 0);
   const estimateSize =
     virtualRows?.estimateSize ?? virtualizeLocalRows?.estimateSize ?? 40;
-  const measureRows =
-    virtualRows?.measureRows ?? (localVirtualEnabled && virtualizeLocalRows?.measureRows);
+  const measureRows = !!rowDetail ||
+    (virtualRows?.measureRows ?? (localVirtualEnabled && virtualizeLocalRows?.measureRows));
   const toolbarOutside = localVirtualEnabled;
   const fixedCellPadding = Math.min(8, Math.max(0, (estimateSize - 21) / 2));
-  const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+  const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement | HTMLTableSectionElement>({
     count: virtualCount,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => estimateSize,
@@ -589,6 +594,13 @@ export default function SimpleTable<T>({
       )
     : 0;
 
+  // Expandable records have their own tbody so ResizeObserver measures the
+  // row and its detail together, including changes after the first render.
+  const Body = rowDetail ? React.Fragment : "tbody";
+  function auxiliaryRow(row: React.ReactElement) {
+    return rowDetail ? <tbody key={row.key} className={bodyClassName}>{row}</tbody> : row;
+  }
+
   /** ====== Render ====== */
   return (
     <>
@@ -627,6 +639,7 @@ export default function SimpleTable<T>({
 
       <table
         className={tableClassName}
+        aria-label={ariaLabel}
         style={{
           tableLayout: "fixed",
           ...(freeColumnWidths
@@ -722,8 +735,8 @@ export default function SimpleTable<T>({
           )}
         </thead>
 
-        <tbody className={bodyClassName}>
-          {!loading && hasData && virtualEnabled && paddingTop > 0 && (
+        <Body {...(rowDetail ? {} : { className: bodyClassName })}>
+          {!loading && hasData && virtualEnabled && paddingTop > 0 && auxiliaryRow(
             <tr aria-hidden="true">
               <td
                 colSpan={columns.length}
@@ -731,7 +744,7 @@ export default function SimpleTable<T>({
               />
             </tr>
           )}
-          {loading && (
+          {loading && auxiliaryRow(
             <tr>
               <td colSpan={columns.length} className="px-4 py-4 text-center">
                 Carregando...
@@ -739,7 +752,7 @@ export default function SimpleTable<T>({
             </tr>
           )}
 
-          {!loading && !hasData && (
+          {!loading && !hasData && auxiliaryRow(
             <tr>
               <td colSpan={columns.length} className="px-4 py-4 text-center">
                 {emptyMessage}
@@ -751,7 +764,7 @@ export default function SimpleTable<T>({
             hasData &&
             renderedRows.map(({ row, index: i, virtualItem }) => {
               if (row === undefined)
-                return (
+                return auxiliaryRow(
                   <tr
                     key={`pending:${i}`}
                     data-index={i}
@@ -777,13 +790,14 @@ export default function SimpleTable<T>({
               const cls =
                 `${rowBaseClassName} ` +
                 (rowClassName ? rowClassName(row, i) : "");
-              return (
+              const key = getRowKey(row, i);
+              const mainRow = (
                 <tr
-                  key={getRowKey(row, i)}
-                  data-index={virtualItem ? i : undefined}
+                  key={key}
+                  data-index={virtualItem && !rowDetail ? i : undefined}
                   aria-rowindex={virtualItem ? i + 2 : undefined}
                   ref={
-                    virtualItem && measureRows
+                    virtualItem && measureRows && !rowDetail
                       ? virtualizer.measureElement
                       : undefined
                   }
@@ -881,8 +895,25 @@ export default function SimpleTable<T>({
                   })}
                 </tr>
               );
+              if (!rowDetail) return mainRow;
+              const detail = rowDetail(row, i);
+              return (
+                <tbody
+                  key={key}
+                  className={bodyClassName}
+                  data-index={virtualItem ? i : undefined}
+                  ref={virtualItem ? virtualizer.measureElement : undefined}
+                >
+                  {mainRow}
+                  {detail != null && detail !== false && (
+                    <tr>
+                      <td colSpan={columns.length} className="p-0">{detail}</td>
+                    </tr>
+                  )}
+                </tbody>
+              );
             })}
-          {!loading && hasData && virtualEnabled && paddingBottom > 0 && (
+          {!loading && hasData && virtualEnabled && paddingBottom > 0 && auxiliaryRow(
             <tr aria-hidden="true">
               <td
                 colSpan={columns.length}
@@ -890,7 +921,7 @@ export default function SimpleTable<T>({
               />
             </tr>
           )}
-        </tbody>
+        </Body>
 
         {footerRow && hasData && (
           <tfoot>

@@ -1,6 +1,9 @@
 import type {
+  DailyFlow,
+  FlowTotals,
   FluxoFilters,
   FluxoRealResponse,
+  OpeningAccount,
   Payment,
   Receipt,
 } from "./types";
@@ -65,61 +68,104 @@ export const brl = (cents: number | null) =>
 export const variation = (cents: number) =>
   (cents > 0 ? "+" : "") + money(cents);
 
+export type BankOpening = Pick<OpeningAccount, "bank" | "balance"> & {
+  count: number;
+  available: number;
+  pending: number;
+};
+
+export function openingByBank(accounts: OpeningAccount[]) {
+  const banks = new Map<string, BankOpening>();
+  for (const { bank, balance, finalized } of accounts) {
+    let row = banks.get(bank);
+    if (!row) {
+      row = { bank, balance: null, count: 0, available: 0, pending: 0 };
+      banks.set(bank, row);
+    }
+    row.count++;
+    if (balance === null) continue;
+    row.balance = (row.balance ?? 0) + balance;
+    row.available++;
+    if (!finalized) row.pending++;
+  }
+  return [...banks.values()].sort((a, b) =>
+    a.bank.localeCompare(b.bank, "pt-BR"),
+  );
+}
+
+// Matching rows retain the API's chronological order, regardless of the display sort.
+export function summaryTotals(rows: DailyFlow[]): FlowTotals {
+  const first = rows[0];
+  const last = rows.at(-1);
+  const continuous =
+    first &&
+    last &&
+    Date.parse(last.date) - Date.parse(first.date) ===
+      (rows.length - 1) * 86_400_000;
+  const totals: FlowTotals = {
+    initial: continuous ? first.initial : null,
+    closing: continuous ? last.closing : null,
+    receipts: 0,
+    suppliers: 0,
+    advances: 0,
+    paid: 0,
+    change: 0,
+  };
+  for (const row of rows) {
+    totals.receipts += row.receipts;
+    totals.suppliers += row.suppliers;
+    totals.advances += row.advances;
+    totals.paid += row.paid;
+    totals.change += row.change;
+  }
+  return totals;
+}
+
 export const views = {
-  summary: "Resumo diário",
+  summary: "Resumo Diário",
   payments: "Pagamentos",
-  advances: "Só adiantamentos",
   receipts: "Recebimentos",
 };
 
 export type View = keyof typeof views;
 export type DetailView = Exclude<View, "summary">;
-export type OpenDetails = (view: DetailView, date?: string) => void;
+export type OpenDetails = (
+  view: DetailView,
+  date?: string,
+  paymentType?: Payment["type"],
+) => void;
 export type Entry = Payment | Receipt;
-
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 export function treatment(row: Receipt) {
   const values = [
-    row.review && "Conferir",
     row.viaCash && "Via caixa",
     row.offset && "Compensado",
     row.fees && "Com taxa",
   ].filter(Boolean);
-  return values.join(" · ") || "Integral";
+  return values.join(" · ") || (row.review ? "—" : "Integral");
 }
 
-export const paymentType = (row: Payment) =>
-  row.type === "advance" ? "Adiantamento" : "Fornecedor";
+// The API combines review warnings and explanatory text in one description.
+export function entryDescription(row: Entry) {
+  return "source" in row && row.review ? "" : row.description;
+}
 
-export function filterEntries(
-  report: FluxoRealResponse,
-  view: View,
-  day: string,
-  search: string,
-) {
-  if (view === "summary") return [];
-  const query = normalize(search.trim());
-  const all: Entry[] = view === "receipts" ? report.receipts : report.payments;
-  return all.filter((row) => {
-    if (day && row.date !== day) return false;
-    if (view === "advances" && !("type" in row && row.type === "advance"))
-      return false;
-    if (!query) return true;
-    const label =
-      "type" in row
-        ? row.supplier + " " + paymentType(row)
-        : row.source + " " + treatment(row);
-    return normalize(
-      [row.document, label, row.method, storeLabel(report, row.storeId)].join(
-        " ",
-      ),
-    ).includes(query);
-  });
+export const paymentTypes = {
+  advance: "Adiantamento",
+  supplier: "Fornecedor",
+};
+
+export const summaryLinks: Partial<
+  Record<SummaryKey, { view: DetailView; paymentType?: Payment["type"] }>
+> = {
+  receipts: { view: "receipts" },
+  advances: { view: "payments", paymentType: "advance" },
+  suppliers: { view: "payments", paymentType: "supplier" },
+  paid: { view: "payments" },
+};
+
+function receiptAdjustments(row: Pick<Receipt, "viaCash" | "offset" | "fees">) {
+  return row.viaCash + row.offset + row.fees;
 }
 
 export function entryTotals(entries: Entry[]) {
@@ -128,11 +174,6 @@ export function entryTotals(entries: Entry[]) {
     increase: 0,
     deductions: 0,
     net: 0,
-    applied: 0,
-    unused: 0,
-    remaining: 0,
-    suppliers: 0,
-    advances: 0,
     vrAmount: 0,
     viaCash: 0,
     offset: 0,
@@ -144,12 +185,6 @@ export function entryTotals(entries: Entry[]) {
       totals.amount += row.amount;
       totals.increase += row.increase;
       totals.deductions += row.deductions;
-      if (row.type === "advance") {
-        totals.advances += row.net;
-        totals.applied += row.applied;
-        totals.unused += row.unused;
-        totals.remaining += row.remaining;
-      } else totals.suppliers += row.net;
     } else {
       totals.vrAmount += row.vrAmount;
       totals.viaCash += row.viaCash;
@@ -159,7 +194,7 @@ export function entryTotals(entries: Entry[]) {
   }
   return {
     ...totals,
-    discounted: totals.viaCash + totals.offset + totals.fees,
+    adjustments: receiptAdjustments(totals),
   };
 }
 
@@ -171,46 +206,41 @@ export const summaryLabels = {
   suppliers: "Fornecedores",
   advances: "Adiantamentos",
   paid: "Total pago",
-  change: "Variação",
+  change: "Saldo operacional",
   closing: "Saldo final",
 };
 
 export type SummaryKey = keyof typeof summaryLabels;
 export const summaryKeys = Object.keys(summaryLabels) as SummaryKey[];
 
-export type DetailAmount = Exclude<keyof EntryTotals, "suppliers" | "advances">;
+export type DetailAmount = keyof EntryTotals;
 
 export const amountLabels: Record<DetailAmount, string> = {
   amount: "Valor",
   increase: "Acréscimos",
   deductions: "Deduções",
   net: "Saída",
-  applied: "Compensado",
-  unused: "Inutilizado",
-  remaining: "Restante",
-  vrAmount: "Líquido VR",
-  discounted: "Descontado",
+  vrAmount: "Valor da baixa",
+  adjustments: "Ajustes",
   viaCash: "Via caixa",
   offset: "Compensações",
   fees: "Taxas",
 };
 
-export const detailAmounts: Record<DetailView, DetailAmount[]> = {
+export const detailAmounts = {
   payments: ["amount", "increase", "deductions", "net"],
-  advances: ["amount", "applied", "unused", "remaining"],
-  receipts: ["vrAmount", "discounted", "net"],
-};
+  receipts: ["vrAmount", "adjustments", "net"],
+} satisfies Record<DetailView, DetailAmount[]>;
 
 export function amountLabel(key: DetailAmount, view: DetailView) {
-  if (key === "net" && view === "receipts") return "Entrada";
-  if (key === "amount" && view === "advances") return "Valor adiantado";
+  if (key === "net" && view === "receipts") return "Valor recebido";
   return amountLabels[key];
 }
 
 export function entryAmount(row: Entry, key: DetailAmount): number {
   if (key === "net") return row.net;
-  if (key === "discounted")
-    return "source" in row ? row.viaCash + row.offset + row.fees : 0;
+  if (key === "adjustments")
+    return "source" in row ? receiptAdjustments(row) : 0;
   if (
     key === "vrAmount" ||
     key === "viaCash" ||

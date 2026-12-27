@@ -12,28 +12,25 @@ import {
   brl,
   dateBR,
   money,
+  summaryLinks,
+  views,
   summaryKeys,
   summaryLabels,
   variation,
   weekdayBR,
-  type DetailView,
   type OpenDetails,
   type SummaryKey,
 } from "./presentation";
+import type { FlowTable } from "./useFlowTable";
 import type { DailyFlow, FluxoRealResponse, FlowTotals } from "./types";
 
 type Props = {
+  table: FlowTable<DailyFlow>;
+  totals: FlowTotals;
   report: FluxoRealResponse;
   showChart: boolean;
   openDetails: OpenDetails;
   openAccounts: () => void;
-};
-
-const links: Partial<Record<SummaryKey, DetailView>> = {
-  receipts: "receipts",
-  advances: "advances",
-  suppliers: "payments",
-  paid: "payments",
 };
 
 const positive = "text-emerald-700 dark:text-emerald-300";
@@ -63,6 +60,8 @@ function SummaryValue({
 }
 
 export default function Summary({
+  table,
+  totals,
   report,
   showChart,
   openDetails,
@@ -73,9 +72,7 @@ export default function Summary({
   }
   const columns: Column<DailyFlow>[] = [
     {
-      key: "date",
-      header: "Data",
-      width: 152,
+      ...table.props.columns[0],
       cell: (row) => (
         <span className="inline-flex gap-2 font-semibold">
           {dateBR(row.date)}
@@ -85,16 +82,13 @@ export default function Summary({
         </span>
       ),
     },
-    ...summaryKeys.map<Column<DailyFlow>>((name) => ({
-      key: name,
-      header: summaryLabels[name],
-      width: 146,
-      align: "right",
-      thClassName: "[&>div]:justify-end",
+    ...summaryKeys.map<Column<DailyFlow>>((name, index) => ({
+      ...table.props.columns[index + 1],
+      expandOnDblClick: !summaryLinks[name],
       cell: (row) => {
-        const view = links[name];
+        const link = summaryLinks[name];
         const content = <SummaryValue name={name} totals={row} />;
-        return view ? (
+        return link ? (
           <button
             type="button"
             className="cursor-pointer hover:underline"
@@ -107,7 +101,7 @@ export default function Summary({
             }
             onClick={(e) => {
               e.stopPropagation();
-              openDetails(view, row.date);
+              openDetails(link.view, row.date, link.paymentType);
             }}
           >
             {content}
@@ -149,17 +143,18 @@ export default function Summary({
       )}
       <SimpleTable
         {...pdtTableAppearance}
-        data={report.daily}
+        {...table.props}
+        ariaLabel={views.summary}
+        emptyMessage="Nenhum dia para os filtros selecionados."
         getRowKey={(row) => row.date}
         columns={columns}
         stickyHeader
         onRowClick={openDay}
         rowBaseClassName={tableStyles.row + " h-10 cursor-pointer"}
         headerCellClassName={
-          tableStyles.headerCell + " !px-3 h-10 text-[13.5px] font-semibold"
+          tableStyles.headerCell + " !px-2 h-10 text-[13.5px] font-semibold"
         }
-        cellBaseClassName="!px-3"
-        tableClassName={tableStyles.table + " !w-full"}
+        cellBaseClassName="!px-2"
         wrapperClassName={
           tableStyles.wrapper +
           " [contain:size] !min-h-56 lg:!min-h-44 rounded-t-none border-x-0 border-b-0"
@@ -170,11 +165,11 @@ export default function Summary({
             tableStyles.footerCell +
             " !font-semibold h-11 border-t border-neutral-200 dark:border-neutral-700",
           cells: {
-            date: "Período",
+            date: table.filtered ? "Total filtrado" : "Período",
             ...Object.fromEntries(
               summaryKeys.map((key) => [
                 key,
-                <SummaryValue name={key} totals={report.totals} />,
+                <SummaryValue name={key} totals={totals} />,
               ]),
             ),
           },

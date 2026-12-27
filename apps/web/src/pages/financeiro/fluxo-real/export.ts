@@ -7,7 +7,8 @@ import {
   detailAmounts,
   entryAmount,
   money,
-  paymentType,
+  entryDescription,
+  paymentTypes,
   queryTime,
   storeLabel,
   summaryLabels,
@@ -39,8 +40,6 @@ export function exportFlow(format: "pdf" | "xlsx", data: ExportData) {
   const notes = [
     report.stores.map((store) => store.name).join(", "),
     "Consulta em " + queryTime(report.queriedAt) + " (Brasília).",
-    ...(view === "advances" ? ["Posição em " + dateBR(finalDate) + "."] : []),
-    ...report.warnings,
   ].join(" ");
   const file =
     "fluxo-real-" +
@@ -70,7 +69,7 @@ export function exportFlow(format: "pdf" | "xlsx", data: ExportData) {
       ...summaryKeys.map((key) => row[key]),
     ]);
     rows.push([
-      "Período",
+      filtered ? "Total filtrado" : "Período",
       ...summaryKeys.map((key) => report.totals[key]),
       notes,
     ]);
@@ -78,19 +77,12 @@ export function exportFlow(format: "pdf" | "xlsx", data: ExportData) {
   } else {
     const keys: DetailAmount[] =
       view === "receipts"
-        ? ["vrAmount", "viaCash", "offset", "fees", "net"]
+        ? [...detailAmounts.receipts, "viaCash", "offset", "fees"]
         : detailAmounts[view];
     const info =
       view === "receipts"
         ? ["Baixa", "Loja", "Documento", "Origem", "Forma", "Tratamento"]
-        : [
-            "Pagamento",
-            "Loja",
-            "Documento",
-            "Fornecedor",
-            "Forma",
-            view === "advances" ? "Situação" : "Tipo",
-          ];
+        : ["Pagamento", "Loja", "Documento", "Fornecedor", "Forma", "Tipo"];
     labels = [
       ...info,
       ...keys.map((key) => amountLabel(key, view)),
@@ -102,13 +94,9 @@ export function exportFlow(format: "pdf" | "xlsx", data: ExportData) {
       row.document,
       "source" in row ? row.source : row.supplier,
       row.method,
-      "source" in row
-        ? treatment(row)
-        : view === "advances"
-          ? "Finalizado"
-          : paymentType(row),
+      "source" in row ? treatment(row) : paymentTypes[row.type],
       ...keys.map((key) => entryAmount(row, key)),
-      row.description,
+      entryDescription(row),
     ]);
     rows.push([
       "Total",

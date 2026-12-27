@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ShowChart from "@mui/icons-material/ShowChart";
-import WarningAmberOutlined from "@mui/icons-material/WarningAmberOutlined";
 import clsx from "clsx";
 import Layout from "../../../components/Layout";
 import InfoHint from "../../../components/InfoHint";
@@ -19,21 +18,26 @@ import type { FluxoRealResponse } from "./types";
 import {
   dateBR,
   entryTotals,
-  filterEntries,
+  paymentTypes,
   lastWeek,
+  summaryTotals,
   queryTime,
   today,
   validationError,
-  weekdayBR,
+  views,
+  type Entry,
   type OpenDetails,
   type View,
 } from "./presentation";
+import { useFlowTable } from "./useFlowTable";
+import { entryFields, summaryFields } from "./flowFields";
 import { exportFlow } from "./export";
 import PeriodCards from "./PeriodCards";
 import Summary from "./Summary";
 import Entries from "./Entries";
 
 const permissionCode = "fluxo-real:consultar";
+const tabs = Object.keys(views) as View[];
 
 export default function FluxoRealPage() {
   const { token, userId } = useAuth();
@@ -141,11 +145,9 @@ function FlowQuery({ token }: { token: string | null | undefined }) {
             role="status"
             className="rounded-lg border border-dashed border-neutral-400 p-8 text-center text-neutral-700 dark:border-neutral-600 dark:text-neutral-300"
           >
-            {!report
-              ? "Selecione as lojas e consulte um período de até 93 dias."
-              : !matches
-                ? "Os filtros mudaram. Clique em Consultar para atualizar os resultados."
-                : "Nenhum resultado encontrado para as lojas e o período selecionados."}
+            {matches
+              ? "Nenhum resultado encontrado para as lojas e o período selecionados."
+              : "Selecione as lojas e consulte um período de até 93 dias."}
           </div>
         )
       )}
@@ -155,36 +157,49 @@ function FlowQuery({ token }: { token: string | null | undefined }) {
 
 function FlowReport({ report }: { report: FluxoRealResponse }) {
   const [view, setView] = useState<View>("summary");
-  const [day, setDay] = useState("");
-  const [search, setSearch] = useState("");
-  const [showChart, setShowChart] = useState(true);
+  const [showChart, setShowChart] = useState(false);
   const [opening, setOpening] = useState(false);
-  const entries = useMemo(
-    () => filterEntries(report, view, day, search),
-    [report, view, day, search],
+  const daily = useFlowTable(report.daily, summaryFields);
+  const dailyTotals = daily.filtered
+    ? summaryTotals(daily.matching)
+    : report.totals;
+  const fields = useMemo(() => entryFields(report, view), [report, view]);
+  const details = useFlowTable<Entry>(
+    view === "summary" ? [] : report[view],
+    fields,
   );
-  const totals = useMemo(() => entryTotals(entries), [entries]);
+  const totals = useMemo(
+    () => entryTotals(details.props.data),
+    [details.props.data],
+  );
   const summary = view === "summary";
   const canChart = report.totals.initial !== null;
+  const selectedDates = details.filters.date ?? [];
   const exportData = {
-    report,
+    report: summary
+      ? { ...report, daily: daily.props.data, totals: dailyTotals }
+      : report,
     view,
-    day,
-    entries,
+    day: !summary && selectedDates.length === 1 ? selectedDates[0] : "",
+    entries: details.props.data,
     totals,
-    filtered: !!search.trim(),
+    filtered: summary ? daily.filtered : details.filtered,
   };
-  const openDetails: OpenDetails = (next, date = "") => {
-    setDay(date);
-    setSearch("");
+  const openDetails: OpenDetails = (next, date, paymentType) => {
+    details.reset({
+      date: date ? [date] : [],
+      type: paymentType ? [paymentTypes[paymentType]] : [],
+    });
     setView(next);
   };
-  const warnings = [...report.warnings];
-  if (!report.payments.length && !report.receipts.length)
-    warnings.push("Sem movimentações no período selecionado.");
+  function selectView(next: View) {
+    if (next === view) return;
+    details.reset({ date: summary || next === "summary" ? [] : selectedDates });
+    setView(next);
+  }
   const tab = (selected: boolean) =>
     clsx(
-      "cursor-pointer rounded-md px-3 py-1.5 font-medium",
+      "min-w-0 flex-1 cursor-pointer rounded-md px-1 py-1.5 text-xs font-medium sm:flex-none sm:px-3 sm:text-sm",
       selected
         ? "bg-pilar-green text-white shadow-sm"
         : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800",
@@ -205,50 +220,32 @@ function FlowReport({ report }: { report: FluxoRealResponse }) {
           {dateBR(report.filters.finalDate)}
         </span>
         <span>Consultado em {queryTime(report.queriedAt)} (Brasília)</span>
-        {warnings.length > 0 && (
-          <div
-            role="status"
-            className="flex w-full gap-1.5 text-amber-800 dark:text-amber-300"
-          >
-            <WarningAmberOutlined sx={{ fontSize: 16 }} />
-            <span>{warnings.join(" ")}</span>
-          </div>
-        )}
       </div>
       <section className="flex min-w-0 flex-auto flex-col rounded-xl border border-neutral-300 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-neutral-200 bg-neutral-50 p-2 sm:px-4 sm:py-3 dark:border-neutral-700 dark:bg-pilar-default-bg-dark">
-          <div className="flex items-center gap-2">
+          <div className="contents sm:flex sm:items-center sm:gap-2">
             <div
-              className="flex gap-0.5 rounded-lg border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+              className="flex w-full gap-0.5 sm:w-auto rounded-lg border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
               role="group"
               aria-label="Visualização"
             >
-              <button
-                aria-pressed={summary}
-                className={tab(summary)}
-                onClick={() => {
-                  setView("summary");
-                  setDay("");
-                  setSearch("");
-                }}
-              >
-                Resumo diário
-              </button>
-              <button
-                aria-pressed={!summary}
-                className={tab(!summary)}
-                onClick={() => {
-                  if (summary) openDetails("payments");
-                }}
-              >
-                Lançamentos
-              </button>
+              {tabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={view === key}
+                  className={tab(view === key)}
+                  onClick={() => selectView(key)}
+                >
+                  {views[key]}
+                </button>
+              ))}
             </div>
             <InfoHint
               ariaLabel="Como o fluxo é calculado"
               title="Como o fluxo é calculado"
               placement="bottom-end"
-              panelClassName="!w-[min(19rem,calc(100vw-7rem))] sm:left-0 sm:right-auto max-h-[45vh] overflow-auto"
+              panelClassName="!w-[min(19rem,calc(100vw-7rem))] max-sm:!left-0 max-sm:!right-auto max-h-[45vh] overflow-auto"
               content={
                 <>
                   <p>
@@ -256,63 +253,47 @@ function FlowReport({ report }: { report: FluxoRealResponse }) {
                     conta habilitada no VRMaster.
                   </p>
                   <p>
-                    Os recebimentos usam a data de baixa. O detalhe discrimina
-                    taxas, compensações e valores encaminhados ao caixa.
+                    Os recebimentos entram na data da baixa. Descontamos taxas e
+                    compensações. Os valores repassados ao caixa entram uma
+                    única vez, quando o caixa registra a baixa.
                   </p>
                   <p>
                     O total pago soma parcelas líquidas e adiantamentos na data
                     de pagamento. O uso de um adiantamento reduz a parcela.
                   </p>
                   <p>
-                    O saldo final soma os recebimentos à abertura e subtrai o
-                    total pago. Abre o dia seguinte e pode diferir do extrato
-                    bancário.
+                    O saldo operacional é a diferença entre recebimentos e
+                    pagamentos. A soma dele com o saldo inicial é o saldo final,
+                    que abre o dia seguinte e pode diferir do extrato bancário.
                   </p>
                 </>
               }
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 hidden text-[13px] text-neutral-600 lg:inline dark:text-neutral-300">
-              Valores em R$
-            </span>
-            {summary ? (
-              canChart && (
-                <button
-                  className={clsx(
-                    fieldControlInteractiveClass,
-                    "!w-auto inline-flex items-center gap-1.5 !text-[13px] font-medium",
-                  )}
-                  aria-expanded={showChart}
-                  onClick={() => setShowChart(!showChart)}
-                >
-                  <ShowChart sx={{ fontSize: 18 }} />
-                  {showChart ? "Ocultar gráfico" : "Mostrar gráfico"}
-                </button>
-              )
-            ) : (
-              <label className="inline-flex items-center gap-2">
-                <span className="hidden text-[13px] font-medium xl:inline">
-                  Lançamentos de
+            {summary && (
+              <>
+                <span className="mr-2 hidden text-[13px] text-neutral-600 lg:inline dark:text-neutral-300">
+                  Valores em R$
                 </span>
-                <select
-                  className={clsx(fieldControlInteractiveClass, "!w-auto")}
-                  value={day}
-                  aria-label="Dia dos lançamentos"
-                  onChange={(e) => openDetails(view, e.target.value)}
-                >
-                  <option value="">Todo o período</option>
-                  {report.daily.map((row) => (
-                    <option key={row.date} value={row.date}>
-                      {dateBR(row.date)} · {weekdayBR(row.date)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                {canChart && (
+                  <button
+                    className={clsx(
+                      fieldControlInteractiveClass,
+                      "!w-auto inline-flex items-center gap-1.5 !text-[13px] font-medium",
+                    )}
+                    aria-expanded={showChart}
+                    onClick={() => setShowChart(!showChart)}
+                  >
+                    <ShowChart sx={{ fontSize: 18 }} />
+                    {showChart ? "Ocultar gráfico" : "Mostrar gráfico"}
+                  </button>
+                )}
+                <div className="mx-1 h-5 w-px bg-neutral-300 dark:bg-neutral-600" />
+              </>
             )}
-            <div className="mx-1 h-5 w-px bg-neutral-300 dark:bg-neutral-600" />
             <ExportButtons
-              disabled={!summary && !entries.length}
+              disabled={!(summary ? daily : details).props.data.length}
               onExcel={() => exportFlow("xlsx", exportData)}
               onPDF={() => exportFlow("pdf", exportData)}
             />
@@ -320,6 +301,8 @@ function FlowReport({ report }: { report: FluxoRealResponse }) {
         </div>
         {summary ? (
           <Summary
+            table={daily}
+            totals={dailyTotals}
             report={report}
             showChart={showChart && canChart}
             openDetails={openDetails}
@@ -327,14 +310,11 @@ function FlowReport({ report }: { report: FluxoRealResponse }) {
           />
         ) : (
           <Entries
-            key={view + day}
+            key={view}
             report={report}
             view={view}
-            rows={entries}
+            table={details}
             totals={totals}
-            search={search}
-            setSearch={setSearch}
-            select={(next) => openDetails(next, day)}
           />
         )}
       </section>
