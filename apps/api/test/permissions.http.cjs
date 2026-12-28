@@ -8,7 +8,17 @@ const { waitForBlockedRuntimeTransactions } = require('./support/postgres-locks.
 const { permissionsOpenApi } = require('../scripts/permissions-openapi.cjs');
 const { PermissionsController } = require('../src/config/permissions/permissions.controller');
 const { PermissionsService } = require('../src/config/permissions/permissions.service');
+const { Test } = require('@nestjs/testing');
+const { PermissionsModule } = require('../src/config/permissions/permissions.module');
+const { BackupCoordinationModule } = require('../src/backup/backup-coordination.module');
+const { PrismaService } = require('../src/db/prisma/prisma.service');
 const { UsersController } = require('../src/config/users/users.controller');
+
+async function startPermissionModule(prisma) {
+  const app = await Test.createTestingModule({ imports: [BackupCoordinationModule, PermissionsModule] })
+    .overrideProvider(PrismaService).useValue(prisma).compile();
+  try { await app.init(); } finally { await app.close(); }
+}
 
 // Pause a write in PostgreSQL until the competing requests also reach a lock.
 async function racePermissionWrites(client, triggerEvent, ...requests) {
@@ -358,6 +368,44 @@ test('permissions preserve real access, grouped scopes and transactional updates
           finally { await fixture.client.query('DROP TRIGGER pdt_test_permission_failure ON "UserPermission"; DROP FUNCTION pdt_test_permission_failure();'); }
           const view = await patch(body);
           assert.deepEqual(view.permissions.map(row => row.code), ['synthetic:alpha', 'synthetic:beta']);
+        });
+        await t.test('release startup and seed only add missing codes, with no grants or reactivation', async () => {
+          const declared = require('../prisma/seed/jsons/permissions.json');
+          const list = () => prisma.permission.findMany({ orderBy: { id: 'asc' } });
+          const monthly = await prisma.permission.create({ data: {
+            code: 'fluxo-mensal:consultar', label: 'Custom', groupPath: 'legacy/monthly',
+            active: false, useStorePermission: false,
+          } });
+          await prisma.userPermission.create({ data: { userId: targetId, permissionId: monthly.id } });
+          await grant('synthetic:alpha', 9101);
+          await grant('synthetic:beta');
+          const before = await list();
+          const grants = await snapshot();
+          const missing = declared.filter(p => !before.some(row => row.code === p.code));
+          assert.ok(missing.some(p => p.code === 'fluxo-real:consultar'));
+
+          await Promise.all([startPermissionModule(prisma), startPermissionModule(prisma)]);
+          const after = await list();
+          assert.equal(after.length, before.length + missing.length);
+          assert.deepEqual(after.filter(row => before.some(p => p.id === row.id)), before);
+          assert.deepEqual(await snapshot(), grants);
+          const catalog = await call('get', root);
+          for (const entry of missing) {
+            const added = catalog.find(row => row.code === entry.code);
+            assert.equal(added.label, entry.label);
+            assert.equal(added.useStorePermission, entry.useStorePermission ?? false);
+            assert.equal(added.sourceType, 'STATIC');
+          }
+          assert.equal(catalog.find(p => p.code === 'fluxo-real:consultar').groupPath, 'financeiro/fluxo-real');
+          assert.ok(!catalog.some(p => p.code === monthly.code));
+
+          // Load the seed client only inside the disposable database environment.
+          const seedPermissions = require('../prisma/seed/modules/02-permissions').default;
+          try { await seedPermissions(); }
+          finally { await require('../prisma/seed/helpers').prisma.$disconnect(); }
+          await startPermissionModule(prisma);
+          assert.deepEqual(await list(), after);
+          assert.deepEqual(await snapshot(), grants);
         });
       } finally { await system.close(); }
     });

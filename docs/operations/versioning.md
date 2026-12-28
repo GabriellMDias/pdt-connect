@@ -88,6 +88,12 @@ pnpm run display:build:apk
 Suba o `mobile.androidVersionCode` sempre que uma nova APK Android for distribuida.
 Suba o `display.androidVersionCode` sempre que uma nova APK do PDT Display for distribuida.
 
+## Releases com novas permissões
+
+1. Cadastre cada novo código estático no [catálogo da API](../../apps/api/prisma/seed/jsons/permissions.json). Informe o rótulo e marque `useStorePermission` como `true` quando houver escopo de loja. Confira o [grupo da tela](../../apps/api/src/config/permissions/permission-groups.ts).
+2. Inclua o catálogo na imagem, como faz o [Dockerfile](../../infra/docker/api.Dockerfile). Após as migrations, a inicialização da API [cadastra os códigos ausentes](../api/permissions.md#cadastro-na-inicialização). O deploy pode continuar usando `prisma migrate deploy` seguido de `node dist/main.js`, sem executar o seed completo.
+3. Depois da publicação, confira os códigos em **Configurações → Permissões** com o filtro **Todas**. A liberação de acesso continua sob decisão do administrador.
+
 ## Quando gerar nova APK
 
 Gere uma nova APK sempre que houver:

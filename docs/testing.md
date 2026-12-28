@@ -278,6 +278,8 @@ Os testes conferem coerções numéricas, datas com/sem horário, nulls, campos 
 
 ## Permissões de usuário
 
+O [teste de permissões](../apps/api/test/permissions.http.cjs) inicializa duas instâncias do módulo no mesmo PostgreSQL descartável, consulta o catálogo por HTTP e repete o seed de permissões e a inicialização. Compara os registros anteriores e as concessões globais e por loja. Verifica a inclusão do Fluxo de Caixa Real sem concessões e a preservação de permissões inativas e de códigos ausentes do JSON.
+
 `pnpm test:contracts` verifica o [schema do PATCH](../apps/api/test/permissions-openapi.test.cjs) e as [operações HTTP](../apps/api/test/permissions.http.cjs) com JWT, guards, Prisma e PostgreSQL 16. Com concessões globais e por loja já presentes, a prova envia decisões ausentes, nulas ou de tipo incorreto e códigos inválidos ou repetidos. Compara os registros antes e depois para detectar revogações indevidas. Confere também leitura própria, catálogo ativo, escopo, FKs e reenvio.
 
 Gatilhos temporários na base descartável seguram as escritas até que o PostgreSQL confirme a espera dos pedidos HTTP. A suíte inverte a ordem dos códigos em concessões concorrentes e coloca uma revogação atrás de uma concessão que inclui um código antigo e um novo. Em ambos os escopos verifica o lote inteiro e preserva o outro escopo. Um índice sintético e uma falha SQL exercitam conflito, rollback e reenvio.

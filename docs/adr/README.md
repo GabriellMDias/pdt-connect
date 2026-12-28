@@ -19,6 +19,7 @@
 | [0015](0015-preservar-escopo-na-exclusao-de-loja.md) | Preservar o escopo das permissões na exclusão de loja |
 | [0016](0016-parametros-por-loja.md) | Preservar o vínculo dos parâmetros por loja |
 | [0017](0017-lotes-de-permissoes.md) | Exigir intenção explícita e ordenar lotes de permissões por usuário e escopo |
+| [0018](0018-cadastro-de-permissoes.md) | Cadastrar apenas permissões ausentes ao iniciar a API |
 
 Use um ADR quando a escolha tiver efeito duradouro em fronteiras, dados, contratos, segurança, dependências ou operação. Procure decisões relacionadas, use o próximo número e registre título, data, estado, contexto, decisão e consequências. Inclua alternativas quando ajudarem a explicar a escolha.
 

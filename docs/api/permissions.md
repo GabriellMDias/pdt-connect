@@ -18,6 +18,14 @@ Sem JWT ou com identidade inativa, a resposta é `401`. Quem não tem acesso a o
 
 Um usuário existente sem concessões ativas retorna `200` com `permissions: []`, inclusive quando a conta consultada está inativa. Se o usuário não existir, GET e PATCH válidos retornam `404` com `code: "permission_user_not_found"`. Ao copiar acessos, trate essa resposta como origem indisponível. Interpretá-la como uma lista vazia poderia preparar revogações no destino.
 
+## Cadastro na inicialização
+
+Antes de atender requisições, o [módulo de permissões](../../apps/api/src/config/permissions/permissions.module.ts) lê o [catálogo estático](../../apps/api/prisma/seed/jsons/permissions.json) e inclui no PostgreSQL do PDT os códigos ausentes. As novas permissões ficam ativas e sem concessões. O escopo por loja exige `useStorePermission: true`. O log de inicialização informa a quantidade inserida.
+
+O [seed de permissões](../../apps/api/prisma/seed/modules/02-permissions.ts) usa a [mesma operação](../../apps/api/src/permissions/permission-catalog.ts). Repetir a inicialização preserva IDs, rótulos, grupos, escopos, permissões inativas e todos os vínculos de usuário. Retirar uma entrada do JSON mantém o registro no banco. Mudanças de escopo, desativações e exclusões exigem uma alteração explícita e revisada.
+
+Se o arquivo estiver ausente, inválido ou contiver códigos repetidos, a inicialização falha. Confira o arquivo incluído na imagem e a aplicação das migrations antes de tentar novamente. [Procedimento de release](../operations/versioning.md#releases-com-novas-permissões)
+
 ## Catálogo e visão agrupada
 
 O catálogo inclui `id`, `code`, `label`, `useStorePermission`, `groupPath`, `sourceType`, `sourceId` e `active`. `sourceId` pode ser null. `groupPath` usa o valor persistido sem espaços externos ou o [fallback pelo prefixo](../../apps/api/src/config/permissions/permission-groups.ts). A consulta não altera a coluna física, que continua aceitando NULL no dicionário.
